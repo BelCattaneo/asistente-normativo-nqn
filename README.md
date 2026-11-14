@@ -13,11 +13,15 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 
 ## Puesta en marcha
 
-    uv venv && source .venv/bin/activate
-    uv pip install -r requirements.txt
-    ./scripts/fuentes.sh data/raw
+    uv sync
+    ./scripts/fetch_corpus.sh data/raw
+
+## Convenciones
+
+Código íntegramente en inglés —identificadores, docstrings y comentarios—. La interfaz de
+usuario y la documentación del proyecto, en español.
 
 ## Mediciones
 
-`scripts/mediciones/` contiene los scripts que sustentan los números del documento de estado:
+`scripts/measurements/` contiene los scripts que sustentan los números del documento de estado:
 degradación OCR por documento y por página, y comportamiento del cross-encoder en español.
