@@ -253,9 +253,15 @@ Requisitos según el Manual: *"el agente deberá presentar constancia respectiva
 - Confusiones de trazo vertical en encabezados sobre trama gris: `SlTUACloN DI RE\IISTA`, `c:;oDIGO`, `\llGENTE`, `D~ECaONGENERALDERECURSOSHUMANOS`, `Tramila`, `siluación`.
 - **20 de 62 páginas con texto real (≥50 tokens) superan 15% de basura.** Las páginas sucias promedian 140 tokens contra 296 de las limpias — baja densidad textual, firma de página-tabla.
 
+**El Régimen tiene tres maquetas, no una** `[m]` — Medido con el detector sobre las 66 páginas: **38 verticales (595×842) y 28 apaisadas (842×595)**; 44 páginas con dos columnas y 22 de columna única. Y las dos columnas no siempre son norma/reglamentación: las **págs. 49-50 llevan referencias al margen** (`Ref.: Ley N° 9.688`) en una columna derecha angosta, con el canal en **0,65 del ancho** en vez de 0,50. Un parser que asuma una sola maqueta falla en las tres.
+
+**La notación de artículo es inconsistente entre columnas** `[m]` — La columna izquierda escribe **`Art. 10-` sin el símbolo de grado** en 2 de 42 artículos (`Art. 10-`, `Art. 13-`), mientras la derecha escribe siempre `Art. 10°-`. Una expresión regular que exija `°` **pierde esos dos artículos en silencio**. Detectado por el invariante de secuencia —los números saltaban 9→11 y 12→14—, no a ojo.
+
 **El Régimen tiene al menos una reglamentación mal etiquetada** `[v]` — En la pág. 9, al lado del **inciso i) del `Art. 3°`**, la reglamentación está rotulada **`Art. 4°- inciso i)`**. Por contenido —habla de cómo las licencias del `Art. 4°` afectan a la ordinaria del `Art. 3°`— parece un error de tipeo del impreso. Verificado sobre la imagen, no es pérdida de OCR: el documento es nativo digital (Word 2010, 0,5% de corrupción).
 
 **Consecuencia de diseño:** el pareo de columnas **no puede hacerse por etiqueta**. Va por solapamiento vertical de los bloques, con la etiqueta como verificación cruzada; cuando las dos no coinciden, el registro se marca como conflictivo y se declara, en vez de elegir una en silencio. `[i]` Probablemente haya más casos: hay 62 etiquetas y solo se auditó la pág. 9.
+
+`[m]` **Las 60 etiquetas distintas de reglamentación resuelven todas** a un artículo detectado en la columna izquierda: cero huérfanas. Es el invariante más fuerte que tiene el documento, porque las dos columnas fueron tipeadas por separado y coinciden.
 
 `[m]` **De las 62 etiquetas de reglamentación del Régimen, 36 dicen "Sin reglamentación"** — o sea que solo ~26 incisos tienen texto reglamentario real.
 
