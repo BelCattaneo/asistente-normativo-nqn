@@ -144,6 +144,21 @@ Esas columnas ya son el esquema de datos de un sistema de soporte a la decisión
 
 **El circuito administrativo** `[v]` — Debajo de cada tabla hay un diagrama de carriles con los actores `ISSN · DGRH · AGENTE · ESTABLECIMIENTO · DISTRITO` y pasos numerados 1→6 encadenados. Secuencia textual de la página 36: *"Informa al agente sobre su jubilación / Comunica al Departamento Jubilaciones DGRH / Remite al agente Formulario N° 009 / Recibe Formulario / Verifica situación del agente / Tramita Norma Legal / Produce cesación de servicio / Remite Norma Legal al establecimiento"*.
 
+**Las dos columnas significan cosas opuestas en cada documento** `[v]` — Verificado sobre las imágenes renderizadas y con el detector de `src/rag/ingestion/columns.py`:
+
+| | Régimen | Estatuto |
+|---|---|---|
+| Maqueta | **lado a lado** | **flujo tipo diario** |
+| Izquierda | la norma (incisos del Decreto) | el texto, primera mitad |
+| Derecha | la reglamentación del inciso de al lado | el mismo texto, continuación |
+| Qué hay que hacer | **parear** las columnas | **concatenar** izquierda y después derecha |
+
+La prueba del flujo en el Estatuto, pág. 22: la izquierda termina en *"…Lobería, Necochea, Patagones, Pellegrini, Puán, Saavedra,"* y la derecha arranca con *"Salliqueló, San Cayetano, Tandil…"* — **es la misma oración**. Aplicar el pareo del Régimen al Estatuto junta mitades no relacionadas de una misma lista.
+
+`[m]` **El canal está en el mismo lugar en los dos: `x ≈ 420`** sobre un ancho de página de 842 pt. Ancho del canal: 16 pt en el Régimen, 42-61 pt en el Estatuto. Medido como la franja vertical más ancha que ninguna palabra cruza.
+
+`[m]` **El Estatuto trae su reglamentación interleaveada en el flujo**, no en columna: 339 ocurrencias de `D. 8.188/59` numeradas con romanos bajo cada artículo, más 58 "Sin reglamentación". O sea que en el Estatuto la separación norma/reglamentación es **secuencial**, no espacial.
+
 **El carril de la pág. 43, verificado sobre la imagen** `[v]` — Es la licencia deportiva, el caso que recorre todo el proyecto. Cuatro carriles, no cinco: `AGENTE` ① *Solicitud licencia Form 002 · Constancia designación* → `ESTABLECIMIENTO` ② *Controla · Avala · Remite Planilla Novedades* → `DISTRITO` ③ *Verifica · Carga Sistema · Remite document. a DGRH* → `DGRH` ④ *Controla · Archiva en legajo personal*. **El número de carriles y de pasos varía por licencia**, así que el reconstructor no puede asumir una plantilla fija.
 
 `[v]` **Hay dos cajas numeradas 4** en esa página: una en `DGRH` y otra en `AGENTE` —*"Al reintegrarse deberá presentar constancia expedida por autoridad organizadora…"*—, colgada con una línea vertical desde la ①. Está así en el impreso de 1995; **no es artefacto de OCR**. Quien reconstruya el circuito tiene que decidir qué hace con esa ambigüedad: o son dos pasos paralelos, o la numeración del original está mal.
@@ -237,6 +252,12 @@ Requisitos según el Manual: *"el agente deberá presentar constancia respectiva
 - 37 casos de `0→O/o`, concentrados justo en los números de formulario: `NO009`, `n° o11`.
 - Confusiones de trazo vertical en encabezados sobre trama gris: `SlTUACloN DI RE\IISTA`, `c:;oDIGO`, `\llGENTE`, `D~ECaONGENERALDERECURSOSHUMANOS`, `Tramila`, `siluación`.
 - **20 de 62 páginas con texto real (≥50 tokens) superan 15% de basura.** Las páginas sucias promedian 140 tokens contra 296 de las limpias — baja densidad textual, firma de página-tabla.
+
+**El Régimen tiene al menos una reglamentación mal etiquetada** `[v]` — En la pág. 9, al lado del **inciso i) del `Art. 3°`**, la reglamentación está rotulada **`Art. 4°- inciso i)`**. Por contenido —habla de cómo las licencias del `Art. 4°` afectan a la ordinaria del `Art. 3°`— parece un error de tipeo del impreso. Verificado sobre la imagen, no es pérdida de OCR: el documento es nativo digital (Word 2010, 0,5% de corrupción).
+
+**Consecuencia de diseño:** el pareo de columnas **no puede hacerse por etiqueta**. Va por solapamiento vertical de los bloques, con la etiqueta como verificación cruzada; cuando las dos no coinciden, el registro se marca como conflictivo y se declara, en vez de elegir una en silencio. `[i]` Probablemente haya más casos: hay 62 etiquetas y solo se auditó la pág. 9.
+
+`[m]` **De las 62 etiquetas de reglamentación del Régimen, 36 dicen "Sin reglamentación"** — o sea que solo ~26 incisos tienen texto reglamentario real.
 
 **El escaneo en sí está limpio y es legible** `[v]` — verificado visualmente sobre las páginas 16, 35, 36 y 47. El problema es la herramienta de conversión, no la imagen. `[m]` Re-OCRizar el escaneo limpio a 300 dpi recupera 16 de 25 encabezados contra 11 del texto embebido, y las coordenadas del TSV reconstruyen 7 columnas. No hace falta un modelo generativo.
 

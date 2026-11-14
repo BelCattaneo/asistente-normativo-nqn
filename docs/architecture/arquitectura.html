@@ -358,7 +358,24 @@ La regla de corte es la misma en los tres: <em>si el dato que falta no cambia qu
 <p><b>La cosecha es un segundo paso, separado a propósito.</b> Las ~100 normas del índice de RRHH se recorren por las catorce subpáginas temáticas, no por URL fija, porque la nomenclatura <code>r_&lt;nnnn&gt;_&lt;año&gt;</code> es predecible pero el año de subida no. El <code>robots.txt</code> del sitio solo bloquea <code>/wp-admin/</code>, así que la cosecha está permitida; la biblioteca CEDIE, en cambio, la prohíbe con un <code>Disallow: /</code> y por eso quedó afuera. Para detectar lo nuevo se compara el <code>lastmod</code> por URL del <code>sitemap.xml</code> contra el de la corrida anterior, y solo se vuelve a bajar lo que cambió.</p>
 
 <h3>Parser estructural — <code>pdfplumber</code> + expresiones regulares</h3>
-<p><b>Qué hace:</b> corta el Régimen y el Estatuto en unidades de <em>artículo</em> e <em>inciso</em>, respetando que la página está maquetada a dos columnas (norma a la izquierda, reglamentación a la derecha).</p>
+<p><b>Qué hace:</b> corta el Régimen y el Estatuto en unidades de <em>artículo</em> e <em>inciso</em>, respetando que los dos están maquetados a dos columnas.</p>
+
+<div class="warn">
+<b>Pero las dos columnas no significan lo mismo en los dos documentos</b>, y confundirlos produce texto que no existe. Verificado sobre las páginas renderizadas:
+<div class="scroll"><table>
+<thead><tr><th></th><th>Régimen</th><th>Estatuto</th></tr></thead>
+<tbody>
+<tr><td><b>Maqueta</b></td><td>lado a lado</td><td>flujo tipo diario</td></tr>
+<tr><td><b>Izquierda</b></td><td>la norma</td><td>el texto, primera mitad</td></tr>
+<tr><td><b>Derecha</b></td><td>la reglamentación del inciso de al lado</td><td>el mismo texto, continuación</td></tr>
+<tr><td><b>Qué hay que hacer</b></td><td><b>parear</b></td><td><b>concatenar</b></td></tr>
+</tbody></table></div>
+La prueba, en la pág. 22 del Estatuto: la columna izquierda termina en <em>«…Pellegrini, Puán, Saavedra,»</em> y la derecha arranca con <em>«Salliqueló, San Cayetano, Tandil…»</em> — <b>es la misma oración</b>.
+</div>
+
+<p>Por eso la detección del canal vive en un módulo aparte, <code>src/rag/ingestion/columns.py</code>, y los dos parsers lo consumen para hacer cosas opuestas. El canal se busca como <b>la franja vertical más ancha que ninguna palabra cruza</b> —no como un hueco entre posiciones de arranque—, porque eso es lo que el ojo lee como separador y sigue siendo correcto cuando una de las dos columnas está despareja o casi vacía. <span class="muted">Medido: el canal cae en <code>x ≈ 420</code> sobre 842 pt de ancho en <b>los dos</b> documentos; 16 pt de ancho en el Régimen, 42-61 en el Estatuto. Si no encuentra una franja suficientemente ancha devuelve <code>None</code> y la página se trata como una sola columna: inventar un corte en una página de una columna despedazaría el párrafo.</span></p>
+
+<p><b>Y el pareo del Régimen no puede hacerse por la etiqueta.</b> La columna derecha se auto-rotula —hay 62 etiquetas <code>Art. N°- inciso x)</code>, de las cuales 36 dicen «Sin reglamentación»—, pero <b>al menos una está mal puesta</b>: junto al inciso i) del <code>Art. 3°</code>, la reglamentación dice <code>Art. 4°- inciso i)</code>. Es un error del impreso, no del OCR: el documento es nativo digital. Así que el pareo va por <b>solapamiento vertical</b> y la etiqueta queda como verificación cruzada; cuando no coinciden, el registro se marca como conflictivo y se declara.</p>
 <p><b>Por qué no alcanza el chunker de la cátedra:</b> <code>raglib/documents.py</code> parte el texto en ventanas deslizantes de 200 tokens con 60 de solapamiento. Sobre un texto corrido funciona bien; sobre dos columnas intercaladas mezcla la norma de un inciso con la reglamentación de otro. El chunk resultante es una quimera que no existe en el documento, y citarlo sería citar algo falso.</p>
 <p><b>Qué se rompe si falta:</b> la trazabilidad. Si no podés decir «esto es el <code>Art. 7°</code> inciso h)», no podés citar, y sin cita el sistema no sirve para una decisión administrativa.</p>
 
