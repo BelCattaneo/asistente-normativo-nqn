@@ -1,0 +1,25 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+.DS_Store
+.pytest_cache/
+.ruff_cache/
+
+# el corpus se descarga con scripts/fuentes.sh, no se versiona
+data/raw/*.pdf
+data/raw/*.txt
+data/interim/*
+data/processed/*
+!**/.gitkeep
+
+logs/*
+tmp/*
+!logs/.gitkeep
+!tmp/.gitkeep
+
+# artefactos de modelos y vectorstore
+src/vectorstore/chroma/*.sqlite3
+*.bin
+*.onnx
