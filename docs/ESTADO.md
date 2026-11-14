@@ -436,7 +436,7 @@ Entra en conflicto con §E, que describe el alcance completo. Pendiente de resol
 |---|---|
 | Ablación de embedders | de 5 modelos a 2: `all-MiniLM-L6-v2` como control negativo + un multilingüe. El barrido completo pasa a trabajo futuro |
 | Manual de Procedimientos | **los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
-| Vigencia | deja de ser problema a resolver; pasa a limitación documentada + sello de vigencia en cada respuesta |
+| Vigencia | **se cosecha y se declara.** El índice de Normativa RRHH del CPE tiene **100 PDF** y su `robots.txt` permite la cosecha `[m]`, así que el corpus pasa de 4 a ~100 documentos e incorpora modificatorias que no teníamos (Decreto 4477/90, Res. Ministerial 100/07, Res. 2101/07). La detección de novedades va por `sitemap.xml`, que trae fecha de modificación por URL — el índice temático está congelado desde octubre de 2022. **Igual se mantiene la limitación declarada**: tener 100 documentos no prueba tenerlos todos. El sello pasa a decir *"corpus cosechado de neuquen.edu.ar al <fecha>, N normas"* |
 | CEDIE | se pide, no se depende |
 | Grafo normativo | poblado parseando el índice temático (tomo II, p.78-82), no a mano ni con extractor general sobre todo el corpus |
 | Acción automática | una sola, pero **tiene que salir del sistema**: mail (Gmail API/SMTP), webhook o log externo. Un formulario precargado no califica — la consigna enumera *"enviar un email… registrar eventos en un log externo, o integrar con servicios de terceros (Webhook, Slack, Notion)"* |
