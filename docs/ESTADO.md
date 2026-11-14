@@ -73,9 +73,34 @@ Todos verificados por descarga directa (HTTP 200) y medición del PDF `[m]`:
 
 **Total operable**: 378 páginas en los tres documentos principales (Régimen + Manual I/II + Estatuto son 462 contando la Parte II).
 
+### El índice de Normativa RRHH — se cosecha
+
+`neuquen.edu.ar/normativas-resoluciones-disposiciones/normativa-rrhh-personal-docente/` es el catálogo oficial del CPE. **Medido: catorce subpáginas temáticas con 100 PDF distintos** `[m]`, lo que lleva el corpus de 4 documentos a ~100.
+
+| Subpágina | PDF | Subpágina | PDF |
+|---|---|---|---|
+| acumulación de cargos | 21 | sumarios | 5 |
+| enseñanza media | 13 | designación de interinos | 5 |
+| maternidad | 8 | continuidad | 4 |
+| planilla de novedades | 8 | enseñanza privada | 4 |
+| enseñanza primaria | 8 | estatutos | 4 |
+| despapelización | 7 | estudio y capacitación | 4 |
+| licencias | 5 | gremiales | 4 |
+
+**La cosecha está permitida** `[v]`: el `robots.txt` del sitio solo bloquea `/wp-admin/`. Es la diferencia con CEDIE, que la prohíbe.
+
+**Normas que aparecen ahí y no teníamos** `[v]`: `Decreto 4477/90` (interinos y suplentes), `Res. Ministerial 100/07` (licencias de interinos y suplentes) y su complementaria `2101/07`, y la `Ley 611` en texto ordenado.
+
+**Tres advertencias** `[m]`:
+
+1. **El índice está curado pero estancado**: 98 de los 100 se subieron en una sola carga, en octubre de 2022. Hay material posterior que no figura.
+2. **Lo nuevo también viene escaneado**: la `Res. 1980/2025`, de 47 páginas, trae `Readiris Build 5644`. El problema de OCR no es solo del material viejo.
+3. **No hay texto consolidado ni indicación de qué deroga a qué.** La red de citas es densa: esa sola resolución referencia a otras doce.
+
+**Mecanismo para detectar lo nuevo** `[v]`: el `sitemap.xml` del sitio tiene 8 sub-sitemaps con `lastmod` **por URL**. Comparar contra la corrida anterior dice qué cambió sin volver a bajar todo. Es la base del chequeo mensual.
+
 **Otras fuentes identificadas, no incorporadas aún** `[v]`:
 
-- **Índice de Normativa RRHH docente del CPE** — `neuquen.edu.ar/normativas-resoluciones-disposiciones/normativa-rrhh-personal-docente/`. Es el catálogo oficial; punto de partida para completar el corpus.
 - **Formularios oficiales** — `neuquen.edu.ar/informacion-general-y-formularios/jubilaciones/`. Los formularios numerados están publicados sueltos.
 - **InfoLeg provincial** — `infoleg.neuquen.gov.ar`. Sistema de información legal de la provincia; es la vía seria para resolver vigencia.
 - **Boletín Oficial** — `boficial.neuquen.gov.ar`.
@@ -215,11 +240,12 @@ Requisitos según el Manual: *"el agente deberá presentar constancia respectiva
 
 ## B4. Lo que falta conseguir
 
-1. La cadena de resoluciones que modificaron el Decreto 1.429/73 desde 1973. Vía: InfoLeg provincial y Boletín Oficial.
+1. La cadena de resoluciones que modificaron el Decreto 1.429/73 desde 1973. **Parcialmente resuelto**: el índice de RRHH aporta 100 normas y se cosecha (§B1). Lo que queda es lo que el CPE no publicó ahí; vía: InfoLeg provincial y Boletín Oficial.
 2. Si existe una edición del Manual posterior a 1995.
 3. Si el sector Legislación de CEDIE tiene texto completo o solo fichas catalográficas.
 4. Si el CPE de Neuquén ya tiene algún asistente normativo interno no indexado en la web.
-5. **El texto de la `Resolución N° 1405/88`** (licencia especial deportiva), citada por el Manual pero ausente del corpus. `[i]` Probablemente haya más resoluciones en la misma situación: el Manual cita normas que no incluye. Hay que auditar sistemáticamente qué normas cita cada hoja de trámite y cuáles de ésas faltan.
+5. **El texto de la `Resolución N° 1405/88`** (licencia especial deportiva), citada por el Manual pero ausente del corpus. `[i]` Probablemente haya más resoluciones en la misma situación: el Manual cita normas que no incluye. Hay que auditar sistemáticamente qué normas cita cada hoja de trámite y cuáles de ésas faltan — ahora contra el índice cosechado, que es donde pueden estar.
+6. **Cuál norma rige cuando hay varias sobre la misma materia.** La cosecha agrava el problema en vez de resolverlo: trae modificatorias sin decir qué deroga a qué. «La más nueva gana» no alcanza —ver §E.
 
 ---
 
@@ -298,7 +324,7 @@ Se deriva de C1 y C2, no se afirma suelto:
 
 # D. Mediciones propias
 
-Todas reproducibles. Los scripts viven en `mediciones/`.
+Los scripts viven en `scripts/measurements/`. **M1 a M5 están scripteadas y reproducen sus números; M6 y M7 se midieron a mano y todavía no tienen script** `[v]` — es deuda, y sale en la épica ①.
 
 ### M1 — Degradación OCR por documento
 
@@ -342,6 +368,22 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 
 `[i]` **Pendiente de medir**: el embedder (`all-MiniLM-L6-v2`) sufre presumiblemente lo mismo, pero no fue testeado.
 
+### M6 — Recuperación determinista de estructura
+
+**Pregunta**: ¿se puede recuperar la estructura de las tablas del Manual sin un modelo de visión?
+**Método**: re-render de la página a 300 dpi, `tesseract --psm 6 tsv`, y agrupamiento de palabras por su coordenada `left` para reconstituir columnas.
+**Resultado** `[m]`: **16 de 25 encabezados** recuperados, contra **11** que da el texto embebido del PDF. **7 columnas** reconstruidas con unas veinte líneas de código sin afinar.
+**Conclusión**: la vía determinista gana sobre el texto embebido en las páginas-tabla, y no necesita CNN/ViT.
+
+`[i]` **Lo que esta medición no dice**: se midió sobre una página-tabla. **Los diagramas de carriles no se midieron.** Que el mismo criterio geométrico aplique es una inferencia —son cajas con bordes dibujados— y es el riesgo alto de la épica ①. Plan B: transcripción manual acotada a las licencias del POC.
+
+### M7 — Viabilidad de la cosecha
+
+**Pregunta**: ¿cuánta normativa se puede traer del sitio del CPE, y se puede detectar lo nuevo sin bajar todo cada vez?
+**Método**: lectura de `robots.txt`; recorrido de las subpáginas del índice de Normativa RRHH extrayendo `href` a PDF y deduplicando; lectura de `sitemap.xml` y sus sub-sitemaps; `pdfinfo` sobre una resolución reciente.
+**Resultado** `[m]`: **14 subpáginas, 100 PDF distintos** (detalle en §B1). `robots.txt` solo bloquea `/wp-admin/`. **8 sub-sitemaps con `lastmod` por URL.** **98 de los 100 se subieron en octubre de 2022.** La `Res. 1980/2025`, de 47 páginas, trae `Readiris Build 5644` y cita otras 12 normas.
+**Conclusión**: el corpus pasa de 4 documentos a ~100 y el chequeo mensual tiene mecanismo. Pero **la cosecha no resuelve la vigencia, la agrava**: trae modificatorias sin decir qué deroga a qué, y el escaneo degradado tampoco es solo un problema del material viejo.
+
 ---
 
 # E. Decisiones vigentes
@@ -350,7 +392,7 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 
 **Alcance del POC: licencias y justificaciones.** El propio Manual lo justifica: licencias (125 menciones), justificaciones (17) y franquicias (15) dominan el documento. Renuncias, jubilaciones, traslados, Junta de Clasificación y concursos quedan fuera del POC.
 
-**Modelo de visión documental: no se usa — medimos que no hace falta.** No reclamamos el ítem opcional de CNN/ViT. La recuperación de estructura se hace **determinista**: re-render a 300 dpi, re-OCR con tesseract, y reconstrucción de columnas agrupando palabras por su coordenada `left` del TSV (medición M6). Tres razones: (1) nuestra propia medición muestra que la vía determinista gana en tablas —16 de 25 encabezados contra 11 del texto embebido, y 7 columnas reconstruidas con veinte líneas sin afinar—; (2) **es más coherente con la tesis**: si el argumento del proyecto es que el LLM no decide, recuperar la estructura con código en vez de con un modelo generativo refuerza ese argumento en lugar de contradecirlo; (3) con 13 días hábiles, saca una dependencia que no hay tiempo de depurar. Los diagramas de carriles también son cajas con bordes dibujados, así que el mismo enfoque geométrico aplica. **El proyecto entrega 7 obligatorios + 1 opcional** (la acción automática), y la consigna no exige los dos.
+**Modelo de visión documental: no se usa — medimos que no hace falta.** No reclamamos el ítem opcional de CNN/ViT. La recuperación de estructura se hace **determinista**: re-render a 300 dpi, re-OCR con tesseract, y reconstrucción de columnas agrupando palabras por su coordenada `left` del TSV (medición M6). Tres razones: (1) nuestra propia medición muestra que la vía determinista gana en tablas —16 de 25 encabezados contra 11 del texto embebido, y 7 columnas reconstruidas con veinte líneas sin afinar—; (2) **es más coherente con la tesis**: si el argumento del proyecto es que el LLM no decide, recuperar la estructura con código en vez de con un modelo generativo refuerza ese argumento en lugar de contradecirlo; (3) con el calendario que hay hasta la entrega, saca una dependencia que no hay margen para depurar. Los diagramas de carriles también son cajas con bordes dibujados, así que el mismo enfoque geométrico aplica. **El proyecto entrega 7 obligatorios + 1 opcional** (la acción automática), y la consigna no exige los dos.
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
@@ -413,9 +455,9 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
    Hay además un **nomenclador con topes de días por patología** aprobado por resolución del CPE y resistido por ATEN (bronquitis 5 días; mastitis, mastalgia, extracciones dentales y ojo rojo 3 días; conjuntivitis e infecciones dentales 5 días; a los 90 días acumulados de salud mental, evaluación psiquiátrica obligatoria por profesional distinto del tratante; más de un año, psicodiagnóstico laboral completo). Nada de eso puede estar en un decreto de 1973.
 
-   **Estado de la fuente de resoluciones** `[v]`: se publican como PDF sueltos bajo `/wp-content/uploads/<año>/<mes>/`, con nomenclatura `r_<nnnn>_<año>`. La página índice de Normativa RRHH del CPE las agrupa en 14-16 temas pero **no indica qué norma modifica o deroga a cuál**. No hay texto consolidado publicado. Las resoluciones recientes también vienen escaneadas (la 1980/2025, de 47 páginas, trae `Readiris Build 5644`). Y la red de citas es densa: esa sola resolución referencia a otras doce. El InfoLeg provincial (`infoleg.neuquen.gov.ar`) no se pudo verificar — falla la cadena de certificados TLS.
+   **Estado de la fuente de resoluciones**: medido y cosechable — 14 subpáginas, 100 PDF, `robots.txt` permisivo, `sitemap.xml` con `lastmod` por URL (§B1 y M7). Se publican como PDF sueltos bajo `/wp-content/uploads/<año>/<mes>/`, con nomenclatura `r_<nnnn>_<año>`, **sin texto consolidado y sin indicación de qué norma modifica o deroga a cuál**. El InfoLeg provincial (`infoleg.neuquen.gov.ar`) no se pudo verificar — falla la cadena de certificados TLS `[v]`.
 
-   **Decisión de alcance:** el POC cubre la **capa norma** (qué licencia corresponde, condiciones, documentación que avala, días) que se apoya en el Decreto 1429/73 y el Estatuto, relativamente estable. **No cubre la capa procedimiento para licencias de salud**, y lo declara explícitamente: toda respuesta de esa categoría emite una advertencia nombrando SISO y la Resolución 0411/26. El sello de vigencia —norma base, última modificación conocida, fecha de corte del corpus— deja de ser un adorno y pasa a ser obligatorio.
+   **Decisión de alcance:** el POC cubre la **capa norma** (qué licencia corresponde, condiciones, documentación que avala, días), que se apoya en el Decreto 1429/73 y el Estatuto, relativamente estables, **más las ~100 normas cosechadas del índice de RRHH**. **No cubre la capa procedimiento para licencias de salud**, y lo declara explícitamente: toda respuesta de esa categoría emite una advertencia nombrando SISO y la Resolución 0411/26. El **sello de vigencia** —norma aplicada, fuente, y fecha de cosecha del corpus— deja de ser un adorno y pasa a ser obligatorio.
 
    **Y esto refuerza la tesis en vez de debilitarla:** es la segunda demostración independiente de que el cuello de botella es el corpus y no el recuperador. La primera fue estructura destruida (OCR); ésta es contenido superado. Sobre preguntas de procedimiento de licencias médicas, **NotebookLM, el RAG híbrido y nuestro sistema fallan idénticamente**, porque los tres leen el mismo PDF obsoleto. Eso es un resultado medible y es el argumento más fuerte del informe.
 2. **Datos de salud.** El `Art. 4°` son licencias por enfermedad, largo tratamiento, maternidad y atención de familiar. Loguear casos reales implica guardar datos de salud de docentes identificables. O no se persiste el contenido de los casos, o se anonimiza antes de escribir. Esto **es** el ítem de seguridad, no un detalle suyo.
@@ -428,24 +470,25 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 - ¿Corrientes o Chaco publicaron alguna evaluación? No se encontró, pero no se agotó la búsqueda — faltan actas de congresos argentinos de informática educativa y repositorios institucionales.
 - ~~¿El modo de falla *grounded but incomplete* está sin nombrar?~~ **Resuelto: sí está nombrado, y en la propia materia.** `Clase1_PLN3.pdf`, láminas 43-44, lo llama **Context Recall (Coverage)** — *"si el soporte necesario está completo en el contexto final"*. No es un aporte conceptual nuestro. La misma rúbrica nombra **Abstención correcta**, **Citación correcta** (el *misgrounded* de Stanford) y **Freshness** — *"lag medio entre cambio en fuente e índice actualizado"*—, que es la métrica del problema de vigencia. El plan de evaluación debe anclarse en esa rúbrica.
 
-**Reducción de alcance — propuesta, no decidida**
+**Recorte de alcance**
 
-Entra en conflicto con §E, que describe el alcance completo. Pendiente de resolver.
+Cinco de estas siete filas **están decididas** y son las que rigen; donde §E describa algo más amplio, manda esta tabla. **Las dos primeras están abiertas y las dos bloquean tickets.**
 
 | | |
 |---|---|
-| Ablación de embedders | de 5 modelos a 2: `all-MiniLM-L6-v2` como control negativo + un multilingüe. El barrido completo pasa a trabajo futuro |
-| Manual de Procedimientos | **los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
-| Vigencia | **se cosecha y se declara.** El índice de Normativa RRHH del CPE tiene **100 PDF** y su `robots.txt` permite la cosecha `[m]`, así que el corpus pasa de 4 a ~100 documentos e incorpora modificatorias que no teníamos (Decreto 4477/90, Res. Ministerial 100/07, Res. 2101/07). La detección de novedades va por `sitemap.xml`, que trae fecha de modificación por URL — el índice temático está congelado desde octubre de 2022. **Igual se mantiene la limitación declarada**: tener 100 documentos no prueba tenerlos todos. El sello pasa a decir *"corpus cosechado de neuquen.edu.ar al <fecha>, N normas"* |
-| CEDIE | se pide, no se depende |
-| Grafo normativo | poblado parseando el índice temático (tomo II, p.78-82), no a mano ni con extractor general sobre todo el corpus |
-| Acción automática | una sola, pero **tiene que salir del sistema**: mail (Gmail API/SMTP), webhook o log externo. Un formulario precargado no califica — la consigna enumera *"enviar un email… registrar eventos en un log externo, o integrar con servicios de terceros (Webhook, Slack, Notion)"* |
+| Ablación de embedders | **ABIERTO — hay que decidirlo.** Propuesta: de 5 modelos a 2, `all-MiniLM-L6-v2` como control negativo + un multilingüe, y el barrido completo pasa a trabajo futuro. §E todavía lista los cinco. Bloquea los tickets de la épica de evaluación |
+| Cantidad de agentes | **ABIERTO — hay que decidirlo.** Hoy son dos: Normativo (resuelve el caso) y Verificador (abstención y completitud). La pregunta es si la elicitación del acta —pedir los datos que faltan y redactarla— es un tercer agente **Tramitador** o una rama del Normativo. Dos alcanza para el ítem 2 de la consigna (dos agentes con roles diferenciados), así que es una decisión de diseño, no de cumplimiento. **Define la forma de `src/agents/` y bloquea los tickets de la épica de agentes** |
+| Manual de Procedimientos | **DECIDIDO: los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
+| Vigencia | **DECIDIDO: se cosecha y se declara.** El índice de Normativa RRHH del CPE tiene **100 PDF** y su `robots.txt` permite la cosecha `[m]`, así que el corpus pasa de 4 a ~100 documentos e incorpora modificatorias que no teníamos (Decreto 4477/90, Res. Ministerial 100/07, Res. 2101/07). La detección de novedades va por `sitemap.xml`, que trae fecha de modificación por URL — el índice temático está congelado desde octubre de 2022. **Igual se mantiene la limitación declarada**: tener 100 documentos no prueba tenerlos todos. El sello pasa a decir *"corpus cosechado de neuquen.edu.ar al \<fecha\>, N normas"*, y la continuidad del trabajo es el chequeo mensual por `sitemap.xml` |
+| CEDIE | **DECIDIDO:** se pide, no se depende |
+| Grafo normativo | **DECIDIDO:** poblado parseando el índice temático (tomo II, p.78-82), no a mano ni con extractor general sobre todo el corpus |
+| Acción automática | **DECIDIDO:** una sola, pero **tiene que salir del sistema**: mail (Gmail API/SMTP), webhook o log externo. Un formulario precargado no califica — la consigna enumera *"enviar un email… registrar eventos en un log externo, o integrar con servicios de terceros (Webhook, Slack, Notion)"* |
 
-Se mantiene sin recorte: recuperación **determinista** de estructura en las páginas degradadas, los brazos de evaluación, los dos agentes con abstención, FastAPI, las tres familias de métricas.
+Se mantiene sin recorte: recuperación **determinista** de estructura en las páginas degradadas, los brazos de evaluación, la abstención con derivación, FastAPI, las tres familias de métricas.
 
 **Set de evaluación: construcción independiente de terceros**
 
-Para no quedar bloqueados esperando a los directivos, el set base se deriva de la estructura del corpus. El universo real son las **~80 entradas del índice temático** sobre dos escalafones, lo que a 3 formas de pregunta daría ~240 ítems — demasiado para 23 días.
+Para no quedar bloqueados esperando a los directivos, el set base se deriva de la estructura del corpus. El universo real son las **86 entradas del índice temático** (§B2 — algo menos de licencias distintas, falta depurar las líneas de continuación del OCR) sobre dos escalafones, lo que a 3 formas de pregunta daría ~240 ítems: más de lo que entra en el calendario.
 
 Muestreo propuesto: **una entrada por grupo temático y por escalafón** (8 grupos × 2 escalafones ≈ 16 casos núcleo), más las de mayor frecuencia de uso en escuela (ordinaria, corto tratamiento, maternidad, matrimonio, nacimiento, fallecimiento, enfermedad de familiar), por 3 formas de pregunta —qué licencia corresponde · con o sin goce de haberes · qué documentación la avala· cuántos días— ≈ **70-80 preguntas con etiqueta derivable mecánicamente**, con cobertura de los ocho grupos y de los dos estatutos. Las preguntas reales de directivos pasan a ser chequeo de validez externa sobre un subconjunto, no dependencia crítica.
 
@@ -455,6 +498,6 @@ Muestreo propuesto: **una entrada por grupo temático y por escalafón** (8 grup
 
 1. **Mail a los docentes** con la propuesta y la lista de ítems de implementación. Es lo único urgente: cada día sin enviarlo reduce el margen de respuesta.
 2. Pedir a CEDIE export o acceso a la API; preguntar por edición posterior del Manual y por el texto completo del sector Legislación.
-3. Relevar preguntas reales con el equipo de capacitación y construir el set etiquetado (meta: 80–120 preguntas con artículo e inciso de soporte).
-4. Resolver la cadena de vigencia del Decreto 1.429/73 vía InfoLeg provincial.
+3. Relevar preguntas reales con el equipo de capacitación y construir el set etiquetado (meta: **70–80 preguntas** con artículo e inciso de soporte, por el muestreo de arriba).
+4. **Cosechar las 100 normas del índice de RRHH y montar el chequeo mensual por `sitemap.xml`** (issues #58 y #59). Lo que quede sin resolver de la cadena de vigencia del Decreto 1.429/73 va por InfoLeg provincial.
 5. Implementar y medir la recuperación determinista de estructura (tesseract TSV + agrupación por coordenada, y detección de líneas si hace falta) sobre las páginas degradadas de ambos tomos.
