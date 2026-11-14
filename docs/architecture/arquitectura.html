@@ -51,30 +51,46 @@
 
 <p class="lead">La idea que ordena todo: <b>el LLM no decide, redacta.</b> Las decisiones —qué licencia corresponde, cuántos días, qué formulario, qué plazo— salen de un grafo y de funciones deterministas. El modelo solo clasifica el caso al entrar y redacta la ficha al salir. Por eso el sistema es auditable, barato, y puede correr con un modelo abierto y chico.</p>
 
-<h2><span class="n">§1</span>Alcance: la norma fija y la normativa eventual</h2>
-<p>Esto va primero porque es el límite que define todo lo demás, y porque es la pregunta que van a hacer. La normativa neuquina tiene <b>dos capas con propiedades opuestas</b>, y el POC cubre una sola.</p>
+<h2><span class="n">§1</span>Alcance: qué normativa entra, cuál se cosecha, cuál queda afuera</h2>
+<p>Esto va primero porque es el límite que define todo lo demás, y porque es la pregunta que van a hacer. La normativa neuquina tiene <b>tres niveles con propiedades distintas</b>: el POC cubre dos y <em>declara</em> el tercero.</p>
 
 <div class="scroll"><table>
-<thead><tr><th></th><th>Capa fija — <b>dentro del POC</b></th><th>Capa eventual — <b>fuera del POC</b></th></tr></thead>
+<thead><tr><th></th><th>Base normativa</th><th>Normativa cosechada</th><th>Normativa posterior</th></tr></thead>
 <tbody>
-<tr><td><b>Qué es</b></td><td>Decreto 1.429/73 · Estatuto del Docente (Ley 14.473) · Manual de Procedimientos (1995, dos tomos)</td><td>Resoluciones del CPE, decretos posteriores, instructivos, nomencladores</td></tr>
-<tr><td><b>Qué responde</b></td><td>qué licencia corresponde · con o sin goce de haberes · qué documentación la avala · cuántos días · qué artículo lo funda</td><td>cómo se tramita hoy · qué topes rigen · qué sistema hay que usar</td></tr>
-<tr><td><b>Cada cuánto cambia</b></td><td>poco — el decreto tiene medio siglo</td><td>permanentemente</td></tr>
-<tr><td><b>¿Está consolidada?</b></td><td>sí, en cuatro PDF</td><td><b>no</b> — PDF sueltos por año y mes, sin indicación de qué deroga a qué</td></tr>
+<tr><td><b>Qué es</b></td>
+<td>Decreto 1.429/73 · Estatuto del Docente · Manual de Procedimientos (1995, dos tomos)</td>
+<td>Las ~100 normas del índice de Normativa RRHH del CPE, con modificatorias que la base no tiene</td>
+<td>Lo que se publique después del corte, y lo que el CPE publica fuera de ese índice</td></tr>
+<tr><td><b>Estado</b></td>
+<td><b>dentro</b> — 4 documentos, 462 páginas</td>
+<td><b>dentro</b> — <code>robots.txt</code> lo permite; 100 PDF medidos en 14 subpáginas</td>
+<td><b>fuera</b>, con detección: <code>sitemap.xml</code> trae fecha de modificación por URL</td></tr>
+<tr><td><b>Cada cuánto cambia</b></td>
+<td>poco — el decreto tiene medio siglo</td>
+<td>el índice está <b>congelado desde octubre de 2022</b>: 98 de 100 son de una sola carga</td>
+<td>permanentemente</td></tr>
+<tr><td><b>¿Consolidada?</b></td>
+<td>sí</td>
+<td>no — varias normas sobre la misma materia, sin indicación de cuál deroga a cuál</td>
+<td>no</td></tr>
 </tbody></table></div>
+
+<div class="why">
+<b>Y «la más nueva gana» no es la regla.</b> Vale entre normas del mismo rango sobre la misma materia, pero una resolución no sobrescribe una ley ni un decreto provincial, puede modificar un solo artículo en vez del régimen entero, y el caso que encontramos no es de fecha sino de especificidad: la <code>Res. 1405/88</code> rige la licencia deportiva para personal del consejo <em>frente</em> al decreto general, y es más amplia. Por eso la arista <code>rige_para</code> del grafo pondera escalafón, materia, jerarquía y fecha, en ese orden.
+</div>
 
 <div class="warn">
 <b>Que la capa de procedimiento está superada no es una sospecha: está verificado.</b> El instructivo <em>Medicina Laboral</em> del CPE, de <b>mayo de 2026</b>, establece que las licencias médicas se rigen por <b>Decreto 2793/04</b>, <b>Resolución 0783/21</b> y <b>Resolución 0411/26</b>, y que el trámite es: aviso por <b>SISO</b> (Sistema Integral de Salud Ocupacional) dentro de <b>72 horas hábiles</b> → auditoría en otras 72 → respuesta por correo vía <b>Portal Único</b>, con cuatro desenlaces posibles, entre ellos <em>justificar menos días que los indicados por el médico tratante</em> o citar a junta médica.<br><br>
 El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de papel por cuadruplicado y entregarlo a mano. <b>Un sistema construido solo sobre el corpus publicado le indicaría al directivo un trámite que ya no existe.</b> Existe además un nomenclador con topes de días por patología aprobado por resolución, que ningún decreto de 1973 puede contener.
 </div>
 
-<p><b>Cómo se publica la capa eventual:</b> PDF sueltos bajo <code>/wp-content/uploads/&lt;año&gt;/&lt;mes&gt;/</code> con nomenclatura <code>r_&lt;nnnn&gt;_&lt;año&gt;</code>. La página índice de Normativa RRHH del CPE las agrupa en catorce temas pero <b>no indica qué norma modifica o deroga a cuál</b>, y no hay texto consolidado. Las resoluciones recientes también llegan escaneadas — la 1980/2025, de 47 páginas, trae <code>Readiris Build 5644</code>. Y la red de citas es densa: esa sola resolución referencia a otras doce.</p>
+<p><b>Cómo se publica:</b> cada norma es un PDF suelto bajo <code>/wp-content/uploads/&lt;año&gt;/&lt;mes&gt;/</code>, con nomenclatura <code>r_&lt;nnnn&gt;_&lt;año&gt;</code>. La página índice las agrupa en catorce temas pero <b>no indica qué norma modifica o deroga a cuál</b>, y no hay texto consolidado. Las recientes también llegan escaneadas — la 1980/2025, de 47 páginas, trae <code>Readiris Build 5644</code>. Y la red de citas es densa: esa sola resolución referencia a otras doce.</p>
 
 <div class="ok">
 <b>Esto refuerza la tesis del proyecto en lugar de debilitarla.</b> Es la <b>segunda demostración independiente</b> de que el cuello de botella es el corpus y no el recuperador: la primera fue estructura destruida por el OCR, ésta es contenido superado. Sobre preguntas de procedimiento de licencias médicas, <b>NotebookLM, el RAG híbrido y este sistema fallan idénticamente</b>, porque los tres leen el mismo PDF obsoleto. Ningún avance en retrieval arregla un corpus desactualizado, y eso es medible.
 </div>
 
-<p><b>Consecuencias de diseño, ya incorporadas:</b> toda respuesta lleva <b>sello de vigencia</b> —norma base, última modificación conocida y fecha de corte del corpus—; las respuestas de la categoría salud emiten además una advertencia explícita nombrando SISO y la Resolución 0411/26; y la incorporación de la capa eventual queda como la línea principal de <em>mejoras futuras</em> del informe, con un camino concreto: las resoluciones tienen URL predecible, numeración correlativa y una red de citas explotable como grafo.</p>
+<p><b>Consecuencias de diseño, ya incorporadas:</b> toda respuesta lleva <b>sello de vigencia</b> —norma aplicada, fuente y fecha de cosecha del corpus—; las respuestas de la categoría salud emiten además una advertencia explícita nombrando SISO y la Resolución 0411/26; y el seguimiento de la normativa posterior queda como la línea principal de <em>mejoras futuras</em>: el <code>sitemap.xml</code> ya da el mecanismo, y la red de citas entre resoluciones es explotable como grafo.</p>
 
 <h2><span class="n">§2</span>El diagrama</h2>
 <p>Siete capas. El número de cada una te lleva a su explicación detallada más abajo. La etiqueta de la derecha dice de qué clase de la materia sale, y el bloque punteado gris marca lo que queda fuera del alcance.</p>
@@ -236,13 +252,11 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <text class="fl" x="563" y="762" text-anchor="middle">deterministas · en paralelo · sin LLM</text>
 
   <!-- ============ COLUMNA DERECHA ============ -->
-  <rect x="726" y="442" width="256" height="84" rx="10" fill="#f4f3f1" stroke="#b5b0a8"
-        stroke-width="1.3" stroke-dasharray="5 4"/>
-  <text class="bt" x="740" y="464" fill="#8a857d">CAPA EVENTUAL</text>
-  <text class="tag" x="968" y="463" fill="#8a857d" text-anchor="end">FUERA DEL POC</text>
-  <text class="bm" x="740" y="484">resoluciones CPE · Res. 0411/26</text>
-  <text class="bm" x="740" y="500">SISO · nomenclador de topes</text>
-  <text class="bs" x="740" y="518">alimentará el sello de vigencia</text>
+  <rect x="726" y="442" width="256" height="84" rx="10" fill="none" stroke="#d6d1c8" stroke-dasharray="5 4"/>
+  <text class="zn" x="740" y="463">ACTUALIZACIÓN DEL CORPUS · MENSUAL</text>
+  <text class="bm" x="740" y="484">sitemap.xml · lastmod por URL</text>
+  <text class="bm" x="740" y="500">cosecha → vuelve al bloque 1</text>
+  <text class="bs" x="740" y="518">rige la más específica, no la más nueva</text>
 
   <rect x="726" y="548" width="256" height="104" rx="10" fill="none" stroke="#d6d1c8" stroke-dasharray="5 4"/>
   <text class="zn" x="740" y="569">SEGURIDAD Y AUDITORÍA · T2</text>
@@ -332,8 +346,9 @@ La regla de corte es la misma en los tres: <em>si el dato que falta no cambia qu
 <h2><span class="n">§3</span>Capa 1 — Ingesta</h2>
 <p>Corre offline, una sola vez (o cuando cambia la normativa). Convierte PDFs en dos cosas: fragmentos de texto para buscar, y registros estructurados para razonar.</p>
 
-<h3>Descarga — <code>curl</code> en <code>fuentes.sh</code></h3>
-<p>Baja los cuatro PDFs de <code>neuquen.edu.ar</code>. Está en un script y no en el repositorio porque los documentos son públicos y pesan 19 MB: versionar las URLs es más limpio que versionar los archivos, y hace el corpus reproducible para quien clone el proyecto.</p>
+<h3>Descarga — <code>curl</code> en <code>scripts/fetch_corpus.sh</code></h3>
+<p>Baja la base normativa —cuatro PDF, 19 MB— desde <code>neuquen.edu.ar</code>. Está en un script y no en el repositorio porque los documentos son públicos: versionar las URLs es más limpio que versionar los archivos, y hace el corpus reproducible para quien clone el proyecto.</p>
+<p><b>La cosecha es un segundo paso, separado a propósito.</b> Las ~100 normas del índice de RRHH se recorren por las catorce subpáginas temáticas, no por URL fija, porque la nomenclatura <code>r_&lt;nnnn&gt;_&lt;año&gt;</code> es predecible pero el año de subida no. El <code>robots.txt</code> del sitio solo bloquea <code>/wp-admin/</code>, así que la cosecha está permitida; la biblioteca CEDIE, en cambio, la prohíbe con un <code>Disallow: /</code> y por eso quedó afuera. Para detectar lo nuevo se compara el <code>lastmod</code> por URL del <code>sitemap.xml</code> contra el de la corrida anterior, y solo se vuelve a bajar lo que cambió.</p>
 
 <h3>Parser estructural — <code>pdfplumber</code> + expresiones regulares</h3>
 <p><b>Qué hace:</b> corta el Régimen y el Estatuto en unidades de <em>artículo</em> e <em>inciso</em>, respetando que la página está maquetada a dos columnas (norma a la izquierda, reglamentación a la derecha).</p>
@@ -663,6 +678,7 @@ volumes: { qdrant_data: }</code></pre>
 <div class="scroll"><table>
 <thead><tr><th>Librería</th><th>Para qué</th><th>Por qué ésta</th><th>Clase</th></tr></thead>
 <tbody>
+<tr><td><code>urllib</code> · <code>xml.etree</code> <span class="muted">(estándar)</span></td><td>Cosecha del índice y detección de cambios</td><td>No agrega dependencia: los enlaces salen de los <code>href</code> del índice y el <code>sitemap.xml</code> es XML plano</td><td>—</td></tr>
 <tr><td><code>pdfplumber</code></td><td>Extraer texto y posiciones del PDF</td><td>Da coordenadas, necesarias para separar las dos columnas</td><td>T1</td></tr>
 <tr><td><code>pydantic</code></td><td>Validar registros y contratos</td><td>Frontera entre lo que el parser leyó y lo que tratamos como verdad</td><td>T2</td></tr>
 <tr><td><code>rank_bm25</code></td><td>Recuperación léxica</td><td>Sin modelo, sin entrenamiento, se calcula al vuelo</td><td>T1</td></tr>
@@ -693,7 +709,9 @@ volumes: { qdrant_data: }</code></pre>
 <p class="muted"><b>Entrega:</b> los datos con los que trabaja todo lo demás · <b>Construye:</b> bloque 1 del diagrama</p>
 <ul>
 <li>Instalar el paquete de español de tesseract — hoy falta y todo se midió en inglés</li>
-<li><code>fuentes.sh</code>: descarga los cuatro PDF, verifica HTTP 200 y recuento de páginas</li>
+<li><code>fetch_corpus.sh</code>: descarga la base de cuatro PDF, verifica HTTP 200 y recuento de páginas</li>
+<li><b>Cosechar las normas del índice de RRHH</b> — 100 PDF en catorce subpáginas, medidos</li>
+<li><b>Detección de normativa nueva por <code>sitemap.xml</code></b> — comparar <code>lastmod</code> por URL contra la corrida anterior</li>
 <li>Parser del Régimen: separar las dos columnas (norma · reglamentación) y extraer artículo e inciso</li>
 <li>Parser del Estatuto: títulos y capítulos</li>
 <li>Re-render del Manual a 300 dpi y re-OCR con tesseract + <code>spa</code></li>
@@ -702,7 +720,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Modelos Pydantic de validación; los registros que no validan se rechazan, no se arreglan</li>
 </ul>
 
-<h3>② Grafo normativo</h3>
+<h3>② Grafo normativo </h3>
 <p class="muted"><b>Entrega:</b> el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> determinista · <b>Construye:</b> bloque 2b</p>
 <ul>
 <li>Parser del índice temático (tomo II, págs. 78-82): nombre · escalafón · página</li>
@@ -711,9 +729,10 @@ volumes: { qdrant_data: }</code></pre>
 <li>Serializar a JSON y versionar en git — el grafo tiene que poder auditarse a ojo</li>
 <li><b>Contrato de la ficha</b> (Pydantic) derivado de las once columnas del Manual</li>
 <li>Consulta de vecinos por tipo de arista</li>
+<li><b>Resolver qué norma rige cada caso</b> — ponderar escalafón, materia, jerarquía y fecha, en ese orden; el caso de prueba es <code>Res. 1405/88</code> contra el decreto general</li>
 </ul>
 
-<h3>③ Recuperación</h3>
+<h3>③ Recuperación </h3>
 <p class="muted"><b>Entrega:</b> los pasajes correctos y su clausura normativa · <b>Construye:</b> bloques 2a y 3</p>
 <ul>
 <li>Chunking por artículo e inciso — <b>no</b> ventana deslizante</li>
@@ -724,7 +743,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Expansión por grafo sobre la salida del híbrido</li>
 </ul>
 
-<h3>④ Resolución del caso</h3>
+<h3>④ Resolución del caso </h3>
 <p class="muted"><b>Entrega:</b> de la evidencia a una respuesta fundada, o a una abstención fundada · <b>Construye:</b> bloques 4, 5, 6 y las salidas</p>
 <ul>
 <li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>resolver_formulario()</code>, <code>resolver_circuito()</code></li>
@@ -751,7 +770,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Determinismo: temperatura 0, semillas fijas, versiones de modelo pinneadas</li>
 </ul>
 
-<h3>⑥ Borde y seguridad</h3>
+<h3>⑥ Borde y seguridad </h3>
 <p class="muted"><b>Entrega:</b> algo que un directivo puede usar, y el ítem 4 de la consigna · <b>Construye:</b> bloque 7, HITL, derivar, transversal de seguridad</p>
 <ul>
 <li>FastAPI: endpoints de consulta, ficha y confirmación</li>
