@@ -1,0 +1,460 @@
+# Asistente normativo para equipos directivos — Neuquén
+
+**Trabajo final · Procesamiento de Lenguaje Natural III · FIUBA**
+Vista del estado actual del proyecto. No es bitácora: describe cómo están las cosas hoy.
+
+Cada afirmación lleva su estado epistémico:
+
+| | |
+|---|---|
+| `[v]` | verificado, con la evidencia citada en el mismo lugar |
+| `[m]` | medido por nosotros, con script reproducible |
+| `[i]` | inferido, **no** verificado |
+
+---
+
+# A. Encuadre
+
+## A1. Qué pide la consigna
+
+Fuente: `Clase1_PLN3.pdf`, slides 4 y 5. Docentes: Mg. Oksana Bokhonok y Esp. Abraham Rodriguez (slide 1).
+
+**Entrega** `[v]` — Repositorio enviado por correo a **ambos** docentes. Admite forma **individual** ("de forma grupal o individual"). Vence *"a más tardar el día correspondiente a la Teoría 7"* `[v]`; fuera de término, **−2 puntos** `[v]`. `[i]` Esa fecha es el **2 de diciembre de 2026** — dato aportado por Bel, **no** verificable en el material: ninguna de las siete clases contiene fecha de calendario. La nota global es Proyecto + Test de opción múltiple (la encuesta de grupo no aplica en modalidad individual).
+
+**Restricción de tiempo** — Al 13 de noviembre quedan **19 días corridos / 13 hábiles**, en modalidad individual. El alcance está limitado por esto más que por capacidad técnica. La reducción de alcance correspondiente está propuesta pero **no decidida**: ver §F.
+
+**El repositorio debe contener** `[v]`:
+- Código funcional y modular, con nivel de preproducción.
+- Informe técnico en PDF con secciones fijas: objetivo · arquitectura general (diagrama de flujo y descripción de componentes) · implementación técnica (herramientas y módulos) · evaluación (métricas de modelos, agentes y RAG) · resultados y ejemplos · conclusiones y mejoras futuras.
+- Además: presentación final de **15 minutos**.
+
+**Los 7 ítems obligatorios** `[v]`:
+
+| # | Ítem | Exigencia textual |
+|---|---|---|
+| 1 | API funcional | FastAPI (preferido por escalabilidad) o Streamlit |
+| 2 | ≥ 2 agentes con comunicación dinámica | roles diferenciados, prompts estructurados, mensajes reflexivos o cadenas de razonamiento; autoevaluación o retroalimentación |
+| 3 | RAG | modelos tipo retriever-ranker; relevancia del contenido y **trazabilidad de fuentes** |
+| 4 | Seguridad | control de acceso, filtrado de inputs, validación de outputs, auditoría continua |
+| 5 | Flujo de datos completo y modular | componentes desacoplables y monitoreables |
+| 6 | Optimización de costos/latencia | al menos una acción |
+| 7 | Evaluación y métricas | tres familias: modelo (latencia, tokens, BLEU/ROUGE/similitud semántica), agentes (coherencia, calidad del diálogo, redundancia evitada, latencia), RAG (recall, precisión@k, tiempo de recuperación, cobertura de contexto útil) |
+
+**Los 2 opcionales** `[v]`: modelo CNN/ViT preexistente para inferencia · acción final disparada automáticamente (Gmail/SMTP, log externo, webhook, Slack, Notion).
+
+**Dos cláusulas que condicionan el alcance** `[v]`:
+- *"La entrega es de un POC funcional (a priori, **sin un ajuste fino**)"* → no se espera fine-tuning de ningún modelo.
+- *"Se puede proponer proyectos diferenciales, con carga/complejidad equivalente. Los proyectos diferenciales deben ser aprobados por la cátedra."*
+
+## A2. Qué es el proyecto
+
+Asistente de consulta normativa para equipos directivos y docentes de escuelas de la provincia del Neuquén. Entrada: una pregunta en lenguaje natural sobre un caso administrativo real ("un profesor pide licencia para un evento deportivo"). Salida: qué licencia corresponde, bajo qué condiciones, qué documentación la avala, qué formulario, qué plazos corren y a quién se remite — todo con cita de artículo e inciso.
+
+**La contribución no es el asistente.** Eso ya existe desplegado en dos provincias (§C1). La contribución es medir el escalón previo que ninguno de los dos atraviesa: **la normativa de referencia está en documentos degradados cuya estructura se destruyó en la digitalización, y sin recuperarla las técnicas publicadas de RAG legal no son aplicables.**
+
+El POC mide, sobre preguntas reales de directivos, cuánto mejora recuperar esa estructura, contra dos líneas de base.
+
+---
+
+# B. Corpus
+
+## B1. Inventario
+
+Todos verificados por descarga directa (HTTP 200) y medición del PDF `[m]`:
+
+| Documento | URL | Págs | Producer | Tokens corruptos | Estado |
+|---|---|---|---|---|---|
+| **Régimen de Licencias, Justificaciones y Franquicias** (Decreto 1.429/73) | `neuquen.edu.ar/wp-content/uploads/2022/07/RegimenLicenciasJustificacionesFranquicias.pdf` | 66 | Microsoft Word 2010 | 90/16.548 = **0,5%** | limpio, nativo digital |
+| **Manual de Procedimientos — Parte I** | `neuquen.edu.ar/wp-content/uploads/2022/10/Manual_de_procedimientos.pdf` | 72 | **Readiris Build 4787** | 1.614/14.816 = **10,9%** | escaneo OCR degradado |
+| **Manual de Procedimientos — Parte II** | `neuquen.edu.ar/wp-content/uploads/2017/10/Manual_de_procedimientos_parte_II.pdf` | 84 | **Readiris Build 4787** | 1.891/15.535 = **12,2%** | escaneo OCR degradado |
+| **Estatuto del Docente** (Ley 14.473 y normas reglamentarias) | `neuquen.edu.ar/wp-content/uploads/2020/03/Estatuto-del-Docente-Ley-14473.pdf` | 240 | Microsoft Word 2010 | 1.010/80.255 = **1,3%** | limpio |
+| Estatuto del Docente (copia 2022/10) | `neuquen.edu.ar/wp-content/uploads/2022/10/Doc-LEY-N-14473-Estatuto-del-Docente-1.pdf` | 240 | Microsoft Word 2010 | idéntico | duplicado del anterior |
+| Estatuto Docente — Título I | `neuquen.edu.ar/wp-content/uploads/2022/07/Estatuto_Docente.pdf` | 29 | 5D PDF Creator | 6/504 = 1,2% | parcial, solo Título I |
+
+**Total operable**: 378 páginas en los tres documentos principales (Régimen + Manual I/II + Estatuto son 462 contando la Parte II).
+
+**Otras fuentes identificadas, no incorporadas aún** `[v]`:
+
+- **Índice de Normativa RRHH docente del CPE** — `neuquen.edu.ar/normativas-resoluciones-disposiciones/normativa-rrhh-personal-docente/`. Es el catálogo oficial; punto de partida para completar el corpus.
+- **Formularios oficiales** — `neuquen.edu.ar/informacion-general-y-formularios/jubilaciones/`. Los formularios numerados están publicados sueltos.
+- **InfoLeg provincial** — `infoleg.neuquen.gov.ar`. Sistema de información legal de la provincia; es la vía seria para resolver vigencia.
+- **Boletín Oficial** — `boficial.neuquen.gov.ar`.
+- **Biblioteca CEDIE (Koha)** — `bibliotecacedie.neuquen.edu.ar`. **41.229 registros bibliográficos** según su propio sitemap (`lastmod` 2024-09-19) `[m]`. Su sector Legislación da acceso a leyes, decretos, resoluciones y circulares del ámbito educativo `[v]`. **Dos restricciones**: (a) un catálogo Koha guarda fichas bibliográficas, no necesariamente texto completo — los 41k son el acervo entero de la biblioteca, no 41k normativas `[v]`; (b) su `robots.txt` contiene `User-agent: * / Disallow: /`, o sea que prohíbe la cosecha automatizada `[v]`. La vía correcta es pedir export o acceso a la API REST/OAI-PMH de Koha: `cedie@neuquen.gov.ar`, 299-5113559.
+
+**No existe versión en mejor estado del Manual** `[v]`. Las copias en Scribd y Studocu son re-subidas del mismo PDF. Ese archivo es la fuente.
+
+## B2. Estructura explotable
+
+El corpus tiene estructura regular y determinista. Esto es lo que habilita todo lo demás.
+
+**El join por inciso** `[v]` — El `Art. 6°` enumera los tipos de licencia por inciso; el `Art. 7°` da las condiciones **de las mismas letras**; la columna derecha de cada página trae la reglamentación; el Manual tiene el trámite. Es un join determinista, no semántico.
+
+Taxonomía completa verificada:
+
+- **`Art. 3°`** — licencia anual ordinaria. El inciso a) es una tabla pura:
+  ```
+  Hasta  5 años de antigüedad → 20 días corridos
+  Hasta 10 años               → 25 días
+  Hasta 15 años               → 30 días
+  Más de 15 años              → 35 días
+       (antigüedad computada al 31 de diciembre del año del beneficio)
+  ```
+- **`Art. 4°`** — salud: a) afecciones comunes · b) afecciones o lesiones de largo tratamiento · c) hasta dos años con goce íntegro · d) maternidad · e) atención de miembro del grupo familiar.
+- **`Art. 6°`** — especiales: a) representación política · b) representación gremial · c) rendir exámenes, hasta 28 días laborables · d) razones particulares, hasta 1 año por decenio · e) razones de estudios, hasta 1 año prorrogable · f) estudios o investigaciones científicas · g) matrimonio · h) actividades deportivas no rentadas · i) acompañar al cónyuge al exterior · j) incorporación a FFAA · k) reservista.
+- **`Art. 7°`** — las condiciones de cada inciso del `Art. 6°`.
+- **`Art. 8°`** — justificaciones: a) nacimiento, 2 días laborables · b) fallecimiento · c) fenómenos meteorológicos y fuerza mayor.
+
+**Caso testigo del multi-hop** `[v]` — "¿qué licencia corresponde a un docente que va a un evento deportivo?" no se responde con un solo artículo:
+- `Art. 6° inc. h)`: *"Actividades deportivas no rentadas, ya sean integrando delegaciones representativas o para participar de selecciones previas."* Reglamentación: *"Sin reglamentación."*
+- `Art. 7° inc. h)`: *"se acordará con goce de sueldo, **cuando sea para justas internacionales**, a requerimiento expreso del agente designado miembro integrante de delegación o participante de selección previa, quien deberá acompañar la constancia respectiva, expedida por el **Comité Olímpico Argentino, Confederación Argentina de Deportes o Unión Argentina de Rugby**"*. Más: *"no requiere una antigüedad determinada."*
+- El trámite está en el Manual.
+
+Recuperar solo el `Art. 6°` produce una respuesta **correctamente fundada y administrativamente equivocada**.
+
+**El esquema tabular del Manual** `[v]` — Cada trámite está tabulado con 11 columnas (verificado sobre la página 36, "RENUNCIA POR ACOGERSE A LA JUBILACION"):
+
+`ARTICULO` · `CODIGO A INFORMAR` · `NIVEL Y/O MODALIDAD` · `SITUACION DE REVISTA` · `REGLAMENTACION VIGENTE` · `CANTIDAD DE DIAS` · `DIAS HABILES O CORRIDOS` · `ANTIGÜEDAD REQUERIDA` · `QUE PASA SI SUPERA LOS DIAS PERMITIDOS` · `DOCUMENTACION QUE AVALA` · `CON O SIN SUELDO` · `OBSERVACIONES`
+
+Esas columnas ya son el esquema de datos de un sistema de soporte a la decisión. No hay que inferirlas: el CPE las tabuló.
+
+**El circuito administrativo** `[v]` — Debajo de cada tabla hay un diagrama de carriles con los actores `ISSN · DGRH · AGENTE · ESTABLECIMIENTO · DISTRITO` y pasos numerados 1→6 encadenados. Secuencia textual de la página 36: *"Informa al agente sobre su jubilación / Comunica al Departamento Jubilaciones DGRH / Remite al agente Formulario N° 009 / Recibe Formulario / Verifica situación del agente / Tramita Norma Legal / Produce cesación de servicio / Remite Norma Legal al establecimiento"*.
+
+**Documentos de salida: qué produce el establecimiento** `[m]` — Medido sobre los dos tomos. La mayoría de las "actas" del Manual son **entradas**, no salidas: Acta de Matrimonio, de Nacimiento, de Defunción son partidas del registro civil que aporta el agente y caen en la columna `DOCUMENTACION QUE AVALA`. Lo mismo con constancia (81 menciones), certificado (76) y declaración jurada (19).
+
+Lo que el establecimiento sí produce:
+
+| Salida | Frecuencia | Quién |
+|---|---|---|
+| Notificación al agente/docente de una Norma Legal | 27 | establecimiento |
+| Planilla de Novedades | 23 | establecimiento |
+| Elevación / remisión de documentación | 11 | establecimiento |
+| Comunicación al distrito / a establecimientos | 12 | DGRH ↔ establecimiento |
+| **Acta de Denuncia de accidente de trabajo** | — | **establecimiento (la redacta)** |
+| Norma Legal (46) · Disposición (46) · Resolución (27) | — | DGRH y CPE, **no** el establecimiento |
+
+**El Acta de Denuncia de Accidente de Trabajo** `[v]` — Única pieza con texto redactado propio por el establecimiento. Verificado sobre las páginas 62 y 63 del tomo I (imagen, no solo texto).
+
+Rúbrica, textual: *"Confeccionará el Acta de denuncia **por cuadruplicado** en todos sus rubros, a saber: 1. Lugar y fecha · 2. Denunciante · 3. Accidentado · 4. Datos del accidente · 5. Testigos · 6. De las firmas · 8. Datos del Establecimiento · 9. Certificado Médico"*. **El rubro 7 no existe en el impreso original** — verificado en la imagen, no es pérdida de OCR.
+
+Procedimiento: (1) comunicación **telefónica** al Departamento de Salud Ocupacional *"previo a todo trámite"* · (2) confección del acta por cuadruplicado · (3) el Responsable concurre con los formularios *"al profesional médico que brinde la primera atención para que complete los datos solicitados en el rubro 9"* · (4) remisión de los cuatro formularios a Salud Ocupacional.
+
+**Plazos legales**: el trabajador damnificado o sus familiares, **30 días** de ocurrido; **los empleadores, 3 días** de haber tomado conocimiento (Ley 1625 y Dto. Reglamentario 4454/86 — vigencia no verificada, texto de 1995).
+
+Ruteo de copias: ORIGINAL y CUADRUPLICADO → Dirección General de Recursos Humanos, de forma inmediata · DUPLICADO → seguimiento del paciente y cobertura asistencial ante la delegación del ISSN · TRIPLICADO → Subsecretaría de Trabajo, que *"establecerá las Juntas Médicas tendientes a determinar el grado de incapacidad y la relación causal"*.
+
+**Ramifica por jurisdicción**: pág. 62 *"Para Neuquén Capital - Plottier y Centenario"*, pág. 63 *"Para el Interior de la Provincia"*. La Parte II repite la hoja de capital en su pág. 56.
+
+**Los dos tomos NO son duplicados: se reparten los trámites** `[m]` — De 64 títulos en el tomo I y 91 en el tomo II, **solo 4 procedimientos aparecen en ambos** (accidentes de trabajo, largo tratamiento, adopción, marco normativo). El resto se divide:
+
+| Tomo I (72 págs, vertical) | Tomo II (84 págs, apaisado) |
+|---|---|
+| **Licencia especial deportiva** (p43-44) | Rendir examen · Razones particulares |
+| Ordinaria para descanso anual (p53) | Vacaciones (ordinaria) · Corto tratamiento de salud |
+| Accidente de trabajo (p60-61) · Maternidad (p64) | Maternidad · Matrimonio (agente e hijos) · Nacimiento |
+| Largo tratamiento (p59) · Representación política (p72) | Enfermedad de familiar · Franquicia por lactancia |
+| Cambio de funciones por embarazo (p68) | Servicio militar · Junta de Clasificación · Junta Electoral · EMETA |
+| Renuncias (p36-37) · Escalafón · Ascensos | **Régimen disciplinario · prevención sumarial · abandono de cargo** |
+| Tabla de códigos de cargos (p16-33) | **Índice temático (p78)** |
+
+Consecuencia: **el POC necesita los dos tomos**. Recortar el II perdería maternidad, matrimonio, nacimiento, enfermedad de familiar, corto tratamiento y vacaciones, que son las licencias de uso más frecuente.
+
+**El índice temático es el inventario maestro** `[m]` — Tomo II, páginas 78 a 82. **86 entradas catalogadas** con tres columnas: nombre de la licencia · escalafón · página de su hoja de trámite. Es la semilla del grafo normativo, ya tabulada por el CPE:
+
+- **Dos escalafones paralelos**: `Docente` (Estatuto del Docente) y `General` (EPCAPP, Estatuto del Personal Civil de la Administración Pública Provincial), con licencias equivalentes pero **artículos y trámites distintos**; algunas figuran como `Ambos`. Las hojas de trámite docentes están en páginas 36-110 y las generales en 114-137, con numeración continua entre tomos (tomo I ≈ 1-72, tomo II ≈ 73-156).
+- **Ocho grupos temáticos**: licencia ordinaria para descanso anual · licencias por enfermedad · licencias por maternidad · licencias por designaciones en cargos directivos · otras licencias · justificaciones · franquicias · régimen disciplinario.
+- El grupo disciplinario cataloga las ocho sanciones del `Art. 54°` del Estatuto del Docente, de amonestación a exoneración (páginas 102-109), más el `Art. 109°` del EPCAPP para el escalafón general.
+
+`[i]` Las 86 entradas incluyen líneas de continuación partidas por el OCR (del tipo *"que requiera atención personal del agente"*), así que el recuento de licencias **distintas** es algo menor y requiere limpieza. No depurado todavía.
+
+**Consecuencia de alcance:** el dominio son **~80 casos catalogados sobre dos estatutos**, no ~20 tipos sobre uno. Esto redimensiona el set de evaluación y descarta poblar el grafo enteramente a mano: el camino es parsear el índice temático, que ya es una tabla.
+
+**El Decreto no es la norma aplicable para el personal del CPE en varios casos** `[v]` — Hallazgo del recorrido del caso deportivo. La hoja *Licencia Especial Deportiva* del Manual (tomo I, **pág. 43**) no remite al `Art. 7°` del Decreto 1429/73 sino a la **`Resolución N° 1405/88`** del CPE (código a informar `21405`), y su alcance es **más amplio** que el del Decreto:
+
+> *"Esta licencia se otorgará a todo deportista que sea designado por autoridad competente para representar a organismos deportivos oficiales. A los dirigentes, entrenadores, directores técnicos, jueces, árbitros…"*
+
+Aplica *"en todos los niveles, modalidades o áreas que integran el CPE"*, a **Escalafón Docente** (Titular, Interino) y **Escalafón General** (Permanente, Temporario). **No exige justas internacionales ni constancia del Comité Olímpico Argentino** — que es lo que sí exige el `Art. 7° inc. h)` del Decreto.
+
+Requisitos según el Manual: *"el agente deberá presentar constancia respectiva"*; al reintegrarse, *"constancia expedida por autoridad organizadora la que contendrá período de participación [y] función"*; y si supera los **treinta (30) días**, el circuito de la pág. 44, con **Formulario 002**, constancia de designación y nota solicitando extensión.
+
+**Consecuencia grave para el proyecto:** un RAG que recupere el `Art. 6° inc. h)` del Decreto y se detenga ahí —o que lo complete con el `Art. 7°`— **da una respuesta más restrictiva que la norma que realmente rige**. Es el mismo modo de falla "bien fundado y administrativamente equivocado", pero con una vuelta de tuerca: no es que falte el artículo condicionante, es que **el cuerpo normativo correcto es otro**. Esto refuerza que el grafo tiene que modelar `rige_para(escalafón, organismo)` y no solo `condiciona`.
+
+`[v]` **Y abre un hueco de corpus**: la `Res. 1405/88` **se cita pero no está en el corpus**. `grep` sobre los tres documentos la encuentra únicamente en la pág. 43 del Manual. Sin su texto, el sistema no puede fundar la respuesta correcta — solo saber que existe y derivar.
+
+**La recuperación de estructura se hace sin modelo de visión** `[m]` — Medido sobre la página 36 del tomo I: el texto embebido (Readiris) recupera 11 de 25 encabezados de tabla; re-renderizar a 300 dpi y re-OCRizar con tesseract recupera **16 de 25**; y agrupar las palabras por su coordenada `left` del TSV reconstruye **7 columnas** con un script de veinte líneas sin afinar. Como la tabla tiene líneas dibujadas, detectarlas con visión clásica es más robusto que clusterizar huecos de texto, y es determinista. `[m]` El preprocesado agresivo (binarizado + despeckle) **empeoró** el resultado: 14 encabezados contra 16 del render simple. `[i]` Para los diagramas de carriles el mismo enfoque geométrico debería servir, porque también son cajas con bordes dibujados — **no medido**, y es el riesgo abierto de §F. Nota: las pruebas corrieron con tesseract en inglés; falta instalar el paquete de español.
+
+`[i]` **ISSN** aparece como carril y como destino del duplicado; el Manual no expande la sigla en el texto extraído. Por contexto —informa al agente cuándo está en condiciones de jubilarse y da cobertura asistencial por delegaciones— sería el Instituto de Seguridad Social del Neuquén. No verificado.
+
+**Los carriles cambian según el trámite** `[v]` — Jubilación: `ISSN · DGRH · AGENTE · ESTABLECIMIENTO · DISTRITO`. Accidente: `ESTABLECIMIENTO · SALUD OCUPACIONAL · DGRH · SUBSECRETARÍA DE TRABAJO`.
+
+**Otros elementos estructurados** `[m]`:
+- **Formularios numerados**: 001, 002, 003, 006, 007, 009, 011.
+- **Códigos de trámite confirmados**: 1101 (jubilación ordinaria), 1108 (edad avanzada), 1102 (invalidez). Hay más, pero un inventario limpio depende del re-OCR: los números de 4 cifras se confunden con años y números de decreto.
+- **Plazos procesales**: 24 horas · 3 días · 5 días · 30 días.
+- **58 expresiones de cantidad** (días/meses/años) solo en el Régimen.
+- **Actores por frecuencia en el Manual**: Director (38), Vicedirector (8), CPE (7), Junta de Clasificación (5), DGRH, Departamento de Administración, Supervisor.
+- **Cobertura temática del Manual**: licencias (125 menciones), renuncias (16), justificaciones (17), franquicias (15), jubilaciones (10), traslados (6), Junta de Clasificación (5), cambio de funciones (3), acumulación, concurso.
+- **Estatuto del Docente**: ~50 capítulos en 8 títulos (concursos, titularización, calificaciones, escalafón, puntaje, incompatibilidades).
+
+## B3. Problemas conocidos
+
+**El Manual es un impreso de enero de 1995** `[v]` — Al pie de cada página: `1ra. Edición - Enero 1995` (22 apariciones). Tiene 31 años. Los encabezados dicen "SECRETARIA DE ESTADO DE EDUCACION / DIRECCION GENERAL DE RECURSOS HUMANOS", nomenclatura anterior a la estructura actual.
+
+**La causa de la degradación no son los typos: es dimensional** `[v]` — La información del Manual es bidimensional (11 columnas + 5 carriles) y el OCR la aplana a una secuencia de texto. Cada celda pierde su columna y cada acción pierde su actor. **Aunque el OCR hubiera leído cada carácter perfecto, el documento seguiría siendo inservible**, porque la estructura no está en las letras.
+
+**Inventario de daño** `[m]`:
+- 213 casos de basura proveniente de líneas y flechas del diagrama leídas como caracteres (`~`, `\`, `:;`, `|--`). Es la fuente dominante.
+- 37 casos de `0→O/o`, concentrados justo en los números de formulario: `NO009`, `n° o11`.
+- Confusiones de trazo vertical en encabezados sobre trama gris: `SlTUACloN DI RE\IISTA`, `c:;oDIGO`, `\llGENTE`, `D~ECaONGENERALDERECURSOSHUMANOS`, `Tramila`, `siluación`.
+- **20 de 62 páginas con texto real (≥50 tokens) superan 15% de basura.** Las páginas sucias promedian 140 tokens contra 296 de las limpias — baja densidad textual, firma de página-tabla.
+
+**El escaneo en sí está limpio y es legible** `[v]` — verificado visualmente sobre las páginas 16, 35, 36 y 47. El problema es la herramienta de conversión, no la imagen. `[m]` Re-OCRizar el escaneo limpio a 300 dpi recupera 16 de 25 encabezados contra 11 del texto embebido, y las coordenadas del TSV reconstruyen 7 columnas. No hace falta un modelo generativo.
+
+**El Régimen tiene maqueta a dos columnas** `[v]` — norma a la izquierda, reglamentación a la derecha. `pdftotext` las intercala en la misma línea. El chunker de ventana deslizante de la cátedra (`raglib/documents.py`) mezclaría norma con reglamentación de otro inciso.
+
+**Vigencia: el riesgo principal y no resuelto** `[v]` — El Decreto es de 1973 y el Manual de 1995. La columna del Manual dice `REGLAMENTACION VIGENTE` — vigente en 1995. Existe evidencia de modificaciones recientes al régimen de licencias médicas. La cadena de resoluciones modificatorias **no está verificada**.
+
+## B4. Lo que falta conseguir
+
+1. La cadena de resoluciones que modificaron el Decreto 1.429/73 desde 1973. Vía: InfoLeg provincial y Boletín Oficial.
+2. Si existe una edición del Manual posterior a 1995.
+3. Si el sector Legislación de CEDIE tiene texto completo o solo fichas catalográficas.
+4. Si el CPE de Neuquén ya tiene algún asistente normativo interno no indexado en la web.
+5. **El texto de la `Resolución N° 1405/88`** (licencia especial deportiva), citada por el Manual pero ausente del corpus. `[i]` Probablemente haya más resoluciones en la misma situación: el Manual cita normas que no incluye. Hay que auditar sistemáticamente qué normas cita cada hoja de trámite y cuáles de ésas faltan.
+
+---
+
+# C. Estado del arte
+
+## C1. Sistemas desplegados
+
+**Chat Normativo — CGE, Corrientes** `[v]` — `consejo.mec.gob.ar/chatbot`. Asistente sobre normativa educativa provincial (Estatuto del Docente, Reglamento Escolar). **Construido sobre Google NotebookLM.** Responde en lenguaje natural con referencias numeradas; al pasar el mouse se ve el fragmento original. Descargos explícitos: las respuestas son *"orientativas"*, pueden contener imprecisiones, y *"toda consulta o decisión administrativa deberá basarse exclusivamente en la normativa original vigente"*. **Sin evaluación publicada.**
+
+**NEXO IA — MECCyT, Chaco** `[v]` — `nexoia-chaco.netlify.app`. Piloto lanzado en septiembre de 2026. **Cinco agentes**: LEX (legal), DATA, REDACTA, ALERTA, CONVIVE. Cubre Ley 26.206, Ley 647-E (Estatuto del Docente de Chaco), resoluciones del CFE y decretos provinciales. LEX cita artículos específicos. Entre sus flujos publicados figura **"cálculo de licencias (3 minutos)"**. Usuarios: docentes, directivos, personal ministerial. **Sin evaluación publicada.**
+
+**Governed Sovereign RAG — Tlaxcala, México** `[v]` — arXiv 2610.36561. El referente metodológico. Desplegado en el portal oficial del estado: 1.143 trámites, 924 oficinas. Tres pilares: (a) **ruteo epistémico tripartito** — responder / pedir aclaración guiada por facetas / **abstenerse**; (b) **verificador numérico determinista** con invalidación SHA-256, todo monto o plazo debe pertenecer al registro oficial recuperado; (c) plantillas deterministas para tráfico repetitivo.
+Evaluación: **380 trazas de producción en 8 semanas + benchmark estratificado de 200 consultas con 5-fold CV**. Resultados: 86,41% ± 7,50%; **89,47% del tráfico resuelto sin generación libre**; **cero alucinaciones en montos fiscales** en 40 casos; 86,50% de exactitud estricta (+10 pts sobre baseline de gate binario). Números incómodos y útiles: **53,33% de abandono de usuarios durante las aclaraciones** (resolución efectiva 70,87%) y p95 de 30,4 s bajo cola de CPU.
+
+**gov.pt — Portugal** `[v]` — Asistente virtual con RAG sobre 2.300+ servicios públicos, abierto al público desde enero 2025, gratuito y sin autenticación.
+
+**España** `[v]` — 25 chatbots desplegados en administración pública (5 nacionales, 4 regionales, 14 locales). La literatura observa que **la evaluación rigurosa de sistemas en producción, en lugar de prototipos, sigue siendo rara**.
+
+**Neuquén** `[v]` — Hay actividad en IA educativa pero **no se encontró evidencia de un asistente de normativa para directivos**: existe un chatbot de WhatsApp del CPE para novedades a familias y estudiantes (+54 299 4766441), ~9.000 docentes capacitados en IA vía Escuela Digital Neuquina, y un chatbot provincial de Defensa del Consumidor (otro dominio). Esto es ausencia de evidencia, no evidencia de ausencia.
+
+## C2. Literatura
+
+**Cuánto fallan estos sistemas**
+
+| Hallazgo | Fuente | Número |
+|---|---|---|
+| Herramientas legales comerciales vendidas como "hallucination-free" por usar RAG | Magesh et al., Stanford RegLab — arXiv 2405.20362, *J. Empirical Legal Studies* 2025 | Lexis+ AI **17%**, Westlaw AI-AR **33%** de alucinación |
+| QA sobre normativa estatutaria (no jurisprudencia) | LaborBench, Yale 2026 | F1 **< 70%** incluso con RAG |
+| Benchmark de retrieval legal anotado por expertos | LegalBench-RAG — arXiv 2408.10343 | 6.858 pares, 79M caracteres |
+| Statutes con soporte etiquetado | Housing Statute QA, RegLab — arXiv 2505.03970 | 6.853 pares QA |
+
+**Taxonomía de errores de Stanford** `[v]`, la más útil para diseñar la evaluación: ***incorrect*** (describe mal la norma) vs ***misgrounded*** (describe bien la norma pero cita algo que no la sostiene). El segundo es el peligroso porque parece correcto.
+
+**Trabajo relacionado sobre groundedness y citas** `[v]`: *Measuring the Groundedness of Legal QA Systems* (arXiv 2410.08764) · *LegalCiteBench* (arXiv 2605.10186) · *Knowing the Form, Not the Function: Auditing Answer–Authority Decoupling in Legal Benchmarks* (arXiv 2608.02621).
+
+**El antecedente más cercano en método y lengua no inglesa** `[v]`: *Evaluating RAG for French immigration law: a benchmark and baseline study* (arXiv 2607.24449) — derecho administrativo, lengua no inglesa, benchmark + baseline. Es el formato de informe a imitar.
+
+**Técnicas que atacan los problemas concretos de este corpus** `[v]`:
+
+| Problema del corpus | Técnica publicada |
+|---|---|
+| Maqueta a dos columnas, estructura de artículos | *StrucChunk: Structure-Aware Retrieval for Legal Document RAG* — arXiv 2610.26313 |
+| Respuesta incompleta por recuperar un solo artículo | *Enhancing Legal IR Through Metadata-Driven Multi-Hop RAG* — COMPSAC 2026. Descomposición de consulta + extracción de metadatos guiada por LLM + retrieval híbrido sparse-dense + reranking con cross-encoder de dominio. La literatura es explícita: *"las consultas legal-administrativas son inherentemente multi-hop"* |
+| Vigencia de un decreto de 1973 | *Graph RAG for Legal Norms* — arXiv 2505.00039. Recuperación *point-in-time*, eventos legislativos como nodos. El RAG plano *"es ciego a la estructura jerárquica, diacrónica y causal del derecho"* |
+| Cuándo no responder | *Building Legal Reward Models for Grounding and Abstention* — arXiv 2609.14739; conformal abstention con garantías de faithfulness |
+| Arquitectura multiagente para compliance | *RAGulating Compliance* — arXiv 2508.09893 (multiagente + grafo de tripletas regulatorias); *A Multi-Agent RAG Framework for Regulatory Compliance Checking* — TOSEM 2025, `doi/10.1145/3785472` |
+
+**RAG en español — los dos baselines publicados** `[v]`:
+
+*Evaluación Experimental de Estrategias de Retrieval en Arquitecturas RAG Aplicadas al Dominio Judicial* — Julio César Bossero, **UNLaM**, 55 JAIIO (2026). `55jaiio.sadio.org.ar/wp-content/uploads/2026/07/25.pdf`. Corpus de **2.592 fallos judiciales argentinos, 46.382 fragmentos**. Pipeline local: Recursive Character Text Splitter + ChromaDB + `all-mpnet-base-v2` + LLM local. Sin reranker.
+
+| Métrica | Promedio | Desvío |
+|---|---|---|
+| Precision@5 | **0,200** | 0,094 |
+| MRR | 0,541 | 0,349 |
+| Similitud coseno | 0,758 | **0,021** |
+
+Dos cosas decisivas: **usa un modelo de embeddings en inglés** (`all-mpnet-base-v2`) sobre texto en español; y **la similitud coseno no contiene información sobre relevancia** — se mantiene entre 0,71 y 0,77 mientras la precisión varía de 0,00 a 0,40. Una consulta obtiene Precision@5 = 0,00 y MRR = 0,00 con similitud 0,773. El autor lo reconoce: el modelo *"logra agrupar los fragmentos en una región semántica coherente, incluso cuando la precisión de la respuesta relevante es baja"*. Su trabajo futuro declarado: *"embeddings jurídicos especializados, técnicas de re-ranking con cross-encoders y optimización del esquema de chunking"*.
+
+*Terminology Enhanced Retrieval Augmented Generation for Spanish Legal Corpora* — Martín-Chozas, Calleja, Rodríguez Limón (UPM), LDK 2025, ACL Anthology `2025.ldk-1.16`. Corpus: **Estatuto de los Trabajadores español**, estructuralmente lo más cercano al Estatuto del Docente. Compara Mistral / LLaMA3.2 / Granite3-dense con **RoBERTalex** y **roberta-base-bne**, más expansión de consulta con sinónimos de terminología controlada. Mejor combinación Mistral + RoBERTalex: ROUGE-1 0,35 · ROUGE-L 0,23 · F1 0,19 · BERTScore 0,95. La expansión de consulta sube F1 de **0,19 → 0,21** y SAS de 0,59 → 0,60. El paper califica al español como ***"low-resource language"*** para el dominio legal.
+
+**Modelos de embeddings para español** `[v]` — Marco de referencia: MMTEB (arXiv 2502.13595, ICLR 2025), 500+ tareas y 250+ idiomas; `github.com/jina-ai/mteb-es` para datasets en español. Números que circulan para retrieval en español (nDCG@10): jina-embeddings-v3 = 52,12 · bge-m3 = 47,75 · multilingual-e5-large = 44,55, con `bilingual-embedding-large` y `jina-embeddings-v3` punteros. **Salvedad**: esas cifras provienen del material de Jina — conflicto de interés; conviene confirmar en el leaderboard de MTEB.
+Específicos de dominio legal español, del Plan-TL del BSC: **RoBERTalex** (preentrenado sobre 8,9 GB de corpus legal español) y `roberta-base-bne`; además *MEL: Legal Spanish Language Model* (arXiv 2501.16011).
+`[i]` RoBERTalex es un modelo enmascarado tipo RoBERTa, no un *sentence-embedding* entrenado con objetivo contrastivo para recuperación; usarlo directo como bi-encoder podría rendir por debajo de un multilingüe entrenado para retrieval, aunque sepa más derecho español. **No verificado** — no se encontró comparación contra e5/bge multilingüe.
+
+## C3. El hueco
+
+Se deriva de C1 y C2, no se afirma suelto:
+
+1. **Todos los sistemas y papers asumen un corpus limpio.** Tlaxcala partió de una base estructurada de 1.143 trámites. Corrientes entregó PDFs a NotebookLM. LegalBench-RAG, Housing Statute QA y LexRAG trabajan sobre texto legal nativo digital. StrucChunk hace chunking consciente de estructura *sobre documentos cuya estructura todavía existe*. Graph RAG construye el grafo asumiendo que la jerarquía es parseable. **Ninguno aborda la recuperación de estructura como paso previo medible.**
+2. **Ninguno de los dos sistemas provinciales argentinos publicó evaluación.** Y la literatura señala que, en general, la evaluación de sistemas en producción es rara.
+3. **No existe benchmark de QA sobre normativa administrativa argentina en español con el artículo de soporte etiquetado.** El equivalente más cercano, Housing Statute QA, tiene 6.853 pares etiquetados — de derecho habitacional de EE.UU.
+4. **Nadie comparó embedders sobre normativa administrativa en español.** Los dos papers en español lo nombran explícitamente como trabajo futuro y ninguno lo hizo.
+
+---
+
+# D. Mediciones propias
+
+Todas reproducibles. Los scripts viven en `mediciones/`.
+
+### M1 — Degradación OCR por documento
+
+**Pregunta**: ¿los PDFs del corpus tienen texto utilizable?
+**Método**: `pdfinfo` para el productor; conteo de tokens con mayúsculas internas anómalas o mezcla letra/dígito sobre el texto de `pdftotext -layout`.
+**Resultado**: Régimen 0,5% · Estatuto 1,3% · **Manual I 10,9% · Manual II 12,2%**. Productores: Word 2010 en los limpios, **Readiris Build 4787** (programa de OCR) en los degradados.
+**Conclusión**: el documento con los "pasos a seguir" —el que más importa para el caso de uso— es el único roto.
+
+### M2 — Degradación por página
+
+**Pregunta**: ¿el daño es uniforme o concentrado?
+**Método**: mismo conteo, segmentado por salto de página (`\f`), con umbral de ≥50 tokens para descartar portadillas.
+**Resultado**: **20 de 62 páginas con texto real superan 15% de basura.** Páginas sucias: 140 tokens de promedio; limpias: 296.
+**Conclusión**: el daño se concentra en las páginas-tabla y páginas-diagrama. Hay que re-procesar ~20 páginas, no 156.
+
+### M3 — Cross-encoder de la cátedra sobre consulta en español
+
+**Pregunta**: ¿`ms-marco-MiniLM-L-6-v2` ordena bien pasajes legales en español?
+**Método**: 7 candidatos del Régimen (2 correctos, 5 distractores) contra la consulta del evento deportivo.
+**Resultado**: el orden es **correcto** — los dos GOLD quedan 1° y 2°. Pero los scores absolutos son todos negativos; el mejor es **−2,998**. En inglés, un pasaje relevante puntúa **+2,291**.
+**Conclusión**: el ranking sobrevive, la calibración no.
+
+### M4 — Test controlado español vs inglés
+
+**Pregunta**: ¿es el idioma o el contenido?
+**Método**: mismo contenido semántico en ambos idiomas, par relevante y par irrelevante.
+
+| | Relevante | Irrelevante | **Separación** |
+|---|---|---|---|
+| Inglés | +1,770 | −8,178 | **+9,948** |
+| Español | +0,042 | −0,404 | **+0,446** |
+
+Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
+**Conclusión**: **el poder discriminativo cae 22×** al cambiar de idioma, y el modelo no puede tender puentes entre idiomas. Con 0,446 de separación **no existe umbral de abstención posible**. Esto coincide, de forma independiente, con el σ = 0,021 de la similitud coseno en Bossero (§C2).
+
+### M5 — Reranker multilingüe
+
+**Pregunta**: ¿cuánto se recupera cambiando de modelo?
+**Resultado**: `ms-marco-MiniLM-L-6-v2` separación **+0,446** → `mmarco-mMiniLMv2-L12-H384-v1` separación **+3,791**.
+**Conclusión**: **8,5× de recuperación** cambiando un string en `config.json`. Sigue por debajo del 9,948 de inglés sobre inglés.
+
+`[i]` **Pendiente de medir**: el embedder (`all-MiniLM-L6-v2`) sufre presumiblemente lo mismo, pero no fue testeado.
+
+---
+
+# E. Decisiones vigentes
+
+**El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.
+
+**Alcance del POC: licencias y justificaciones.** El propio Manual lo justifica: licencias (125 menciones), justificaciones (17) y franquicias (15) dominan el documento. Renuncias, jubilaciones, traslados, Junta de Clasificación y concursos quedan fuera del POC.
+
+**Modelo de visión documental: no se usa — medimos que no hace falta.** No reclamamos el ítem opcional de CNN/ViT. La recuperación de estructura se hace **determinista**: re-render a 300 dpi, re-OCR con tesseract, y reconstrucción de columnas agrupando palabras por su coordenada `left` del TSV (medición M6). Tres razones: (1) nuestra propia medición muestra que la vía determinista gana en tablas —16 de 25 encabezados contra 11 del texto embebido, y 7 columnas reconstruidas con veinte líneas sin afinar—; (2) **es más coherente con la tesis**: si el argumento del proyecto es que el LLM no decide, recuperar la estructura con código en vez de con un modelo generativo refuerza ese argumento en lugar de contradecirlo; (3) con 13 días hábiles, saca una dependencia que no hay tiempo de depurar. Los diagramas de carriles también son cajas con bordes dibujados, así que el mismo enfoque geométrico aplica. **El proyecto entrega 7 obligatorios + 1 opcional** (la acción automática), y la consigna no exige los dos.
+
+**Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
+
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio: con 0,446 de separación la abstención no es implementable.
+
+**Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos.
+
+**El multi-hop se resuelve con grafo explícito, no con retrieval.** El join `Art. 6° inc. X → Art. 7° inc. X → reglamentación → trámite` es determinista. Construirlo como grafo convierte el caso multi-hop en un lookup.
+
+**La abstención deriva a una persona, no corta.** Cuando el sistema se abstiene, arma el resumen del caso y lo rutea a Dirección de Personal o al supervisor. Razón: Tlaxcala reporta 53,33% de abandono durante las aclaraciones.
+
+**Los campos del caso se extraen literales; la generalización va solo en la query.** El LLM convierte texto libre en campos una sola vez, al entrar, y **no devuelve el tipo de licencia** — eso es la respuesta y sale del corpus. El campo `hecho` se guarda tal como lo dijo el directivo ("competencia de escalada", no "evento deportivo"): generalizar es un juicio normativo encubierto, borra lo que la norma necesita —la `Res. 1405/88` pregunta por designación de autoridad competente, que depende de si la competencia es federada o privada— y rompe la correspondencia entre la auditoría y el caso real. La expansión con sinónimos se aplica a la **query de recuperación**, que es descartable, no al campo, que alimenta ficha, auditoría y derivación. Técnica con antecedente: *Terminology Enhanced RAG for Spanish Legal Corpora* (UPM, LDK 2025) reporta F1 0,19 → 0,21 con expansión de consulta sobre terminología controlada.
+
+**Un solo rol de usuario: el equipo directivo.** No hay vista para docentes. La consigna pide *"definir políticas de control de acceso… según corresponda"* (ítem 4) pero **no pide roles de usuario**: la palabra "rol" aparece una sola vez en todo el enunciado, en el ítem 2, referida a los roles de los *agentes*. Las vistas diferenciadas eran invención nuestra y quedan en mejoras futuras.
+
+El control de acceso se mantiene, con una justificación más fuerte que los roles: el `Art. 4°` son licencias por salud, así que hay **datos de salud de docentes identificables**. Eso exige autenticar y exige que **el retriever no devuelva contenido de casos ajenos** — vale con un solo rol. Y según T2 lámina 28, la autorización va *"también durante la recuperación RAG"*, no solo en la API; es la mitigación que la clase asigna a **OWASP LLM02 · Divulgación de información sensible**.
+
+**No se scrapea CEDIE.** Su `robots.txt` lo prohíbe. La vía es pedir export o acceso a la API.
+
+**Diseño de la evaluación: tres brazos sobre el mismo set de preguntas reales.**
+
+| Brazo | Qué es | Qué representa |
+|---|---|---|
+| A | NotebookLM con los PDFs crudos | el sistema de Corrientes, literalmente reproducible |
+| B | Pipeline híbrido de la cátedra (BM25 + denso + RRF + cross-encoder) sobre los PDFs crudos | el estado del arte "normal" |
+| C | El mismo pipeline sobre los campos recuperados con visión | la contribución |
+
+La pregunta que responde: **¿cuánto del fracaso en normativa administrativa es del retriever y cuánto de que el documento llegó roto?** Si el delta es grande, hay resultado fuerte; si es chico, hay resultado negativo publicable. La consigna pide métricas, no pide ganar.
+
+**Ablación secundaria de selección de modelo**: `all-MiniLM-L6-v2` (control negativo) vs `multilingual-e5-large` vs `bge-m3` vs `jina-embeddings-v3` vs `RoBERTalex`; rerankers `mmarco-mMiniLMv2-L12-H384-v1` vs `bge-reranker-v2-m3`.
+
+**El producto no es un bot de preguntas y respuestas: es un resolutor de casos.** La entrada no es una pregunta sino un caso ("Pérez, 12 años de antigüedad, titular, pide 5 días para un torneo provincial de hockey"). La salida no es prosa con citas sino una **ficha de trámite resuelta**, campo por campo, con cada campo trazado a su artículo.
+
+**El esquema de salida es el esquema recuperado.** Las 11 columnas que el CPE tabuló en 1995 (§B2) son el formato de la respuesta. No es una feature agregada encima del proyecto: es la consecuencia directa de haber recuperado la estructura. Cuatro propiedades que lo distinguen de un chatbot:
+
+1. **Puede responder que no, y fundarlo.** Un retriever semántico matchea "deportivo" → `Art. 6° inc. h)` → "sí corresponde". Con el join al `Art. 7°`, el sistema dice *no corresponde con goce de sueldo* y nombra la condición que falla (torneo provincial ≠ justas internacionales).
+2. **El verificador controla completitud, no solo fundamentación.** No pregunta "¿está citado?" sino "¿están todos los artículos que condicionan esta respuesta?". Se niega a emitir veredicto si tiene el artículo del tipo pero no el de las condiciones.
+3. **Responde consecuencias**, no solo requisitos: hay una columna llamada `QUE PASA SI SUPERA LOS DIAS PERMITIDOS`.
+4. **Los números salen de código**, no del modelo.
+
+Además, la salida estructurada **abarata la evaluación**: comparar fichas campo contra campo es *exact match* (¿acertó el artículo? ¿los días? ¿la documentación? ¿el veredicto?), mucho más barato y defendible que medir prosa con ROUGE o BERTScore — que es lo que hizo el paper de la UPM y por eso reporta F1 0,19.
+
+**Ítem opcional de acción automática: asistencia a la confección del Acta de Denuncia de accidente.** Es el único documento que el establecimiento redacta (§B2). El sistema releva los 9 rubros iterando con el usuario, advierte el plazo de **3 días** que corre para el empleador, indica la rama según jurisdicción y el ruteo de las cuatro copias. **No reemplaza el formulario oficial** —que es un impreso físico por cuadruplicado—: asiste su confección y genera el contenido. **Pero eso solo no califica como acción automática**, porque no sale del sistema. Al haber soltado el opcional de CNN/ViT, éste es **el único opcional que queda**, así que la pieza que lo cubre es el **envío**: mail a Dirección de Personal con el acta adjunta y el caso resumido (Gmail API o SMTP), bajo el portón HITL. La generación del contenido es el insumo; el envío es el ítem.
+
+Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las aclaraciones, porque el usuario quería una respuesta rápida y terminó contestando preguntas. Acá el incentivo está invertido — **el usuario quiere el documento**, así que contestar "¿quiénes fueron los testigos?" no es un peaje previo a la respuesta, es llenar el acta que igual tenía que llenar. Misma mecánica de clarificación por facetas, incentivo alineado.
+
+**Honestidad sobre la novedad**: Chaco publica "cálculo de licencias (3 minutos)" entre los flujos de NEXO IA, así que la calculadora no es nueva, y no hay forma de inspeccionar si lo suyo es determinista o un flujo de LLM. Lo sostenible con evidencia es otra cosa: cada campo trazable a un artículo, los números computados en código, el veredicto negativo fundado, y todo medido contra dos líneas de base.
+
+**Fuera de alcance**: generación de contenido pedagógico (espacio ocupado por Docente.com.ar, EdubotAI, Apollo y el propio NEXO IA) y convivencia escolar con estudiantes (involucra menores y datos sensibles; eleva demasiado la vara de privacidad para un POC).
+
+---
+
+# F. Abiertos
+
+**Riesgos**
+
+1. **Vigencia — ya no es un riesgo, es un hecho verificado** `[v]`. El corpus base está **superado para los procedimientos**, y hay prueba documental. El instructivo *MEDICINA LABORAL* del CPE (mayo 2026, `neuquen.edu.ar/wp-content/uploads/2026/05/`) dice que las licencias médicas se rigen hoy por **Decreto 2793/04**, **Resolución 0783/21** y **Resolución 0411/26**, y que el trámite es: aviso por **SISO** (Sistema Integral de Salud Ocupacional) dentro de **72 horas hábiles** → auditoría en otras 72 → respuesta por mail vía **PORTAL ÚNICO**, con cuatro desenlaces (justificar todo · rechazar el certificado · **justificar menos días que los indicados por el médico** · citar a junta médica), más ocho requisitos formales del certificado.
+
+   El Manual de 1995 manda, para lo mismo, llenar un formulario en papel por cuadruplicado y entregarlo a mano. **Un sistema construido solo sobre el corpus publicado le daría al directivo un procedimiento que ya no existe.**
+
+   Hay además un **nomenclador con topes de días por patología** aprobado por resolución del CPE y resistido por ATEN (bronquitis 5 días; mastitis, mastalgia, extracciones dentales y ojo rojo 3 días; conjuntivitis e infecciones dentales 5 días; a los 90 días acumulados de salud mental, evaluación psiquiátrica obligatoria por profesional distinto del tratante; más de un año, psicodiagnóstico laboral completo). Nada de eso puede estar en un decreto de 1973.
+
+   **Estado de la fuente de resoluciones** `[v]`: se publican como PDF sueltos bajo `/wp-content/uploads/<año>/<mes>/`, con nomenclatura `r_<nnnn>_<año>`. La página índice de Normativa RRHH del CPE las agrupa en 14-16 temas pero **no indica qué norma modifica o deroga a cuál**. No hay texto consolidado publicado. Las resoluciones recientes también vienen escaneadas (la 1980/2025, de 47 páginas, trae `Readiris Build 5644`). Y la red de citas es densa: esa sola resolución referencia a otras doce. El InfoLeg provincial (`infoleg.neuquen.gov.ar`) no se pudo verificar — falla la cadena de certificados TLS.
+
+   **Decisión de alcance:** el POC cubre la **capa norma** (qué licencia corresponde, condiciones, documentación que avala, días) que se apoya en el Decreto 1429/73 y el Estatuto, relativamente estable. **No cubre la capa procedimiento para licencias de salud**, y lo declara explícitamente: toda respuesta de esa categoría emite una advertencia nombrando SISO y la Resolución 0411/26. El sello de vigencia —norma base, última modificación conocida, fecha de corte del corpus— deja de ser un adorno y pasa a ser obligatorio.
+
+   **Y esto refuerza la tesis en vez de debilitarla:** es la segunda demostración independiente de que el cuello de botella es el corpus y no el recuperador. La primera fue estructura destruida (OCR); ésta es contenido superado. Sobre preguntas de procedimiento de licencias médicas, **NotebookLM, el RAG híbrido y nuestro sistema fallan idénticamente**, porque los tres leen el mismo PDF obsoleto. Eso es un resultado medible y es el argumento más fuerte del informe.
+2. **Datos de salud.** El `Art. 4°` son licencias por enfermedad, largo tratamiento, maternidad y atención de familiar. Loguear casos reales implica guardar datos de salud de docentes identificables. O no se persiste el contenido de los casos, o se anonimiza antes de escribir. Esto **es** el ítem de seguridad, no un detalle suyo.
+3. **Abandono en las aclaraciones.** 53,33% en Tlaxcala. Para directivos apurados, el sistema epistémicamente correcto que pregunta antes de responder pierde la mitad de los usuarios.
+4. **La recuperación geométrica puede no alcanzar en los diagramas de carriles.** `[m]` Sobre tablas está medido y funciona (7 columnas con clustering ingenuo). `[i]` Sobre los carriles —donde la estructura son flechas entre cajas, no una grilla— **no está medido**, y al soltar el VLM **no queda fallback generativo**. Mitigación si falla: transcribir a mano los circuitos de las licencias del POC, que son acotados, y declararlo en el informe.
+
+**Preguntas sin responder**
+
+- ¿El acceso a los directivos es directo o a través del equipo de capacitación? Condiciona qué se promete sobre el set de evaluación.
+- ¿Corrientes o Chaco publicaron alguna evaluación? No se encontró, pero no se agotó la búsqueda — faltan actas de congresos argentinos de informática educativa y repositorios institucionales.
+- ~~¿El modo de falla *grounded but incomplete* está sin nombrar?~~ **Resuelto: sí está nombrado, y en la propia materia.** `Clase1_PLN3.pdf`, láminas 43-44, lo llama **Context Recall (Coverage)** — *"si el soporte necesario está completo en el contexto final"*. No es un aporte conceptual nuestro. La misma rúbrica nombra **Abstención correcta**, **Citación correcta** (el *misgrounded* de Stanford) y **Freshness** — *"lag medio entre cambio en fuente e índice actualizado"*—, que es la métrica del problema de vigencia. El plan de evaluación debe anclarse en esa rúbrica.
+
+**Reducción de alcance — propuesta, no decidida**
+
+Entra en conflicto con §E, que describe el alcance completo. Pendiente de resolver.
+
+| | |
+|---|---|
+| Ablación de embedders | de 5 modelos a 2: `all-MiniLM-L6-v2` como control negativo + un multilingüe. El barrido completo pasa a trabajo futuro |
+| Manual de Procedimientos | **los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
+| Vigencia | deja de ser problema a resolver; pasa a limitación documentada + sello de vigencia en cada respuesta |
+| CEDIE | se pide, no se depende |
+| Grafo normativo | poblado parseando el índice temático (tomo II, p.78-82), no a mano ni con extractor general sobre todo el corpus |
+| Acción automática | una sola, pero **tiene que salir del sistema**: mail (Gmail API/SMTP), webhook o log externo. Un formulario precargado no califica — la consigna enumera *"enviar un email… registrar eventos en un log externo, o integrar con servicios de terceros (Webhook, Slack, Notion)"* |
+
+Se mantiene sin recorte: recuperación **determinista** de estructura en las páginas degradadas, los brazos de evaluación, los dos agentes con abstención, FastAPI, las tres familias de métricas.
+
+**Set de evaluación: construcción independiente de terceros**
+
+Para no quedar bloqueados esperando a los directivos, el set base se deriva de la estructura del corpus. El universo real son las **~80 entradas del índice temático** sobre dos escalafones, lo que a 3 formas de pregunta daría ~240 ítems — demasiado para 23 días.
+
+Muestreo propuesto: **una entrada por grupo temático y por escalafón** (8 grupos × 2 escalafones ≈ 16 casos núcleo), más las de mayor frecuencia de uso en escuela (ordinaria, corto tratamiento, maternidad, matrimonio, nacimiento, fallecimiento, enfermedad de familiar), por 3 formas de pregunta —qué licencia corresponde · con o sin goce de haberes · qué documentación la avala· cuántos días— ≈ **70-80 preguntas con etiqueta derivable mecánicamente**, con cobertura de los ocho grupos y de los dos estatutos. Las preguntas reales de directivos pasan a ser chequeo de validez externa sobre un subconjunto, no dependencia crítica.
+
+`[i]` El `Art. 3°` del Régimen (14 incisos), el `Art. 5°` (13) y el `Art. 7°` (11) **no son tipos de licencia**: son condiciones y reglamentación de los tipos definidos en los artículos 3°, 4° y 6°. Confundirlos infla el conteo. Los tipos propiamente dichos en el Decreto 1429/73 son: anual ordinaria (1) + `Art. 4°` salud (5) + `Art. 6°` especiales (11) + `Art. 8°` justificaciones (7) + `Art. 9°` franquicias (3) = **27**. El Manual cataloga más porque suma las del Estatuto del Docente, que el Decreto no contempla.
+
+**Próximos pasos**
+
+1. **Mail a los docentes** con la propuesta y la lista de ítems de implementación. Es lo único urgente: cada día sin enviarlo reduce el margen de respuesta.
+2. Pedir a CEDIE export o acceso a la API; preguntar por edición posterior del Manual y por el texto completo del sector Legislación.
+3. Relevar preguntas reales con el equipo de capacitación y construir el set etiquetado (meta: 80–120 preguntas con artículo e inciso de soporte).
+4. Resolver la cadena de vigencia del Decreto 1.429/73 vía InfoLeg provincial.
+5. Implementar y medir la recuperación determinista de estructura (tesseract TSV + agrupación por coordenada, y detección de líneas si hace falta) sobre las páginas degradadas de ambos tomos.
