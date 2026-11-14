@@ -686,10 +686,10 @@ volumes: { qdrant_data: }</code></pre>
 <p>Siete épicas. Cada una entrega algo terminado y retira un riesgo distinto. El orden no es el lógico: <b>① y ⑤ arrancan primero porque son las que pueden hundir el proyecto</b>, y conviene enterarse con margen.</p>
 
 <div class="warn">
-<b>Estimadas en grueso suman 14 días hábiles y quedan 13.</b> No está mal por mucho — está <em>justo por encima</em>, lo que significa <b>cero holgura</b>. Si ① se complica con los diagramas de carriles, se come el margen de las demás. Por eso ⑦ se escribe <b>en paralelo desde el día uno</b>: el informe se cosecha de <code>ESTADO.md</code> y de este documento, que ya existen.
+<b>El orden no es el lógico a propósito.</b> ① y ⑤ arrancan primero porque son las que pueden hundir el proyecto: la primera porque la recuperación de estructura sobre los diagramas de carriles no está medida y no hay fallback, la quinta porque sin set de evaluación no hay informe, pase lo que pase con el resto. ⑦ se escribe <b>en paralelo desde el principio</b>: el informe se cosecha de <code>docs/ESTADO.md</code> y de este documento, que ya existen.
 </div>
 
-<h3>① Corpus estructurado <span class="muted">· 3 días · riesgo alto</span></h3>
+<h3>① Corpus estructurado <span class="muted">· riesgo alto</span></h3>
 <p class="muted"><b>Entrega:</b> los datos con los que trabaja todo lo demás · <b>Construye:</b> bloque 1 del diagrama</p>
 <ul>
 <li>Instalar el paquete de español de tesseract — hoy falta y todo se midió en inglés</li>
@@ -702,7 +702,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Modelos Pydantic de validación; los registros que no validan se rechazan, no se arreglan</li>
 </ul>
 
-<h3>② Grafo normativo <span class="muted">· 1,5 días</span></h3>
+<h3>② Grafo normativo</h3>
 <p class="muted"><b>Entrega:</b> el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> determinista · <b>Construye:</b> bloque 2b</p>
 <ul>
 <li>Parser del índice temático (tomo II, págs. 78-82): nombre · escalafón · página</li>
@@ -713,7 +713,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Consulta de vecinos por tipo de arista</li>
 </ul>
 
-<h3>③ Recuperación <span class="muted">· 1,5 días</span></h3>
+<h3>③ Recuperación</h3>
 <p class="muted"><b>Entrega:</b> los pasajes correctos y su clausura normativa · <b>Construye:</b> bloques 2a y 3</p>
 <ul>
 <li>Chunking por artículo e inciso — <b>no</b> ventana deslizante</li>
@@ -724,7 +724,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Expansión por grafo sobre la salida del híbrido</li>
 </ul>
 
-<h3>④ Resolución del caso <span class="muted">· 2,5 días</span></h3>
+<h3>④ Resolución del caso</h3>
 <p class="muted"><b>Entrega:</b> de la evidencia a una respuesta fundada, o a una abstención fundada · <b>Construye:</b> bloques 4, 5, 6 y las salidas</p>
 <ul>
 <li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>resolver_formulario()</code>, <code>resolver_circuito()</code></li>
@@ -737,7 +737,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Respuesta fundada primero; la ficha solo si el directivo la pide</li>
 </ul>
 
-<h3>⑤ Evaluación <span class="muted">· 2,5 días · es la contribución</span></h3>
+<h3>⑤ Evaluación <span class="muted">· es la contribución</span></h3>
 <p class="muted"><b>Entrega:</b> los números · <b>Construye:</b> bloque de observabilidad</p>
 <ul>
 <li>Generador del set desde la estructura: ~70-80 preguntas, muestreo por grupo temático y escalafón</li>
@@ -751,7 +751,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Determinismo: temperatura 0, semillas fijas, versiones de modelo pinneadas</li>
 </ul>
 
-<h3>⑥ Borde y seguridad <span class="muted">· 1,5 días</span></h3>
+<h3>⑥ Borde y seguridad</h3>
 <p class="muted"><b>Entrega:</b> algo que un directivo puede usar, y el ítem 4 de la consigna · <b>Construye:</b> bloque 7, HITL, derivar, transversal de seguridad</p>
 <ul>
 <li>FastAPI: endpoints de consulta, ficha y confirmación</li>
@@ -764,7 +764,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Medir Prompt Guard 2 en español — extiende la tesis metodológica al ítem de seguridad</li>
 </ul>
 
-<h3>⑦ Entrega <span class="muted">· 1,5 días · en paralelo desde el día uno</span></h3>
+<h3>⑦ Entrega <span class="muted">· en paralelo desde el principio</span></h3>
 <p class="muted"><b>Entrega:</b> lo que efectivamente se manda</p>
 <ul>
 <li>Dockerfile multi-stage y compose — modelos en el host, el resto en contenedor</li>
