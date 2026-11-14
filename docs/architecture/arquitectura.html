@@ -169,20 +169,27 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <text class="tag" x="348" y="465" fill="#6a4c93" text-anchor="end">T3 · T5</text>
   <text class="bm" x="46" y="485">supervisor · langgraph · InMemorySaver</text>
 
-  <rect x="56" y="500" width="292" height="68" rx="6" fill="#fff" stroke="#ddd4e8"/>
-  <text class="bs" x="68" y="518">Normativo</text>
-  <text class="bm" x="68" y="536">clasifica · recupera · expande</text>
-  <text class="bm" x="68" y="554">¿vuelvo a buscar?</text>
+  <rect x="56" y="498" width="292" height="56" rx="6" fill="#fff" stroke="#ddd4e8"/>
+  <text class="bs" x="68" y="515">Normativo</text>
+  <text class="bm" x="68" y="532">clasifica · recupera · expande</text>
+  <text class="bm" x="68" y="547">¿vuelvo a buscar?</text>
 
-  <rect x="56" y="584" width="292" height="68" rx="6" fill="#fff" stroke="#ddd4e8"/>
-  <text class="bs" x="68" y="602">Verificador</text>
-  <text class="bm" x="68" y="620">completitud · groundedness</text>
-  <text class="bm" x="68" y="638">¿acepto o re-draft?</text>
+  <text class="fl" x="120" y="568">re-draft · con halting</text>
 
-  <path class="ln" d="M56,618 H44 V534 H56" marker-end="url(#a)"/>
-  <text class="fl" x="68" y="676">re-draft · con halting</text>
-  <text class="bs" x="46" y="702">Dos puntos de decisión, uno por agente:</text>
-  <text class="bs" x="46" y="720">el modelo elige dónde buscar, nunca qué responder.</text>
+  <rect x="56" y="576" width="292" height="56" rx="6" fill="#fff" stroke="#ddd4e8"/>
+  <text class="bs" x="68" y="593">Verificador</text>
+  <text class="bm" x="68" y="610">completitud · groundedness</text>
+  <text class="bm" x="68" y="625">¿acepto o re-draft?</text>
+
+  <rect x="56" y="644" width="292" height="56" rx="6" fill="#fff" stroke="#c9bedd" stroke-dasharray="4 3"/>
+  <text class="bs" x="68" y="661">Tramitador</text>
+  <text class="tag" x="336" y="660" fill="#8a857d" text-anchor="end">SI HAY TIEMPO</text>
+  <text class="bm" x="68" y="678">entrevista los rubros · redacta</text>
+  <text class="bm" x="68" y="693">lo abre el usuario, no el modelo</text>
+
+  <path class="ln" d="M56,604 H44 V526 H56" marker-end="url(#a)"/>
+  <text class="bs" x="46" y="718">Dos puntos de decisión, no tres: el modelo</text>
+  <text class="bs" x="46" y="734">elige dónde buscar y si acepta. Nada más.</text>
 
   <path class="ln" d="M110,740 V762" marker-end="url(#a)"/>
   <text class="fl" x="118" y="756">responde</text>
@@ -338,10 +345,10 @@ La regla de corte es la misma en los tres: <em>si el dato que falta no cambia qu
 <p>Teoría 3 plantea una escalera de tres peldaños. <b>Naive RAG</b>: <em>«un proceso fijo o hardcoded»</em>. <b>Router (Agentic RAG)</b>: <em>«proveer al agente las herramientas necesarias y hacer los llamados on-demand… útil en sistemas con requerimientos bien definidos y con pocos contextos»</em>. Y <b>Multi-Agente</b>, que aparece cuando <em>«un router puede quedarse corto rápidamente si existen diversos requerimientos o contextos»</em>, con agentes que <em>«pueden comunicarse entre sí, coordinar acciones y delegar tareas»</em>. Teoría 6 agrega el criterio duro: un MAS se basa en <em>«control y toma de decisiones distribuidos»</em>, con protocolos de comunicación entre agentes (FIPA ACL, A2A).</p>
 <p>Medido contra eso, lo nuestro es un <b>router supervisado con un crítico</b>: un solo dominio, requerimientos bien definidos, un conjunto fijo de herramientas y —sobre todo— <b>decisión centralizada</b>, porque quien decide es el motor de Policy-as-Code, no una negociación entre agentes. No hay control distribuido ni protocolo de agentes.</p>
 <div class="why">
-<b>Entonces, ¿por qué dos agentes y no uno?</b> Porque el segundo no agrega un <em>contexto</em>, agrega una <em>postura</em>. El Verificador no cubre otro dominio: juzga adversarialmente el trabajo del Normativo. Eso es el <em>«bucle draft → review → execute con autocrítica calibrada»</em> que propone Teoría 5, y la separación es por <b>función epistémica</b> —productor y crítico— y no por partición del problema. Si compartieran prompt y contexto tenderían a estar de acuerdo, que es precisamente lo que hay que evitar cuando el modo de falla peligroso es una respuesta bien fundada pero incompleta.
+<b>Entonces, ¿por qué más de un agente?</b> Porque el Verificador no agrega un <em>contexto</em>, agrega una <em>postura</em>. El Verificador no cubre otro dominio: juzga adversarialmente el trabajo del Normativo. Eso es el <em>«bucle draft → review → execute con autocrítica calibrada»</em> que propone Teoría 5, y la separación es por <b>función epistémica</b> —productor y crítico— y no por partición del problema. Si compartieran prompt y contexto tenderían a estar de acuerdo, que es precisamente lo que hay que evitar cuando el modo de falla peligroso es una respuesta bien fundada pero incompleta.
 </div>
 <p>Y la elección simple está avalada por el material: Teoría 4, al cerrar su discusión de arquitectura, recomienda <em>«N Agentes especializados, A2A (en sistemas distribuidos) o <b>arquitecturas simples pero poderosas como supervisor</b>»</em>. El patrón concreto que señala Teoría 3 en su última lámina es <b>Supervisor + ReAct</b> sobre LangGraph, que es exactamente lo que usa <code>Teoria3/Codigo/src/agent/agent.py</code>.</p>
-<p class="muted"><b>Consecuencia práctica para el informe:</b> describirlo como «sistema multiagente» invita a que midan el trabajo contra la definición de Teoría 6 y quede corto. Describirlo como «supervisor con agente verificador, bajo política declarativa» es exacto, satisface el ítem 2 de la consigna —dos agentes con roles diferenciados y comunicación dinámica— y además demuestra haber entendido la escalera en lugar de haber elegido el peldaño más alto por reflejo.</p>
+<p class="muted"><b>Consecuencia práctica para el informe:</b> describirlo como «sistema multiagente» invita a que midan el trabajo contra la definición de Teoría 6 y quede corto. Describirlo como «supervisor con agente verificador, bajo política declarativa» es exacto, satisface el ítem 2 de la consigna —agentes con roles diferenciados y comunicación dinámica— y además demuestra haber entendido la escalera en lugar de haber elegido el peldaño más alto por reflejo.</p>
 
 <h2><span class="n">§3</span>Capa 1 — Ingesta</h2>
 <p>Corre offline, una sola vez (o cuando cambia la normativa). Convierte PDFs en dos cosas: fragmentos de texto para buscar, y registros estructurados para razonar.</p>
@@ -422,12 +429,15 @@ Esto no es cosmético: <b>toda la política de abstención depende de poner un u
 
 
 <h2><span class="n">§6</span>Capa 4 — Agentes</h2>
-<p>Dos agentes con roles diferenciados bajo un supervisor, que es el patrón que usa la cátedra en <code>Teoria3/Codigo/src/agent/agent.py</code>.</p>
+<p><b>Tres</b> agentes con roles diferenciados bajo un supervisor, que es el patrón que usa la cátedra en <code>Teoria3/Codigo/src/agent/agent.py</code> —aunque allí el ejemplo coordina dos: <code>create_supervisor(agents=[ResearchAssistant().agent, SummarizerAgent().agent], ...)</code>, líneas 117-121—.</p>
 
 <h3>El andamiaje — <code>langgraph</code> + <code>langgraph-supervisor</code></h3>
 <p><b>Qué es LangGraph:</b> una librería para describir el flujo de un agente como un <em>grafo de estados</em> en vez de una cadena de llamadas. Definís nodos (pasos), aristas (transiciones) y un objeto de estado que viaja entre ellos.</p>
 <p><b>Por qué importa acá:</b> Teoría 5 propone modelar el agente como <em>statechart</em> — estados jerárquicos con transiciones gobernadas por reglas declarativas: <em>«Estado principal: fase general del agente (Evaluación, Acción, Logging)»</em>, <em>«Transición: cambio de fase según métricas, reglas declarativas o eventos (Policy as Code)»</em>. LangGraph es, literalmente, la herramienta para escribir eso. No es una elección de moda: es la implementación del patrón que pide la materia.</p>
-<p><b><code>create_supervisor</code>:</b> genera un agente coordinador que decide a cuál de los agentes especializados le toca actuar. Es lo que convierte «dos agentes» en «dos agentes que se comunican dinámicamente», que es exactamente el ítem 2 de la consigna.</p>
+<p><b><code>create_supervisor</code>:</b> genera un agente coordinador que decide a cuál de los agentes especializados le toca actuar. Es lo que convierte «varios agentes» en «agentes que se comunican dinámicamente», que es exactamente el ítem 2 de la consigna.</p>
+<div class="warn">
+<b>El costo de pasar de dos a tres.</b> El supervisor gana una tercera herramienta de <em>handoff</em>, y elegir mal entre tres es un modo de falla real con un modelo local chico. Por eso <b>el modelo no rutea hacia el Tramitador</b>: ese agente se abre con una acción explícita del directivo sobre la respuesta ya emitida («sí, armame la ficha»), no por decisión del supervisor. En la entrada el supervisor sigue distinguiendo dos cosas, y el par Normativo→Verificador queda intacto.
+</div>
 
 <h3>Agente Normativo</h3>
 <p>Clasifica el caso en lenguaje natural («torneo provincial de hockey») y lo mapea a un tipo de licencia del grafo. Después recupera la evidencia textual que respalda cada campo. Es el único punto donde el modelo hace trabajo semántico de verdad.</p>
@@ -435,6 +445,16 @@ Esto no es cosmético: <b>toda la política de abstención depende de poner un u
 <h3>Agente Verificador</h3>
 <p>No pregunta «¿está citado?» sino <b>«¿están todos los artículos que condicionan esta respuesta?»</b>. Se niega a emitir veredicto si tiene el artículo del tipo pero no el de las condiciones.</p>
 <p><b>Por qué es un agente aparte y no un chequeo dentro del primero:</b> porque juzga el trabajo del otro, y si comparten contexto y prompt tienden a estar de acuerdo. La consigna pide <em>«autoevaluación o retroalimentación»</em> y la literatura de Stanford da el motivo concreto: distingue respuestas <em>incorrect</em> (describe mal la norma) de <em>misgrounded</em> (describe bien la norma pero cita algo que no la sostiene). La segunda parece correcta y es la peligrosa. Nuestro caso agrega una tercera: <em>bien fundada pero incompleta</em>.</p>
+
+<h3>Agente Tramitador <span class="muted">— alcance condicional</span></h3>
+<div class="warn">
+<b>Éste es el único componente que se construye solo si sobra tiempo</b> (épica ⑧). Se puede cortar sin romper nada: el ítem 2 pide <b>«≥ 2 agentes»</b> y Normativo + Verificador lo satisface; la acción automática es opcional y ya cuelga de la derivación por abstención; y el contrato de la ficha vive en la capa del grafo, no acá. Si no entra, se declara como mejora futura y el informe no pierde un obligatorio.
+</div>
+<p>Entra en escena cuando el directivo ya tiene su respuesta y pide el documento. Hace <b>dos cosas, y ninguna es decidir</b>: conduce la entrevista que completa los campos que faltan, y redacta.</p>
+<p><b>Por qué es un agente y no una rama del Normativo.</b> Porque es otro flujo de control: el Normativo responde una vez, el Tramitador itera hasta que el esquema está completo, y necesita estado propio —qué rubros faltan—. Hay mecanismo para eso: <code>create_react_agent</code> toma <code>state_schema=State</code> (<code>agent.py:105</code>). Y porque los prompts se pelean: «respondé con cita y terminá» contra «no respondas todavía, seguí preguntando» son instrucciones opuestas, y fusionarlas es donde un modelo chico empieza a contestar en medio de la entrevista.</p>
+<p><b>Qué NO decide.</b> Qué formulario corresponde lo resuelve <code>resolver_formulario()</code> contra el grafo; cuántos días, <code>calcular_dias()</code>; qué circuito, <code>resolver_circuito()</code>; qué artículo funda cada campo, la recuperación. Si el Tramitador eligiera alguna de esas cosas, se rompen las dos propiedades que sostienen el proyecto: que el LLM no decide, y que cada campo es trazable a su norma.</p>
+<p><b>Su dominio es más chico de lo que parece.</b> Medido sobre los dos tomos: la mayoría de las «actas» del Manual son <em>entradas</em> —Matrimonio, Nacimiento, Defunción son partidas del registro civil que aporta el agente y caen en la columna <code>DOCUMENTACION QUE AVALA</code>—. La <b>única pieza con texto redactado propio por el establecimiento</b> es el <b>Acta de Denuncia de Accidente de Trabajo</b>, verificada sobre las páginas 62 y 63 del tomo I. Y los formularios (001, 002, 003, 006, 007, 009, 011) son impresos físicos por cuadruplicado: el sistema genera el contenido, no reemplaza el impreso.</p>
+<p><b>Por qué acá la entrevista no espanta al usuario.</b> Tlaxcala reporta <b>53,33% de abandono durante las aclaraciones</b>, porque el usuario quería una respuesta rápida y terminó contestando preguntas. Acá el incentivo está invertido: el directivo <em>quiere el documento</em>, así que «¿quiénes fueron los testigos?» no es un peaje previo a la respuesta —ya la tuvo— sino llenar el acta que igual tenía que llenar.</p>
 
 <h3>Memoria del caso — <code>InMemorySaver</code> (checkpointer)</h3>
 <p>Guarda el estado de la conversación entre turnos, indexado por un identificador de hilo.</p>
@@ -699,7 +719,7 @@ volumes: { qdrant_data: }</code></pre>
 </tbody></table></div>
 
 <h2><span class="n">§13</span>Plan: épicas y tareas</h2>
-<p>Siete épicas. Cada una entrega algo terminado y retira un riesgo distinto. El orden no es el lógico: <b>① y ⑤ arrancan primero porque son las que pueden hundir el proyecto</b>, y conviene enterarse con margen.</p>
+<p>Siete épicas comprometidas más <b>una condicional</b>. Cada una entrega algo terminado y retira un riesgo distinto. El orden no es el lógico: <b>① y ⑤ arrancan primero porque son las que pueden hundir el proyecto</b>, y conviene enterarse con margen. La <b>⑧ es alcance condicional</b>: se construye si sobra tiempo y se declara como mejora futura si no.</p>
 
 <div class="warn">
 <b>El orden no es el lógico a propósito.</b> ① y ⑤ arrancan primero porque son las que pueden hundir el proyecto: la primera porque la recuperación de estructura sobre los diagramas de carriles no está medida y no hay fallback, la quinta porque sin set de evaluación no hay informe, pase lo que pase con el resto. ⑦ se escribe <b>en paralelo desde el principio</b>: el informe se cosecha de <code>docs/ESTADO.md</code> y de este documento, que ya existen.
@@ -749,7 +769,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>resolver_formulario()</code>, <code>resolver_circuito()</code></li>
 <li>Exponerlas por MCP con firma tipada</li>
 <li><b>Property-based tests</b> de <code>calcular_dias()</code> con Hypothesis — cubre el test obligatorio de la lámina 11, el contract testing de T5 y el property-based de T7 de una vez</li>
-<li>Grafo LangGraph: supervisor + Normativo + Verificador</li>
+<li>Grafo LangGraph: supervisor + Normativo + Verificador <span class="muted">— dos agentes; el tercero es la épica ⑧</span></li>
 <li>Los dos puntos de decisión como aristas condicionales, con halting</li>
 <li>Reglas de la política como archivo de datos, versionado</li>
 <li>Motor: primera regla que matchea gana; abstención primero, fail-safe</li>
@@ -767,6 +787,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Brazo C — sobre la estructura recuperada</li>
 <li>Brazo D — C + grafo</li>
 <li>Métricas de la rúbrica de Teoría 1: Recall@k, nDCG, MRR, Context Recall, Citación correcta, Abstención correcta, Formato/contrato</li>
+<li><b>Ablación de embedder: dos modelos</b> — <code>all-MiniLM-L6-v2</code> como control negativo y un multilingüe. El barrido de cinco pasa a trabajo futuro</li>
 <li>Determinismo: temperatura 0, semillas fijas, versiones de modelo pinneadas</li>
 </ul>
 
@@ -782,6 +803,18 @@ volumes: { qdrant_data: }</code></pre>
 <li>Event-sourcing: esquema de evento y replay determinista</li>
 <li>Medir Prompt Guard 2 en español — extiende la tesis metodológica al ítem de seguridad</li>
 </ul>
+
+<h3>⑧ Tramitador y acta <span class="muted">· solo si hay tiempo</span></h3>
+<p class="muted"><b>Entrega:</b> el documento redactado, no solo la respuesta · <b>Construye:</b> el tercer agente del bloque 4</p>
+<ul>
+<li>Agente <b>Tramitador</b>: bucle de elicitación con estado propio de campos pendientes (<code>state_schema</code>), y corte cuando el esquema valida</li>
+<li>Entrada por acción explícita del directivo, <b>no</b> por ruteo del supervisor</li>
+<li><b>Acta de Denuncia de Accidente de Trabajo</b>: los 9 rubros, el plazo de 3 días del empleador, el ruteo de las cuatro copias</li>
+<li>Redacción de la ficha en prosa alrededor de los campos ya resueltos</li>
+</ul>
+<div class="why">
+<b>Por qué se puede cortar sin que se caiga nada.</b> El ítem 2 de la consigna pide <b>«≥ 2 agentes»</b>, y Normativo + Verificador lo satisface. La acción automática es uno de los <b>dos opcionales</b>, y los siete obligatorios no la incluyen; además ya cuelga de la <b>derivación por abstención</b> en la épica ⑥, no del acta. Y el <b>contrato de la ficha</b> —las once columnas en Pydantic— vive en la épica ②, porque es contra ese esquema que el Verificador mide completitud y es lo que vuelve la evaluación un <em>exact match</em> campo por campo. Lo que se difiere es <b>la entrevista y la redacción</b>, no el esquema ni la salida estructurada.
+</div>
 
 <h3>⑦ Entrega <span class="muted">· en paralelo desde el principio</span></h3>
 <p class="muted"><b>Entrega:</b> lo que efectivamente se manda</p>
