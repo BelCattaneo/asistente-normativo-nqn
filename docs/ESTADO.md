@@ -21,7 +21,7 @@ Fuente: `Clase1_PLN3.pdf`, slides 4 y 5. Docentes: Mg. Oksana Bokhonok y Esp. Ab
 
 **Entrega** `[v]` — Repositorio enviado por correo a **ambos** docentes. Admite forma **individual** ("de forma grupal o individual"). Vence *"a más tardar el día correspondiente a la Teoría 7"* `[v]`; fuera de término, **−2 puntos** `[v]`. `[i]` Esa fecha es el **2 de diciembre de 2026** — dato aportado por Bel, **no** verificable en el material: ninguna de las siete clases contiene fecha de calendario. La nota global es Proyecto + Test de opción múltiple (la encuesta de grupo no aplica en modalidad individual).
 
-**Restricción de tiempo** — Al 13 de noviembre quedan **19 días corridos / 13 hábiles**, en modalidad individual. El alcance está limitado por esto más que por capacidad técnica. La reducción de alcance correspondiente está propuesta pero **no decidida**: ver §F.
+**Restricción de tiempo** — Al 13 de noviembre quedan **19 días corridos / 13 hábiles**, en modalidad individual. El alcance está limitado por esto más que por capacidad técnica. El recorte correspondiente **está decidido**: ver §F.
 
 **El repositorio debe contener** `[v]`:
 - Código funcional y modular, con nivel de preproducción.
@@ -400,6 +400,8 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos.
 
+**Dos agentes comprometidos bajo un supervisor, y un tercero condicional.** El POC son Normativo y Verificador. El **Tramitador** queda del otro lado de la línea de alcance (§F): si entra, se abre por acción explícita del directivo sobre una respuesta ya emitida y **no por ruteo del supervisor**, así el modelo sigue eligiendo entre dos en la entrada —que es el modo de falla que importa con un modelo local chico—. Su dominio es más chico de lo que suena: medido sobre los dos tomos, la única pieza con texto redactado propio por el establecimiento es el **Acta de Denuncia de Accidente de Trabajo** (§B2); el resto de las actas son entradas, y los formularios son impresos físicos.
+
 **El multi-hop se resuelve con grafo explícito, no con retrieval.** El join `Art. 6° inc. X → Art. 7° inc. X → reglamentación → trámite` es determinista. Construirlo como grafo convierte el caso multi-hop en un lookup.
 
 **La abstención deriva a una persona, no corta.** Cuando el sistema se abstiene, arma el resumen del caso y lo rutea a Dirección de Personal o al supervisor. Razón: Tlaxcala reporta 53,33% de abandono durante las aclaraciones.
@@ -422,7 +424,9 @@ El control de acceso se mantiene, con una justificación más fuerte que los rol
 
 La pregunta que responde: **¿cuánto del fracaso en normativa administrativa es del retriever y cuánto de que el documento llegó roto?** Si el delta es grande, hay resultado fuerte; si es chico, hay resultado negativo publicable. La consigna pide métricas, no pide ganar.
 
-**Ablación secundaria de selección de modelo**: `all-MiniLM-L6-v2` (control negativo) vs `multilingual-e5-large` vs `bge-m3` vs `jina-embeddings-v3` vs `RoBERTalex`; rerankers `mmarco-mMiniLMv2-L12-H384-v1` vs `bge-reranker-v2-m3`.
+**Ablación secundaria de selección de modelo: dos embedders.** `all-MiniLM-L6-v2` como control negativo (es el de M4, separación 0,446) contra **un** multilingüe. Rerankers: `mmarco-mMiniLMv2-L12-H384-v1` contra `bge-reranker-v2-m3`. El barrido de cinco embedders (`multilingual-e5-large`, `bge-m3`, `jina-embeddings-v3`, `RoBERTalex`) queda como trabajo futuro: la pregunta que importa es cuánto del fracaso es del idioma, y eso lo contesta el contraste de familias, no el ranking fino entre multilingües.
+
+`[i]` Los números comparativos que circulan (jina 52,12 · bge-m3 47,75 · e5 44,55) **vienen del material de Jina, que es parte interesada**. Si se elige el multilingüe por esa tabla, hay que confirmarlo antes en el leaderboard de MTEB.
 
 **El producto no es un bot de preguntas y respuestas: es un resolutor de casos.** La entrada no es una pregunta sino un caso ("Pérez, 12 años de antigüedad, titular, pide 5 días para un torneo provincial de hockey"). La salida no es prosa con citas sino una **ficha de trámite resuelta**, campo por campo, con cada campo trazado a su artículo.
 
@@ -435,7 +439,9 @@ La pregunta que responde: **¿cuánto del fracaso en normativa administrativa es
 
 Además, la salida estructurada **abarata la evaluación**: comparar fichas campo contra campo es *exact match* (¿acertó el artículo? ¿los días? ¿la documentación? ¿el veredicto?), mucho más barato y defendible que medir prosa con ROUGE o BERTScore — que es lo que hizo el paper de la UPM y por eso reporta F1 0,19.
 
-**Ítem opcional de acción automática: asistencia a la confección del Acta de Denuncia de accidente.** Es el único documento que el establecimiento redacta (§B2). El sistema releva los 9 rubros iterando con el usuario, advierte el plazo de **3 días** que corre para el empleador, indica la rama según jurisdicción y el ruteo de las cuatro copias. **No reemplaza el formulario oficial** —que es un impreso físico por cuadruplicado—: asiste su confección y genera el contenido. **Pero eso solo no califica como acción automática**, porque no sale del sistema. Al haber soltado el opcional de CNN/ViT, éste es **el único opcional que queda**, así que la pieza que lo cubre es el **envío**: mail a Dirección de Personal con el acta adjunta y el caso resumido (Gmail API o SMTP), bajo el portón HITL. La generación del contenido es el insumo; el envío es el ítem.
+**Ítem opcional de acción automática: el envío, colgado de la derivación.** Lo que sale del sistema es el **mail de derivación a Dirección de Personal** cuando el sistema se abstiene: caso resumido, norma aplicada y motivo de la abstención, bajo el portón HITL. Eso no depende del Tramitador y por lo tanto **no se difiere con él**. Si la épica ⑧ entra, el mismo canal lleva además el acta adjunta.
+
+**Lo que sí depende del Tramitador: asistencia a la confección del Acta de Denuncia de accidente.** Es el único documento que el establecimiento redacta (§B2). El sistema releva los 9 rubros iterando con el usuario, advierte el plazo de **3 días** que corre para el empleador, indica la rama según jurisdicción y el ruteo de las cuatro copias. **No reemplaza el formulario oficial** —que es un impreso físico por cuadruplicado—: asiste su confección y genera el contenido. **Pero eso solo no califica como acción automática**, porque no sale del sistema: el ítem lo cubre el envío, descrito arriba, que ya existe sin esta pieza. La generación del contenido es el insumo; el envío es el ítem.
 
 Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las aclaraciones, porque el usuario quería una respuesta rápida y terminó contestando preguntas. Acá el incentivo está invertido — **el usuario quiere el documento**, así que contestar "¿quiénes fueron los testigos?" no es un peaje previo a la respuesta, es llenar el acta que igual tenía que llenar. Misma mecánica de clarificación por facetas, incentivo alineado.
 
@@ -472,12 +478,12 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
 **Recorte de alcance**
 
-Cinco de estas siete filas **están decididas** y son las que rigen; donde §E describa algo más amplio, manda esta tabla. **Las dos primeras están abiertas y las dos bloquean tickets.**
+Las siete **están decididas** y son las que rigen; donde §E describa algo más amplio, manda esta tabla.
 
 | | |
 |---|---|
-| Ablación de embedders | **ABIERTO — hay que decidirlo.** Propuesta: de 5 modelos a 2, `all-MiniLM-L6-v2` como control negativo + un multilingüe, y el barrido completo pasa a trabajo futuro. §E todavía lista los cinco. Bloquea los tickets de la épica de evaluación |
-| Cantidad de agentes | **ABIERTO — hay que decidirlo.** Hoy son dos: Normativo (resuelve el caso) y Verificador (abstención y completitud). La pregunta es si la elicitación del acta —pedir los datos que faltan y redactarla— es un tercer agente **Tramitador** o una rama del Normativo. Dos alcanza para el ítem 2 de la consigna (dos agentes con roles diferenciados), así que es una decisión de diseño, no de cumplimiento. **Define la forma de `src/agents/` y bloquea los tickets de la épica de agentes** |
+| Ablación de embedders | **DECIDIDO: dos modelos.** `all-MiniLM-L6-v2` como control negativo —es el que mide 0,446 de separación en M4— y **un** multilingüe. El barrido de cinco pasa a trabajo futuro. Razón: con dos ya se contesta la pregunta que importa (¿cuánto del fracaso es del idioma?), y M5 muestra que el salto grande está en el cambio de familia, no entre multilingües |
+| Cantidad de agentes | **DECIDIDO: dos comprometidos y un tercero condicional.** Normativo (resuelve el caso) y Verificador (abstención y completitud) son el POC. El **Tramitador** —entrevista los campos faltantes y redacta— es **épica ⑧, se construye solo si sobra tiempo** y si no se declara como mejora futura. Es separable porque el ítem 2 pide «≥ 2 agentes» (§A1) y porque el opcional de acción automática cuelga de la derivación por abstención, no del acta. Cuando se construya va como agente aparte y no como rama del Normativo: es otro flujo de control —el Normativo responde una vez, el Tramitador itera hasta que el esquema valida— con estado propio, mecanizable con `state_schema` de `create_react_agent` (`Teoria3/Codigo/src/agent/agent.py:105`), y los prompts se pelean si se fusionan («respondé y terminá» contra «no respondas, seguí preguntando»). **No decide nada**: formulario, días, circuito y artículo salen del grafo y de las tools. **No se justifica por HITL** — en `Teoria2/.../hitl.py:18-24` el `interrupt_on` se declara por herramienta, no por agente |
 | Manual de Procedimientos | **DECIDIDO: los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
 | Vigencia | **DECIDIDO: se cosecha y se declara.** El índice de Normativa RRHH del CPE tiene **100 PDF** y su `robots.txt` permite la cosecha `[m]`, así que el corpus pasa de 4 a ~100 documentos e incorpora modificatorias que no teníamos (Decreto 4477/90, Res. Ministerial 100/07, Res. 2101/07). La detección de novedades va por `sitemap.xml`, que trae fecha de modificación por URL — el índice temático está congelado desde octubre de 2022. **Igual se mantiene la limitación declarada**: tener 100 documentos no prueba tenerlos todos. El sello pasa a decir *"corpus cosechado de neuquen.edu.ar al \<fecha\>, N normas"*, y la continuidad del trabajo es el chequeo mensual por `sitemap.xml` |
 | CEDIE | **DECIDIDO:** se pide, no se depende |
