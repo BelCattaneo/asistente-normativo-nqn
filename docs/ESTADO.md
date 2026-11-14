@@ -144,6 +144,12 @@ Esas columnas ya son el esquema de datos de un sistema de soporte a la decisión
 
 **El circuito administrativo** `[v]` — Debajo de cada tabla hay un diagrama de carriles con los actores `ISSN · DGRH · AGENTE · ESTABLECIMIENTO · DISTRITO` y pasos numerados 1→6 encadenados. Secuencia textual de la página 36: *"Informa al agente sobre su jubilación / Comunica al Departamento Jubilaciones DGRH / Remite al agente Formulario N° 009 / Recibe Formulario / Verifica situación del agente / Tramita Norma Legal / Produce cesación de servicio / Remite Norma Legal al establecimiento"*.
 
+**El carril de la pág. 43, verificado sobre la imagen** `[v]` — Es la licencia deportiva, el caso que recorre todo el proyecto. Cuatro carriles, no cinco: `AGENTE` ① *Solicitud licencia Form 002 · Constancia designación* → `ESTABLECIMIENTO` ② *Controla · Avala · Remite Planilla Novedades* → `DISTRITO` ③ *Verifica · Carga Sistema · Remite document. a DGRH* → `DGRH` ④ *Controla · Archiva en legajo personal*. **El número de carriles y de pasos varía por licencia**, así que el reconstructor no puede asumir una plantilla fija.
+
+`[v]` **Hay dos cajas numeradas 4** en esa página: una en `DGRH` y otra en `AGENTE` —*"Al reintegrarse deberá presentar constancia expedida por autoridad organizadora…"*—, colgada con una línea vertical desde la ①. Está así en el impreso de 1995; **no es artefacto de OCR**. Quien reconstruya el circuito tiene que decidir qué hace con esa ambigüedad: o son dos pasos paralelos, o la numeración del original está mal.
+
+`[m]` **La corrupción del OCR se concentra en los datos operativos.** En esa misma página: `deponista` por *deportista*, `Res.W` por *Res. N°*, `por ar'lo` por *por año*, `Formo W002` por **Form. N° 002**, `elCPE`, `laque`, `Rem~e`, `di as`, `reinlegrarse`. El número de formulario es justo lo que el directivo necesita para tramitar, y es lo que se rompe — coincide con los 37 casos de `0→O/o` concentrados en números de formulario (§B3).
+
 **Documentos de salida: qué produce el establecimiento** `[m]` — Medido sobre los dos tomos. La mayoría de las "actas" del Manual son **entradas**, no salidas: Acta de Matrimonio, de Nacimiento, de Defunción son partidas del registro civil que aporta el agente y caen en la columna `DOCUMENTACION QUE AVALA`. Lo mismo con constancia (81 menciones), certificado (76) y declaración jurada (19).
 
 Lo que el establecimiento sí produce:

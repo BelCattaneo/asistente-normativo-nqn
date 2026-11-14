@@ -371,6 +371,109 @@ La regla de corte es la misma en los tres: <em>si el dato que falta no cambia qu
 </div>
 <p class="muted"><b>El riesgo que esto deja abierto:</b> sobre tablas está medido y funciona; sobre los <b>diagramas de carriles</b> —donde la estructura son flechas entre cajas y no una grilla— no está medido, y al soltar el VLM <b>no queda fallback generativo</b>. Si la vía geométrica no alcanza ahí, el plan B es transcribir a mano los circuitos de las licencias del POC, que son acotados, y declararlo.</p>
 
+<h3>La página 43, en concreto</h3>
+<p>Conviene verlo sobre una página real, y la 43 del tomo I es justo la <b>licencia especial deportiva</b> — el caso que recorre todo este documento. En esa sola página se ven los tres problemas.</p>
+
+<p><b>Uno · lo que leyó el OCR de 1995.</b> Comparando lo que dice la imagen contra lo que dice la capa de texto del PDF:</p>
+<div class="scroll"><table>
+<thead><tr><th>Lo que dice la imagen</th><th>Lo que dice el texto embebido</th></tr></thead>
+<tbody>
+<tr><td>deportista · competencias deportivas</td><td><code>deponista</code> · <code>competencias deponivas</code></td></tr>
+<tr><td>Res. N°</td><td><code>Res.W</code></td></tr>
+<tr><td>por año</td><td><code>por ar'lo</code></td></tr>
+<tr><td><b>Form. N° 002</b></td><td><code>Formo W002</code></td></tr>
+<tr><td>el CPE · la que · Remite · días</td><td><code>elCPE</code> · <code>laque</code> · <code>Rem~e</code> · <code>di as</code></td></tr>
+<tr><td>Al reintegrarse</td><td><code>reinlegrarse</code></td></tr>
+</tbody></table></div>
+<p>La corrupción no es pareja: pega justo donde duele. <code>Formo W002</code> es el <b>número de formulario</b>, que es el dato operativo que el directivo necesita para hacer el trámite. Ya habíamos medido 37 casos de <code>0 → O/o</code> concentrados en números de formulario (<code>NO009</code>, <code>n° o11</code>).</p>
+
+<div class="warn">
+<b>Por eso el primer ticket es instalar el paquete <code>spa</code> de tesseract.</b> Un OCR no reconoce formas solamente: usa un modelo de lenguaje para desempatar formas ambiguas. En un escaneo degradado <code>rt</code> y <code>n</code> se parecen, y así salió <em>deponista</em>. Con solo <code>eng</code> cargado, el motor no tiene ninguna razón para preferir <em>deportista</em>, que no es una palabra que conozca. <b>El 16 de 25 es un piso, no un techo: se midió con el modelo de inglés leyendo español.</b>
+</div>
+
+<p><b>Dos · por qué las coordenadas.</b> Un PDF no guarda «una tabla». Guarda palabras sueltas, cada una con su posición <code>(x, y)</code>; que eso <em>sea</em> una tabla lo infiere el ojo por la alineación. Leídas en orden de almacenamiento, las palabras de la página 43 salen así —es la salida real—:</p>
+<pre><code>... Res. N° 1405/88 21405 - Para solicitar - Cuando En todos los niveles,
+modalidades o áreas que integran elCPE esta licencia los dias de licencia
+el agente superen Escalafón Docente: Titular Interino Antigüedad de seis (6)
+meses en el cargo días por ar'lo Escalafón General: Permanente Temporario
+deberá Hasta treinta (30) Res.W 1405/88 presentar los dias permitidos,
+Continuos o discontinuos constancia se deberá respectiva expedida por
+autoridad tramitar la misma con la anticipación  [ ... ]  Con sueldo</code></pre>
+<p>Dos destrozos, los dos fatales:</p>
+<ul>
+<li>La nota al pie <em>«Para solicitar esta licencia el agente deberá presentar constancia respectiva…»</em> sale <b>despedazada e intercalada</b> con las celdas de la tabla: <code>- Para solicitar</code> … <code>esta licencia</code> … <code>el agente</code> … <code>superen</code> … <code>deberá</code> … <code>presentar</code>.</li>
+<li><b><code>Con sueldo</code> queda al final del todo</b>, lo más lejos posible de la licencia a la que pertenece. Y es <em>la</em> respuesta que el directivo vino a buscar: si cobra o no cobra.</li>
+</ul>
+<p><b>La solución es que la estructura no se perdió, está en las coordenadas.</b> La salida TSV de tesseract trae, para cada palabra, su <code>left</code> — la posición horizontal en píxeles. Las palabras de una misma columna comparten <code>left</code>. Agrupando por ahí vuelven a aparecer las once columnas que el CPE tabuló: <code>ARTICULO</code> · <code>CODIGO A INFORMAR</code> · <code>NIVEL Y/O MODALIDAD</code> · <code>SITUACION DE REVISTA</code> · <code>REGLAMENTACION VIGENTE</code> · <code>CANTIDAD DE DIAS</code> · <code>DIAS HABILES O CORRIDOS</code> · <code>ANTIGÜEDAD REQUERIDA</code> · <code>QUE PASA SI SUPERA LOS DIAS PERMITIDOS</code> · <code>DOCUMENTO QUE AVALA</code> · <code>CON O SIN SUELDO</code> · <code>OBSERVACIONES</code>.</p>
+
+<p><b>Tres · el diagrama de carriles.</b> Debajo de cada tabla hay un diagrama de flujo donde <b>cada columna es un actor</b>. El de la página 43 tiene cuatro, redibujado acá tal como está en el original:</p>
+
+<svg viewBox="0 0 900 270" role="img" aria-label="Diagrama de carriles de la página 43"
+     style="width:100%;height:auto;min-width:700px;display:block;margin:14px 0 6px">
+  <style>
+    .cl-h{font:700 11px ui-monospace,Menlo,monospace; fill:#5f5f5f; letter-spacing:.6px}
+    .cl-n{font:700 11px ui-monospace,Menlo,monospace; fill:#9d2449}
+    .cl-t{font:11.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; fill:#2b2b2b}
+    .cl-x{stroke:#8c8780; stroke-width:1.4; fill:none}
+  </style>
+
+  <rect x="20" y="12" width="180" height="22" fill="#efedea" stroke="#c9c4bc"/>
+  <text class="cl-h" x="110" y="27" text-anchor="middle">AGENTE</text>
+  <rect x="240" y="12" width="230" height="22" fill="#efedea" stroke="#c9c4bc"/>
+  <text class="cl-h" x="355" y="27" text-anchor="middle">ESTABLECIMIENTO</text>
+  <rect x="510" y="12" width="150" height="22" fill="#efedea" stroke="#c9c4bc"/>
+  <text class="cl-h" x="585" y="27" text-anchor="middle">DISTRITO</text>
+  <rect x="700" y="12" width="180" height="22" fill="#efedea" stroke="#c9c4bc"/>
+  <text class="cl-h" x="790" y="27" text-anchor="middle">DGRH</text>
+
+  <path class="cl-x" d="M110,50 H790"/>
+
+  <rect x="20" y="50" width="180" height="70" fill="#fff" stroke="#b5b0a8"/>
+  <rect x="20" y="50" width="180" height="16" fill="#f4f3f1" stroke="#b5b0a8"/>
+  <text class="cl-n" x="110" y="62" text-anchor="middle">1</text>
+  <text class="cl-t" x="30" y="84">Solicitud licencia Form 002</text>
+  <text class="cl-t" x="30" y="102">Constancia designación</text>
+
+  <rect x="240" y="50" width="230" height="86" fill="#fff" stroke="#b5b0a8"/>
+  <rect x="240" y="50" width="230" height="16" fill="#f4f3f1" stroke="#b5b0a8"/>
+  <text class="cl-n" x="355" y="62" text-anchor="middle">2</text>
+  <text class="cl-t" x="250" y="84">Controla</text>
+  <text class="cl-t" x="250" y="102">Avala</text>
+  <text class="cl-t" x="250" y="120">Remite Planilla Novedades</text>
+
+  <rect x="510" y="50" width="150" height="104" fill="#fff" stroke="#b5b0a8"/>
+  <rect x="510" y="50" width="150" height="16" fill="#f4f3f1" stroke="#b5b0a8"/>
+  <text class="cl-n" x="585" y="62" text-anchor="middle">3</text>
+  <text class="cl-t" x="520" y="84">Verifica</text>
+  <text class="cl-t" x="520" y="102">Carga Sistema</text>
+  <text class="cl-t" x="520" y="120">Remite document.</text>
+  <text class="cl-t" x="520" y="138">a DGRH</text>
+
+  <rect x="700" y="50" width="180" height="86" fill="#fff" stroke="#b5b0a8"/>
+  <rect x="700" y="50" width="180" height="16" fill="#f4f3f1" stroke="#b5b0a8"/>
+  <text class="cl-n" x="790" y="62" text-anchor="middle">4</text>
+  <text class="cl-t" x="710" y="84">Controla</text>
+  <text class="cl-t" x="710" y="102">Archiva en</text>
+  <text class="cl-t" x="710" y="120">legajo personal</text>
+
+  <path class="cl-x" d="M110,120 V162"/>
+  <rect x="20" y="162" width="180" height="94" fill="#fff" stroke="#b5b0a8"/>
+  <rect x="20" y="162" width="180" height="16" fill="#f4f3f1" stroke="#b5b0a8"/>
+  <text class="cl-n" x="110" y="174" text-anchor="middle">4</text>
+  <text class="cl-t" x="30" y="196">Al reintegrarse deberá</text>
+  <text class="cl-t" x="30" y="214">presentar constancia</text>
+  <text class="cl-t" x="30" y="232">expedida por autoridad</text>
+  <text class="cl-t" x="30" y="250">organizadora…</text>
+</svg>
+
+<p><b>La posición carga dos datos que el texto no lleva:</b> <em>en qué carril está</em> dice <b>quién</b> lo hace, y <em>el número</em> dice <b>cuándo</b>. Aplanado a una dimensión, <code>Verifica Carga Sistema Remite document. a DGRH</code> queda como texto suelto: no se sabe que es tarea del <b>Distrito</b>, ni que es el <b>paso 3</b>, ni que va <b>después</b> de que el establecimiento avala.</p>
+
+<div class="why">
+<b>Y esto es el producto, no un detalle del corpus.</b> La promesa al directivo es «qué pasos seguir», y los pasos están acá, no en la tabla. La tabla dice <em>qué</em> corresponde —cuántos días, con o sin sueldo, qué documento avala—; el diagrama dice <em>quién hace qué y en qué orden</em>. Un sistema que recupere solo la tabla contesta la mitad de la pregunta.
+</div>
+
+<p class="muted"><b>Dos observaciones del original.</b> La primera: hay <b>dos cajas numeradas 4</b> —una en DGRH y otra en AGENTE, colgada con una línea vertical desde la ①—. Está así en el impreso de 1995; no es un artefacto del OCR, y quien reconstruya el circuito va a tener que decidir qué hace con esa ambigüedad. La segunda: por eso la reconstrucción de carriles es el riesgo alto del proyecto. Una tabla es una grilla y agrupar por <code>x</code> alcanza; un diagrama de carriles son cajas <b>más conectores</b>, y el significado está en <em>qué caja conecta con cuál</em> — eso no se recupera clusterizando coordenadas.</p>
+
 <h3>Validación — <code>pydantic</code></h3>
 <p>Cada registro que sale del parser se valida contra un esquema antes de entrar al grafo: que el artículo exista, que los días sean un número, que «hábiles o corridos» sea uno de los dos valores. Es el mismo patrón del laboratorio de Teoría 2, que define <code>class Proveedor(BaseModel)</code> y lanza <code>ErrorValidacion</code>.</p>
 <p><b>Por qué importa acá más que en otros proyectos:</b> esta es la frontera entre lo incierto —un OCR leyendo un escaneo de 1995 y un script agrupando coordenadas, que también se equivocan— y lo que después tratamos como verdad. Si entra basura al grafo, el resto del sistema la propaga con total confianza y con cita.</p>
