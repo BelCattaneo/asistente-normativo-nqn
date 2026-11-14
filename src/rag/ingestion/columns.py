@@ -1,0 +1,211 @@
+"""Column detection and splitting for the two-column source documents.
+
+Both PDFs in the corpus are laid out in two columns at roughly the same
+gutter position, but the two layouts mean opposite things:
+
+- The Regimen is **side by side**: the left column carries the decree text
+  and the right column carries the regulation of the very inciso next to
+  it. Its columns must be *paired*.
+- The Estatuto is a **newspaper-style flow**: the left column continues
+  into the right one, mid-sentence. Its columns must be *concatenated*.
+
+This module only locates the gutter and assigns text to a side. What the
+two sides mean is the caller's problem, which is why the pairing and the
+concatenation live elsewhere.
+
+The gutter is found as the widest vertical strip that **no word crosses**,
+rather than as a gap between word start positions. A strip no glyph spans
+is what a human reads as a column separator, and it stays correct when one
+column is ragged or mostly empty.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+import pdfplumber
+
+# A gutter narrower than this is more likely to be word spacing than a
+# column separator. Measured: the real gutter in both documents is ~25pt.
+MIN_GUTTER_WIDTH = 8.0
+
+# Only look for the gutter in the middle of the page. A margin is also a
+# strip no word crosses, and it is always wider than the real gutter.
+SEARCH_BAND = (0.25, 0.75)
+
+# Words on the same line rarely differ in `top` by more than a few points.
+LINE_TOLERANCE = 3.0
+
+
+@dataclass(frozen=True)
+class Word:
+    """A single word with its bounding box, in PDF points."""
+
+    text: str
+    x0: float
+    x1: float
+    top: float
+    bottom: float
+
+
+@dataclass(frozen=True)
+class Line:
+    """Words sharing a baseline, left to right."""
+
+    words: tuple[Word, ...]
+
+    @property
+    def text(self) -> str:
+        return " ".join(w.text for w in self.words)
+
+    @property
+    def x0(self) -> float:
+        return min(w.x0 for w in self.words)
+
+    @property
+    def x1(self) -> float:
+        return max(w.x1 for w in self.words)
+
+    @property
+    def top(self) -> float:
+        return min(w.top for w in self.words)
+
+
+@dataclass(frozen=True)
+class Gutter:
+    """A vertical strip no word crosses.
+
+    `width` is what tells a real column separator from a coincidental gap,
+    so callers can decide whether to trust it.
+    """
+
+    x: float
+    width: float
+
+
+@dataclass(frozen=True)
+class PageColumns:
+    """One page split into sides. `gutter` is None on single-column pages."""
+
+    number: int
+    left: tuple[Line, ...]
+    right: tuple[Line, ...]
+    gutter: Gutter | None
+
+    @property
+    def is_split(self) -> bool:
+        return self.gutter is not None
+
+
+def read_words(pdf_path: Path | str, page_number: int) -> tuple[list[Word], float]:
+    """Return the words of a 1-indexed page, plus the page width."""
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        page = pdf.pages[page_number - 1]
+        words = [
+            Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"])
+            for w in page.extract_words()
+        ]
+        return words, float(page.width)
+
+
+def find_gutter(
+    words: list[Word],
+    page_width: float,
+    *,
+    min_width: float = MIN_GUTTER_WIDTH,
+    band: tuple[float, float] = SEARCH_BAND,
+) -> Gutter | None:
+    """Find the widest vertical strip in the page's middle that no word crosses.
+
+    Returns None when no strip is wide enough, which is the honest answer
+    for a single-column page: the caller must not guess a split.
+    """
+    if not words:
+        return None
+
+    lo, hi = int(page_width * band[0]), int(page_width * band[1])
+    if hi <= lo:
+        return None
+
+    crossed = bytearray(hi - lo)
+    for w in words:
+        start = max(int(w.x0), lo)
+        end = min(int(w.x1) + 1, hi)
+        for x in range(start, end):
+            crossed[x - lo] = 1
+
+    best_start, best_len = -1, 0
+    run_start = None
+    for i, busy in enumerate([*crossed, 1]):
+        if not busy:
+            if run_start is None:
+                run_start = i
+        elif run_start is not None:
+            if i - run_start > best_len:
+                best_start, best_len = run_start, i - run_start
+            run_start = None
+
+    if best_len < min_width:
+        return None
+    return Gutter(x=lo + best_start + best_len / 2, width=float(best_len))
+
+
+def group_lines(words: list[Word], *, tolerance: float = LINE_TOLERANCE) -> list[Line]:
+    """Group words into lines by vertical position, each sorted left to right."""
+    lines: list[list[Word]] = []
+    for w in sorted(words, key=lambda w: (w.top, w.x0)):
+        if lines and abs(lines[-1][0].top - w.top) <= tolerance:
+            lines[-1].append(w)
+        else:
+            lines.append([w])
+    return [Line(tuple(sorted(group, key=lambda w: w.x0))) for group in lines]
+
+
+def assign_sides(words: list[Word], gutter: Gutter) -> tuple[list[Word], list[Word]]:
+    """Assign each word to one side of the gutter.
+
+    Every word lands on exactly one side: a word that straddles the gutter
+    would mean the gutter is wrong, and dropping it would silently lose
+    text, so it falls back to its midpoint instead.
+    """
+    left: list[Word] = []
+    right: list[Word] = []
+    for w in words:
+        if w.x1 <= gutter.x:
+            left.append(w)
+        elif w.x0 >= gutter.x:
+            right.append(w)
+        elif (w.x0 + w.x1) / 2 < gutter.x:
+            left.append(w)
+        else:
+            right.append(w)
+    return left, right
+
+
+def split_page(pdf_path: Path | str, page_number: int) -> PageColumns:
+    """Split one page into left and right columns.
+
+    When no gutter is found the page is returned whole on the left, so a
+    caller that ignores `gutter` still sees every word exactly once.
+    """
+    words, page_width = read_words(pdf_path, page_number)
+    gutter = find_gutter(words, page_width)
+
+    if gutter is None:
+        return PageColumns(page_number, tuple(group_lines(words)), (), None)
+
+    left, right = assign_sides(words, gutter)
+    return PageColumns(
+        page_number,
+        tuple(group_lines(left)),
+        tuple(group_lines(right)),
+        gutter,
+    )
+
+
+def split_document(pdf_path: Path | str) -> list[PageColumns]:
+    """Split every page of a document."""
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        count = len(pdf.pages)
+    return [split_page(pdf_path, n) for n in range(1, count + 1)]

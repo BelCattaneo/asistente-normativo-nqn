@@ -43,3 +43,5 @@ ignore = ["ANN401"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["src"]
+markers = ["corpus: needs the PDFs in data/raw (run scripts/fetch_corpus.sh)"]
