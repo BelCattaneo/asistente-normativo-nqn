@@ -43,12 +43,19 @@ def test_the_whole_pages_repair_the_damaged_ones(tables):
 
 
 def test_the_swimlane_below_the_table_stays_out_of_it(tables):
-    """Its boxes are drawn lines too, and sweeping them in chops the
+    """Its boxes are drawn lines too, and sweeping them into the grid
 
-    diagram into table cells and the footnotes into columns.
+    chops the diagram into table cells and the footnotes into columns.
+
+    The marker has to be swimlane-only: `Solicitud licencia Form 002`
+    appears in both, because the diagram names the document the table's
+    `DOCUMENTACION QUE AVALA` column also names.
     """
     page43 = next(t for t in tables if t.page == 43)
-    assert "Solicitud licencia" not in " ".join(c for row in page43.cells for c in row)
+    inside = " ".join(cell for row in page43.cells for cell in row)
+    assert "Carga Sistema" not in inside
+    assert "Archiva en" not in inside
+    assert page43.grid.rows[-1] < 300, "the band must stop above the diagram"
 
 
 def test_the_tables_whose_cells_did_not_read_are_held_back(tables):
