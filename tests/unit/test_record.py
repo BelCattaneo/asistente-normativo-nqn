@@ -201,3 +201,50 @@ def test_an_undeclared_norm_is_not_a_conflict():
     shown = record(norm=None, norm_declared=False).citation
     assert "norma no declarada" in shown
     assert record(norm=None, norm_declared=False).conflict is None
+
+
+# --- the Manual's output: the ficha itself, not a passage ----------------
+
+def licence(**overrides):
+    from rag.ingestion.record import Licence
+
+    base = {
+        "source": MANUAL_II,
+        "pdf_page": 49,
+        "title": "LICENCIA POR VACACIONES (ORDINARIA)",
+        "code": "21405",
+        "paid": "Con sueldo",
+    }
+    return Licence(**{**base, **overrides})
+
+
+def test_a_licence_cites_its_volume_and_printed_page():
+    """The Manual is two volumes and the director has one in hand."""
+    cited = licence().citation
+    assert "tomo II" in cited
+    assert "pág. 114" in cited
+    assert "VACACIONES" in cited
+
+
+def test_a_licence_needs_a_title():
+    """Without it the record names no licence at all."""
+    with pytest.raises(ValidationError):
+        licence(title="")
+
+
+def test_an_untranscribed_procedure_says_so():
+    """A licence whose procedure nobody read must not look like one
+
+    that has none: the table says what corresponds, the diagram says who
+    does what, and half an answer reading as whole is the failure mode.
+    """
+    from rag.ingestion.record import Procedure
+
+    pending = Procedure(source=MANUAL_II, pdf_page=49, crop="x.png")
+    assert not pending.transcribed
+
+    done = Procedure(
+        source=MANUAL_II, pdf_page=49, crop="x.png",
+        steps=({"number": 1, "actor": "AGENTE", "text": "Solicitud"},),
+    )
+    assert done.transcribed

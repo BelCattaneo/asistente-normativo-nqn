@@ -160,3 +160,69 @@ class Record(BaseModel):
     def link(self) -> str:
         """The file, opened at the page that holds this text."""
         return f"{self.source.url}#page={self.pdf_page}"
+
+
+class Licence(BaseModel):
+    """A licence as the Manual tabulates it: one row of the template.
+
+    Not a passage of text but the answer itself, field by field — which
+    is the whole point of having recovered the structure. The eleven
+    columns the CPE tabulated in 1995 are the shape of the reply, so a
+    record that cannot fill the ones a licence always answers does not
+    enter the corpus; `Table.problems` holds it back upstream of here.
+    """
+
+    model_config = {"frozen": True}
+
+    source: Source
+    pdf_page: int = Field(gt=0)
+    title: str = Field(min_length=1, description="what the page calls this licence")
+    article: str | None = Field(default=None, description="ARTICULO")
+    code: str | None = Field(default=None, description="CODIGO A INFORMAR")
+    level: str | None = Field(default=None, description="NIVEL Y/O MODALIDAD")
+    status: str | None = Field(default=None, description="SITUACION DE REVISTA")
+    regulation: str | None = Field(default=None, description="REGLAMENTACION VIGENTE")
+    days: str | None = Field(default=None, description="CANTIDAD DE DIAS")
+    day_kind: str | None = Field(default=None, description="DIAS HABILES O CORRIDOS")
+    seniority: str | None = Field(default=None, description="ANTIGÜEDAD REQUERIDA")
+    if_exceeded: str | None = Field(default=None, description="QUE PASA SI SUPERA LOS DIAS")
+    supported_by: str | None = Field(default=None, description="DOCUMENTACION QUE AVALA")
+    paid: str | None = Field(default=None, description="CON O SIN SUELDO")
+    notes: str | None = Field(default=None, description="OBSERVACIONES")
+
+    @property
+    def printed_page(self) -> int | None:
+        return self.source.printed_page(self.pdf_page)
+
+    @property
+    def citation(self) -> str:
+        page = self.printed_page
+        where = f", pág. {page}" if page is not None else ""
+        volume = f" {self.source.volume}" if self.source.volume else ""
+        return f"{self.source.norm}{volume}{where} — {self.title}"
+
+    @property
+    def link(self) -> str:
+        return f"{self.source.url}#page={self.pdf_page}"
+
+
+class Procedure(BaseModel):
+    """The swimlane below a licence table, and whether it has been read.
+
+    Carried in the corpus even while `steps` is empty, so that a licence
+    whose procedure nobody has transcribed says so instead of looking
+    like a licence without one. The table answers what corresponds; this
+    answers who does what, and half an answer that reads as whole is the
+    failure the project exists to avoid.
+    """
+
+    model_config = {"frozen": True}
+
+    source: Source
+    pdf_page: int = Field(gt=0)
+    crop: str = Field(min_length=1, description="the image a person transcribes from")
+    steps: tuple[dict, ...] = ()
+
+    @property
+    def transcribed(self) -> bool:
+        return bool(self.steps)

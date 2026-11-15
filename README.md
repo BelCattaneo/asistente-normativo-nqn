@@ -95,9 +95,17 @@ números, el Estatuto coincide, y el tomo II del Manual va 65 adelante.
 
     PYTHONPATH=src python -m rag.ingestion.cli build
 
-Parsea y deja un JSON de registros por documento en `data/processed/`. Hasta que esto corre,
-los registros existen solo dentro de un proceso — es el artefacto que consumen el índice, el
-grafo y la evaluación.
+Parsea y deja el corpus en `data/processed/`. Hasta que esto corre, los registros existen solo
+dentro de un proceso — es el artefacto que consumen el índice, el grafo y la evaluación.
+
+| archivo | qué es |
+|---|---|
+| `regimen.json` · `estatuto.json` | pasajes citables: norma y reglamentación |
+| `licencias.json` | **la ficha misma**, campo por campo — las 11 columnas que el CPE tabuló |
+| `procedimientos.json` | los carriles, con su recorte y si ya fueron transcriptos |
+
+Las licencias que no pasan la compuerta **no entran**: se listan al final de la corrida con el
+motivo, para transcripción manual.
 
 ### Recortar los diagramas de carriles
 

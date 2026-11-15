@@ -24,7 +24,7 @@ from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
-from rag.ingestion.record import Record
+from rag.ingestion.record import Licence, Procedure, Record
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram
 from rag.ingestion.verify import Report, verify_document
@@ -143,7 +143,103 @@ def build(out_dir: Path) -> str:
     articles = parse_estatuto(sources.raw_path(sources.ESTATUTO.document))
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
     written.append(_dump(out_dir / "estatuto.json", estatuto))
+    written += build_manual(out_dir)
     return "\n".join(written)
+
+
+MANUAL_VOLUMES = (
+    (sources.MANUAL_I, Path("data/interim/Manual_de_procedimientos.reocr.pdf")),
+    (sources.MANUAL_II, Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf")),
+)
+
+# The order of `CANONICAL_HEADERS`, as the fields of `Licence`.
+LICENCE_FIELDS = (
+    "article", "code", "level", "status", "regulation", "days",
+    "day_kind", "seniority", "if_exceeded", "supported_by", "paid", "notes",
+)
+
+
+def build_manual(out_dir: Path) -> list[str]:
+    """Turn the Manual's tables and diagrams into corpus.
+
+    Until this runs they exist only inside whichever command built them,
+    which left the volume holding the procedures — the half of the answer
+    the decree does not give — parsed and outside the corpus.
+    """
+    from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
+    from rag.ingestion.swimlanes import find_diagram
+    from rag.ingestion.tables import read_tables
+
+    licences: list[Licence] = []
+    procedures: list[Procedure] = []
+    held_back: list[str] = []
+
+    for source, pdf in MANUAL_VOLUMES:
+        if not pdf.exists():
+            held_back.append(f"{pdf.name} missing — run scripts/reocr_manual.sh")
+            continue
+        pages = _layout_text(pdf).split("\f")
+        titles = {
+            number: match.group(1).strip()
+            for number, page in enumerate(pages, start=1)
+            if (match := PAGE_TITLE_RE.search(page))
+        }
+        for table in read_tables(pdf, sorted(titles)):
+            if not table.usable:
+                held_back.append(f"{source.volume} p{table.page}: {table.problems[0]}")
+                continue
+            row = table.data_rows[0]
+            licences.append(
+                Licence(
+                    source=source,
+                    pdf_page=table.page,
+                    title=titles.get(table.page, "?"),
+                    **{
+                        name: (row[index].strip() or None)
+                        for index, name in enumerate(LICENCE_FIELDS)
+                        if index < len(row)
+                    },
+                )
+            )
+            if find_diagram(pdf, table.page) is not None:
+                procedures.append(
+                    Procedure(
+                        source=source,
+                        pdf_page=table.page,
+                        crop=f"data/interim/swimlanes/{pdf.stem}.p{table.page:03d}.png",
+                    )
+                )
+
+    _write(out_dir / "licencias.json", licences)
+    _write(out_dir / "procedimientos.json", procedures)
+    pending = sum(1 for p in procedures if not p.transcribed)
+    lines = [
+        f"{out_dir / 'licencias.json'}: {len(licences)} licences",
+        f"{out_dir / 'procedimientos.json'}: {len(procedures)} procedures, {pending} untranscribed",
+    ]
+    lines += [f"  /!\\ held back — {reason}" for reason in held_back]
+    return lines
+
+
+def _write(path: Path, items: list) -> None:
+    """Serialise, including the properties a reader needs.
+
+    `citation`, `link` and `printed_page` are computed, so they vanish
+    from `model_dump` — and the link is the whole mechanism by which a
+    director checks an answer against the document.
+    """
+    payload = [
+        {
+            **item.model_dump(mode="json"),
+            **{
+                name: getattr(item, name)
+                for name in ("citation", "link", "printed_page")
+                if hasattr(item, name)
+            },
+        }
+        for item in items
+    ]
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
 def _dump(path: Path, records: list[Record]) -> str:
