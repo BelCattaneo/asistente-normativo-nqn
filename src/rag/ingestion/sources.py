@@ -33,7 +33,7 @@ def harvested(document: str) -> date:
     silent ageing the project exists to call out. Reading the mtime makes
     the stamp maintain itself.
     """
-    path = RAW / document
+    path = raw_path(document)
     if not path.exists():
         return UNKNOWN_HARVEST
     return date.fromtimestamp(path.stat().st_mtime)

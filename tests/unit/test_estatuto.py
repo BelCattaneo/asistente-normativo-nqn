@@ -134,18 +134,35 @@ def test_an_article_is_cited_under_its_own_norm():
     assert record.citation.startswith("L. 19.464")
 
 
-def test_an_unmarked_article_surfaces_the_uncertainty():
-    """`sin marcador · Art. 2°` tells a director nothing to act on.
+def test_an_unmarked_article_says_so_without_claiming_a_norm():
+    """An absence is not a contradiction, so it does not go in `conflict`.
 
-    Falling back to the document's norm and flagging it says what we
-    know and what we do not, without asserting either.
+    121 records are unmarked; routing them through the same field would
+    bury the one place where the source really disagrees with itself.
     """
     from rag.ingestion import sources
 
     articles = parse_articles([page(3, [line("Artículo 2°.- Modifícase el decreto", 100.0)])])
     record = articles[0].to_records(sources.ESTATUTO)[0]
-    assert record.citation.startswith("Ley 14.473")
-    assert "no declara la norma" in record.conflict
+    assert record.norm_declared is False
+    assert record.conflict is None
+    assert "norma no declarada" in record.citation
+
+
+def test_the_hierarchy_travels_with_the_record():
+    """A chapter is not an annex, and the título was being dropped."""
+    from rag.ingestion import sources
+
+    articles = parse_articles([
+        page(20, [
+            line("TITULO I", 40.0),
+            line("CAPITULO V", 60.0),
+            line("Artículo 9°.- L. 19.464- En el Ministerio", 100.0),
+        ])
+    ])
+    record = articles[0].to_records(sources.ESTATUTO)[0]
+    assert (record.titulo, record.capitulo) == ("I", "V")
+    assert record.annex is None
 
 
 def test_each_regulation_item_is_its_own_passage():

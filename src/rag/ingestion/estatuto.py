@@ -65,18 +65,19 @@ class Article:
         merging them would return a wall of text for a question about one.
         """
         # An article the compilation leaves unmarked falls back to the
-        # document's own norm, with the uncertainty surfaced rather than
-        # printed into the citation: `sin marcador · Art. 2°` tells a
-        # director nothing they can act on, and claiming Ley 14.473
-        # outright would assert what the document does not say.
+        # document's own norm, and says so. It is an absence, not a
+        # contradiction, so it does not go in `conflict` — 121 of these
+        # would bury the one place where the source really disagrees
+        # with itself.
         declared = self.norm != UNMARKED
         common = {
             "source": source,
             "norm": self.norm if declared else None,
-            "annex": self.chapter and f"Cap. {self.chapter}",
+            "norm_declared": declared,
+            "titulo": self.title,
+            "capitulo": self.chapter,
             "article": self.number,
             "pdf_page": self.page,
-            "conflict": None if declared else "el documento no declara la norma de este artículo",
         }
         status = "regulated" if self.regulation else "unpaired"
         records = [

@@ -190,3 +190,14 @@ def test_the_harvest_date_comes_from_the_file_not_a_constant():
     assert sources.harvested("no-existe.pdf") == sources.UNKNOWN_HARVEST
     if (sources.RAW / sources.REGIMEN.document).exists():
         assert sources.REGIMEN.harvested_on > date(2026, 1, 1)
+
+
+def test_an_undeclared_norm_is_not_a_conflict():
+    """`conflict` means the source contradicts itself; this is an absence.
+
+    Mixing them makes the one real contradiction invisible among the
+    hundred routine ones.
+    """
+    shown = record(norm=None, norm_declared=False).citation
+    assert "norma no declarada" in shown
+    assert record(norm=None, norm_declared=False).conflict is None

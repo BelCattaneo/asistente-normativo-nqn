@@ -142,14 +142,15 @@ def build(out_dir: Path) -> str:
 
 
 def _dump(path: Path, records: list[Record]) -> str:
+    # `source` is kept rather than flattened so the file round-trips back
+    # into a `Record`: an export that cannot be re-validated is a copy of
+    # the data with the contract stripped off.
     payload = [
         {
-            **record.model_dump(mode="json", exclude={"source"}),
+            **record.model_dump(mode="json"),
             "citation": record.citation,
             "link": record.link,
             "printed_page": record.printed_page,
-            "document": record.source.document,
-            "harvested_on": record.source.harvested_on.isoformat(),
         }
         for record in records
     ]

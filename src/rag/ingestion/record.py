@@ -73,14 +73,23 @@ class Record(BaseModel):
         default=None,
         description="when the document is a compilation and this article is not its main norm",
     )
-    annex: str | None = None
+    norm_declared: bool = Field(
+        default=True,
+        description="False when a compilation leaves the article's norm unstated",
+    )
+    annex: str | None = Field(default=None, description="ANEXO II — the Regimen's own")
+    titulo: str | None = None
+    capitulo: str | None = None
     article: int = Field(gt=0)
     inciso: str | None = None
     nature: Nature
     text: str = Field(min_length=1)
     regulation_status: RegulationStatus
     pdf_page: int = Field(gt=0)
-    conflict: str | None = None
+    conflict: str | None = Field(
+        default=None,
+        description="a contradiction in the source, not an absence — see `norm_declared`",
+    )
 
     @field_validator("text")
     @classmethod
@@ -136,12 +145,16 @@ class Record(BaseModel):
         citing it as Ley 14.473 states law that is not in force.
         """
         inciso = f" inciso {self.inciso})" if self.inciso else ""
-        annex = f" {self.annex}" if self.annex else ""
+        place = self.annex or (f"Cap. {self.capitulo}" if self.capitulo else "")
         page = self.printed_page
         where = f", pág. {page}" if page is not None else ""
         kind = "" if self.nature == "norma" else " (reglamentación)"
         norm = self.norm or self.source.norm
-        return f"{norm}{annex} · Art. {self.article}°{inciso}{kind}{where}"
+        if not self.norm_declared:
+            norm += " (norma no declarada)"
+        if place:
+            norm += f" {place}"
+        return f"{norm} · Art. {self.article}°{inciso}{kind}{where}"
 
     @property
     def link(self) -> str:
