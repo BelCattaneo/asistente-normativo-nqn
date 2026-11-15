@@ -134,7 +134,14 @@ def check_inciso_sequence(
                 f"Art. {article}°: {len(found)} incisos, more than the alphabet holds",
             )
             continue
-        expected = list(ALPHABET[: len(found)])
+        # `ch` belongs to the Spanish alphabet but this decree never uses
+        # it — Art. 3° runs `c, d` — so expecting it would report a gap on
+        # every article. Dropping it unless the document actually uses it
+        # is one named exception; filtering the alphabet down to whatever
+        # the article happens to contain would make every run its own
+        # expectation and the check could never fail.
+        alphabet = ALPHABET if "ch" in found else [c for c in ALPHABET if c != "ch"]
+        expected = alphabet[: len(found)]
         if found == expected:
             continue
         detail = f"Art. {article}°: incisos {''.join(found)}"

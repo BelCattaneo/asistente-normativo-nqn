@@ -22,10 +22,24 @@ ARTICLE_RE = re.compile(r"^\s*Art(?:ículo)?\.?\s*(\d+)\s*°?\s*\.?\s*[-–]")
 # The right column names the article and inciso it regulates. 60 of these
 # in the Regimen, and all 60 resolve — the two columns were typed
 # separately in 1973 and agree.
-LABEL_RE = re.compile(r"^Art\.?\s*(\d+)\s*°?-?\s*inciso\s+([a-z])\)")
+LABEL_RE = re.compile(r"^Art\.?\s*(\d+)\s*°?-?\s*inciso,?\s+(ll|ch|[a-zñ])\)")
 
-INCISO_RE = re.compile(r"^\s*([a-z])\)\s")
-ALPHABET = "abcdefghijklmnopqrstuvwxyz"
+# `ll` and `ñ` are letters of the Spanish alphabet, and the decree uses
+# them: Art. 3° runs `... k, l, ll, m, n, ñ` and Art. 5° `... l, ll, m`.
+# An `[a-z]` class drops those three incisos, and the sequence check then
+# passes because the letters it expects do not include them either —
+# the provision is absent and nothing says so.
+#
+# `ll` must precede the character class so it wins over a bare `l`.
+INCISO_RE = re.compile(r"^\s*(ll|ch|[a-zñ])\)\s")
+
+# The decree's own ordering, verified against Art. 3° and Art. 5°: `ll`
+# follows `l` and `ñ` follows `n`, while `ch` never appears between `c`
+# and `d`. Kept for completeness, since a document that uses `ll` may use
+# `ch` too, and an unexpected letter is better reported than dropped.
+ALPHABET = ["a", "b", "c", "ch", "d", "e", "f", "g", "h", "i", "j", "k",
+            "l", "ll", "m", "n", "ñ", "o", "p", "q", "r", "s", "t",
+            "u", "v", "w", "x", "y", "z"]
 
 # The decree is followed by annexes that transcribe *selected* articles of
 # other laws, so their numbering jumps by design.

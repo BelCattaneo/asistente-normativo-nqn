@@ -74,7 +74,7 @@ def test_regimen_verifies_with_only_the_known_defect():
 
     report = verify_document(REGIMEN)
     assert report.counts["layout"] == "side-by-side"
-    assert report.counts["regulation_labels"] == 60
+    assert report.counts["regulation_labels"] == 64
     assert not report.skipped
     assert [f.detail for f in report.findings] == [
         "Art. 4° inciso i): article found, inciso not"

@@ -40,31 +40,45 @@ def test_no_regulation_is_left_unattached(result):
 
 
 def test_every_inciso_of_the_decree_is_a_record(provisions):
-    """66 incisos, the count an independent hand tally arrived at."""
-    assert sum(1 for p in provisions if p.inciso) == 66
+    """69 incisos, including the three written with Spanish letters.
+
+    An earlier hand tally said 66 and so did this parser, which looked
+    like confirmation and was not: both counted with an `[a-z]` alphabet
+    and both missed `ll)` and `ñ)`. Two methods sharing an assumption
+    agree about the assumption, not about the document.
+    """
+    assert sum(1 for p in provisions if p.inciso) == 69
 
 
 def test_the_decree_body_runs_from_article_1_to_17(provisions):
     assert sorted({p.article for p in provisions}) == list(range(1, 18))
 
 
-def test_incisos_per_article_match_the_hand_count(provisions):
-    """Cross-checked against the tally recorded in docs/ESTADO.md §F.
-
-    The two were counted separately, which is what makes them evidence.
-    """
+def test_incisos_per_article_match_the_decree(provisions):
+    """Art. 3° runs to `ñ` and Art. 5° to `ll`; the rest stop inside a-k."""
     counts = {}
     for p in provisions:
         if p.inciso:
             counts[p.article] = counts.get(p.article, 0) + 1
-    assert counts == {1: 2, 3: 14, 4: 5, 5: 13, 6: 11, 7: 11, 8: 7, 9: 3}
+    assert counts == {1: 2, 3: 16, 4: 5, 5: 14, 6: 11, 7: 11, 8: 7, 9: 3}
+
+
+def test_the_incisos_written_with_spanish_letters_are_present(provisions):
+    """`ll` and `ñ` are letters. Dropping them loses three provisions."""
+    spanish = sorted(p.citation for p in provisions if p.inciso in ("ll", "ñ"))
+    assert spanish == [
+        "Art. 3° inciso ll)",
+        "Art. 3° inciso ñ)",
+        "Art. 5° inciso ll)",
+    ]
 
 
 def test_every_regulation_label_lands_on_a_record(provisions):
-    """60 labels; 37 carry text and 23 say the inciso is unregulated."""
+    """66 labels; 38 carry text and 28 say the inciso is unregulated."""
     regulated = sum(1 for p in provisions if p.regulation_status == "regulated")
     unregulated = sum(1 for p in provisions if p.regulation_status == "unregulated")
-    assert regulated + unregulated == 60
+    assert regulated == 38
+    assert unregulated == 28
 
 
 def test_the_one_known_defect_is_flagged_and_only_that_one(provisions):

@@ -179,9 +179,18 @@ def test_inciso_sequence_reports_a_gap():
 
 
 def test_inciso_sequence_accepts_a_complete_run():
+    """The real Art. 3°: sixteen incisos ending in `ñ`."""
+    report = Report()
+    found = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "ll", "m", "n", "ñ"]
+    check_inciso_sequence({3: found}, report)
+    assert report.ok
+
+
+def test_a_run_of_latin_letters_alone_is_a_gap_in_spanish():
+    """`...k, l, m` skips `ll`, which is a letter and may be a provision."""
     report = Report()
     check_inciso_sequence({3: list("abcdefghijklmn")}, report)
-    assert report.ok
+    assert "missing ll" in report.findings[0].detail
 
 
 def test_inciso_sequence_reports_a_repeat():

@@ -57,6 +57,10 @@ MIN_COLUMN_LINES = 2
 # never 3: one or two are a layout, four or more are a grid.
 MAX_COLUMN_GAPS = 3
 
+# The same gutter measures 420 on one page and 422 on the next, so
+# positions this close are the one layout seen twice.
+GUTTER_AGREEMENT = 6.0
+
 Layout = Literal["single-column", "two-column", "grid"]
 
 
@@ -287,10 +291,69 @@ def split_page(pdf_path: Path | str, page_number: int) -> PageColumns:
     return split_words(words, page_width, page_number)
 
 
+def _shared_gutter(pages: list[PageColumns]) -> Gutter | None:
+    """The gutter the document agrees on, if most split pages share one.
+
+    A document is laid out once, not page by page, so knowing where its
+    gutter sits lets a page that cannot find its own inherit it.
+
+    Positions are clustered rather than compared exactly: the same gutter
+    measures 420 on one page and 422 on the next. And the Regimen holds
+    two layouts — the decree beside its regulation, and a narrow column of
+    marginal references — so only a clear majority counts as agreement.
+    """
+    found = [p.gutter for p in pages if p.gutter]
+    if len(found) < 3:
+        return None
+
+    positions = sorted(g.x for g in found)
+    best: list[float] = []
+    for centre in positions:
+        cluster = [x for x in positions if abs(x - centre) <= GUTTER_AGREEMENT]
+        if len(cluster) > len(best):
+            best = cluster
+    if len(best) <= len(found) / 2:
+        return None
+
+    middle = best[len(best) // 2]
+    widths = [g.width for g in found if abs(g.x - middle) <= GUTTER_AGREEMENT]
+    return Gutter(x=middle, width=min(widths))
+
+
 def split_document(pdf_path: Path | str) -> list[PageColumns]:
-    """Split every page, opening the document once."""
+    """Split every page, opening the document once.
+
+    A page whose heading runs across the gutter cannot find it on its own
+    — the heading crosses every strip — and handing that page back as a
+    single column merges the decree with its regulation into text that
+    exists nowhere. So pages that find nothing are offered the gutter the
+    rest of the document agrees on, and keep it only if it splits them
+    into two real columns.
+    """
     with pdfplumber.open(str(pdf_path)) as pdf:
-        return [
+        pages = [
             split_words(words_of(page), float(page.width), n)
             for n, page in enumerate(pdf.pages, start=1)
         ]
+        shared = _shared_gutter(pages)
+        if shared is None:
+            return pages
+        return [
+            _retry_with(page, shared, words_of(pdf.pages[page.number - 1]))
+            if page.layout == "single-column"
+            else page
+            for page in pages
+        ]
+
+
+def _retry_with(page: PageColumns, gutter: Gutter, words: list[Word]) -> PageColumns:
+    """Apply the document's gutter, keeping it only if it really splits."""
+    left, right = assign_sides(words, gutter)
+    left_lines, right_lines = group_lines(left), group_lines(right)
+    if (
+        len(left) < MIN_COLUMN_WORDS
+        or len(right) < MIN_COLUMN_WORDS
+        or min(len(left_lines), len(right_lines)) < MIN_COLUMN_LINES
+    ):
+        return page
+    return PageColumns(page.number, tuple(left_lines), tuple(right_lines), gutter, "two-column")
