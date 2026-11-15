@@ -74,7 +74,13 @@ def test_regimen_verifies_with_only_the_known_defect():
 
     report = verify_document(REGIMEN)
     assert report.counts["layout"] == "side-by-side"
-    assert report.counts["regulation_labels"] == 64
+    assert report.counts["two_column_pages"] == 58
+    # 66 and not the 64 of before, because the verifier used to split a
+    # page on its own: the fifteen pages whose heading crosses the gutter
+    # came back as one column, and the labels in their right-hand column
+    # were invisible to it. Both of the two it had been missing resolve,
+    # which is why the findings below did not move.
+    assert report.counts["regulation_labels"] == 66
     assert not report.skipped
     assert [f.detail for f in report.findings] == [
         "Art. 4° inciso i): article found, inciso not"

@@ -331,19 +331,33 @@ def split_document(pdf_path: Path | str) -> list[PageColumns]:
     into two real columns.
     """
     with pdfplumber.open(str(pdf_path)) as pdf:
-        pages = [
-            split_words(words_of(page), float(page.width), n)
-            for n, page in enumerate(pdf.pages, start=1)
-        ]
-        shared = _shared_gutter(pages)
-        if shared is None:
-            return pages
-        return [
-            _retry_with(page, shared, words_of(pdf.pages[page.number - 1]))
-            if page.layout == "single-column"
-            else page
-            for page in pages
-        ]
+        words = [words_of(page) for page in pdf.pages]
+        widths = [float(page.width) for page in pdf.pages]
+    pages = [
+        split_words(page_words, width, number)
+        for number, (page_words, width) in enumerate(zip(words, widths, strict=True), start=1)
+    ]
+    return inherit_gutter(pages, words)
+
+
+def inherit_gutter(pages: list[PageColumns], words: list[list[Word]]) -> list[PageColumns]:
+    """Offer the document's own gutter to the pages that found none. Pure.
+
+    Separate from `split_document` so that anything else reading the same
+    document reaches the same split. The verifier used to run its
+    invariants page by page, which left it checking 43 two-column pages
+    of the Regimen where the parser reads 58 — certifying a split that
+    nothing downstream used.
+    """
+    shared = _shared_gutter(pages)
+    if shared is None:
+        return pages
+    return [
+        _retry_with(page, shared, words[page.number - 1])
+        if page.layout == "single-column"
+        else page
+        for page in pages
+    ]
 
 
 def _retry_with(page: PageColumns, gutter: Gutter, words: list[Word]) -> PageColumns:

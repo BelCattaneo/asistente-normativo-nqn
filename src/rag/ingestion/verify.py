@@ -24,7 +24,7 @@ from pathlib import Path
 
 import pdfplumber
 
-from rag.ingestion.columns import PageColumns, Word, split_words, words_of
+from rag.ingestion.columns import PageColumns, Word, inherit_gutter, split_words, words_of
 from rag.ingestion.estatuto import parse_articles
 from rag.ingestion.patterns import (
     ALPHABET,
@@ -281,12 +281,19 @@ def verify_document(pdf_path: Path | str) -> Report:
     report = Report()
     with pdfplumber.open(str(pdf_path)) as pdf:
         total_pages = len(pdf.pages)
-        pages = []
-        for number, page in enumerate(pdf.pages, start=1):
-            words = words_of(page)
-            columns = split_words(words, float(page.width), number)
-            check_conservation(columns, words, report)
-            pages.append(columns)
+        read = [(words_of(page), float(page.width)) for page in pdf.pages]
+
+    # Split the way the parsers do, gutter inherited and all. Checking a
+    # page on its own left the verifier certifying a different document:
+    # 43 two-column pages of the Regimen where the parser reads 58, so
+    # the pages whose heading crosses the gutter were conserved as the
+    # single column that nothing downstream ever sees.
+    pages = inherit_gutter(
+        [split_words(words, width, number) for number, (words, width) in enumerate(read, start=1)],
+        [words for words, _ in read],
+    )
+    for page, (words, _) in zip(pages, read, strict=True):
+        check_conservation(page, words, report)
 
     labels: set[tuple[int, str]] = set()
     for page in pages:
@@ -363,9 +370,13 @@ def verify_document(pdf_path: Path | str) -> Report:
             for article, found in mapping.items():
                 incisos[article] |= found
 
-    # Skipped on a flow for the same reason as the sequence of articles:
-    # the law and its regulation are interleaved, so one article's context
-    # is entered several times and its incisos pile up as `abcabcabc`.
+    # Skipped on a flow, and not for want of a parser: measured over the
+    # 260 articles the Estatuto parser returns, 41 of the 61 that carry
+    # incisos come back as `abcabc`. Art. 7° is the reason — it
+    # classifies establishments under `I.-`, `II.-` and `III.-`, and the
+    # letters restart under each. There is no one run per article there
+    # to check, so this is a property the document does not have rather
+    # than one nobody got round to checking.
     if side_by_side:
         for mapping, is_normative in zip(ordered, normative, strict=True):
             if is_normative:
@@ -373,7 +384,8 @@ def verify_document(pdf_path: Path | str) -> Report:
     else:
         report.skip(
             "inciso_sequence",
-            "flow layout re-enters each article, piling its incisos; needs the parser from #11",
+            "this document restarts its letters under each roman numeral — Art. 7° runs "
+            "a) b) c) under I.-, II.- and III.- — so there is no one run per article",
         )
 
     if labels:
