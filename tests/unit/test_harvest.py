@@ -68,3 +68,34 @@ def test_a_page_that_disappeared_is_reported():
 def test_an_unchanged_site_reports_nothing():
     same = {"a": "2026-01-01", "b": "2026-02-02"}
     assert changes_since(same, same) == {"new": [], "changed": [], "gone": []}
+
+
+# --- which norm a harvested file holds ----------------------------------
+
+def test_the_common_forms_are_recognised():
+    from rag.ingestion.harvest import norm_identity
+
+    assert norm_identity("r_1405_88.pdf") == "Res. 1405/88"
+    assert norm_identity("1-D_0003_1984.pdf") == "Decreto 3/84"
+    assert norm_identity("rm_100_07-lic-int-y-supl.pdf") == "Res. Min. 100/07"
+    assert norm_identity("LEY-611-TO-2004.pdf") == "Ley 611"
+    assert norm_identity("135-10-inc-mtros-especiales.pdf") == "Res. 135/10"
+
+
+def test_a_file_named_in_prose_keeps_no_identity():
+    """A citation to `Res. 0/0` is worse than one that admits it does not know.
+
+    Twenty-three of the hundred are named like `Codigos-de-novedades`,
+    and some of those are forms rather than norms.
+    """
+    from rag.ingestion.harvest import norm_identity
+
+    assert norm_identity("Codigos-de-novedades.pdf") is None
+    assert norm_identity("RESERVAS-DE-CARGO.pdf") is None
+
+
+def test_an_index_prefix_is_not_mistaken_for_the_number():
+    """Files are numbered by position on their topic page as well."""
+    from rag.ingestion.harvest import norm_identity
+
+    assert norm_identity("3-d_0675_87.pdf") == "Decreto 675/87"

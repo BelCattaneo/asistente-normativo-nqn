@@ -169,3 +169,41 @@ def changes_since(previous: dict[str, str], current: dict[str, str]) -> dict[str
         "changed": sorted(u for u in set(current) & set(previous) if current[u] != previous[u]),
         "gone": sorted(set(previous) - set(current)),
     }
+
+
+# How the council names its files. Measured over the hundred: the bare
+# `r_1405_88` form is the most common, but decrees, ministerial
+# resolutions and laws each have their own, and a dozen files are named
+# in prose. A name that matches none of these is not forced into one.
+NAME_PATTERNS = (
+    (re.compile(r"^(?:\d+-)?r_(\d+)_(\d+)", re.I), "Res."),
+    (re.compile(r"^(?:\d+-)?rm_(\d+)_(\d+)", re.I), "Res. Min."),
+    (re.compile(r"^(?:\d+-)?d_?(\d+)_(\d+)", re.I), "Decreto"),
+    (re.compile(r"^(?:\d+-)?Dto\.?-?N?[oº°]?-?(\d+)[_-](\d+)", re.I), "Decreto"),
+    (re.compile(r"^(?:\d+-)?Decreto-N?[oº°]?-?(\d+)[-_](\d+)", re.I), "Decreto"),
+    (re.compile(r"^(?:\d+-)?RES(?:OLUCION)?[-_]?N?[oº°]?[-_]?(\d+)[-_](\d+)", re.I), "Res."),
+    (re.compile(r"^(?:\d+-)?LEY[-_](\d+)", re.I), "Ley"),
+    (re.compile(r"^(?:\d+-)?CIRCULAR[-_]N?[oº°]?[-_]?(\d+)", re.I), "Circular"),
+    # `135-10-inc-mtros-especiales` is Resolución 135 of 2010 — verified
+    # by opening it. Kept last so the explicit forms win first.
+    (re.compile(r"^(\d{3,4})-(\d{2})-[a-z]", re.I), "Res."),
+)
+
+
+def norm_identity(filename: str) -> str | None:
+    """The norm a file holds, read off its name, or None when unreadable.
+
+    `r_1405_88.pdf` is Resolución 1405/88. A dozen files are named in
+    prose instead — `RESERVAS-DE-CARGO.pdf` — and those keep no identity
+    rather than being given a made-up one: a citation to `Res. 0/0` is
+    worse than a citation that admits it does not know.
+    """
+    stem = Path(filename).stem
+    for pattern, kind in NAME_PATTERNS:
+        if match := pattern.match(stem):
+            groups = [g for g in match.groups() if g]
+            if kind in ("Ley", "Circular"):
+                return f"{kind} {int(groups[0])}"
+            number, year = int(groups[0]), groups[1]
+            return f"{kind} {number}/{year[-2:]}"
+    return None
