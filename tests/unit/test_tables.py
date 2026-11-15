@@ -186,3 +186,16 @@ def test_a_row_is_data_when_it_cites_its_norm():
     assert _is_data(("Res. N° 1405/88", "21405"))
     assert _is_data(("Art. 6° inc. h)", ""))
     assert not _is_data(("REGLAMENTACIÓN - VIGENTE", "DIAS HABILES O CORRIDOS"))
+
+
+def test_the_full_width_threshold_leaves_room_for_a_faded_border():
+    """A table's bottom rule fades in some scans.
+
+    On pages 49 and 58 of volume II it covers 0.56 and 0.59 of the
+    width. Demanding 0.6 stops the band at the header strip — 54 pixels
+    tall, where every letter stroke passes for a column rule and the
+    page comes back with 33 of them.
+    """
+    from rag.ingestion.tables import FULL_WIDTH
+
+    assert FULL_WIDTH <= 0.56

@@ -36,7 +36,13 @@ INK = 140
 # A table rule runs across the page; nothing else drawn on these pages
 # does. Measured on page 43: its three horizontals cover 78%, 84% and
 # 82% of the width, and the next widest thing is 51%.
-FULL_WIDTH = 0.6
+#
+# Set at 0.55 and not higher because the bottom border fades in some
+# scans: on pages 49 and 58 of volume II it covers 0.56 and 0.59, and at
+# 0.6 the band stops at the header strip — 54 pixels tall, where every
+# letter stroke then passes for a column rule and the page comes back
+# with 33 of them.
+FULL_WIDTH = 0.55
 
 # Down the table's band, an internal rule is interrupted wherever a
 # horizontal crosses it, so this is coverage and not an unbroken run.
