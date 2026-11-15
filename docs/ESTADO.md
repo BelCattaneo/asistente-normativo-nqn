@@ -268,6 +268,14 @@ Fijar cualquiera de ellas pierde artículos en silencio. Detectado por el invari
 
 **Lo que separa un encabezado de una cita es el guion** `[v]` — `Art. 3°-` es encabezado; `Art. 3°, inciso b)` es una cita dentro de una oración. Importa porque la columna es angosta y las citas se parten al principio de línea: aceptar `°` suelto recogía 4 citas como si fueran artículos.
 
+**El desfasaje de numeración del Manual tomo II NO es constante** `[m]` ⚠️ — Corrige una afirmación anterior de este documento. Donde el número impreso se lee en la página, el desfasaje es **+65** (PDF 2 a 35, impresas 67 a 100) y se verifica con `LICENCIA POR VACACIONES (ORDINARIA)`, impresa 114 = PDF 49. Pero `LICENCIA POR MATERNIDAD` está en el PDF 58 y el índice la cita en la impresa 119, que daría **+61**. La numeración deriva en algún punto del tomo.
+
+**Consecuencia:** el número de página **no sirve como clave** para contrastar el índice contra las páginas; la aritmética produce discrepancias que son culpa del mapeo y no del corpus. El contraste se hace **por nombre de licencia**, que es lo que el índice realmente identifica y lo que cada página imprime como título.
+
+**El índice temático, leído dos veces** `[m]` — Se lee del escaneo original **y** del re-OCRizado, porque **fallan distinto**: el re-OCR lee mejor las palabras (`LICENCL4S POR ENFEmfEDAD` → `LICENCIAS POR ENFERMEDAD`) y **peor los dígitos** (`53`→`33`, `91`→`9]`, `54/5`→`SY5`). Se toma el nombre del re-OCR y la página del original, y los **9 desacuerdos quedan marcados**. A diferencia del caso del alfabeto ASCII, acá el cruce sí es validación: las dos lecturas fallan por razones distintas.
+
+**Resultado del contraste** `[m]`: **76 entradas de índice, 60 caen en una página que las documenta.** Las 15 restantes son **sanciones** (`Inciso a) Amonestación`, `Abandono de cargo`), que son otra sección del Manual y están fuera del alcance de licencias. 14 grupos temáticos.
+
 **El Estatuto tiene ocho páginas de grilla** `[m]` — Las págs. **64, 107, 137, 138, 179, 201, 204 y 228** son tablas de salarios por cargo e índices, de 4 a 9 columnas. Medido sobre los dos documentos: una página tiene **0, 1, 2, 4, 5 o 9** franjas verticales que parten texto, y **nunca 3**. Una o dos son una maqueta; cuatro o más son una grilla. El Régimen no tiene ninguna.
 
 Importa porque el detector parte en **dos**: en una grilla el hueco más ancho no es un canal, y partir ahí devuelve dos mitades de tabla que se leen como prosa y son falsas — el mismo daño que sufrió el Manual. Esas páginas se marcan `layout="grid"` y quedan para la reconstrucción de tablas. Al excluirlas, un «artículo» detectado se cayó: era basura de una tabla aplanada.
