@@ -107,6 +107,19 @@ def test_estatuto_salary_tables_are_recognised_as_grids():
     assert grids == [64, 107, 137, 138, 179, 201, 204, 228]
 
 
+def test_regimen_annex_headings_survive_intact():
+    """Page 4 is just `A N E X O II`, and it used to be split in half.
+
+    The heading is a segment boundary: lose it and the articles of one
+    annex are read as a continuation of the previous one.
+    """
+    from rag.ingestion.columns import split_page
+
+    page = split_page(REGIMEN, 4)
+    assert page.layout == "single-column"
+    assert page.left[0].text == "A N E X O II"
+
+
 def test_regimen_has_no_grid_pages():
     from rag.ingestion.columns import split_document
 

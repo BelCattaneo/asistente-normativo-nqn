@@ -44,6 +44,12 @@ LINE_TOLERANCE = 3.0
 # page number alone on the right would otherwise pass as a second column.
 MIN_COLUMN_WORDS = 3
 
+# A column is a stack of lines, not a fragment of one. A letter-spaced
+# title like `A N E X O II` has gaps wide enough to look like a gutter,
+# and splitting it loses the heading entirely. Measured: that title is the
+# only place in either document where a side holds a single line.
+MIN_COLUMN_LINES = 2
+
 # This module splits a page in two. A salary table is a grid, and the
 # widest gap in a grid is not a gutter — splitting there yields two halves
 # of a table, which reads as prose and is false. Measured over both
@@ -165,7 +171,8 @@ def valid_gutters(
 ) -> list[Gutter]:
     """Every vertical strip that no word crosses and that splits text, widest first.
 
-    A strip counts only when both sides hold at least `min_words` words.
+    A strip counts only when both sides hold at least `min_words` words
+    spread over at least `MIN_COLUMN_LINES` lines.
     The margins are empty strips too, and wider than the real gutter, but
     they never survive that check: everything lands on one side of a
     margin. That is why there is no restriction on where a strip may sit,
@@ -205,8 +212,11 @@ def valid_gutters(
             break
         candidate = Gutter(x=start + length / 2, width=float(length))
         left, right = assign_sides(words, candidate)
-        if len(left) >= min_words and len(right) >= min_words:
-            found.append(candidate)
+        if len(left) < min_words or len(right) < min_words:
+            continue
+        if min(len(group_lines(left)), len(group_lines(right))) < MIN_COLUMN_LINES:
+            continue
+        found.append(candidate)
     return found
 
 

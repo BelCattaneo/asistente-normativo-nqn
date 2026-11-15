@@ -212,3 +212,20 @@ def test_two_gaps_still_count_as_a_two_column_page():
 def test_an_ordinary_page_keeps_its_layout_name():
     assert split_words(two_column_page(), PAGE_WIDTH, 9).layout == "two-column"
     assert split_words(column(60.0, 780.0, 20, per_row=12), PAGE_WIDTH, 1).layout == "single-column"
+
+
+def test_a_letter_spaced_title_is_not_two_columns():
+    """`A N E X O II` has gaps wide enough to look like a gutter.
+
+    Splitting it yields `A N E` and `X O II`, and the annex heading stops
+    matching anything — a segment boundary vanishes. A column is a stack
+    of lines, so one line on a side rules the split out.
+    """
+    title = [
+        Word(letter, 280.0 + i * 22.0, 280.0 + i * 22.0 + 11.0, 60.0, 72.0)
+        for i, letter in enumerate(["A", "N", "E", "X", "O", "II"])
+    ]
+    assert find_gutter(title, PAGE_WIDTH) is None
+    page = split_words(title, PAGE_WIDTH, 4)
+    assert page.layout == "single-column"
+    assert page.left[0].text == "A N E X O II"
