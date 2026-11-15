@@ -69,6 +69,10 @@ class Record(BaseModel):
     model_config = {"frozen": True}
 
     source: Source
+    norm: str | None = Field(
+        default=None,
+        description="when the document is a compilation and this article is not its main norm",
+    )
     annex: str | None = None
     article: int = Field(gt=0)
     inciso: str | None = None
@@ -125,13 +129,19 @@ class Record(BaseModel):
 
     @property
     def citation(self) -> str:
-        """What the director reads, with the page as the sheet numbers it."""
+        """What the director reads, with the page as the sheet numbers it.
+
+        The norm is the article's own, not the document's. The Estatuto
+        is a compilation: its article 9° is governed by `L. 19.464`, and
+        citing it as Ley 14.473 states law that is not in force.
+        """
         inciso = f" inciso {self.inciso})" if self.inciso else ""
         annex = f" {self.annex}" if self.annex else ""
         page = self.printed_page
         where = f", pág. {page}" if page is not None else ""
         kind = "" if self.nature == "norma" else " (reglamentación)"
-        return f"{self.source.norm}{annex} · Art. {self.article}°{inciso}{kind}{where}"
+        norm = self.norm or self.source.norm
+        return f"{norm}{annex} · Art. {self.article}°{inciso}{kind}{where}"
 
     @property
     def link(self) -> str:

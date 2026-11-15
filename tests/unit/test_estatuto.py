@@ -118,3 +118,47 @@ def test_a_letter_spaced_heading_is_still_a_title():
         ])
     ])
     assert articles[0].title == "II"
+
+
+def test_an_article_is_cited_under_its_own_norm():
+    """The Estatuto is a compilation: article 9° is governed by L. 19.464.
+
+    Citing it as Ley 14.473 — the document's main norm — states law that
+    is not in force.
+    """
+    from rag.ingestion import sources
+
+    heading = line("Artículo 9°.- L. 19.464- En el Ministerio", 100.0)
+    articles = parse_articles([page(20, [heading])])
+    record = articles[0].to_records(sources.ESTATUTO)[0]
+    assert record.citation.startswith("L. 19.464")
+
+
+def test_an_unmarked_article_surfaces_the_uncertainty():
+    """`sin marcador · Art. 2°` tells a director nothing to act on.
+
+    Falling back to the document's norm and flagging it says what we
+    know and what we do not, without asserting either.
+    """
+    from rag.ingestion import sources
+
+    articles = parse_articles([page(3, [line("Artículo 2°.- Modifícase el decreto", 100.0)])])
+    record = articles[0].to_records(sources.ESTATUTO)[0]
+    assert record.citation.startswith("Ley 14.473")
+    assert "no declara la norma" in record.conflict
+
+
+def test_each_regulation_item_is_its_own_passage():
+    """One article can carry a dozen; merging them answers with a wall."""
+    from rag.ingestion import sources
+
+    articles = parse_articles([
+        page(5, [
+            line("Artículo 2°.- L. 14.473- La presente ley", 100.0),
+            line("Artículo 2°.- Reglamentación:", 200.0),
+            line("I.- D. 8.188/59- Primero", 300.0),
+            line("II.- D. 8.188/59- Segundo", 400.0),
+        ])
+    ])
+    records = articles[0].to_records(sources.ESTATUTO)
+    assert [r.nature for r in records] == ["norma", "reglamentacion", "reglamentacion"]

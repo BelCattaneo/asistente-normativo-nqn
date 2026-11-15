@@ -19,6 +19,11 @@ RAW = Path("data/raw")
 UNKNOWN_HARVEST = date(1970, 1, 1)
 
 
+def raw_path(document: str) -> Path:
+    """Where `fetch_corpus.sh` leaves the file."""
+    return RAW / document
+
+
 def harvested(document: str) -> date:
     """When the file was fetched, taken from the file itself.
 

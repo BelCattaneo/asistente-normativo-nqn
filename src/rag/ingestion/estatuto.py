@@ -31,6 +31,7 @@ from rag.ingestion.patterns import (
     REGULATION_HEADER_RE,
     TITLE_RE,
 )
+from rag.ingestion.record import Record, Source
 
 # Some headings carry no norm marker at all. Naming that instead of
 # leaving the field empty keeps "we do not know which norm" apart from
@@ -55,6 +56,37 @@ class Article:
     def citation(self) -> str:
         where = f"{self.norm} · Art. {self.number}°"
         return f"{where} (texto según {self.amended_by})" if self.amended_by else where
+
+    def to_records(self, source: Source) -> list[Record]:
+        """The citable passages: the article, then each regulation item.
+
+        Each item is its own passage because they are numbered and cited
+        separately, and because one article can carry a dozen of them —
+        merging them would return a wall of text for a question about one.
+        """
+        # An article the compilation leaves unmarked falls back to the
+        # document's own norm, with the uncertainty surfaced rather than
+        # printed into the citation: `sin marcador · Art. 2°` tells a
+        # director nothing they can act on, and claiming Ley 14.473
+        # outright would assert what the document does not say.
+        declared = self.norm != UNMARKED
+        common = {
+            "source": source,
+            "norm": self.norm if declared else None,
+            "annex": self.chapter and f"Cap. {self.chapter}",
+            "article": self.number,
+            "pdf_page": self.page,
+            "conflict": None if declared else "el documento no declara la norma de este artículo",
+        }
+        status = "regulated" if self.regulation else "unpaired"
+        records = [
+            Record(nature="norma", text=self.text, regulation_status=status, **common)
+        ]
+        records += [
+            Record(nature="reglamentacion", text=item, regulation_status="regulated", **common)
+            for item in self.regulation
+        ]
+        return records
 
 
 @dataclass

@@ -8,14 +8,19 @@ trusting the records a parser builds from it.
     python -m rag.ingestion.cli show   data/raw/<file>.pdf --page 9
     python -m rag.ingestion.cli verify data/raw/<file>.pdf
     python -m rag.ingestion.cli parse  data/raw/<regimen>.pdf --article 3
+    python -m rag.ingestion.cli build                      # corpus -> data/processed
 """
 
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
+from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
+from rag.ingestion.estatuto import parse_estatuto
+from rag.ingestion.record import Record
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.verify import Report, verify_document
 
@@ -109,6 +114,50 @@ def show_provisions(result: ParseResult, article: int | None) -> str:
     return "\n".join(out)
 
 
+PROCESSED = Path("data/processed")
+
+
+def build(out_dir: Path) -> str:
+    """Parse the corpus and write one JSON file of records per document.
+
+    Until this runs, the records exist only inside a process. The rest of
+    the system — index, graph, evaluation — consumes this file, so the
+    epic has delivered nothing until it is on disk.
+    """
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+
+    regimen = parse_regimen(sources.raw_path(sources.REGIMEN.document))
+    records: list[Record] = [
+        r for p in regimen.provisions for r in p.to_records(sources.REGIMEN, annex="ANEXO II")
+    ]
+    written.append(_dump(out_dir / "regimen.json", records))
+    if regimen.unpaired:
+        written.append(f"  /!\\ {len(regimen.unpaired)} regulation blocks attached to no inciso")
+
+    articles = parse_estatuto(sources.raw_path(sources.ESTATUTO.document))
+    estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
+    written.append(_dump(out_dir / "estatuto.json", estatuto))
+    return "\n".join(written)
+
+
+def _dump(path: Path, records: list[Record]) -> str:
+    payload = [
+        {
+            **record.model_dump(mode="json", exclude={"source"}),
+            "citation": record.citation,
+            "link": record.link,
+            "printed_page": record.printed_page,
+            "document": record.source.document,
+            "harvested_on": record.source.harvested_on.isoformat(),
+        }
+        for record in records
+    ]
+    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
+    flagged = sum(1 for r in records if r.conflict)
+    return f"{path}: {len(payload)} records, {flagged} flagged"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -121,11 +170,18 @@ def main(argv: list[str] | None = None) -> int:
     check = sub.add_parser("verify", help="run the invariants over a document")
     check.add_argument("pdf", type=Path)
 
+    made = sub.add_parser("build", help="parse the corpus into data/processed")
+    made.add_argument("--out", type=Path, default=PROCESSED)
+
     parse = sub.add_parser("parse", help="one record per inciso of the Regimen")
     parse.add_argument("pdf", type=Path)
     parse.add_argument("--article", type=int, help="show only this article")
 
     args = parser.parse_args(argv)
+    if args.command == "build":
+        print(build(args.out))
+        return 0
+
     if not args.pdf.exists():
         parser.error(f"{args.pdf} not found — run scripts/fetch_corpus.sh")
 

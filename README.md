@@ -16,6 +16,7 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
     uv sync
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
     ./scripts/fetch_corpus.sh data/raw
+    ./scripts/reocr_manual.sh          # rehace la capa de texto del Manual (24 s, +25% palabras)
 
 ## Cómo está armado el código
 
@@ -25,7 +26,9 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/columns.py   detecta el canal entre columnas y asigna texto a cada lado
     src/rag/ingestion/patterns.py  las formas con que el decreto nombra sus propias partes
     src/rag/ingestion/regimen.py   un registro por inciso, con su reglamentación pareada
+    src/rag/ingestion/estatuto.py  un registro por artículo, con la norma que le da su texto
     src/rag/ingestion/record.py    el contrato de cita: qué lleva un pasaje recuperado
+    src/rag/ingestion/sources.py   de dónde salió cada documento y cómo numera sus páginas
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -84,6 +87,14 @@ reglamentación son textos jurídicos distintos y la cita del segundo lo dice.
 Dos campos de página, no uno: el enlace necesita el índice dentro del archivo y la cita
 necesita lo impreso en la hoja, y en este corpus **no coinciden** — el Régimen no imprime
 números, el Estatuto coincide, y el tomo II del Manual va 65 adelante.
+
+### Construir el corpus
+
+    PYTHONPATH=src python -m rag.ingestion.cli build
+
+Parsea y deja un JSON de registros por documento en `data/processed/`. Hasta que esto corre,
+los registros existen solo dentro de un proceso — es el artefacto que consumen el índice, el
+grafo y la evaluación.
 
 ### Comprobar el parseo
 
