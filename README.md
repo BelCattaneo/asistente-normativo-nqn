@@ -35,6 +35,10 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
+Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
+no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico
+bajo los dos modos en las 85 tablas— así que la celda (fila, columna) es la misma caja en ambas.
+
 `columns.py` es compartido porque los dos documentos están maquetados a dos columnas, pero
 significan cosas opuestas: en el Régimen hay que **parear** las columnas (norma a la izquierda,
 su reglamentación a la derecha) y en el Estatuto hay que **concatenarlas** (es un flujo, la
@@ -101,12 +105,23 @@ dentro de un proceso — es el artefacto que consumen el índice, el grafo y la 
 | archivo | qué es |
 |---|---|
 | `regimen.json` · `estatuto.json` | pasajes citables: norma y reglamentación |
-| `licencias.json` | **la ficha misma**, campo por campo — las 11 columnas que el CPE tabuló |
+| `licencias.json` | **la ficha misma**, campo por campo — las 12 columnas que el CPE tabuló |
 | `procedimientos.json` | los carriles, con su recorte y si ya fueron transcriptos |
 | `cosechadas.json` | las ~100 normas del índice, **un pasaje por página** |
 
-Las licencias que no pasan la compuerta **no entran**: se listan al final de la corrida con el
-motivo, para transcripción manual.
+Un registro por **fila**, no por página: cuatro páginas tabulan el mismo artículo dos veces, una
+por situación de revista, y cada una tiene su reglamentación, sus días y su consecuencia.
+
+Las filas que no pasan la compuerta **no entran**: se listan al final de la corrida con el motivo.
+Lo que falta se lee de la hoja y se anota en `data/transcriptions/celdas.json`, con la misma forma
+que los carriles — un archivo que una persona llena y el pipeline funde antes de la compuerta:
+
+    { "Manual_de_procedimientos:70:0": { "code": "2000" } }      # documento : página : fila
+
+Un campo en `null` es una persona diciendo que **la hoja deja esa celda vacía**, que es una
+respuesta y no una lectura fallida. Una tabla a la que le faltan reglas se retiene entera: nadie
+puede decir a qué columna pertenece su texto, así que ahí la transcripción no corrige la fila, la
+**es**.
 
 Las cosechadas entran **planas**: la unidad citable es la página, no el artículo. Parsear cien
 documentos hasta el artículo es trabajo que el POC no necesita — las cuatro que gobiernan sus

@@ -318,7 +318,7 @@ El Art. 3° corre `a … k, l, ll, m, n, ñ` y el Art. 5° `a … l, ll, m`. **`
 
 **El Manual no tiene una sola línea vectorial** `[m]` — `pdfplumber` devuelve `lines=0, rects=0, curves=0, images=1` en todas las páginas: cada página es **una sola imagen**. Las líneas de las tablas y de los carriles son píxeles. Cualquier plan que dependa de leer las líneas dibujadas desde la capa de texto es inviable.
 
-**Pero las líneas se detectan en la imagen, y exactas** `[m]` — Un barrido de píxeles sobre la pág. 43 renderizada a 150 dpi encuentra **13 líneas verticales** en `x = [154, 235, 324, 430, 536, 666, 780, 878, 1000, 1130, 1260, 1366, 1540]`, o sea **las 12 fronteras** de la tabla de 11 columnas. Quince líneas de código, determinista, por página — que es necesario porque las posiciones **varían ~10pt entre páginas** y un juego fijo de coordenadas no transfiere.
+**Pero las líneas se detectan en la imagen, y exactas** `[m]` — Un barrido de píxeles sobre la pág. 43 renderizada a 150 dpi encuentra **13 líneas verticales** en `x = [154, 235, 324, 430, 536, 666, 780, 878, 1000, 1130, 1260, 1366, 1540]`, o sea las fronteras de sus **12 columnas** — 11 encabezados, porque el de situación de revista abarca dos. Quince líneas de código, determinista, por página — que es necesario porque las posiciones **varían ~10pt entre páginas** y un juego fijo de coordenadas no transfiere.
 
 `[m]` **Lo que no funciona: clusterizar huecos de texto en las tablas densas.** Restringir el detector de franjas a la banda de la tabla funciona en algunas páginas (p39: 13 franjas, p40: 12) pero da **cero** en la pág. 43: el texto envuelto de las celdas, sumado entre filas, tapa todos los huecos. Por eso la vía es la imagen, no el texto.
 
@@ -475,6 +475,26 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 **Método**: lectura de `robots.txt`; recorrido de las subpáginas del índice de Normativa RRHH extrayendo `href` a PDF y deduplicando; lectura de `sitemap.xml` y sus sub-sitemaps; `pdfinfo` sobre una resolución reciente.
 **Resultado** `[m]`: **14 subpáginas, 100 PDF distintos** (detalle en §B1). `robots.txt` solo bloquea `/wp-admin/`. **8 sub-sitemaps con `lastmod` por URL.** **98 de los 100 se subieron en octubre de 2022.** La `Res. 1980/2025`, de 47 páginas, trae `Readiris Build 5644` y cita otras 12 normas.
 **Conclusión**: el corpus pasa de 4 documentos a ~100 y el chequeo mensual tiene mecanismo. Pero **la cosecha no resuelve la vigencia, la agrava**: trae modificatorias sin decir qué deroga a qué, y el escaneo degradado tampoco es solo un problema del material viejo.
+
+### M8 — Qué recupera leer cada tabla dos veces
+
+**Pregunta**: once de las ochenta y tres tablas del Manual no pasaban la compuerta de calidad. ¿Hacía falta transcribirlas a mano?
+**Método**: las dos pasadas de OCR (`--psm` por defecto y `6`) se funden **celda por celda** en vez de quedarse con la mejor tabla; cada banda del enrejado se contrasta contra las reglas verticales que la atraviesan y contra la altura de las demás; y las celdas que la plantilla comparte entre dos filas se detectan por la regla horizontal que **no** está dibujada ahí.
+**Resultado** `[m]`:
+
+| | antes | después |
+|---|---|---|
+| licencias en el corpus | 72 | **86** |
+| tablas retenidas | 11 | **0** |
+| celdas leídas a mano | — | **5** |
+| procedimientos | 70 | **77** |
+
+- **Las dos lecturas fallan en celdas distintas.** La pág. 54 del tomo I pierde el código en una y si la licencia se paga en la otra; ninguna pasaba sola. Fundirlas es correcto porque el enrejado se detecta sobre el escaneo renderizado y no sobre la capa de texto: **las 85 tablas devuelven un enrejado idéntico bajo los dos modos**.
+- **Una banda del enrejado no es siempre una fila.** De las 91 que citaban una norma, **5 eran las notas al pie** —la banda entre la última regla de la tabla y la franja del diagrama de carriles— y **1 era la cabecera** de la pág. 60, que el OCR deja como `LOMO O —>$|.>7 e`. Las separan dos medidas con margen ancho: toda fila real está atravesada por ≥75% de las columnas y toda nota al pie por ≤30%; la cabecera mide 12% de la banda más alta de su tabla y la fila real más baja, 36%.
+- **Una página puede tabular dos licencias.** Cuatro páginas repiten el artículo para dos situaciones de revista, cada una con su reglamentación y sus días. Tomar solo la primera fila las perdía **en silencio**.
+- **Las reglas inventadas dentro de una celda ya no tiran la maqueta.** La pág. 56 del tomo I devuelve veinte verticales: las trece del diseño, exactas, y siete más amontonadas entre 0,917 y 0,960 —el texto envuelto de una observación larga, leído como líneas—. Solo 0,65 de sus reglas quedaban explicadas, bajo el 0,80 que pedía la reparación.
+
+**Conclusión**: las once tablas no necesitaban transcripción: **diez salieron de leer mejor lo que ya estaba**, y quedaron **cinco celdas sueltas** —tres códigos o artículos que el escaneo no da, una celda que la hoja deja en blanco de verdad, y una fila entera de la pág. 67 del tomo II, cuyo borde inferior cubre 0,47 del ancho y no llega al umbral de 0,55—. Bajarlo a 0,50 la recupera pero pierde la pág. 19: es un intercambio, no una mejora, así que el umbral queda y la fila se transcribe.
 
 ---
 

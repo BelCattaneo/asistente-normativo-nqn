@@ -3,8 +3,8 @@
 The Manual is a scan: `pdfplumber` reports `lines=0, rects=0, images=1`
 for every page, so its rules are pixels and nothing in the text layer
 knows they exist. They are still there, and a scan of dark pixel runs
-finds them exactly — thirteen verticals on page 43, which are the twelve
-boundaries of its eleven-column table.
+finds them exactly — thirteen verticals on page 43, which are the
+boundaries of its twelve columns.
 
 Clustering gaps in the text does not work here, and was tried: on page 43
 the wrapped text of the cells, summed over the rows, covers every gap and
