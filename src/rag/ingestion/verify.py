@@ -272,6 +272,7 @@ def _verify_compilation(pages: list[PageColumns], report: Report) -> None:
         by_norm[article.norm].add(article.number)
     main = max(by_norm, key=lambda n: len(by_norm[n]))
     check_articles_are_accounted_for(by_norm, main, report)
+    report.counts["articles"] = len(articles)
     report.counts["compilation_norms"] = len(by_norm)
     report.counts["main_norm"] = main
 
@@ -409,8 +410,14 @@ def verify_document(pdf_path: Path | str) -> Report:
         "two_column_pages": sum(p.is_split for p in pages),
         "grid_pages": len(grids),
         "layout": "side-by-side" if side_by_side else "flow",
-        "articles": len(articles),
-        "articles_in_excerpts": excerpted,
+        # Headings, not articles. On a side-by-side document the two are
+        # the same number, but a compilation prints `Artículo N.-` once
+        # for the law and again for each norm that replaced its text —
+        # the Estatuto shows 411 headings over 260 articles — and a
+        # report that called those 411 articles would be read as a count
+        # of the law.
+        "article_headings": len(articles),
+        "headings_in_excerpts": excerpted,
         "incisos": sum(len(v) for v in incisos.values()),
         "regulation_labels": len(labels),
         **report.counts,
