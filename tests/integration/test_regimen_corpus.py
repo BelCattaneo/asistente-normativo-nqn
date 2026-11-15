@@ -1,0 +1,97 @@
+"""The Regimen parser against the real decree.
+
+These pin the counts that were cross-checked by hand, so a change that
+quietly starts losing provisions fails here rather than months later when
+someone notices a licence is missing.
+"""
+
+import re
+from pathlib import Path
+
+import pytest
+
+from rag.ingestion.columns import split_document
+from rag.ingestion.regimen import _normative_pages, parse_regimen
+
+REGIMEN = Path("data/raw/RegimenLicenciasJustificacionesFranquicias.pdf")
+
+pytestmark = pytest.mark.corpus
+
+
+@pytest.fixture(autouse=True)
+def _require_corpus():
+    if not REGIMEN.exists():
+        pytest.skip(f"missing {REGIMEN.name} — run scripts/fetch_corpus.sh")
+
+
+@pytest.fixture(scope="module")
+def provisions():
+    return parse_regimen(REGIMEN)
+
+
+def test_every_inciso_of_the_decree_is_a_record(provisions):
+    """66 incisos, the count an independent hand tally arrived at."""
+    assert sum(1 for p in provisions if p.inciso) == 66
+
+
+def test_the_decree_body_runs_from_article_1_to_17(provisions):
+    assert sorted({p.article for p in provisions}) == list(range(1, 18))
+
+
+def test_incisos_per_article_match_the_hand_count(provisions):
+    """Cross-checked against the tally recorded in docs/ESTADO.md §F.
+
+    The two were counted separately, which is what makes them evidence.
+    """
+    counts = {}
+    for p in provisions:
+        if p.inciso:
+            counts[p.article] = counts.get(p.article, 0) + 1
+    assert counts == {1: 2, 3: 14, 4: 5, 5: 13, 6: 11, 7: 11, 8: 7, 9: 3}
+
+
+def test_every_regulation_label_lands_on_a_record(provisions):
+    """60 labels; 37 carry text and 23 say the inciso is unregulated."""
+    regulated = sum(1 for p in provisions if p.regulation_status == "regulated")
+    unregulated = sum(1 for p in provisions if p.regulation_status == "unregulated")
+    assert regulated + unregulated == 60
+
+
+def test_the_one_known_defect_is_flagged_and_only_that_one(provisions):
+    flagged = [(p.citation, p.conflict) for p in provisions if p.conflict]
+    assert len(flagged) == 1
+    citation, conflict = flagged[0]
+    assert citation == "Art. 3° inciso i)"
+    assert "Art. 4°" in conflict
+
+
+def test_no_provision_loses_the_half_that_sat_on_the_next_page(provisions):
+    """Accounted to the character: nothing drops but the annex front matter.
+
+    Each record joins its lines with one space, so the records hold the
+    left column plus one space per join, minus the four title lines that
+    precede the first article.
+    """
+    pages = _normative_pages(split_document(REGIMEN))
+    squash = lambda text: re.sub(r"\s+", " ", text).strip()  # noqa: E731
+    lines = [squash(ln.text) for page in pages for ln in page.left if squash(ln.text)]
+
+    kept = " ".join(p.text for p in provisions)
+    dropped = [ln for ln in lines if ln not in kept]
+
+    assert [ln[:12] for ln in dropped] == [
+        "A N E X O II",
+        "RÉGIMEN DE L",
+        "(Decreto N° ",
+        "R E G I M E ",
+    ]
+    joins = len(lines) - len(dropped) - len(provisions)
+    assert sum(len(p.text) for p in provisions) == (
+        sum(map(len, lines)) - sum(map(len, dropped)) + joins
+    )
+
+
+def test_page_furniture_never_leaks_into_a_record(provisions):
+    """A running head inside an article would be quoted as if it were law."""
+    for marker in ("SECRETARIA", "DIRECCION GENERAL", "R E G I M E N"):
+        assert not [p.citation for p in provisions if marker in p.text]

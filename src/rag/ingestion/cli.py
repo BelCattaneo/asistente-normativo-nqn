@@ -7,6 +7,7 @@ trusting the records a parser builds from it.
     python -m rag.ingestion.cli show   data/raw/<file>.pdf
     python -m rag.ingestion.cli show   data/raw/<file>.pdf --page 9
     python -m rag.ingestion.cli verify data/raw/<file>.pdf
+    python -m rag.ingestion.cli parse  data/raw/<regimen>.pdf --article 3
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import argparse
 from pathlib import Path
 
 from rag.ingestion.columns import PageColumns, split_document, split_page
+from rag.ingestion.regimen import Provision, parse_regimen
 from rag.ingestion.verify import Report, verify_document
 
 
@@ -82,6 +84,26 @@ def render_report(report: Report) -> str:
     return "\n".join(out)
 
 
+def show_provisions(provisions: list[Provision], article: int | None) -> str:
+    """One block per record, so a wrong split is obvious at a glance."""
+    chosen = [p for p in provisions if article is None or p.article == article]
+    out = [
+        f"{len(provisions)} records | "
+        + f"{sum(1 for p in provisions if p.inciso)} incisos | "
+        + f"{sum(1 for p in provisions if p.conflict)} conflicts",
+        "",
+    ]
+    for p in chosen:
+        out.append(f"--- {p.citation}   page {p.page}   [{p.regulation_status}]")
+        out.append(f"    norma: {p.text[:150]}")
+        if p.regulation:
+            out.append(f"    regl.: {p.regulation[:150]}")
+        if p.conflict:
+            out.append(f"    /!\\  {p.conflict}")
+        out.append("")
+    return "\n".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -94,9 +116,17 @@ def main(argv: list[str] | None = None) -> int:
     check = sub.add_parser("verify", help="run the invariants over a document")
     check.add_argument("pdf", type=Path)
 
+    parse = sub.add_parser("parse", help="one record per inciso of the Regimen")
+    parse.add_argument("pdf", type=Path)
+    parse.add_argument("--article", type=int, help="show only this article")
+
     args = parser.parse_args(argv)
     if not args.pdf.exists():
         parser.error(f"{args.pdf} not found — run scripts/fetch_corpus.sh")
+
+    if args.command == "parse":
+        print(show_provisions(parse_regimen(args.pdf), args.article))
+        return 0
 
     if args.command == "verify":
         report = verify_document(args.pdf)

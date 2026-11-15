@@ -1,0 +1,188 @@
+"""Parse the Regimen de Licencias into one record per inciso.
+
+The unit is the inciso because **the unit of retrieval has to match the
+unit of citation**. Retrieve half a page and the citation "Art. 3° inciso
+h)" names something that does not exist as such in the document, which is
+the one thing an assistant quoting regulation cannot do.
+
+The page is laid out side by side: the decree on the left, the regulation
+of the very inciso beside it on the right. Pairing is by vertical
+position, and the label the right column carries is used to check that
+pairing rather than to make it — see `Provision.conflict`.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Literal
+
+from rag.ingestion.columns import Line, PageColumns, split_document
+from rag.ingestion.patterns import (
+    ANNEX_RE,
+    ARTICLE_RE,
+    INCISO_RE,
+    LABEL_RE,
+    REGULATION_ITEM_RE,
+    UNREGULATED_RE,
+)
+
+RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
+
+# Measured over the 60 labels of the document: the largest gap between an
+# inciso and the regulation beside it is 0.5pt, and the nearest inciso
+# always carries the letter the label names. Three is slack, not guesswork.
+PAIRING_TOLERANCE = 3.0
+
+
+@dataclass(frozen=True)
+class Provision:
+    """One inciso of the decree, with the regulation that applies to it.
+
+    `article` and `inciso` come from the left column; `label_article` and
+    `label_inciso` from the right. They normally agree, and where they do
+    not the record says so instead of picking one.
+    """
+
+    article: int
+    inciso: str | None
+    text: str
+    page: int
+    regulation: str | None = None
+    regulation_status: RegulationStatus = "unpaired"
+    label_article: int | None = None
+    label_inciso: str | None = None
+
+    @property
+    def conflict(self) -> str | None:
+        """What the label claims, when it contradicts the layout.
+
+        The Regimen has at least one: beside inciso i) of Art. 3° sits a
+        regulation labelled `Art. 4°- inciso i)`, and Art. 4° has no
+        inciso i). Picking the label files the text under the wrong
+        article; picking the position in silence hides a defect in the
+        source. So the record carries both and declares the disagreement.
+        """
+        if self.label_article is None:
+            return None
+        if self.label_article == self.article and self.label_inciso == self.inciso:
+            return None
+        return (
+            f"la reglamentación de al lado dice "
+            f"«Art. {self.label_article}°- inciso {self.label_inciso})»"
+        )
+
+    @property
+    def citation(self) -> str:
+        inciso = f" inciso {self.inciso})" if self.inciso else ""
+        return f"Art. {self.article}°{inciso}"
+
+
+@dataclass
+class _Block:
+    """Lines accumulating under one heading, with where they started."""
+
+    page: int
+    top: float
+    lines: list[str]
+
+    @property
+    def text(self) -> str:
+        return re.sub(r"\s+", " ", " ".join(self.lines)).strip()
+
+
+def _normative_pages(pages: list[PageColumns]) -> list[PageColumns]:
+    """The pages of the one annex that is a complete normative text.
+
+    The Regimen is five annexes: ANEXO I is the Resolución 396 that
+    approves it, ANEXO II is the decree itself, and III, 4 and 5 are
+    excerpts of other laws and blank forms. Regulation labels are what
+    tell them apart, so the annex is found rather than hardcoded.
+    """
+    segments: list[list[PageColumns]] = [[]]
+    has_labels: list[bool] = [False]
+    for page in pages:
+        if any(ANNEX_RE.match(ln.text) for ln in (*page.left, *page.right)):
+            segments.append([])
+            has_labels.append(False)
+        segments[-1].append(page)
+        if any(LABEL_RE.match(ln.text) for ln in page.right):
+            has_labels[-1] = True
+    return [p for seg, labelled in zip(segments, has_labels, strict=True) if labelled for p in seg]
+
+
+def _regulation_blocks(lines: tuple[Line, ...]) -> list[tuple[_Block, int, str]]:
+    """Split the right column into blocks, each running label to label."""
+    blocks: list[tuple[_Block, int, str]] = []
+    current: _Block | None = None
+    for line in lines:
+        if match := LABEL_RE.match(line.text):
+            current = _Block(0, line.top, [line.text])
+            blocks.append((current, int(match.group(1)), match.group(2)))
+        elif current is not None and not REGULATION_ITEM_RE.match(line.text):
+            current.lines.append(line.text)
+    return blocks
+
+
+def parse_regimen(pdf_path: Path | str) -> list[Provision]:
+    """One record per inciso of the decree, in reading order."""
+    pages = _normative_pages(split_document(pdf_path))
+
+    provisions: list[tuple[int, str | None, _Block]] = []
+    article: int | None = None
+    block: _Block | None = None
+
+    for page in pages:
+        for line in page.left:
+            if match := ARTICLE_RE.match(line.text):
+                article = int(match.group(1))
+                block = _Block(page.number, line.top, [line.text])
+                provisions.append((article, None, block))
+            elif (match := INCISO_RE.match(line.text)) and article is not None:
+                block = _Block(page.number, line.top, [line.text])
+                provisions.append((article, match.group(1), block))
+            elif block is not None:
+                # Text continues the open inciso, across the page break
+                # if need be: an inciso that starts on page 9 and ends on
+                # page 10 is still one provision.
+                block.lines.append(line.text)
+
+    # Pair within a page: a label and the inciso it regulates sit on the
+    # same line, so there is no need to search further than that.
+    paired: dict[int, tuple[int, str, str]] = {}
+    by_page: dict[int, list[tuple[int, _Block]]] = {}
+    for index, (_, inciso, blk) in enumerate(provisions):
+        if inciso is not None:
+            by_page.setdefault(blk.page, []).append((index, blk))
+
+    for page in pages:
+        candidates = by_page.get(page.number, [])
+        if not candidates:
+            continue
+        for blk, label_article, label_inciso in _regulation_blocks(page.right):
+            index, nearest = min(candidates, key=lambda c: abs(c[1].top - blk.top))
+            if abs(nearest.top - blk.top) <= PAIRING_TOLERANCE:
+                paired[index] = (label_article, label_inciso, blk.text)
+
+    records = []
+    for index, (article_number, inciso, blk) in enumerate(provisions):
+        label = paired.get(index)
+        if label is None:
+            records.append(Provision(article_number, inciso, blk.text, blk.page))
+            continue
+        label_article, label_inciso, regulation = label
+        unregulated = bool(UNREGULATED_RE.search(regulation))
+        records.append(
+            Provision(
+                article=article_number,
+                inciso=inciso,
+                text=blk.text,
+                page=blk.page,
+                regulation=None if unregulated else regulation,
+                regulation_status="unregulated" if unregulated else "regulated",
+                label_article=label_article,
+                label_inciso=label_inciso,
+            )
+        )
+    return records

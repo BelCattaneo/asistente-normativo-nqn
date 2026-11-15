@@ -23,6 +23,8 @@ La ingesta es una cadena: **PDF → columnas → registros por artículo → val
 eslabón es un módulo con su test, y se componen desde una CLI; no hay un script monolítico.
 
     src/rag/ingestion/columns.py   detecta el canal entre columnas y asigna texto a cada lado
+    src/rag/ingestion/patterns.py  las formas con que el decreto nombra sus propias partes
+    src/rag/ingestion/regimen.py   un registro por inciso, con su reglamentación pareada
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -54,6 +56,20 @@ Manual cuando sus páginas de 11 columnas se aplanaron a una dimensión.
 La primera forma resume el documento entero —cuántas páginas son de dos columnas, dónde cae el
 canal, qué páginas quedaron como columna única—. La segunda muestra las dos columnas de una
 página enfrentadas, que es la manera de ver de un vistazo si el corte quedó bien.
+
+### Ver los registros
+
+    PYTHONPATH=src python -m rag.ingestion.cli parse data/raw/Regimen<...>.pdf --article 9
+
+Un registro por **inciso**, no por página ni por ventana de N tokens, porque la unidad de
+recuperación tiene que coincidir con la unidad citable: si se recupera media página, la cita
+«Art. 3° inciso h)» nombra algo que no existe como tal en el documento.
+
+Cada registro lleva el texto de la norma, el de su reglamentación, y un estado que distingue
+tres cosas que no son lo mismo: `regulated` (hay reglamentación), `unregulated` (el decreto
+dice expresamente que no la hay) y `unpaired` (no encontramos bloque). Cuando la posición y la
+etiqueta de la reglamentación se contradicen, el registro **declara el conflicto** en vez de
+elegir una de las dos.
 
 ### Comprobar el parseo
 

@@ -18,7 +18,6 @@ complementary, which is why the sampling plan in the epic survives.
 
 from __future__ import annotations
 
-import re
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -26,32 +25,14 @@ from pathlib import Path
 import pdfplumber
 
 from rag.ingestion.columns import PageColumns, Word, split_words, words_of
-
-# A heading is `Art. 3°-` or `Artículo 1°-`; a citation in running text is
-# `Art. 3°, inciso b)`. The dash is what separates them, and a column this
-# narrow wraps citations onto the start of a line, so matching on the
-# degree sign alone collects citations as if they were headings.
-#
-# Everything between the number and the dash is optional, because the two
-# documents disagree and each disagrees with itself. Measured forms:
-# `Art. 3°-` and `Art. 10-` in the Regimen, `Artículo N.-` (307 times,
-# no degree sign), `Artículo N°-`, `Artículo N°.-` and `Artículo N-` in
-# the Estatuto. Pinning any single form drops articles silently.
-ARTICLE_RE = re.compile(r"^\s*Art(?:ículo)?\.?\s*(\d+)\s*°?\s*\.?\s*[-–]")
-LABEL_RE = re.compile(r"^Art\.?\s*(\d+)\s*°?-?\s*inciso\s+([a-z])\)")
-INCISO_RE = re.compile(r"^\s*([a-z])\)\s")
-ALPHABET = "abcdefghijklmnopqrstuvwxyz"
-
-# The decree is followed by annexes that transcribe *selected* articles of
-# other laws, so their numbering jumps by design. Sequence is only
-# meaningful inside a segment that is a complete normative text, and the
-# marker for that is the presence of regulation labels.
-ANNEX_RE = re.compile(r"^\s*A\s*N\s*E\s*X\s*O\b", re.IGNORECASE)
-
-# The Estatuto marks its regulation differently: roman-numbered items
-# citing the decree, as `I.- D. 8.188/59- ...`. Same role as the Regimen's
-# labels — it says this text is the complete law, not an excerpt of one.
-REGULATION_ITEM_RE = re.compile(r"^\s*[IVXLC]+\s*\.-\s*D\.\s*\d")
+from rag.ingestion.patterns import (
+    ALPHABET,
+    ANNEX_RE,
+    ARTICLE_RE,
+    INCISO_RE,
+    LABEL_RE,
+    REGULATION_ITEM_RE,
+)
 
 
 @dataclass(frozen=True)
