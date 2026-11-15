@@ -13,18 +13,18 @@ pairing rather than to make it — see `Provision.conflict`.
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass
 from pathlib import Path
 
 from rag.ingestion.columns import Line, PageColumns, split_document
-from rag.ingestion.patterns import (
+from rag.ingestion.patterns import (  # noqa: I001
     ANNEX_RE,
     ARTICLE_RE,
     INCISO_RE,
     LABEL_RE,
     REGULATION_ITEM_RE,
     UNREGULATED_RE,
+    squash,
 )
 from rag.ingestion.record import Record, RegulationStatus, Source
 
@@ -108,7 +108,7 @@ class _Block:
 
     @property
     def text(self) -> str:
-        return re.sub(r"\s+", " ", " ".join(self.lines)).strip()
+        return squash(self.lines)
 
 
 @dataclass(frozen=True)

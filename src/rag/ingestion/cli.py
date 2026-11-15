@@ -24,9 +24,11 @@ from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
-from rag.ingestion.record import Licence, Procedure, Record
+from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
+from rag.ingestion.record import Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram
+from rag.ingestion.tables import Table, read_tables
 from rag.ingestion.verify import Report, verify_document
 
 
@@ -136,13 +138,13 @@ def build(out_dir: Path) -> str:
     records: list[Record] = [
         r for p in regimen.provisions for r in p.to_records(sources.REGIMEN, annex="ANEXO II")
     ]
-    written.append(_dump(out_dir / "regimen.json", records))
+    written.append(write_json(out_dir / "regimen.json", records))
     if regimen.unpaired:
         written.append(f"  /!\\ {len(regimen.unpaired)} regulation blocks attached to no inciso")
 
     articles = parse_estatuto(sources.raw_path(sources.ESTATUTO.document))
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
-    written.append(_dump(out_dir / "estatuto.json", estatuto))
+    written.append(write_json(out_dir / "estatuto.json", estatuto))
     written += build_manual(out_dir)
     return "\n".join(written)
 
@@ -175,6 +177,48 @@ LICENCE_FIELDS = (
 )
 
 
+def _best_reading(
+    source: Source, readings: tuple[Path, ...]
+) -> tuple[dict[int, str], dict[int, tuple[Table, Path]], list[str]]:
+    """Each page's title and its best table across the OCR readings.
+
+    Neither page segmentation mode wins everywhere, so both are read and
+    the first reading that produces a table passing the quality gate is
+    the one kept. A page no reading gets right is reported once.
+    """
+    titles: dict[int, str] = {}
+    best: dict[int, tuple[Table, Path]] = {}
+    failed: dict[int, str] = {}
+
+    for pdf in readings:
+        for number, page in enumerate(_layout_text(pdf).split("\f"), start=1):
+            if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
+                titles[number] = match.group(1).strip()
+        for table in read_tables(pdf, sorted(titles)):
+            if table.usable:
+                best.setdefault(table.page, (table, pdf))
+            else:
+                failed.setdefault(table.page, f"{source.volume} p{table.page}: {table.problems[0]}")
+
+    held = [reason for page, reason in sorted(failed.items()) if page not in best]
+    return titles, best, held
+
+
+def _licence(source: Source, page: int, title: str, table: Table) -> Licence:
+    """One row of the template, as the fields it fills."""
+    row = table.data_rows[0]
+    return Licence(
+        source=source,
+        pdf_page=page,
+        title=title,
+        **{
+            name: (row[index].strip() or None)
+            for index, name in enumerate(LICENCE_FIELDS)
+            if index < len(row)
+        },
+    )
+
+
 def build_manual(out_dir: Path) -> list[str]:
     """Turn the Manual's tables and diagrams into corpus.
 
@@ -182,51 +226,21 @@ def build_manual(out_dir: Path) -> list[str]:
     which left the volume holding the procedures — the half of the answer
     the decree does not give — parsed and outside the corpus.
     """
-    from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
-    from rag.ingestion.swimlanes import find_diagram
-    from rag.ingestion.tables import read_tables
-
     licences: list[Licence] = []
     procedures: list[Procedure] = []
     held_back: list[str] = []
 
     for source, readings in MANUAL_VOLUMES:
-        available = [pdf for pdf in readings if pdf.exists()]
+        available = tuple(pdf for pdf in readings if pdf.exists())
         if not available:
             held_back.append(f"{readings[0].name} missing — run scripts/reocr_manual.sh")
             continue
 
-        titles: dict[int, str] = {}
-        best: dict[int, object] = {}
-        failed: dict[int, str] = {}
-        for pdf in available:
-            pages = _layout_text(pdf).split("\f")
-            for number, page in enumerate(pages, start=1):
-                if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
-                    titles[number] = match.group(1).strip()
-            for table in read_tables(pdf, sorted(titles)):
-                if table.usable:
-                    best.setdefault(table.page, (table, pdf))
-                else:
-                    reason = f"{source.volume} p{table.page}: {table.problems[0]}"
-                    failed.setdefault(table.page, reason)
-
-        held_back += [reason for page, reason in sorted(failed.items()) if page not in best]
+        titles, best, held = _best_reading(source, available)
+        held_back += held
         for page in sorted(best):
             table, pdf = best[page]
-            row = table.data_rows[0]
-            licences.append(
-                Licence(
-                    source=source,
-                    pdf_page=page,
-                    title=titles.get(page, "?"),
-                    **{
-                        name: (row[index].strip() or None)
-                        for index, name in enumerate(LICENCE_FIELDS)
-                        if index < len(row)
-                    },
-                )
-            )
+            licences.append(_licence(source, page, titles.get(page, "?"), table))
             if find_diagram(pdf, page) is not None:
                 procedures.append(
                     Procedure(
@@ -236,54 +250,40 @@ def build_manual(out_dir: Path) -> list[str]:
                     )
                 )
 
-    _write(out_dir / "licencias.json", licences)
-    _write(out_dir / "procedimientos.json", procedures)
-    pending = sum(1 for p in procedures if not p.transcribed)
     lines = [
-        f"{out_dir / 'licencias.json'}: {len(licences)} licences",
-        f"{out_dir / 'procedimientos.json'}: {len(procedures)} procedures, {pending} untranscribed",
+        write_json(out_dir / "licencias.json", licences),
+        write_json(out_dir / "procedimientos.json", procedures),
     ]
+    pending = sum(1 for p in procedures if not p.transcribed)
+    lines.append(f"  {pending} procedures still untranscribed")
     lines += [f"  /!\\ held back — {reason}" for reason in held_back]
     return lines
 
 
-def _write(path: Path, items: list) -> None:
-    """Serialise, including the properties a reader needs.
+# Computed on the model and therefore absent from `model_dump`, yet the
+# link is the whole mechanism by which a director checks an answer
+# against the document.
+DERIVED = ("citation", "link", "printed_page")
 
-    `citation`, `link` and `printed_page` are computed, so they vanish
-    from `model_dump` — and the link is the whole mechanism by which a
-    director checks an answer against the document.
+
+def write_json(path: Path, items: list) -> str:
+    """Serialise records of any kind, and say what was written.
+
+    `source` is kept rather than flattened so the file round-trips back
+    into its model: an export that cannot be re-validated is a copy of
+    the data with the contract stripped off.
     """
     payload = [
         {
             **item.model_dump(mode="json"),
-            **{
-                name: getattr(item, name)
-                for name in ("citation", "link", "printed_page")
-                if hasattr(item, name)
-            },
+            **{name: getattr(item, name) for name in DERIVED if hasattr(item, name)},
         }
         for item in items
     ]
     path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-
-
-def _dump(path: Path, records: list[Record]) -> str:
-    # `source` is kept rather than flattened so the file round-trips back
-    # into a `Record`: an export that cannot be re-validated is a copy of
-    # the data with the contract stripped off.
-    payload = [
-        {
-            **record.model_dump(mode="json"),
-            "citation": record.citation,
-            "link": record.link,
-            "printed_page": record.printed_page,
-        }
-        for record in records
-    ]
-    path.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-    flagged = sum(1 for r in records if r.conflict)
-    return f"{path}: {len(payload)} records, {flagged} flagged"
+    flagged = sum(1 for item in items if getattr(item, "conflict", None))
+    suffix = f", {flagged} flagged" if flagged else ""
+    return f"{path}: {len(payload)} records{suffix}"
 
 
 def crops(pdf: Path, out_dir: Path) -> str:

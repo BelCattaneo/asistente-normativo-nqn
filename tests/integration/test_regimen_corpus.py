@@ -5,12 +5,12 @@ quietly starts losing provisions fails here rather than months later when
 someone notices a licence is missing.
 """
 
-import re
 from pathlib import Path
 
 import pytest
 
 from rag.ingestion.columns import split_document
+from rag.ingestion.patterns import squash
 from rag.ingestion.regimen import _normative_pages, parse_regimen
 
 REGIMEN = Path("data/raw/RegimenLicenciasJustificacionesFranquicias.pdf")
@@ -97,7 +97,6 @@ def test_no_provision_loses_the_half_that_sat_on_the_next_page(provisions):
     precede the first article.
     """
     pages = _normative_pages(split_document(REGIMEN))
-    squash = lambda text: re.sub(r"\s+", " ", text).strip()  # noqa: E731
     lines = [squash(ln.text) for page in pages for ln in page.left if squash(ln.text)]
 
     kept = " ".join(p.text for p in provisions)

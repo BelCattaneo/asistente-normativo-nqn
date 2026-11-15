@@ -1,4 +1,4 @@
-"""The shapes the decree uses to name its own parts.
+"""The shapes the decree uses to name its own parts, and how its text is joined.
 
 Kept apart from both the parser and the checker because they share this
 vocabulary, and because every pattern here is a measurement rather than a
@@ -90,3 +90,14 @@ TITLE_RE = re.compile(r"^\s*T\s?[ÍI]\s?T\s?U\s?L\s?O\s+([IVXLC][IVXLC\s]*)$", r
 CHAPTER_RE = re.compile(
     r"^\s*C\s?A\s?P\s?[ÍI]\s?T\s?U\s?L\s?O\s+([IVXLC][IVXLC\s]*)$", re.IGNORECASE
 )
+
+
+def squash(parts: str | list[str]) -> str:
+    """Join lines into one passage with single spaces.
+
+    A record's text is built from lines that wrap mid-sentence and carry
+    the indentation of their column, so the joining is part of reading
+    the document rather than a formatting nicety.
+    """
+    text = parts if isinstance(parts, str) else " ".join(parts)
+    return re.sub(r"\s+", " ", text).strip()

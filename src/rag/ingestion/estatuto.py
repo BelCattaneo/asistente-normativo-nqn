@@ -18,18 +18,18 @@ block written inline as `Artículo N°.- D. 8.188/59- ...`, or a header
 
 from __future__ import annotations
 
-import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
 from rag.ingestion.columns import PageColumns, split_document
-from rag.ingestion.patterns import (
+from rag.ingestion.patterns import (  # noqa: I001
     ARTICLE_RE,
     CHAPTER_RE,
     NORM_MARKER_RE,
     REGULATION_ENTRY_RE,
     REGULATION_HEADER_RE,
     TITLE_RE,
+    squash,
 )
 from rag.ingestion.record import Record, Source
 
@@ -99,7 +99,6 @@ class _Open:
     regulation: list[list[str]] = field(default_factory=list)
 
     def close(self) -> Article:
-        squash = lambda parts: re.sub(r"\s+", " ", " ".join(parts)).strip()  # noqa: E731
         return Article(
             **{
                 **vars(self.article),
