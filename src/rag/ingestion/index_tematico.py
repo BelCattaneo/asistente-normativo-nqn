@@ -38,6 +38,9 @@ GROUP_RE = re.compile(r"^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s,/()-]{10,}$")
 # and agrees with the file; volume II continues from it, so its printed
 # 114 is the file's 49. Measured, and verified against two entries.
 LAST_PRINTED_PAGE_OF_VOLUME_I = 72
+
+# Where the index is printed in volume II.
+INDEX_PAGES = (78, 82)
 VOLUME_II_OFFSET = 65
 
 
@@ -61,14 +64,22 @@ class Entry:
         return "tomo II", self.printed_page - VOLUME_II_OFFSET
 
 
-def _text(pdf_path: Path | str, first: int, last: int) -> list[str]:
-    result = subprocess.run(
-        ["pdftotext", "-layout", "-f", str(first), "-l", str(last), str(pdf_path), "-"],
+def _layout_text(pdf_path: Path | str, first: int = 1, last: int | None = None) -> str:
+    """Page text with its columns preserved, read by poppler.
+
+    `pdfplumber` is used everywhere else in this package and would avoid
+    a subprocess, but it is measurably worse here: its `layout=True`
+    reading of this index yields 51 entries where `pdftotext -layout`
+    yields 76. The index is the corpus's only ground truth, so the
+    consistency is not worth a third of it.
+    """
+    page_range = ["-f", str(first)] + (["-l", str(last)] if last else [])
+    return subprocess.run(
+        ["pdftotext", "-layout", *page_range, str(pdf_path), "-"],
         capture_output=True,
         text=True,
         check=True,
-    )
-    return result.stdout.split("\n")
+    ).stdout
 
 
 def _page_number(raw: str) -> int | None:
@@ -81,12 +92,14 @@ def _page_number(raw: str) -> int | None:
     return int(digits.group(1)) if digits else None
 
 
-def read_index(pdf_path: Path | str, first: int = 78, last: int = 82) -> list[Entry]:
+def read_index(
+    pdf_path: Path | str, first: int = INDEX_PAGES[0], last: int = INDEX_PAGES[1]
+) -> list[Entry]:
     """Every entry of the index, in order, from one reading of the file."""
     entries: list[Entry] = []
     group: str | None = None
     continuation = ""
-    for line in _text(pdf_path, first, last):
+    for line in _layout_text(pdf_path, first, last).split("\n"):
         stripped = line.strip()
         if not stripped:
             continue
@@ -153,6 +166,13 @@ def cross_read(original: Path | str, reocred: Path | str) -> list[Entry]:
     return merged
 
 
+STOPWORDS = frozenset(
+    {"licencia", "licencias", "justificacion", "por", "para", "del", "los", "las",
+     "con", "sin", "que", "sea", "una", "sus", "este", "esta", "docente", "general",
+     "ley", "decreto", "cuando", "haber", "sido", "ser"}
+)
+
+
 def title_words(text: str) -> frozenset[str]:
     """A licence title reduced to its distinguishing words.
 
@@ -162,13 +182,6 @@ def title_words(text: str) -> frozenset[str]:
     plain = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
     words = re.findall(r"[a-z]{3,}", plain.lower())
     return frozenset(words) - STOPWORDS
-
-
-STOPWORDS = frozenset(
-    {"licencia", "licencias", "justificacion", "por", "para", "del", "los", "las",
-     "con", "sin", "que", "sea", "una", "sus", "este", "esta", "docente", "general",
-     "ley", "decreto", "cuando", "haber", "sido", "ser"}
-)
 
 
 @dataclass(frozen=True)
@@ -214,10 +227,16 @@ def contrast(entries: list[Entry], titles: dict[tuple[str, int], str]) -> Contra
         # demanding two leaves it unmatched against the page that says
         # exactly that.
         needed = min(2, len(wanted))
-        hit = next(
-            (where for where, words in pages.items() if len(wanted & words) >= needed),
-            None,
-        )
+        # The best match, not the first one found. `LICENCIA POR
+        # MATERNIDAD Y ADOPCION` shares every word the entry has, and
+        # taking whichever came first in the file pairs the entry with
+        # that page instead of the one that names only it.
+        candidates = [
+            (len(wanted & words) - len(words - wanted), where)
+            for where, words in pages.items()
+            if len(wanted & words) >= needed
+        ]
+        hit = max(candidates)[1] if candidates else None
         if hit is None:
             missing.append(entry)
         else:
@@ -240,14 +259,8 @@ PAGE_TITLE_RE = re.compile(
 
 def page_titles(pdf_path: Path | str, volume: str) -> dict[tuple[str, int], str]:
     """What each page of a volume says it documents."""
-    text = subprocess.run(
-        ["pdftotext", "-layout", str(pdf_path), "-"],
-        capture_output=True,
-        text=True,
-        check=True,
-    ).stdout
     found = {}
-    for number, page in enumerate(text.split("\f"), start=1):
+    for number, page in enumerate(_layout_text(pdf_path).split("\f"), start=1):
         if match := PAGE_TITLE_RE.search(page):
             found[(volume, number)] = match.group(1).strip()
     return found

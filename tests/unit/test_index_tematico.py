@@ -61,3 +61,29 @@ def test_an_entry_with_no_page_is_matched_by_name_anyway():
         {("tomo II", 49): "LICENCIA POR VACACIONES (ORDINARIA)"},
     )
     assert len(found.matched) == 1
+
+
+def test_the_best_page_wins_not_the_first_one_found():
+    """`MATERNIDAD Y ADOPCION` shares every word the entry has.
+
+    Taking whichever came first in the file pairs the entry with that
+    page instead of the one that names only it, and then reports the
+    right page as a licence the index does not list.
+    """
+    found = contrast(
+        [entry("Licencia por maternidad")],
+        {
+            ("tomo II", 9): "LICENCIA POR MATERNIDAD Y ADOPCION",
+            ("tomo II", 58): "LICENCIA POR MATERNIDAD",
+        },
+    )
+    assert found.unlisted_pages == (("tomo II", 9),)
+
+
+def test_a_page_is_claimed_by_one_entry_only():
+    """Two entries naming the same thing must not both take one page."""
+    found = contrast(
+        [entry("Licencia por maternidad"), entry("Licencia por maternidad")],
+        {("tomo II", 58): "LICENCIA POR MATERNIDAD"},
+    )
+    assert len(found.matched) + len(found.missing_table) == 2
