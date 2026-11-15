@@ -91,7 +91,12 @@ def test_estatuto_says_which_checks_could_not_run():
 
     report = verify_document(ESTATUTO)
     assert report.counts["layout"] == "flow"
-    assert set(report.skipped) == {"article_sequence", "label_resolution", "grid_pages"}
+    assert set(report.skipped) == {
+        "article_sequence",
+        "inciso_sequence",
+        "label_resolution",
+        "grid_pages",
+    }
     assert report.ok
 
 

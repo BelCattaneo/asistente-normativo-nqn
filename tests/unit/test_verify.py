@@ -188,3 +188,16 @@ def test_inciso_sequence_reports_a_repeat():
     report = Report()
     check_inciso_sequence({8: ["a", "b", "b"]}, report)
     assert "repeated" in report.findings[0].detail
+
+
+def test_inciso_sequence_does_not_run_off_the_alphabet():
+    """More incisos than letters is the finding, not a reason to emit `{|}~`.
+
+    It only happens when the same article was entered several times, so
+    the honest report is that the count is impossible.
+    """
+    report = Report()
+    check_inciso_sequence({7: list("abc") * 20}, report)
+    assert len(report.findings) == 1
+    assert "more than the alphabet holds" in report.findings[0].detail
+    assert "{" not in report.findings[0].detail

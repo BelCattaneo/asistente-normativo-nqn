@@ -40,6 +40,7 @@ from rag.ingestion.columns import PageColumns, Word, split_words, words_of
 ARTICLE_RE = re.compile(r"^\s*Art(?:ículo)?\.?\s*(\d+)\s*°?\s*\.?\s*[-–]")
 LABEL_RE = re.compile(r"^Art\.?\s*(\d+)\s*°?-?\s*inciso\s+([a-z])\)")
 INCISO_RE = re.compile(r"^\s*([a-z])\)\s")
+ALPHABET = "abcdefghijklmnopqrstuvwxyz"
 
 # The decree is followed by annexes that transcribe *selected* articles of
 # other laws, so their numbering jumps by design. Sequence is only
@@ -146,12 +147,17 @@ def check_inciso_sequence(
     knowable, which is why this is checkable at all.
     """
     for article, found in sorted(incisos.items()):
-        expected = [chr(ord("a") + i) for i in range(len(found))]
+        if len(found) > len(ALPHABET):
+            report.add(
+                "inciso_sequence",
+                f"Art. {article}°: {len(found)} incisos, more than the alphabet holds",
+            )
+            continue
+        expected = list(ALPHABET[: len(found)])
         if found == expected:
             continue
-        missing = [letter for letter in expected if letter not in found]
         detail = f"Art. {article}°: incisos {''.join(found)}"
-        if missing:
+        if missing := [letter for letter in expected if letter not in found]:
             detail += f"; missing {', '.join(missing)}"
         if len(found) != len(set(found)):
             detail += "; repeated"
@@ -264,9 +270,18 @@ def verify_document(pdf_path: Path | str) -> Report:
             for article, found in mapping.items():
                 incisos[article] |= found
 
-    for mapping, is_normative in zip(ordered, normative, strict=True):
-        if is_normative:
-            check_inciso_sequence(mapping, report)
+    # Skipped on a flow for the same reason as the sequence of articles:
+    # the law and its regulation are interleaved, so one article's context
+    # is entered several times and its incisos pile up as `abcabcabc`.
+    if side_by_side:
+        for mapping, is_normative in zip(ordered, normative, strict=True):
+            if is_normative:
+                check_inciso_sequence(mapping, report)
+    else:
+        report.skip(
+            "inciso_sequence",
+            "flow layout re-enters each article, piling its incisos; needs the parser from #11",
+        )
 
     if labels:
         check_label_resolution(labels, incisos, report)
