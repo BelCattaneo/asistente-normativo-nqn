@@ -25,6 +25,7 @@ from pathlib import Path
 import pdfplumber
 
 from rag.ingestion.columns import PageColumns, Word, split_words, words_of
+from rag.ingestion.estatuto import parse_articles
 from rag.ingestion.patterns import (
     ALPHABET,
     ANNEX_RE,
@@ -189,12 +190,21 @@ def check_hierarchy(levels: list[tuple[str, str]], report: Report) -> None:
         if not seen:
             continue
         expected = list(range(1, len(seen) + 1))
-        if seen != expected:
-            missing = sorted(set(expected) - set(seen))
-            detail = f"{kind}s run {seen[0]}..{seen[-1]} in {len(seen)} steps"
-            if missing:
-                detail += f"; missing {', '.join(map(str, missing))}"
-            report.add("hierarchy", detail)
+        if seen == expected:
+            continue
+        if sorted(seen) != seen:
+            out_of_order = [n for a, n in zip(seen, seen[1:], strict=False) if n < a]
+            report.add(
+                "hierarchy",
+                f"{kind}s are out of order: {', '.join(map(str, out_of_order))} "
+                f"appear after a higher one",
+            )
+            continue
+        missing = ", ".join(str(n) for n in sorted(set(expected) - set(seen)))
+        report.add(
+            "hierarchy",
+            f"{kind}s reach {seen[-1]} in {len(seen)} steps; missing {missing}",
+        )
 
 
 def check_articles_are_accounted_for(
@@ -244,8 +254,6 @@ def _verify_compilation(pages: list[PageColumns], report: Report) -> None:
     checkable is the hierarchy and whether every number is accounted for
     somewhere in the compilation.
     """
-    from rag.ingestion.estatuto import parse_articles
-
     articles = parse_articles(pages)
     if not articles:
         report.skip("hierarchy", "no articles were parsed from this document")

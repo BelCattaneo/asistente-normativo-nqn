@@ -255,3 +255,10 @@ def test_an_article_absent_from_every_norm_is_reported():
     report = Report()
     check_articles_are_accounted_for({"L. 14.473": {1, 2, 4}}, "L. 14.473", report)
     assert "3 appear under no norm" in report.findings[0].detail
+
+
+def test_hierarchy_out_of_order_says_so():
+    """`run 1..2 in 3 steps` described nothing a reader could act on."""
+    report = Report()
+    check_hierarchy([("capítulo", n) for n in ("I", "III", "II")], report)
+    assert "out of order" in report.findings[0].detail

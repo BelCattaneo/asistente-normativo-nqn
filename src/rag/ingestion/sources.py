@@ -7,21 +7,37 @@ measured rather than assumed — see `Source.printed_page_offset`.
 """
 
 from datetime import date
+from pathlib import Path
 
 from rag.ingestion.record import Source
 
 BASE = "https://www.neuquen.edu.ar/wp-content/uploads"
+RAW = Path("data/raw")
 
-# The day `scripts/fetch_corpus.sh` last ran. It is the freshness stamp
-# every answer carries, so it belongs beside the URLs rather than inside
-# a parser.
-HARVESTED_ON = date(2026, 11, 15)
+# Used only when the file is not on disk, so that importing this module
+# never fails. A stamp this stale is meant to be noticed.
+UNKNOWN_HARVEST = date(1970, 1, 1)
+
+
+def harvested(document: str) -> date:
+    """When the file was fetched, taken from the file itself.
+
+    The freshness stamp is the whole point of the vigencia decision, and
+    a constant written by hand goes stale the first time someone re-runs
+    `fetch_corpus.sh` without editing this module — which is the same
+    silent ageing the project exists to call out. Reading the mtime makes
+    the stamp maintain itself.
+    """
+    path = RAW / document
+    if not path.exists():
+        return UNKNOWN_HARVEST
+    return date.fromtimestamp(path.stat().st_mtime)
 
 REGIMEN = Source(
     norm="Decreto 1.429/73",
     document="RegimenLicenciasJustificacionesFranquicias.pdf",
     url=f"{BASE}/2022/07/RegimenLicenciasJustificacionesFranquicias.pdf",
-    harvested_on=HARVESTED_ON,
+    harvested_on=harvested("RegimenLicenciasJustificacionesFranquicias.pdf"),
     # Measured: none of its 66 pages prints a number.
     printed_page_offset=None,
     page_count=66,
@@ -31,7 +47,7 @@ ESTATUTO = Source(
     norm="Ley 14.473",
     document="Estatuto-del-Docente-Ley-14473.pdf",
     url=f"{BASE}/2020/03/Estatuto-del-Docente-Ley-14473.pdf",
-    harvested_on=HARVESTED_ON,
+    harvested_on=harvested("Estatuto-del-Docente-Ley-14473.pdf"),
     # Measured: printed and file agree on all 240 pages.
     printed_page_offset=0,
     page_count=240,
@@ -41,7 +57,7 @@ MANUAL_I = Source(
     norm="Manual de Procedimientos",
     document="Manual_de_procedimientos.pdf",
     url=f"{BASE}/2022/10/Manual_de_procedimientos.pdf",
-    harvested_on=HARVESTED_ON,
+    harvested_on=harvested("Manual_de_procedimientos.pdf"),
     volume="tomo I",
     printed_page_offset=0,
     page_count=72,
@@ -51,7 +67,7 @@ MANUAL_II = Source(
     norm="Manual de Procedimientos",
     document="Manual_de_procedimientos_parte_II.pdf",
     url=f"{BASE}/2017/10/Manual_de_procedimientos_parte_II.pdf",
-    harvested_on=HARVESTED_ON,
+    harvested_on=harvested("Manual_de_procedimientos_parte_II.pdf"),
     volume="tomo II",
     # Measured: its numbering continues from the first volume, so printed
     # 114 is file 49. The thematic index cites printed numbers, which is

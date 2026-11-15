@@ -177,3 +177,16 @@ def test_every_known_source_is_valid_and_states_its_numbering():
         "Manual_de_procedimientos.pdf",
         "Manual_de_procedimientos_parte_II.pdf",
     }
+
+
+def test_the_harvest_date_comes_from_the_file_not_a_constant():
+    """A hand-written stamp goes stale the next time the corpus is fetched.
+
+    That is the same silent ageing the project exists to call out, so the
+    date is read from the file and falls back to something unmissable.
+    """
+    from rag.ingestion import sources
+
+    assert sources.harvested("no-existe.pdf") == sources.UNKNOWN_HARVEST
+    if (sources.RAW / sources.REGIMEN.document).exists():
+        assert sources.REGIMEN.harvested_on > date(2026, 1, 1)
