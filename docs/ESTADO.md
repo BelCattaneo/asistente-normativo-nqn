@@ -268,6 +268,10 @@ Fijar cualquiera de ellas pierde artículos en silencio. Detectado por el invari
 
 **Lo que separa un encabezado de una cita es el guion** `[v]` — `Art. 3°-` es encabezado; `Art. 3°, inciso b)` es una cita dentro de una oración. Importa porque la columna es angosta y las citas se parten al principio de línea: aceptar `°` suelto recogía 4 citas como si fueran artículos.
 
+**El Estatuto tiene ocho páginas de grilla** `[m]` — Las págs. **64, 107, 137, 138, 179, 201, 204 y 228** son tablas de salarios por cargo e índices, de 4 a 9 columnas. Medido sobre los dos documentos: una página tiene **0, 1, 2, 4, 5 o 9** franjas verticales que parten texto, y **nunca 3**. Una o dos son una maqueta; cuatro o más son una grilla. El Régimen no tiene ninguna.
+
+Importa porque el detector parte en **dos**: en una grilla el hueco más ancho no es un canal, y partir ahí devuelve dos mitades de tabla que se leen como prosa y son falsas — el mismo daño que sufrió el Manual. Esas páginas se marcan `layout="grid"` y quedan para la reconstrucción de tablas. Al excluirlas, un «artículo» detectado se cayó: era basura de una tabla aplanada.
+
 **El Régimen son cinco anexos y solo uno es normativo** `[m]` — Marcas `ANEXO` en las págs. 2, 33, 42 y 47. El **ANEXO I es el Régimen propiamente dicho**: las etiquetas de reglamentación viven en las págs. 6-29. Los anexos III, 4 y 5 **transcriben artículos sueltos de otras leyes**, así que su numeración salta por diseño (21 de los 38 artículos detectados caen ahí) y el chequeo de secuencia no aplica. La p49 ni siquiera es articulado: es una lista de normas referenciadas.
 
 **El Régimen tiene al menos una reglamentación mal etiquetada** `[v]` — En la pág. 9, al lado del **inciso i) del `Art. 3°`**, la reglamentación está rotulada **`Art. 4°- inciso i)`**. Por contenido —habla de cómo las licencias del `Art. 4°` afectan a la ordinaria del `Art. 3°`— parece un error de tipeo del impreso. Verificado sobre la imagen, no es pérdida de OCR: el documento es nativo digital (Word 2010, 0,5% de corrupción).
