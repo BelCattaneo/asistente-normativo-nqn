@@ -8,6 +8,7 @@ the swimlane below the table — get swept into the same grid.
 
 from rag.ingestion.tables import (
     CANONICAL_COLUMNS,
+    CANONICAL_HEADERS,
     Grid,
     _bucket,
     _fits,
@@ -113,15 +114,22 @@ def table(rows, columns=CANONICAL_COLUMNS):
     )
 
 
-def full_row(**overrides):
+def licence_row(**overrides):
+    """A data row. It cites its norm, which is how the gate knows it is one."""
     row = [f"c{i}" for i in range(CANONICAL_COLUMNS)]
+    row[0] = "Art. 6° inc. h)"
     for index, value in overrides.items():
         row[int(index)] = value
     return tuple(row)
 
 
+def header_row():
+    """The template's own names, which cite nothing."""
+    return tuple(CANONICAL_HEADERS)
+
+
 def test_a_complete_table_is_usable():
-    assert table([full_row(), full_row()]).usable
+    assert table([header_row(), licence_row()]).usable
 
 
 def test_a_row_missing_the_pay_column_is_held_back():
@@ -131,19 +139,19 @@ def test_a_row_missing_the_pay_column_is_held_back():
     sueldo`, and a licence record that cannot say whether it pays is
     worse than no record.
     """
-    short = table([full_row(), full_row(**{"10": ""})])
+    short = table([header_row(), licence_row(**{"10": ""})])
     assert not short.usable
     assert "CON O SIN SUELDO" in short.problems[0]
 
 
 def test_an_optional_column_may_be_empty():
     """A licence can require no seniority and carry no observations."""
-    assert table([full_row(), full_row(**{"7": "", "11": ""})]).usable
+    assert table([header_row(), licence_row(**{"7": "", "11": ""})]).usable
 
 
 def test_a_table_short_of_columns_is_held_back():
     """Text then sits in its neighbour's cell and reads as data."""
-    short = table([tuple("abcde"), tuple("vwxyz")], columns=5)
+    short = table([("Art. 1°", "b", "c", "d", "e")], columns=5)
     assert not short.usable
     assert "5 columns, not 12" in short.problems[0]
 
@@ -152,6 +160,29 @@ def test_the_header_row_is_not_checked_for_content():
     """Headers sit on a grey screen and the OCR reads them worst.
 
     Judging them would hold back every table for a defect that does not
-    touch the data.
+    touch the data, so a row is only checked when it cites a norm.
     """
-    assert table([("",) * CANONICAL_COLUMNS, full_row()]).usable
+    assert table([("",) * CANONICAL_COLUMNS, licence_row()]).usable
+
+
+def test_a_table_with_no_licence_row_is_held_back():
+    """Pages 40 and 41 showed one row and it was dropped as a header.
+
+    With nothing left to check they passed every test by holding no
+    data — a clean verdict reached by looking at nothing.
+    """
+    empty = table([header_row()])
+    assert not empty.usable
+    assert "nothing here to check" in empty.problems[0]
+
+
+def test_a_row_is_data_when_it_cites_its_norm():
+    """Recognising the header instead fails: the OCR mangles it past
+
+    matching, while every licence names the norm that grants it.
+    """
+    from rag.ingestion.tables import _is_data
+
+    assert _is_data(("Res. N° 1405/88", "21405"))
+    assert _is_data(("Art. 6° inc. h)", ""))
+    assert not _is_data(("REGLAMENTACIÓN - VIGENTE", "DIAS HABILES O CORRIDOS"))

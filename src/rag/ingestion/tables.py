@@ -16,6 +16,7 @@ table lands up to ten points away from page to page.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -85,7 +86,19 @@ CANONICAL_COLUMNS = len(CANONICAL_HEADERS)
 # one of them cites an article, carries a code, and either pays or does
 # not — an empty cell in these three is text that was not read, and the
 # last of them is the answer a school is asking for.
-REQUIRED_COLUMNS = (0, 1, 10)
+#
+# Named rather than numbered so that reordering the template cannot
+# quietly move the check onto a different column.
+REQUIRED = ("ARTICULO", "CODIGO A INFORMAR", "CON O SIN SUELDO")
+REQUIRED_COLUMNS = tuple(CANONICAL_HEADERS.index(name) for name in REQUIRED)
+
+# Which row holds a licence is decided by what a licence always does:
+# cite the norm that grants it. Recognising the header instead does not
+# work — it sits on a grey screen and the OCR leaves it as
+# `REGLAMENTACIÓN - VIGENTE DE DIAS HABILES`, too mangled to match
+# reliably — while every data row opens with `Art.`, `Res.`, `Ley` or a
+# decree.
+CITES_NORM = re.compile(r"\b(Art|Res|Ley|Decreto|Dto)\b", re.IGNORECASE)
 
 
 @dataclass(frozen=True)
@@ -112,6 +125,8 @@ class Table:
         sitting in its neighbour reads as data and is wrong.
         """
         found = []
+        if not self.data_rows:
+            found.append("no data row was read: there is nothing here to check")
         if not self.complete:
             found.append(
                 f"{self.grid.shape[1]} columns, not {CANONICAL_COLUMNS}: "
@@ -133,13 +148,24 @@ class Table:
 
     @property
     def data_rows(self) -> tuple[tuple[str, ...], ...]:
-        """The rows below the header.
+        """The rows that hold a licence, which is every row but the header.
 
-        The header occupies the band above the first full-width rule, so
-        everything after it is data — one row for most licences, more
-        where the table lists variants.
+        The header is recognised by what it says, not by being first.
+        Pages 40 and 41 come back with a single row because the scan did
+        not show the rule under their header, and dropping the first row
+        regardless left those two with nothing to check — they passed
+        every test by having no data at all.
         """
-        return self.cells[1:] if len(self.cells) > 1 else ()
+        return tuple(row for row in self.cells if _is_data(row))
+
+    @property
+    def rows_checked(self) -> int:
+        """How many rows the gate actually looked at.
+
+        Reported because `usable` on a table with no data rows says
+        nothing was found, not that nothing is wrong.
+        """
+        return len(self.data_rows)
 
     @property
     def complete(self) -> bool:
@@ -276,6 +302,11 @@ def _read(page: pdfplumber.page.Page, page_number: int, grid: Grid) -> Table:
         for row in range(rows)
     )
     return Table(page_number, grid, cells, tuple(w.text for w in spilled))
+
+
+def _is_data(row: tuple[str, ...]) -> bool:
+    """Whether a row holds a licence: every one of them cites its norm."""
+    return bool(CITES_NORM.search(" ".join(row)))
 
 
 def _relative(columns: tuple[float, ...]) -> tuple[float, ...]:
