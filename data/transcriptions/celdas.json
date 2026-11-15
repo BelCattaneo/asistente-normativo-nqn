@@ -1,0 +1,28 @@
+{
+  "Manual_de_procedimientos:56:1": {
+    "paid": null
+  },
+  "Manual_de_procedimientos:64:0": {
+    "article": "4° d"
+  },
+  "Manual_de_procedimientos:70:0": {
+    "code": "2000"
+  },
+  "Manual_de_procedimientos_parte_II:67:0": {
+    "article": "78 Inc e)",
+    "code": "2278 E",
+    "level": "---",
+    "status": "Permanente o Temporario",
+    "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. e)",
+    "days": "Dos (2) días",
+    "day_kind": "Hábiles",
+    "seniority": "Sin requisito",
+    "if_exceeded": "---",
+    "supported_by": "Solicitud de licencia Form. N° 003 Acta de defunción o Aviso necrológico",
+    "paid": "Con sueldo",
+    "notes": "---"
+  },
+  "Manual_de_procedimientos_parte_II:71:0": {
+    "code": "2280"
+  }
+}
