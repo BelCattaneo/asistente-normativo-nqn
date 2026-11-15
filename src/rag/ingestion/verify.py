@@ -152,6 +152,74 @@ def check_inciso_sequence(
         report.add("inciso_sequence", detail)
 
 
+ROMAN = {
+    "I": 1, "V": 5, "X": 10, "L": 50, "C": 100, "D": 500, "M": 1000,
+}
+
+
+def from_roman(numeral: str) -> int | None:
+    """`XLVIII` to 48, or None when it is not a numeral we can read."""
+    total = previous = 0
+    for char in reversed(numeral.upper()):
+        value = ROMAN.get(char)
+        if value is None:
+            return None
+        total += value if value >= previous else -value
+        previous = max(previous, value)
+    return total or None
+
+
+def check_hierarchy(levels: list[tuple[str, str]], report: Report) -> None:
+    """Titles and chapters run from one, consecutively, in order of first use.
+
+    A gap is a heading the parser did not recognise, and every article
+    under it inherits the wrong place in the hierarchy — which is how a
+    provision ends up cited under the chapter before its own.
+    """
+    for kind in ("título", "capítulo"):
+        seen: list[int] = []
+        for level, numeral in levels:
+            if level != kind:
+                continue
+            value = from_roman(numeral)
+            if value is None:
+                report.add("hierarchy", f"{kind} {numeral!r} is not a roman numeral")
+            elif value not in seen:
+                seen.append(value)
+        if not seen:
+            continue
+        expected = list(range(1, len(seen) + 1))
+        if seen != expected:
+            missing = sorted(set(expected) - set(seen))
+            detail = f"{kind}s run {seen[0]}..{seen[-1]} in {len(seen)} steps"
+            if missing:
+                detail += f"; missing {', '.join(map(str, missing))}"
+            report.add("hierarchy", detail)
+
+
+def check_articles_are_accounted_for(
+    numbers_by_norm: dict[str, set[int]],
+    main_norm: str,
+    report: Report,
+) -> None:
+    """No article number may be absent from every norm in the compilation.
+
+    A number missing from the main law is normally present under the law
+    that replaced it. Missing from all of them is a provision the corpus
+    lacks with nothing to announce it.
+    """
+    own = numbers_by_norm.get(main_norm, set())
+    if not own:
+        return
+    everywhere = set().union(*numbers_by_norm.values())
+    absent = sorted(set(range(1, max(own) + 1)) - everywhere)
+    if absent:
+        report.add(
+            "articles_accounted_for",
+            f"{main_norm}: {', '.join(map(str, absent))} appear under no norm at all",
+        )
+
+
 def check_label_resolution(
     labels: set[tuple[int, str]],
     incisos: dict[int, set[str]],
@@ -166,6 +234,38 @@ def check_label_resolution(
                 "label_resolution",
                 f"Art. {article}° inciso {inciso}): article found, inciso not",
             )
+
+
+def _verify_compilation(pages: list[PageColumns], report: Report) -> None:
+    """Checks for a flow document, where the parser supplies the structure.
+
+    The sequence of article numbers means nothing here — the law and its
+    regulation are interleaved and both write `Artículo N.-` — so what is
+    checkable is the hierarchy and whether every number is accounted for
+    somewhere in the compilation.
+    """
+    from rag.ingestion.estatuto import parse_articles
+
+    articles = parse_articles(pages)
+    if not articles:
+        report.skip("hierarchy", "no articles were parsed from this document")
+        return
+
+    levels: list[tuple[str, str]] = []
+    for article in articles:
+        if article.title:
+            levels.append(("título", article.title))
+        if article.chapter:
+            levels.append(("capítulo", article.chapter))
+    check_hierarchy(levels, report)
+
+    by_norm: dict[str, set[int]] = defaultdict(set)
+    for article in articles:
+        by_norm[article.norm].add(article.number)
+    main = max(by_norm, key=lambda n: len(by_norm[n]))
+    check_articles_are_accounted_for(by_norm, main, report)
+    report.counts["compilation_norms"] = len(by_norm)
+    report.counts["main_norm"] = main
 
 
 def verify_document(pdf_path: Path | str) -> Report:
@@ -245,10 +345,7 @@ def verify_document(pdf_path: Path | str) -> Report:
         if not checked:
             report.skip("article_sequence", "no segment looked like a complete normative text")
     else:
-        report.skip(
-            "article_sequence",
-            "flow layout interleaves the law with its regulation; needs the parser from #11",
-        )
+        _verify_compilation(pages, report)
 
     # Labels only ever appear in a normative segment, so resolve against
     # those and leave the excerpts out.
@@ -285,6 +382,8 @@ def verify_document(pdf_path: Path | str) -> Report:
             + ", ".join(str(n) for n in grids[:10]),
         )
 
+    # Updated, not replaced: the compilation checks have already put
+    # their own counts here and overwriting would silently drop them.
     report.counts = {
         "pages": total_pages,
         "two_column_pages": sum(p.is_split for p in pages),
@@ -294,5 +393,6 @@ def verify_document(pdf_path: Path | str) -> Report:
         "articles_in_excerpts": excerpted,
         "incisos": sum(len(v) for v in incisos.values()),
         "regulation_labels": len(labels),
+        **report.counts,
     }
     return report

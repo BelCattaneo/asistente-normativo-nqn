@@ -11,7 +11,9 @@ from rag.ingestion.verify import (
     Report,
     _ascending_runs,
     check_article_sequence,
+    check_articles_are_accounted_for,
     check_conservation,
+    check_hierarchy,
     check_inciso_sequence,
     check_label_resolution,
 )
@@ -210,3 +212,46 @@ def test_inciso_sequence_does_not_run_off_the_alphabet():
     assert len(report.findings) == 1
     assert "more than the alphabet holds" in report.findings[0].detail
     assert "{" not in report.findings[0].detail
+
+
+# --- the hierarchy of a compilation --------------------------------------
+
+def test_a_gap_in_the_chapters_is_reported():
+    """Every article under an unrecognised heading inherits the wrong place."""
+    report = Report()
+    check_hierarchy([("capítulo", "I"), ("capítulo", "II"), ("capítulo", "IV")], report)
+    assert "missing 3" in report.findings[0].detail
+
+
+def test_consecutive_chapters_pass():
+    report = Report()
+    check_hierarchy([("capítulo", n) for n in ("I", "II", "III", "IV", "V")], report)
+    assert report.ok
+
+
+def test_titles_and_chapters_are_counted_separately():
+    """They number independently; mixing them invents gaps in both."""
+    report = Report()
+    check_hierarchy([("título", "I"), ("capítulo", "I"), ("capítulo", "II")], report)
+    assert report.ok
+
+
+def test_a_numeral_that_cannot_be_read_is_reported():
+    report = Report()
+    check_hierarchy([("capítulo", "XQ")], report)
+    assert "not a roman numeral" in report.findings[0].detail
+
+
+def test_an_article_absent_from_every_norm_is_reported():
+    """Missing from the main law is normal — it was amended.
+
+    Missing from all of them is a provision the corpus lacks.
+    """
+    report = Report()
+    amended = {"L. 14.473": {1, 2, 4}, "L. 19.464": {3}}
+    check_articles_are_accounted_for(amended, "L. 14.473", report)
+    assert report.ok
+
+    report = Report()
+    check_articles_are_accounted_for({"L. 14.473": {1, 2, 4}}, "L. 14.473", report)
+    assert "3 appear under no norm" in report.findings[0].detail

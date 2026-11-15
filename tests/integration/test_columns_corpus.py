@@ -82,17 +82,19 @@ def test_regimen_verifies_with_only_the_known_defect():
 
 
 def test_estatuto_says_which_checks_could_not_run():
-    """A clean report on the Estatuto would be a lie, not a pass.
+    """A clean report has to say what it did not look at.
 
-    Its layout is a flow and it carries no regulation labels, so neither
-    check applies until the parser in #11 separates law from regulation.
+    Two checks still cannot apply to a flow: the sequence of incisos
+    piles up because each article is re-entered, and there are no
+    regulation labels to resolve. The hierarchy, which the parser does
+    supply, is checked rather than skipped.
     """
     from rag.ingestion.verify import verify_document
 
     report = verify_document(ESTATUTO)
     assert report.counts["layout"] == "flow"
+    assert report.counts["main_norm"] == "L. 14.473"
     assert set(report.skipped) == {
-        "article_sequence",
         "inciso_sequence",
         "label_resolution",
         "grid_pages",

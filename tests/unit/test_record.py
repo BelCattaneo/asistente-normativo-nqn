@@ -161,3 +161,19 @@ def test_a_source_needs_a_real_url():
             url="no-es-una-url",
             harvested_on=date(2026, 11, 15),
         )
+
+
+def test_every_known_source_is_valid_and_states_its_numbering():
+    """The offsets are measurements, so a wrong one is a wrong citation."""
+    from rag.ingestion import sources
+
+    assert sources.REGIMEN.printed_page(9) is None
+    assert sources.ESTATUTO.printed_page(22) == 22
+    assert sources.MANUAL_I.printed_page(43) == 43
+    assert sources.MANUAL_II.printed_page(49) == 114
+    assert {s.document for s in sources.ALL} == {
+        "RegimenLicenciasJustificacionesFranquicias.pdf",
+        "Estatuto-del-Docente-Ley-14473.pdf",
+        "Manual_de_procedimientos.pdf",
+        "Manual_de_procedimientos_parte_II.pdf",
+    }
