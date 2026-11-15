@@ -62,3 +62,34 @@ def test_estatuto_columns_are_a_flow_not_a_pair():
     page = split_page(ESTATUTO, 22)
     assert page.left[-1].text.endswith("Saavedra,")
     assert page.right[0].text.startswith("Salliqueló")
+
+
+def test_regimen_verifies_with_only_the_known_defect():
+    """Pins the baseline: one finding, and it is a defect in the source.
+
+    If a parser change makes this number move, something either broke or
+    got fixed, and either way a human should look.
+    """
+    from rag.ingestion.verify import verify_document
+
+    report = verify_document(REGIMEN)
+    assert report.counts["layout"] == "side-by-side"
+    assert report.counts["regulation_labels"] == 60
+    assert not report.skipped
+    assert [f.detail for f in report.findings] == [
+        "Art. 4° inciso i): article found, inciso not"
+    ]
+
+
+def test_estatuto_says_which_checks_could_not_run():
+    """A clean report on the Estatuto would be a lie, not a pass.
+
+    Its layout is a flow and it carries no regulation labels, so neither
+    check applies until the parser in #11 separates law from regulation.
+    """
+    from rag.ingestion.verify import verify_document
+
+    report = verify_document(ESTATUTO)
+    assert report.counts["layout"] == "flow"
+    assert set(report.skipped) == {"article_sequence", "label_resolution"}
+    assert report.ok

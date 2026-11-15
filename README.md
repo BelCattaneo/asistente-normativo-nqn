@@ -23,7 +23,8 @@ La ingesta es una cadena: **PDF → columnas → registros por artículo → val
 eslabón es un módulo con su test, y se componen desde una CLI; no hay un script monolítico.
 
     src/rag/ingestion/columns.py   detecta el canal entre columnas y asigna texto a cada lado
-    src/rag/ingestion/cli.py       inspección: cómo quedó el corte en un documento o una página
+    src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
+    src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
 `columns.py` es compartido porque los dos documentos están maquetados a dos columnas, pero
 significan cosas opuestas: en el Régimen hay que **parear** las columnas (norma a la izquierda,
@@ -33,12 +34,36 @@ significan los dos lados lo decide cada parser.
 
 ### Inspeccionar el corte
 
-    PYTHONPATH=src python -m rag.ingestion.cli data/raw/<archivo>.pdf
-    PYTHONPATH=src python -m rag.ingestion.cli data/raw/<archivo>.pdf --page 9
+    PYTHONPATH=src python -m rag.ingestion.cli show data/raw/<archivo>.pdf
+    PYTHONPATH=src python -m rag.ingestion.cli show data/raw/<archivo>.pdf --page 9
 
 La primera forma resume el documento entero —cuántas páginas son de dos columnas, dónde cae el
 canal, qué páginas quedaron como columna única—. La segunda muestra las dos columnas de una
 página enfrentadas, que es la manera de ver de un vistazo si el corte quedó bien.
+
+### Comprobar el parseo
+
+    PYTHONPATH=src python -m rag.ingestion.cli verify data/raw/<archivo>.pdf
+
+No se puede demostrar que el parseo de un decreto escaneado de 1973 sea correcto, pero sí se
+puede hacer que falle con ruido. El comando corre los invariantes que los propios documentos
+regalan y sale con código distinto de cero si encuentra algo:
+
+- **conservación** — ninguna palabra puede quedar fuera de una columna ni aparecer en dos.
+- **secuencia de artículos** — dentro de un mismo ámbito de numeración no puede haber saltos.
+  Los anexos transcriben artículos sueltos de otras leyes, así que quedan excluidos.
+- **resolución de etiquetas** — cada `Art. N°- inciso x)` de la reglamentación tiene que apuntar
+  a un inciso que exista. Es el invariante más fuerte que hay: las dos columnas se tipearon por
+  separado en 1973 y coinciden.
+
+**Un chequeo que no corre se informa, no se calla.** Sobre el Estatuto los dos últimos no
+aplican todavía, y el reporte lo dice con `!!! DID NOT RUN`: un informe limpio que no miró nada
+es peor que no tener informe.
+
+Lo que los invariantes **no** hacen es establecer verdad. Una reglamentación etiquetada con el
+artículo equivocado es internamente consistente —de hecho hay una en el Régimen—, y eso solo
+aparece leyendo la página. Por eso siguen haciendo falta una muestra manual por maqueta y la
+revisión de los diagramas de carriles, donde no hay invariante posible.
 
 ## Tests
 

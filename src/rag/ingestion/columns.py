@@ -98,7 +98,8 @@ class PageColumns:
         return self.gutter is not None
 
 
-def _words_of(page: pdfplumber.page.Page) -> list[Word]:
+def words_of(page: pdfplumber.page.Page) -> list[Word]:
+    """Extract the words of an already-open page."""
     return [
         Word(w["text"], w["x0"], w["x1"], w["top"], w["bottom"]) for w in page.extract_words()
     ]
@@ -108,7 +109,7 @@ def read_words(pdf_path: Path | str, page_number: int) -> tuple[list[Word], floa
     """Return the words of a 1-indexed page, plus the page width."""
     with pdfplumber.open(str(pdf_path)) as pdf:
         page = pdf.pages[page_number - 1]
-        return _words_of(page), float(page.width)
+        return words_of(page), float(page.width)
 
 
 def assign_sides(words: list[Word], gutter: Gutter) -> tuple[list[Word], list[Word]]:
@@ -232,6 +233,6 @@ def split_document(pdf_path: Path | str) -> list[PageColumns]:
     """Split every page, opening the document once."""
     with pdfplumber.open(str(pdf_path)) as pdf:
         return [
-            split_words(_words_of(page), float(page.width), n)
+            split_words(words_of(page), float(page.width), n)
             for n, page in enumerate(pdf.pages, start=1)
         ]

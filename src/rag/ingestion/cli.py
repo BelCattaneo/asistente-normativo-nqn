@@ -4,8 +4,9 @@ The ingestion pipeline has no user-facing output of its own, so this is
 how a human checks that the detector did the right thing on a page before
 trusting the records a parser builds from it.
 
-    python -m rag.ingestion.cli data/raw/<file>.pdf            # summary
-    python -m rag.ingestion.cli data/raw/<file>.pdf --page 9   # one page
+    python -m rag.ingestion.cli show   data/raw/<file>.pdf
+    python -m rag.ingestion.cli show   data/raw/<file>.pdf --page 9
+    python -m rag.ingestion.cli verify data/raw/<file>.pdf
 """
 
 from __future__ import annotations
@@ -14,6 +15,7 @@ import argparse
 from pathlib import Path
 
 from rag.ingestion.columns import PageColumns, split_document, split_page
+from rag.ingestion.verify import Report, verify_document
 
 
 def summarise(pages: list[PageColumns]) -> str:
@@ -53,15 +55,53 @@ def show_page(page: PageColumns, limit: int) -> str:
     return "\n".join(out)
 
 
+def render_report(report: Report) -> str:
+    """Counts first, then every finding grouped by check."""
+    out = ["  ".join(f"{k}={v}" for k, v in report.counts.items()), ""]
+    for check, why in report.skipped.items():
+        out.append(f"!!! {check} DID NOT RUN — {why}")
+    if report.skipped:
+        out.append("")
+    if report.ok:
+        out.append("no findings" + (" among the checks that ran" if report.skipped else ""))
+        return "\n".join(out)
+
+    by_check: dict[str, list] = {}
+    for f in report.findings:
+        by_check.setdefault(f.check, []).append(f)
+
+    for check, findings in by_check.items():
+        out.append(f"--- {check} ({len(findings)})")
+        for f in findings:
+            where = f"p{f.page}: " if f.page else ""
+            out.append(f"    {where}{f.detail}")
+        out.append("")
+    n = len(report.findings)
+    out.append(f"{n} finding{'' if n == 1 else 's'} — each is a parser miss or a defect in the source")
+    return "\n".join(out)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("pdf", type=Path)
-    parser.add_argument("--page", type=int, help="inspect a single 1-indexed page")
-    parser.add_argument("--lines", type=int, default=8, help="lines shown per column")
-    args = parser.parse_args(argv)
+    sub = parser.add_subparsers(dest="command", required=True)
 
+    show = sub.add_parser("show", help="how a document or page splits into columns")
+    show.add_argument("pdf", type=Path)
+    show.add_argument("--page", type=int, help="inspect a single 1-indexed page")
+    show.add_argument("--lines", type=int, default=8, help="lines shown per column")
+
+    check = sub.add_parser("verify", help="run the invariants over a document")
+    check.add_argument("pdf", type=Path)
+
+    args = parser.parse_args(argv)
     if not args.pdf.exists():
         parser.error(f"{args.pdf} not found — run scripts/fetch_corpus.sh")
+
+    if args.command == "verify":
+        report = verify_document(args.pdf)
+        print(render_report(report))
+        # A non-zero exit lets CI fail on a regression without parsing text.
+        return 0 if report.ok else 1
 
     if args.page:
         print(show_page(split_page(args.pdf, args.page), args.lines))

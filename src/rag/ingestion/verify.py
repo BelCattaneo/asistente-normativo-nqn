@@ -1,0 +1,220 @@
+"""Invariant checks over a split document.
+
+A parser over a scanned 1973 decree cannot be proven correct, but it can
+be made to fail loudly. These checks exploit redundancy the documents
+already carry, so a silent loss shows up as a number instead of waiting
+for someone to notice a missing article months later.
+
+The strongest one is label resolution: the Regimen's two columns were
+typed separately, and the right one names the article and inciso it
+regulates. Every label that fails to resolve is either a parser miss or a
+defect in the source, and both are worth knowing about.
+
+What these checks do NOT do is establish truth. A regulation labelled
+with the wrong article is internally consistent and passes every check
+here; catching that needs a human reading the page. The two are
+complementary, which is why the sampling plan in the epic survives.
+"""
+
+from __future__ import annotations
+
+import re
+from collections import defaultdict
+from dataclasses import dataclass, field
+from pathlib import Path
+
+import pdfplumber
+
+from rag.ingestion.columns import PageColumns, Word, split_words, words_of
+
+# A heading is `Art. 3°-` or `Artículo 1°-`; a citation in running text is
+# `Art. 3°, inciso b)`. The dash is what separates them, and a column this
+# narrow wraps citations onto the start of a line, so matching on the
+# degree sign alone collects citations as if they were headings.
+#
+# Everything between the number and the dash is optional, because the two
+# documents disagree and each disagrees with itself. Measured forms:
+# `Art. 3°-` and `Art. 10-` in the Regimen, `Artículo N.-` (307 times,
+# no degree sign), `Artículo N°-`, `Artículo N°.-` and `Artículo N-` in
+# the Estatuto. Pinning any single form drops articles silently.
+ARTICLE_RE = re.compile(r"^\s*Art(?:ículo)?\.?\s*(\d+)\s*°?\s*\.?\s*[-–]")
+LABEL_RE = re.compile(r"^Art\.?\s*(\d+)\s*°?-?\s*inciso\s+([a-z])\)")
+INCISO_RE = re.compile(r"^\s*([a-z])\)\s")
+
+# The decree is followed by annexes that transcribe *selected* articles of
+# other laws, so their numbering jumps by design. Sequence is only
+# meaningful inside a segment that is a complete normative text, and the
+# marker for that is the presence of regulation labels.
+ANNEX_RE = re.compile(r"^\s*A\s*N\s*E\s*X\s*O\b", re.IGNORECASE)
+
+# The Estatuto marks its regulation differently: roman-numbered items
+# citing the decree, as `I.- D. 8.188/59- ...`. Same role as the Regimen's
+# labels — it says this text is the complete law, not an excerpt of one.
+REGULATION_ITEM_RE = re.compile(r"^\s*[IVXLC]+\s*\.-\s*D\.\s*\d")
+
+
+@dataclass(frozen=True)
+class Finding:
+    """Something a human should look at. `page` is None for whole-document."""
+
+    check: str
+    detail: str
+    page: int | None = None
+
+
+@dataclass
+class Report:
+    counts: dict[str, object] = field(default_factory=dict)
+    findings: list[Finding] = field(default_factory=list)
+    skipped: dict[str, str] = field(default_factory=dict)
+
+    @property
+    def ok(self) -> bool:
+        return not self.findings
+
+    def add(self, check: str, detail: str, page: int | None = None) -> None:
+        self.findings.append(Finding(check, detail, page))
+
+    def skip(self, check: str, why: str) -> None:
+        """Record a check that could not run.
+
+        A clean report means nothing if half the checks never looked, so
+        the skips are printed next to the findings rather than hidden.
+        """
+        self.skipped[check] = why
+
+
+def _ascending_runs(values: list[tuple[int, int]]) -> list[list[tuple[int, int]]]:
+    """Split (page, number) pairs into runs that never decrease.
+
+    A decrease marks a new numbering scope — the decree is followed by
+    annexes that restart at 1 — so gaps are only meaningful inside a run.
+    """
+    runs: list[list[tuple[int, int]]] = []
+    for item in values:
+        if runs and item[1] >= runs[-1][-1][1]:
+            runs[-1].append(item)
+        else:
+            runs.append([item])
+    return runs
+
+
+def check_conservation(page: PageColumns, original: list[Word], report: Report) -> None:
+    """Every word of the page must appear in exactly one column."""
+    kept = [w for ln in (*page.left, *page.right) for w in ln.words]
+    if len(kept) != len(original):
+        report.add(
+            "conservation",
+            f"{len(original)} words in, {len(kept)} out",
+            page.number,
+        )
+
+
+def check_article_sequence(articles: list[tuple[int, int]], report: Report) -> None:
+    """Inside one numbering scope, article numbers must not skip."""
+    for run in _ascending_runs(articles):
+        for (_, a), (page, b) in zip(run, run[1:], strict=False):
+            if b > a + 1:
+                missing = ", ".join(str(n) for n in range(a + 1, b))
+                report.add("article_sequence", f"after Art. {a} comes {b}; missing {missing}", page)
+
+
+def check_label_resolution(
+    labels: set[tuple[int, str]],
+    incisos: dict[int, set[str]],
+    report: Report,
+) -> None:
+    """Each regulation label must name an article and inciso we actually found."""
+    for article, inciso in sorted(labels):
+        if article not in incisos:
+            report.add("label_resolution", f"Art. {article}° inciso {inciso}): article not found")
+        elif inciso not in incisos[article]:
+            report.add(
+                "label_resolution",
+                f"Art. {article}° inciso {inciso}): article found, inciso not",
+            )
+
+
+def verify_document(pdf_path: Path | str) -> Report:
+    """Run every invariant over a document and collect what needs a look."""
+    report = Report()
+    with pdfplumber.open(str(pdf_path)) as pdf:
+        total_pages = len(pdf.pages)
+        pages = []
+        for number, page in enumerate(pdf.pages, start=1):
+            words = words_of(page)
+            columns = split_words(words, float(page.width), number)
+            check_conservation(columns, words, report)
+            pages.append(columns)
+
+    labels: set[tuple[int, str]] = set()
+    for page in pages:
+        for line in page.right:
+            if match := LABEL_RE.match(line.text):
+                labels.add((int(match.group(1)), match.group(2)))
+
+    # Which column holds the body depends on what the two columns mean. In
+    # the Regimen they sit side by side and only the left one is the
+    # decree, so reading both would count every regulation label twice. In
+    # the Estatuto they are one flow, so reading only the left half loses
+    # the other half. Regulation labels are the signal that tells them
+    # apart, and a document without them is read as a flow.
+    side_by_side = bool(labels)
+
+    segments: list[list[tuple[int, int]]] = [[]]
+    normative: list[bool] = [False]
+    incisos: dict[int, set[str]] = defaultdict(set)
+    current_article: int | None = None
+
+    for page in pages:
+        body = page.left if side_by_side else (*page.left, *page.right)
+        if any(LABEL_RE.match(line.text) for line in page.right):
+            normative[-1] = True
+        for line in body:
+            if ANNEX_RE.match(line.text):
+                segments.append([])
+                normative.append(False)
+                current_article = None
+            elif match := ARTICLE_RE.match(line.text):
+                current_article = int(match.group(1))
+                segments[-1].append((page.number, current_article))
+            elif REGULATION_ITEM_RE.match(line.text):
+                normative[-1] = True
+            elif (match := INCISO_RE.match(line.text)) and current_article is not None:
+                incisos[current_article].add(match.group(1))
+
+    # In a flow the law and its regulation are interleaved and both write
+    # `Artículo N.-`, so a numbering run mixes two sequences and every gap
+    # it reports is noise. Running it anyway would teach a reader to
+    # ignore the check, which is worse than not having it.
+    if side_by_side:
+        checked = 0
+        for segment, is_normative in zip(segments, normative, strict=True):
+            if is_normative:
+                check_article_sequence(segment, report)
+                checked += len(segment)
+        if not checked:
+            report.skip("article_sequence", "no segment looked like a complete normative text")
+    else:
+        report.skip(
+            "article_sequence",
+            "flow layout interleaves the law with its regulation; needs the parser from #11",
+        )
+
+    if labels:
+        check_label_resolution(labels, incisos, report)
+    else:
+        report.skip("label_resolution", "this document carries no regulation labels")
+
+    articles = [a for seg in segments for a in seg]
+    excerpted = sum(len(seg) for seg, n in zip(segments, normative, strict=True) if not n)
+    report.counts = {
+        "pages": total_pages,
+        "two_column_pages": sum(p.is_split for p in pages),
+        "layout": "side-by-side" if side_by_side else "flow",
+        "articles": len(articles),
+        "articles_in_excerpts": excerpted,
+        "incisos": sum(len(v) for v in incisos.values()),
+        "regulation_labels": len(labels),
+    }
+    return report
