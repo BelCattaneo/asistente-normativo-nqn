@@ -29,6 +29,8 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/estatuto.py  un registro por artículo, con la norma que le da su texto
     src/rag/ingestion/record.py    el contrato de cita: qué lleva un pasaje recuperado
     src/rag/ingestion/sources.py   de dónde salió cada documento y cómo numera sus páginas
+    src/rag/ingestion/tables.py    reconstruye las tablas desde las líneas dibujadas
+    src/rag/ingestion/swimlanes.py ubica y recorta los diagramas de carriles
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -95,6 +97,23 @@ números, el Estatuto coincide, y el tomo II del Manual va 65 adelante.
 Parsea y deja un JSON de registros por documento en `data/processed/`. Hasta que esto corre,
 los registros existen solo dentro de un proceso — es el artefacto que consumen el índice, el
 grafo y la evaluación.
+
+### Recortar los diagramas de carriles
+
+    PYTHONPATH=src python -m rag.ingestion.cli crops data/interim/<manual>.reocr.pdf
+
+Debajo de la mayoría de las tablas, el Manual dibuja el procedimiento en carriles: uno por
+actor, con cajas numeradas unidas por flechas. **El carril dice quién y el número dice cuándo**,
+y aplanar eso a texto pierde las dos cosas.
+
+**Las flechas se transcriben a mano, a propósito.** El mejor pipeline publicado para esto
+recupera el **54,6% de las aristas** sobre escaneos; catorce modelos de visión llegan a **0,475
+de F1 en relaciones** sobre renders limpios; y Reducto declara los diagramas fuera de alcance.
+Peor: los errores son **flechas inventadas**, que es la falla que un asistente que cita un
+procedimiento no se puede permitir. Veintiún diagramas a mano es media jornada y es exacto.
+
+El comando hace todo lo demás: los encuentra, los recorta con sus notas al pie, y después
+`Diagram.problems` valida que lo transcripto sea un procedimiento coherente.
 
 ### Comprobar el parseo
 

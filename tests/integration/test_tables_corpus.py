@@ -69,3 +69,24 @@ def test_the_tables_whose_cells_did_not_read_are_held_back(tables):
     held = {t.page: t.problems for t in tables if not t.usable}
     assert set(held) == {43, 53, 64}
     assert "CON O SIN SUELDO" in held[43][0]
+
+
+def test_every_licence_table_has_its_procedure_below_it():
+    """The table says what corresponds; the diagram says who does what.
+
+    A licence with a table and no procedure answers half the question
+    the director came with.
+    """
+    from rag.ingestion.swimlanes import find_diagram
+
+    assert all(find_diagram(MANUAL, page) is not None for page in LICENCE_PAGES)
+
+
+def test_the_diagram_is_found_below_the_table_not_inside_it():
+    """They are both ruled, and sweeping one into the other ruins both."""
+    from rag.ingestion.swimlanes import find_diagram
+    from rag.ingestion.tables import RENDER_DPI, horizontal_rules, render
+
+    table_bottom = horizontal_rules(render(MANUAL, 43, RENDER_DPI))[-1]
+    top, _ = find_diagram(MANUAL, 43)
+    assert top > table_bottom

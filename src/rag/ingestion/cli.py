@@ -9,6 +9,7 @@ trusting the records a parser builds from it.
     python -m rag.ingestion.cli verify data/raw/<file>.pdf
     python -m rag.ingestion.cli parse  data/raw/<regimen>.pdf --article 3
     python -m rag.ingestion.cli build                      # corpus -> data/processed
+    python -m rag.ingestion.cli crops data/interim/<manual>.pdf   # carriles -> PNG
 """
 
 from __future__ import annotations
@@ -22,6 +23,7 @@ from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
 from rag.ingestion.record import Record
 from rag.ingestion.regimen import ParseResult, parse_regimen
+from rag.ingestion.swimlanes import crop_diagram, find_diagram
 from rag.ingestion.verify import Report, verify_document
 
 
@@ -159,6 +161,31 @@ def _dump(path: Path, records: list[Record]) -> str:
     return f"{path}: {len(payload)} records, {flagged} flagged"
 
 
+def crops(pdf: Path, out_dir: Path) -> str:
+    """Export every swimlane as an image, for a person to transcribe.
+
+    The arrows are read by hand because nothing reads them reliably — the
+    best published pipeline recovers 54.6% of edges on scans, and its
+    errors are invented arrows. What a machine can do is find them all
+    and cut them out, which is this.
+    """
+    import pdfplumber
+
+    with pdfplumber.open(str(pdf)) as document:
+        total = len(document.pages)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    written = []
+    for page in range(1, total + 1):
+        if find_diagram(pdf, page) is None:
+            continue
+        image = crop_diagram(pdf, page)
+        path = out_dir / f"{pdf.stem}.p{page:03d}.png"
+        image.save(path)
+        written.append(path.name)
+    return f"{len(written)} diagrams in {out_dir}\n  " + "\n  ".join(written)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -174,6 +201,10 @@ def main(argv: list[str] | None = None) -> int:
     made = sub.add_parser("build", help="parse the corpus into data/processed")
     made.add_argument("--out", type=Path, default=PROCESSED)
 
+    cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
+    cut.add_argument("pdf", type=Path)
+    cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
+
     parse = sub.add_parser("parse", help="one record per inciso of the Regimen")
     parse.add_argument("pdf", type=Path)
     parse.add_argument("--article", type=int, help="show only this article")
@@ -185,6 +216,10 @@ def main(argv: list[str] | None = None) -> int:
 
     if not args.pdf.exists():
         parser.error(f"{args.pdf} not found — run scripts/fetch_corpus.sh")
+
+    if args.command == "crops":
+        print(crops(args.pdf, args.out))
+        return 0
 
     if args.command == "parse":
         print(show_provisions(parse_regimen(args.pdf), args.article))
