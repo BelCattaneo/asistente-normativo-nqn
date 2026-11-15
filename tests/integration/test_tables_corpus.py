@@ -90,3 +90,14 @@ def test_the_diagram_is_found_below_the_table_not_inside_it():
     table_bottom = horizontal_rules(render(MANUAL, 43, RENDER_DPI))[-1]
     top, _ = find_diagram(MANUAL, 43)
     assert top > table_bottom
+
+
+def test_the_transcribed_procedures_are_sound():
+    """Every hand transcription in the repo loads and validates."""
+    from pathlib import Path
+
+    from rag.ingestion.swimlanes import load_transcriptions
+
+    loaded = load_transcriptions(Path("data/transcriptions/swimlanes.json"))
+    assert len(loaded) >= 7
+    assert all(diagram.usable for diagram in loaded.values())

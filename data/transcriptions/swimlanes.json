@@ -1,0 +1,329 @@
+{
+  "Manual_de_procedimientos:43": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p043.png",
+    "licence": "LICENCIA ESPECIAL DEPORTIVA",
+    "note": "El original numera dos cajas con el 4: una en DGRH y otra en AGENTE colgando del paso 1. Se leyó la segunda como paso 5, posterior al reintegro.",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "AGENTE",
+        "text": "Solicitud licencia Form 002 · Constancia designación",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Controla · Avala · Remite Planilla Novedades",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DISTRITO",
+        "text": "Verifica · Carga Sistema · Remite documentación a DGRH",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "DGRH",
+        "text": "Controla · Archiva en legajo personal",
+        "next": []
+      },
+      {
+        "number": 5,
+        "actor": "AGENTE",
+        "text": "Al reintegrarse deberá presentar constancia expedida por autoridad organizadora la que contendrá período de participación y función",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos:53": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p053.png",
+    "licence": "LICENCIA ORDINARIA PARA DESCANSO ANUAL",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "DOCENTE",
+        "text": "Solicitud licencia Formulario N° 001",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Controla · Autoriza",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DOCENTE",
+        "text": "Se notifica",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Remite informando por Planilla de Novedades",
+        "next": [
+          5
+        ]
+      },
+      {
+        "number": 5,
+        "actor": "DISTRITO",
+        "text": "Verifica · Carga al sistema · Eleva solicitud vacaciones a la Dirección General de Recursos Humanos",
+        "next": [
+          6
+        ]
+      },
+      {
+        "number": 6,
+        "actor": "DGRH",
+        "text": "Archiva en Legajo Personal",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos_parte_II:58": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p058.png",
+    "licence": "LICENCIA POR MATERNIDAD",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "AGENTE",
+        "text": "Certificado Médico · Solicitud de licencia · Formulario N° 002",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "DEPENDENCIA",
+        "text": "Remite documentación al Dpto. Salud Ocupacional",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "SALUD OCUPACIONAL",
+        "text": "Autoriza · Comunica al Establecimiento",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "DEPENDENCIA",
+        "text": "Toma conocimiento · Notifica al agente. Al momento de hacer uso de la licencia informa por Planilla de Novedades al Distrito con copia de la autorización",
+        "next": [
+          5
+        ]
+      },
+      {
+        "number": 5,
+        "actor": "DISTRITO",
+        "text": "Carga al Sistema",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos_parte_II:50": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p050.png",
+    "licence": "LICENCIA POR CORTO TRATAMIENTO DE SALUD",
+    "note": "Las notas sobre la página dicen que el Art. 61 es improrrogable y que el certificado debe reunir los requisitos de la Parte I, Cap. 2, Punto 2.1, pág. 13.",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "AGENTE",
+        "text": "Comunica al establecimiento que está enfermo. Dentro de las 72 horas presenta certificado médico con solicitud de licencia",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "DEPENDENCIA",
+        "text": "Verifica situación de revista · Verifica días acumulados · Informa por Planilla de Novedades adjuntando documentación que avala",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DISTRITO",
+        "text": "Verifica situación de revista · Verifica días acumulados · Carga al sistema · Archiva la documentación",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos_parte_II:5": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p005.png",
+    "licence": "LICENCIA POR MATRIMONIO DEL AGENTE",
+    "note": "Condicionada a que el casamiento se haya realizado conforme a las leyes argentinas o extranjeras reconocidas.",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "DOCENTE",
+        "text": "Solicitud Licencia Formulario N° 003",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Controla · Autoriza · Informa por Planilla Novedades",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DISTRITO",
+        "text": "Controla · Carga al sistema",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "DOCENTE",
+        "text": "Al reintegro presenta Acta Matrimonio",
+        "next": [
+          5
+        ]
+      },
+      {
+        "number": 5,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Remite al Distrito",
+        "next": [
+          6
+        ]
+      },
+      {
+        "number": 6,
+        "actor": "DISTRITO",
+        "text": "Verifica fecha casamiento y lapso licencia usufructuada · Eleva para archivo a la DGRH",
+        "next": [
+          7
+        ]
+      },
+      {
+        "number": 7,
+        "actor": "DGRH",
+        "text": "Archiva en Legajo Personal",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos_parte_II:10": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p010.png",
+    "licence": "JUSTIFICACIÓN POR NACIMIENTO DE HIJOS DEL AGENTE VARÓN",
+    "note": "Puede comenzar el día del nacimiento o al siguiente; se hace efectiva con Partida de Nacimiento, Certificado de Nacido Vivo o Libreta de Casamiento con anotación.",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "DOCENTE",
+        "text": "Form. Justificación N° 004 · Comprobante de Nacimiento",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Avala · Informa por Planilla de Novedades · Remite documentación al Distrito",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DISTRITO",
+        "text": "Controla · Verifica · Carga al Sistema · Eleva documentación a DGRH",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "DGRH",
+        "text": "Archiva en legajo personal",
+        "next": []
+      }
+    ]
+  },
+  "Manual_de_procedimientos_parte_II:11": {
+    "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p011.png",
+    "licence": "JUSTIFICACIÓN POR FALLECIMIENTO DEL CÓNYUGE O PARIENTES",
+    "note": "Puede iniciarse el día del fallecimiento o el siguiente, a sola manifestación del agente, presentando el comprobante al reintegrarse.",
+    "steps": [
+      {
+        "number": 1,
+        "actor": "DOCENTE",
+        "text": "Formulario Justificación · Formulario N° 004",
+        "next": [
+          2
+        ]
+      },
+      {
+        "number": 2,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Avala · Informa por Planilla de Novedades · Remite a Distrito",
+        "next": [
+          3
+        ]
+      },
+      {
+        "number": 3,
+        "actor": "DISTRITO",
+        "text": "Controla · Carga al Sistema",
+        "next": [
+          4
+        ]
+      },
+      {
+        "number": 4,
+        "actor": "DOCENTE",
+        "text": "Al reintegro presentará fotocopia Acta Defunción",
+        "next": [
+          5
+        ]
+      },
+      {
+        "number": 5,
+        "actor": "ESTABLECIMIENTO",
+        "text": "Remite documentación",
+        "next": [
+          6
+        ]
+      },
+      {
+        "number": 6,
+        "actor": "DISTRITO",
+        "text": "Verifica si el fallecido figura como carga de familia, en cuyo caso dará de baja al mismo · Eleva documentación",
+        "next": [
+          7
+        ]
+      },
+      {
+        "number": 7,
+        "actor": "DGRH",
+        "text": "Archiva en legajo personal",
+        "next": []
+      }
+    ]
+  }
+}

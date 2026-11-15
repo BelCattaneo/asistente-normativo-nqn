@@ -27,7 +27,7 @@ from rag.ingestion.estatuto import parse_estatuto
 from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
 from rag.ingestion.record import Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
-from rag.ingestion.swimlanes import crop_diagram, find_diagram
+from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
 from rag.ingestion.tables import Table, read_tables
 from rag.ingestion.verify import Report, verify_document
 
@@ -251,6 +251,7 @@ def build_manual(out_dir: Path) -> list[str]:
     licences: list[Licence] = []
     procedures: list[Procedure] = []
     held_back: list[str] = []
+    transcribed = load_transcriptions(TRANSCRIPTIONS)
 
     for source, readings in MANUAL_VOLUMES:
         available = tuple(pdf for pdf in readings if pdf.exists())
@@ -268,11 +269,21 @@ def build_manual(out_dir: Path) -> list[str]:
             table, pdf = best[page]
             licences.append(_licence(source, page, titles.get(page, "?"), table))
             if find_diagram(pdf, page) is not None:
+                read = transcribed.get(f"{source.document.removesuffix('.pdf')}:{page}")
                 procedures.append(
                     Procedure(
                         source=source,
                         pdf_page=page,
                         crop=f"data/interim/swimlanes/{pdf.stem}.p{page:03d}.png",
+                        steps=tuple(
+                            {
+                                "number": step.number,
+                                "actor": step.actor,
+                                "text": step.text,
+                                "next": list(step.next_steps),
+                            }
+                            for step in (read.steps if read else ())
+                        ),
                     )
                 )
 
@@ -339,6 +350,7 @@ def crops(pdf: Path, out_dir: Path) -> str:
 
 HARVEST_DIR = Path("data/raw/rrhh")
 SITEMAP_STATE = Path("data/interim/sitemap.json")
+TRANSCRIPTIONS = Path("data/transcriptions/swimlanes.json")
 
 
 def run_harvest(destination: Path) -> str:
