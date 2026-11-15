@@ -272,7 +272,17 @@ Fijar cualquiera de ellas pierde artículos en silencio. Detectado por el invari
 
 Importa porque el detector parte en **dos**: en una grilla el hueco más ancho no es un canal, y partir ahí devuelve dos mitades de tabla que se leen como prosa y son falsas — el mismo daño que sufrió el Manual. Esas páginas se marcan `layout="grid"` y quedan para la reconstrucción de tablas. Al excluirlas, un «artículo» detectado se cayó: era basura de una tabla aplanada.
 
-**El Régimen son cinco anexos y solo uno es normativo** `[m]` — Marcas `ANEXO` en las págs. 2, 33, 42 y 47. El **ANEXO I es el Régimen propiamente dicho**: las etiquetas de reglamentación viven en las págs. 6-29. Los anexos III, 4 y 5 **transcriben artículos sueltos de otras leyes**, así que su numeración salta por diseño (21 de los 38 artículos detectados caen ahí) y el chequeo de secuencia no aplica. La p49 ni siquiera es articulado: es una lista de normas referenciadas.
+**El Régimen son cinco anexos y solo uno es normativo** `[v]` — Marcas `ANEXO` en las págs. **2, 4, 33, 42 y 47**. El **ANEXO I es la `RESOLUCIÓN N° 396`** del 9 de marzo de 1973, que aprueba el régimen; el **ANEXO II es el Régimen propiamente dicho** y su primera página lo rotula sin ambigüedad: *"RÉGIMEN DE LICENCIAS, JUSTIFICACIONES Y FRANQUICIAS (Decreto N° 1.429/73) Y SU REGLAMENTACION"*, con los encabezados de columna `R E G I M E N` | `R E G L A M E N T A C I Ó N`. Las etiquetas de reglamentación viven en las págs. 6-29.
+
+Los anexos III, 4 y 5 **transcriben artículos sueltos de otras leyes**, así que su numeración salta por diseño (21 de los 38 artículos detectados caen ahí) y el chequeo de secuencia no aplica. La p49 no es articulado sino una lista de normas referenciadas, y los **anexos 4 y 5 son los formularios en blanco** (`SOLICITUD DE LICENCIA` y siguientes).
+
+**Los incisos del Régimen no tienen ni un hueco** `[m]` — Extraídos del ANEXO II y contrastados contra el conteo manual previo de §F, que se hizo por separado:
+
+| | Art. 1° | Art. 3° | Art. 4° | Art. 5° | Art. 6° | Art. 7° | Art. 8° | Art. 9° |
+|---|---|---|---|---|---|---|---|---|
+| Incisos | 2 | **14** | **5** | **13** | **11** | **11** | **7** | **3** |
+
+66 en total, todos consecutivos desde `a)` y sin repeticiones. Las seis cifras en negrita coinciden **exactamente** con el conteo manual registrado en §F, hecho de forma independiente. Es la verificación cruzada más fuerte que tenemos sobre la extracción.
 
 **El Régimen tiene al menos una reglamentación mal etiquetada** `[v]` — En la pág. 9, al lado del **inciso i) del `Art. 3°`**, la reglamentación está rotulada **`Art. 4°- inciso i)`**. Por contenido —habla de cómo las licencias del `Art. 4°` afectan a la ordinaria del `Art. 3°`— parece un error de tipeo del impreso. Verificado sobre la imagen, no es pérdida de OCR: el documento es nativo digital (Word 2010, 0,5% de corrupción).
 

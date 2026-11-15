@@ -135,6 +135,29 @@ def check_article_sequence(articles: list[tuple[int, int]], report: Report) -> N
                 report.add("article_sequence", f"after Art. {a} comes {b}; missing {missing}", page)
 
 
+def check_inciso_sequence(
+    incisos: dict[int, list[str]],
+    report: Report,
+) -> None:
+    """Incisos run a), b), c) from the start, without gaps or repeats.
+
+    A gap is a missed inciso — a whole provision absent from the corpus
+    with nothing to announce it. The alphabet makes the expected sequence
+    knowable, which is why this is checkable at all.
+    """
+    for article, found in sorted(incisos.items()):
+        expected = [chr(ord("a") + i) for i in range(len(found))]
+        if found == expected:
+            continue
+        missing = [letter for letter in expected if letter not in found]
+        detail = f"Art. {article}°: incisos {''.join(found)}"
+        if missing:
+            detail += f"; missing {', '.join(missing)}"
+        if len(found) != len(set(found)):
+            detail += "; repeated"
+        report.add("inciso_sequence", detail)
+
+
 def check_label_resolution(
     labels: set[tuple[int, str]],
     incisos: dict[int, set[str]],
@@ -184,6 +207,8 @@ def verify_document(pdf_path: Path | str) -> Report:
     # different law's article that happens to share its number. Art. 6
     # exists in two annexes of the Regimen, so this is not hypothetical.
     by_segment: list[dict[int, set[str]]] = [defaultdict(set)]
+    # Ordered, unlike `by_segment`, because a gap is only visible in order.
+    ordered: list[dict[int, list[str]]] = [defaultdict(list)]
     current_article: int | None = None
 
     grids = [p.number for p in pages if p.layout == "grid"]
@@ -202,6 +227,7 @@ def verify_document(pdf_path: Path | str) -> Report:
                 segments.append([])
                 normative.append(False)
                 by_segment.append(defaultdict(set))
+                ordered.append(defaultdict(list))
                 current_article = None
             elif match := ARTICLE_RE.match(line.text):
                 current_article = int(match.group(1))
@@ -210,6 +236,7 @@ def verify_document(pdf_path: Path | str) -> Report:
                 normative[-1] = True
             elif (match := INCISO_RE.match(line.text)) and current_article is not None:
                 by_segment[-1][current_article].add(match.group(1))
+                ordered[-1][current_article].append(match.group(1))
 
     # In a flow the law and its regulation are interleaved and both write
     # `Artículo N.-`, so a numbering run mixes two sequences and every gap
@@ -236,6 +263,10 @@ def verify_document(pdf_path: Path | str) -> Report:
         if is_normative:
             for article, found in mapping.items():
                 incisos[article] |= found
+
+    for mapping, is_normative in zip(ordered, normative, strict=True):
+        if is_normative:
+            check_inciso_sequence(mapping, report)
 
     if labels:
         check_label_resolution(labels, incisos, report)

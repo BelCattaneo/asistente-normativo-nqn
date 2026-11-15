@@ -12,6 +12,7 @@ from rag.ingestion.verify import (
     _ascending_runs,
     check_article_sequence,
     check_conservation,
+    check_inciso_sequence,
     check_label_resolution,
 )
 
@@ -167,3 +168,23 @@ def test_an_excerpt_inciso_must_not_resolve_a_label():
     check_label_resolution({(6, "f")}, normative_only, report)
     assert len(report.findings) == 1
     assert "inciso not" in report.findings[0].detail
+
+
+def test_inciso_sequence_reports_a_gap():
+    """A missing inciso is a whole provision absent with nothing to announce it."""
+    report = Report()
+    check_inciso_sequence({6: ["a", "b", "d"]}, report)
+    assert len(report.findings) == 1
+    assert "missing c" in report.findings[0].detail
+
+
+def test_inciso_sequence_accepts_a_complete_run():
+    report = Report()
+    check_inciso_sequence({3: list("abcdefghijklmn")}, report)
+    assert report.ok
+
+
+def test_inciso_sequence_reports_a_repeat():
+    report = Report()
+    check_inciso_sequence({8: ["a", "b", "b"]}, report)
+    assert "repeated" in report.findings[0].detail
