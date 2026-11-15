@@ -6,6 +6,7 @@ the sheets number themselves relative to the file. All three were
 measured rather than assumed — see `Source.printed_page_offset`.
 """
 
+import re
 from datetime import date
 from pathlib import Path
 
@@ -82,3 +83,20 @@ MANUAL_II = Source(
 )
 
 ALL = (REGIMEN, ESTATUTO, MANUAL_I, MANUAL_II)
+
+
+# What each sheet prints on itself. Read rather than computed: the
+# Manual's second volume drifts from +65 to +60 against the file, so a
+# citation built by arithmetic names a sheet the director will not find.
+PRINTED_NUMBER_RE = re.compile(r"-\s*(\d{1,3})\s*-?\s*$|^\s*-?\s*(\d{1,3})\s*-\s*$", re.MULTILINE)
+
+
+def printed_pages(pdf_path: Path) -> dict[int, int]:
+    """Each page's own printed number, where the scan kept it legible."""
+    from rag.ingestion.index_tematico import _layout_text
+
+    found: dict[int, int] = {}
+    for number, page in enumerate(_layout_text(pdf_path).split("\f"), start=1):
+        if match := PRINTED_NUMBER_RE.search(page[:500]):
+            found[number] = int(match.group(1) or match.group(2))
+    return found

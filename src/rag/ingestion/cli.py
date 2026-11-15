@@ -258,6 +258,10 @@ def build_manual(out_dir: Path) -> list[str]:
             held_back.append(f"{readings[0].name} missing — run scripts/reocr_manual.sh")
             continue
 
+        # The printed numbers are read from the file the tables came
+        # from, so the citation names the sheet rather than a number
+        # arithmetic guessed at.
+        source = source.model_copy(update={"printed_pages": sources.printed_pages(available[0])})
         titles, best, held = _best_reading(source, available)
         held_back += held
         for page in sorted(best):

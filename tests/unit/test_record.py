@@ -248,3 +248,19 @@ def test_an_untranscribed_procedure_says_so():
         steps=({"number": 1, "actor": "AGENTE", "text": "Solicitud"},),
     )
     assert done.transcribed
+
+
+def test_the_sheet_s_own_number_beats_the_offset():
+    """The Manual's second volume drifts from +65 to +60 against the file.
+
+    Page 58 prints 119, not the 123 the offset would compute, and a
+    citation built by arithmetic names a sheet the director cannot find.
+    """
+    drifting = MANUAL_II.model_copy(update={"printed_pages": {58: 119}})
+    assert drifting.printed_page(58) == 119
+    assert drifting.printed_page(49) == 114  # falls back to the offset
+
+
+def test_a_document_that_prints_nothing_stays_unnumbered():
+    """An offset of None is not a page zero."""
+    assert REGIMEN.model_copy(update={"printed_pages": {}}).printed_page(9) is None

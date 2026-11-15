@@ -21,6 +21,7 @@ came back is a coherent procedure.
 
 from __future__ import annotations
 
+import json
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -145,3 +146,34 @@ def crop_diagram(
         return None
     top, bottom = band
     return image.crop((0, max(top - CROP_MARGIN, 0), image.width, bottom + CROP_MARGIN))
+
+
+def load_transcriptions(path: Path) -> dict[str, Diagram]:
+    """Read the hand-made transcriptions, keyed by `<document>:<page>`.
+
+    Validated on load rather than on use: a procedure with a step
+    leading nowhere must not reach the corpus, and the person who wrote
+    it is the one who can fix it.
+    """
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text(encoding="utf-8"))
+    loaded: dict[str, Diagram] = {}
+    for key, entry in raw.items():
+        diagram = Diagram(
+            page=int(key.rsplit(":", 1)[1]),
+            steps=tuple(
+                Step(
+                    number=step["number"],
+                    actor=step["actor"],
+                    text=step["text"],
+                    next_steps=tuple(step.get("next", ())),
+                )
+                for step in entry["steps"]
+            ),
+            crop=entry.get("crop"),
+        )
+        if not diagram.usable:
+            raise ValueError(f"{key}: {'; '.join(diagram.problems)}")
+        loaded[key] = diagram
+    return loaded

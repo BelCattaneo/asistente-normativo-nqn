@@ -33,11 +33,11 @@ RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
 class Source(BaseModel):
     """What is true of a whole document, so a record need not repeat it.
 
-    `printed_page_offset` is how the sheet numbers itself relative to the
-    file. Measured: the Estatuto and the Manual's first volume number
-    themselves from one and agree with the file; the Manual's second
-    volume continues from the first and runs 65 ahead; and the Regimen
-    prints no page numbers at all, which is what `None` means.
+    `printed_pages` holds what each sheet prints on itself, which is what
+    a citation must use. `printed_page_offset` is the fallback for sheets
+    whose number the scan lost: the Estatuto and the Manual's first
+    volume agree with the file, the Manual's second runs about 65 ahead,
+    and the Regimen prints no numbers at all, which is what `None` means.
     """
 
     model_config = {"frozen": True}
@@ -49,8 +49,21 @@ class Source(BaseModel):
     volume: str | None = None
     printed_page_offset: int | None = 0
     page_count: int | None = Field(default=None, gt=0)
+    printed_pages: dict[int, int] = Field(
+        default_factory=dict,
+        description="the number each sheet prints on itself, where it could be read",
+    )
 
     def printed_page(self, pdf_page: int) -> int | None:
+        """What the sheet calls itself: read from it, not computed.
+
+        The Manual's second volume does not keep a constant distance from
+        the file — measured, its offset drifts from 65 down to 60 — so
+        arithmetic on it sends a director to the wrong sheet. The offset
+        remains as a fallback for pages whose own number the scan lost.
+        """
+        if printed := self.printed_pages.get(pdf_page):
+            return printed
         if self.printed_page_offset is None:
             return None
         return pdf_page + self.printed_page_offset
