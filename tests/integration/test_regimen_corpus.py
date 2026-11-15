@@ -119,3 +119,32 @@ def test_page_furniture_never_leaks_into_a_record(provisions):
     """A running head inside an article would be quoted as if it were law."""
     for marker in ("SECRETARIA", "DIRECCION GENERAL", "R E G I M E N"):
         assert not [p.citation for p in provisions if marker in p.text]
+
+
+def test_the_decree_becomes_citable_records(provisions):
+    """One record per text, not per provision.
+
+    The decree and its regulation are different legal texts, so each is
+    its own citable passage; 86 provisions carry 38 regulations.
+    """
+    from datetime import date
+
+    from rag.ingestion.record import Source
+
+    source = Source(
+        norm="Decreto 1.429/73",
+        document=REGIMEN.name,
+        url=f"https://www.neuquen.edu.ar/wp-content/uploads/2022/07/{REGIMEN.name}",
+        harvested_on=date(2026, 11, 15),
+        printed_page_offset=None,
+    )
+    records = [r for p in provisions for r in p.to_records(source, annex="ANEXO II")]
+
+    assert sum(1 for r in records if r.nature == "norma") == 86
+    assert sum(1 for r in records if r.nature == "reglamentacion") == 38
+
+    flagged = [r for r in records if r.conflict]
+    assert {r.citation for r in flagged} == {
+        "Decreto 1.429/73 ANEXO II · Art. 3° inciso i)",
+        "Decreto 1.429/73 ANEXO II · Art. 3° inciso i) (reglamentación)",
+    }

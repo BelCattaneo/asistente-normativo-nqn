@@ -27,6 +27,7 @@ from rag.ingestion.patterns import (
     REGULATION_ITEM_RE,
     UNREGULATED_RE,
 )
+from rag.ingestion.record import Record, Source
 
 RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
 
@@ -77,6 +78,27 @@ class Provision:
     def citation(self) -> str:
         inciso = f" inciso {self.inciso})" if self.inciso else ""
         return f"Art. {self.article}°{inciso}"
+
+    def to_records(self, source: Source, annex: str | None = None) -> list[Record]:
+        """The citable passages this provision holds: one or two.
+
+        Two when the inciso is regulated, because the decree text and the
+        text of its regulation are different legal texts and an answer
+        resting on the second has to be able to say which it used.
+        """
+        common = {
+            "source": source,
+            "annex": annex,
+            "article": self.article,
+            "inciso": self.inciso,
+            "regulation_status": self.regulation_status,
+            "pdf_page": self.page,
+            "conflict": self.conflict,
+        }
+        records = [Record(nature="norma", text=self.text, **common)]
+        if self.regulation:
+            records.append(Record(nature="reglamentacion", text=self.regulation, **common))
+        return records
 
 
 @dataclass

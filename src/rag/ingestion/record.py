@@ -1,0 +1,117 @@
+"""The contract a retrieved passage has to honour.
+
+This is the boundary between what was *read* — an OCR over a 1995 scan,
+a script grouping coordinates, a regular expression over a decree that
+disagrees with itself about its own notation — and what the rest of the
+system is allowed to treat as true. A record that does not validate does
+not enter the corpus; it is reported, not repaired.
+
+Everything here is what a school director needs to check an answer
+against the document itself. That is why the two page numbers are
+separate fields and not one: the link needs the index inside the file and
+the citation needs what is printed on the sheet, and on this corpus those
+differ.
+
+`inciso`, `escalafón` and `anexo` keep their Spanish names. They are
+terms of the domain with no faithful English equivalent, and renaming
+them would make the records harder to check against the decree.
+"""
+
+from __future__ import annotations
+
+from datetime import date
+from typing import Literal
+
+from pydantic import BaseModel, Field, field_validator, model_validator
+
+from rag.ingestion.patterns import ALPHABET
+
+Nature = Literal["norma", "reglamentacion"]
+RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
+
+
+class Source(BaseModel):
+    """What is true of a whole document, so a record need not repeat it.
+
+    `printed_page_offset` is how the sheet numbers itself relative to the
+    file. Measured: the Estatuto and the Manual's first volume number
+    themselves from one and agree with the file; the Manual's second
+    volume continues from the first and runs 65 ahead; and the Regimen
+    prints no page numbers at all, which is what `None` means.
+    """
+
+    model_config = {"frozen": True}
+
+    norm: str = Field(min_length=1, description="Decreto 1.429/73, Res. 1405/88, Ley 14.473")
+    document: str = Field(min_length=1, description="file name as fetched")
+    url: str = Field(min_length=1)
+    harvested_on: date
+    volume: str | None = None
+    printed_page_offset: int | None = 0
+
+    def printed_page(self, pdf_page: int) -> int | None:
+        if self.printed_page_offset is None:
+            return None
+        return pdf_page + self.printed_page_offset
+
+
+class Record(BaseModel):
+    """One citable passage: a single text, of a single nature.
+
+    A provision of the Regimen produces two of these — the decree text
+    and the text of its regulation — because they are different legal
+    texts with different force, and an answer leaning on the second must
+    be able to say so. The graph edge `reglamenta` is what keeps them
+    together.
+    """
+
+    model_config = {"frozen": True}
+
+    source: Source
+    annex: str | None = None
+    article: int = Field(gt=0)
+    inciso: str | None = None
+    nature: Nature
+    text: str = Field(min_length=1)
+    regulation_status: RegulationStatus
+    pdf_page: int = Field(gt=0)
+    conflict: str | None = None
+
+    @field_validator("inciso")
+    @classmethod
+    def _inciso_is_a_letter(cls, value: str | None) -> str | None:
+        """Of the Spanish alphabet: the decree uses `ll` and `ñ`."""
+        if value is not None and value not in ALPHABET:
+            raise ValueError(f"{value!r} is not a letter of the alphabet the decree uses")
+        return value
+
+    @model_validator(mode="after")
+    def _regulation_text_matches_its_status(self) -> Record:
+        """`unregulated` is a statement, not an empty field.
+
+        The decree saying an inciso has no regulation is an answer to
+        give a school. Carrying that as regulation text would quote the
+        absence as if it were law.
+        """
+        if self.nature == "reglamentacion" and self.regulation_status != "regulated":
+            raise ValueError("a regulation record needs regulation text")
+        return self
+
+    @property
+    def printed_page(self) -> int | None:
+        return self.source.printed_page(self.pdf_page)
+
+    @property
+    def citation(self) -> str:
+        """What the director reads, with the page as the sheet numbers it."""
+        inciso = f" inciso {self.inciso})" if self.inciso else ""
+        annex = f" {self.annex}" if self.annex else ""
+        page = self.printed_page
+        where = f", pág. {page}" if page is not None else ""
+        kind = "" if self.nature == "norma" else " (reglamentación)"
+        return f"{self.source.norm}{annex} · Art. {self.article}°{inciso}{kind}{where}"
+
+    @property
+    def link(self) -> str:
+        """The file, opened at the page that holds this text."""
+        return f"{self.source.url}#page={self.pdf_page}"
