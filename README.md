@@ -32,6 +32,20 @@ su reglamentación a la derecha) y en el Estatuto hay que **concatenarlas** (es 
 izquierda sigue en la derecha a mitad de oración). El módulo solo encuentra el canal; qué
 significan los dos lados lo decide cada parser.
 
+Cada página vuelve etiquetada con su `layout`, y los tres casos se tratan distinto:
+
+| `layout` | Qué es | Qué puede hacer el parser |
+|---|---|---|
+| `two-column` | la maqueta esperada | partir y parear o concatenar |
+| `single-column` | portadas, títulos de anexo | leer de arriba hacia abajo |
+| `grid` | tablas de salarios, índices | **nada**: va a la reconstrucción de tablas |
+
+La distinción entre los dos últimos importa: una columna única se lee en orden, una grilla no.
+El módulo parte una página **en dos**, y cuando la página es una tabla lo dice en vez de
+adivinar — porque el hueco más ancho de una grilla no es un canal, y partir ahí devuelve dos
+mitades de tabla que se leen como prosa y son falsas. Es exactamente el daño que sufrió el
+Manual cuando sus páginas de 11 columnas se aplanaron a una dimensión.
+
 ### Inspeccionar el corte
 
     PYTHONPATH=src python -m rag.ingestion.cli show data/raw/<archivo>.pdf

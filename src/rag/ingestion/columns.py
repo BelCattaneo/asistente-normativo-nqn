@@ -13,6 +13,12 @@ This module only locates the gutter and assigns text to a side. What the
 two sides mean is the caller's problem, which is why the pairing and the
 concatenation live elsewhere.
 
+It splits a page in **two**, and says so rather than guessing when a page
+is something else. A salary table is a grid, and the widest gap in a grid
+is not a gutter: splitting there returns two halves of a table that read
+as prose and are false. Those pages come back as `layout="grid"` for the
+table reconstruction to handle.
+
 The gutter is found as the widest vertical strip that **no word crosses**,
 rather than as a gap between word start positions. A strip no glyph spans
 is what a human reads as a column separator, and it stays correct when one
@@ -23,6 +29,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Literal
 
 import pdfplumber
 
@@ -36,6 +43,15 @@ LINE_TOLERANCE = 3.0
 # A side holding fewer words than this is page furniture, not a column: a
 # page number alone on the right would otherwise pass as a second column.
 MIN_COLUMN_WORDS = 3
+
+# This module splits a page in two. A salary table is a grid, and the
+# widest gap in a grid is not a gutter — splitting there yields two halves
+# of a table, which reads as prose and is false. Measured over both
+# documents, a page has 0, 1, 2, 4, 5 or 9 strips that split text and
+# never 3: one or two are a layout, four or more are a grid.
+MAX_COLUMN_GAPS = 3
+
+Layout = Literal["single-column", "two-column", "grid"]
 
 
 @dataclass(frozen=True)
@@ -86,12 +102,19 @@ class Gutter:
 
 @dataclass(frozen=True)
 class PageColumns:
-    """One page split into sides. `gutter` is None on single-column pages."""
+    """One page split into sides. `gutter` is None unless `layout` is two-column.
+
+    `layout` separates the two reasons a page comes back unsplit, which a
+    caller must not confuse: a single column can be read top to bottom,
+    while a grid cannot — reading a table linearly is what destroyed the
+    Manual, and a caller that treats the two alike repeats that.
+    """
 
     number: int
     left: tuple[Line, ...]
     right: tuple[Line, ...]
     gutter: Gutter | None
+    layout: Layout = "single-column"
 
     @property
     def is_split(self) -> bool:
@@ -133,32 +156,27 @@ def assign_sides(words: list[Word], gutter: Gutter) -> tuple[list[Word], list[Wo
     return left, right
 
 
-def find_gutter(
+def valid_gutters(
     words: list[Word],
     page_width: float,
     *,
     min_width: float = MIN_GUTTER_WIDTH,
     min_words: int = MIN_COLUMN_WORDS,
-) -> Gutter | None:
-    """Find the widest vertical strip that no word crosses and that splits text.
+) -> list[Gutter]:
+    """Every vertical strip that no word crosses and that splits text, widest first.
 
-    A strip only counts when both sides hold at least `min_words` words.
-    Returns None otherwise, which is the honest answer for a single-column
-    page: the caller must not guess a split.
-
+    A strip counts only when both sides hold at least `min_words` words.
     The margins are empty strips too, and wider than the real gutter, but
-    they never survive the check: everything lands on one side of a margin.
-    That is why there is no restriction on where the strip may sit, which
-    matters because the Regimen also carries a marginal-reference layout
-    whose gutter sits far off centre.
+    they never survive that check: everything lands on one side of a
+    margin. That is why there is no restriction on where a strip may sit,
+    which matters because the Regimen also carries a marginal-reference
+    layout whose gutter sits far off centre.
 
-    Known limitation: a title page whose few words happen to fall on both
-    sides can still pass. Callers that care must strip page furniture —
-    running heads and page numbers — which they need to do anyway to keep
-    it out of the article text.
+    How many come back is what tells a layout from a grid, so the count
+    matters as much as the first element.
     """
     if not words:
-        return None
+        return []
 
     crossed = bytearray(int(page_width) + 1)
     for w in words:
@@ -177,18 +195,42 @@ def find_gutter(
             runs.append((run_start, i - run_start))
             run_start = None
 
-    # Widest first: the real separator is the widest strip that actually has
-    # text on both sides. A page with one empty column also has a wide empty
-    # strip, and calling that a gutter is how a single-column page gets split
-    # — which silently moves its only line to the wrong side.
+    # A page with one empty column also has a wide empty strip, and calling
+    # that a gutter is how a single-column page gets split — which silently
+    # moves its only line to the wrong side. Requiring text on both sides
+    # is what rules those out.
+    found: list[Gutter] = []
     for start, length in sorted(runs, key=lambda r: -r[1]):
         if length < min_width:
             break
         candidate = Gutter(x=start + length / 2, width=float(length))
         left, right = assign_sides(words, candidate)
         if len(left) >= min_words and len(right) >= min_words:
-            return candidate
-    return None
+            found.append(candidate)
+    return found
+
+
+def find_gutter(
+    words: list[Word],
+    page_width: float,
+    *,
+    min_width: float = MIN_GUTTER_WIDTH,
+    min_words: int = MIN_COLUMN_WORDS,
+) -> Gutter | None:
+    """The one gutter of a two-column page, or None.
+
+    None covers both a single column and a grid; `split_words` keeps them
+    apart in `layout`, because only one of the two can be read linearly.
+
+    Known limitation: a title page whose few words happen to fall on both
+    sides can still pass. Callers that care must strip page furniture —
+    running heads and page numbers — which they need to do anyway to keep
+    it out of the article text.
+    """
+    gutters = valid_gutters(words, page_width, min_width=min_width, min_words=min_words)
+    if not gutters or len(gutters) >= MAX_COLUMN_GAPS:
+        return None
+    return gutters[0]
 
 
 def group_lines(words: list[Word], *, tolerance: float = LINE_TOLERANCE) -> list[Line]:
@@ -208,17 +250,24 @@ def split_words(words: list[Word], page_width: float, number: int) -> PageColumn
     When no gutter is found the page is returned whole on the left, so a
     caller that ignores `gutter` still sees every word exactly once.
     """
-    gutter = find_gutter(words, page_width)
+    gutters = valid_gutters(words, page_width)
 
-    if gutter is None:
-        return PageColumns(number, tuple(group_lines(words)), (), None)
+    if len(gutters) >= MAX_COLUMN_GAPS:
+        # A grid. Everything comes back on the left so nothing is lost, but
+        # `layout` warns that reading it in order is meaningless.
+        return PageColumns(number, tuple(group_lines(words)), (), None, "grid")
 
+    if not gutters:
+        return PageColumns(number, tuple(group_lines(words)), (), None, "single-column")
+
+    gutter = gutters[0]
     left, right = assign_sides(words, gutter)
     return PageColumns(
         number,
         tuple(group_lines(left)),
         tuple(group_lines(right)),
         gutter,
+        "two-column",
     )
 
 

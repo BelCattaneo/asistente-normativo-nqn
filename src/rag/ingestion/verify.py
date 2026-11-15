@@ -186,7 +186,14 @@ def verify_document(pdf_path: Path | str) -> Report:
     by_segment: list[dict[int, set[str]]] = [defaultdict(set)]
     current_article: int | None = None
 
+    grids = [p.number for p in pages if p.layout == "grid"]
+
     for page in pages:
+        # A grid has no reading order, so an `Artículo N.-` found in one is
+        # an accident of how a table flattened, not a heading. Counting it
+        # would corrupt the sequence check with text that was never prose.
+        if page.layout == "grid":
+            continue
         body = page.left if side_by_side else (*page.left, *page.right)
         if any(LABEL_RE.match(line.text) for line in page.right):
             normative[-1] = True
@@ -237,9 +244,17 @@ def verify_document(pdf_path: Path | str) -> Report:
 
     articles = [a for seg in segments for a in seg]
     excerpted = sum(len(seg) for seg, n in zip(segments, normative, strict=True) if not n)
+    if grids:
+        report.skip(
+            "grid_pages",
+            f"{len(grids)} page(s) are tables, not prose, and were not read: "
+            + ", ".join(str(n) for n in grids[:10]),
+        )
+
     report.counts = {
         "pages": total_pages,
         "two_column_pages": sum(p.is_split for p in pages),
+        "grid_pages": len(grids),
         "layout": "side-by-side" if side_by_side else "flow",
         "articles": len(articles),
         "articles_in_excerpts": excerpted,

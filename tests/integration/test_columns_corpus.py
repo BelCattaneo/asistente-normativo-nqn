@@ -91,5 +91,23 @@ def test_estatuto_says_which_checks_could_not_run():
 
     report = verify_document(ESTATUTO)
     assert report.counts["layout"] == "flow"
-    assert set(report.skipped) == {"article_sequence", "label_resolution"}
+    assert set(report.skipped) == {"article_sequence", "label_resolution", "grid_pages"}
     assert report.ok
+
+
+def test_estatuto_salary_tables_are_recognised_as_grids():
+    """Eight pages are salary tables and index listings, not prose.
+
+    They used to be split in two at the widest gap, which produced two
+    halves of a table. Now they are set aside for the table work in #13.
+    """
+    from rag.ingestion.columns import split_document
+
+    grids = [p.number for p in split_document(ESTATUTO) if p.layout == "grid"]
+    assert grids == [64, 107, 137, 138, 179, 201, 204, 228]
+
+
+def test_regimen_has_no_grid_pages():
+    from rag.ingestion.columns import split_document
+
+    assert not [p.number for p in split_document(REGIMEN) if p.layout == "grid"]

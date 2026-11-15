@@ -10,6 +10,7 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from rag.ingestion.columns import (
+    MAX_COLUMN_GAPS,
     MIN_GUTTER_WIDTH,
     Gutter,
     Word,
@@ -17,6 +18,7 @@ from rag.ingestion.columns import (
     find_gutter,
     group_lines,
     split_words,
+    valid_gutters,
 )
 
 # The real pages are landscape A4 with the gutter near the middle.
@@ -153,3 +155,60 @@ def test_unsplit_page_returns_every_word_on_the_left():
     assert not page.is_split
     assert page.right == ()
     assert sum(len(ln.words) for ln in page.left) == len(words)
+
+
+# --- a grid is not a two-column page ------------------------------------
+
+def salary_table(columns=5, rows=12):
+    """A grid: several narrow columns with a gap between each pair."""
+    words = []
+    for c in range(columns):
+        x0 = 60.0 + c * 150.0
+        words += column(x0, x0 + 110.0, rows, per_row=1)
+    return words
+
+
+def test_a_grid_is_not_split_in_two():
+    """The widest gap in a table is not a gutter.
+
+    Splitting there returns two halves of a table that read as prose and
+    are false — the exact damage the Manual suffered when its 11-column
+    pages were flattened to one dimension.
+    """
+    words = salary_table()
+    assert len(valid_gutters(words, PAGE_WIDTH)) >= MAX_COLUMN_GAPS
+    assert find_gutter(words, PAGE_WIDTH) is None
+
+
+def test_a_grid_is_labelled_so_a_caller_can_route_it():
+    """Unsplit has two causes and a caller must not confuse them.
+
+    A single column reads top to bottom; a grid does not. Reading a table
+    linearly is what destroyed the Manual.
+    """
+    page = split_words(salary_table(), PAGE_WIDTH, 107)
+    assert page.layout == "grid"
+    assert not page.is_split
+
+
+def test_nothing_is_lost_on_a_grid_page():
+    words = salary_table()
+    page = split_words(words, PAGE_WIDTH, 107)
+    assert sum(len(ln.words) for ln in (*page.left, *page.right)) == len(words)
+
+
+def test_two_gaps_still_count_as_a_two_column_page():
+    """Measured: pages 2 and 178 of the Estatuto have two valid strips.
+
+    One is a legend beside prose, the other prose beside a table. Both
+    have a correct top-level split, so the grid guard must not take them.
+    """
+    words = column(60.0, 180.0, 20, per_row=1) + column(220.0, 380.0, 20, per_row=1)
+    words += column(440.0, 780.0, 20)
+    assert len(valid_gutters(words, PAGE_WIDTH)) == 2
+    assert split_words(words, PAGE_WIDTH, 2).layout == "two-column"
+
+
+def test_an_ordinary_page_keeps_its_layout_name():
+    assert split_words(two_column_page(), PAGE_WIDTH, 9).layout == "two-column"
+    assert split_words(column(60.0, 780.0, 20, per_row=12), PAGE_WIDTH, 1).layout == "single-column"
