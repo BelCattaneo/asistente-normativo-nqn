@@ -268,6 +268,18 @@ Fijar cualquiera de ellas pierde artículos en silencio. Detectado por el invari
 
 **Lo que separa un encabezado de una cita es el guion** `[v]` — `Art. 3°-` es encabezado; `Art. 3°, inciso b)` es una cita dentro de una oración. Importa porque la columna es angosta y las citas se parten al principio de línea: aceptar `°` suelto recogía 4 citas como si fueran artículos.
 
+**Las 100 normas cosechadas, medidas** `[m]` — Bajadas y contadas el 15/11/2026: **100 documentos, 808 páginas, 47 MB**. El `robots.txt` del sitio lo permite y se verificó ese día.
+
+| | |
+|---|---|
+| Sin capa de texto utilizable | **38** (37 sin nada de texto) |
+| Producidos por Readiris | **25** — el mismo OCR que dejó ilegible el Manual |
+| Word 2010 · Ghostscript | 15 · 15 |
+
+⚠️ **Readiris Build 5644 aparece en archivos subidos en 2025**, así que el problema de OCR degradado **no es solo del material viejo**: lo que el CPE publica hoy también llega escaneado y mal leído.
+
+**Las subpáginas del índice viven en URLs de primer nivel** `[v]` — `/maternidad/`, `/continuidad/`, no bajo `/normativas-resoluciones-disposiciones/`. Filtrar por el prefijo del índice devuelve **2 archivos en vez de 100**.
+
 **El desfasaje de numeración del Manual tomo II NO es constante** `[m]` ⚠️ — Corrige una afirmación anterior de este documento. Donde el número impreso se lee en la página, el desfasaje es **+65** (PDF 2 a 35, impresas 67 a 100) y se verifica con `LICENCIA POR VACACIONES (ORDINARIA)`, impresa 114 = PDF 49. Pero `LICENCIA POR MATERNIDAD` está en el PDF 58 y el índice la cita en la impresa 119, que daría **+61**. La numeración deriva en algún punto del tomo.
 
 **Consecuencia:** el número de página **no sirve como clave** para contrastar el índice contra las páginas; la aritmética produce discrepancias que son culpa del mapeo y no del corpus. El contraste se hace **por nombre de licencia**, que es lo que el índice realmente identifica y lo que cada página imprime como título.
