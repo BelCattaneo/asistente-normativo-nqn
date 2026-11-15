@@ -31,6 +31,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/sources.py   de dónde salió cada documento y cómo numera sus páginas
     src/rag/ingestion/tables.py    reconstruye las tablas desde las líneas dibujadas
     src/rag/ingestion/swimlanes.py ubica y recorta los diagramas de carriles
+    src/rag/ingestion/harvest.py   cosecha la normativa del CPE y vigila lo que se publica
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -114,6 +115,23 @@ procedimiento no se puede permitir. Veintiún diagramas a mano es media jornada 
 
 El comando hace todo lo demás: los encuentra, los recorta con sus notas al pie, y después
 `Diagram.problems` valida que lo transcripto sea un procedimiento coherente.
+
+### Cosechar la normativa y vigilar novedades
+
+    PYTHONPATH=src python -m rag.ingestion.cli harvest   # ~100 normas -> data/raw/rrhh
+    PYTHONPATH=src python -m rag.ingestion.cli watch     # qué se publicó desde la última vez
+
+Los cuatro documentos de la base responden **qué** es una licencia; no dicen qué la modificó
+desde 1973. El índice de Normativa RRHH del CPE lista **100 archivos más** repartidos en 14
+subpáginas temáticas, y traerlos es lo que convierte un corpus congelado en 1995 en uno que
+puede declarar su propia fecha de corte. El `robots.txt` del sitio **lo permite**: solo bloquea
+`/wp-admin/`.
+
+Pero ese índice **está congelado** —98 de sus 100 archivos se subieron en una sola carga en
+octubre de 2022—, así que dice lo que el consejo catalogó, no lo que publicó. Para lo demás
+está `watch`, que compara el `lastmod` de las ~4.600 URLs del `sitemap.xml` contra la corrida
+anterior. **Informa, no actúa**: una página nueva es candidata a entrar al corpus, no una
+incorporación — alguien tiene que mirar si trae normativa.
 
 ### Comprobar el parseo
 

@@ -10,6 +10,8 @@ trusting the records a parser builds from it.
     python -m rag.ingestion.cli parse  data/raw/<regimen>.pdf --article 3
     python -m rag.ingestion.cli build                      # corpus -> data/processed
     python -m rag.ingestion.cli crops data/interim/<manual>.pdf   # carriles -> PNG
+    python -m rag.ingestion.cli harvest                    # ~100 normas -> data/raw/rrhh
+    python -m rag.ingestion.cli watch                      # novedades por sitemap
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ import argparse
 import json
 from pathlib import Path
 
+from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
@@ -186,6 +189,44 @@ def crops(pdf: Path, out_dir: Path) -> str:
     return f"{len(written)} diagrams in {out_dir}\n  " + "\n  ".join(written)
 
 
+HARVEST_DIR = Path("data/raw/rrhh")
+SITEMAP_STATE = Path("data/interim/sitemap.json")
+
+
+def run_harvest(destination: Path) -> str:
+    documents = harvesting.catalogue()
+    result = harvesting.download(documents, destination)
+    harvesting.write_manifest(documents, destination / "manifest.json", result)
+    topics = {d.topic for d in documents}
+    lines = [
+        f"{len(documents)} documents across {len(topics)} topics",
+        f"  fetched {len(result['fetched'])} · already there {len(result['skipped'])}"
+        f" · failed {len(result['failed'])}",
+    ]
+    lines += [f"  /!\\ {f['file']}: {f['error']}" for f in result["failed"]]
+    return "\n".join(lines)
+
+
+def run_watch(state: Path) -> str:
+    """Compare the site against the last run, and record this one."""
+    current = harvesting.sitemap_urls()
+    if not state.exists():
+        state.parent.mkdir(parents=True, exist_ok=True)
+        state.write_text(json.dumps(current, indent=1), encoding="utf-8")
+        return f"{len(current)} urls recorded as the baseline; nothing to compare yet"
+
+    previous = json.loads(state.read_text(encoding="utf-8"))
+    changes = harvesting.changes_since(previous, current)
+    state.write_text(json.dumps(current, indent=1), encoding="utf-8")
+    lines = [
+        f"{len(current)} urls | {len(changes['new'])} new · "
+        f"{len(changes['changed'])} changed · {len(changes['gone'])} gone"
+    ]
+    for kind in ("new", "changed"):
+        lines += [f"  {kind}: {url}" for url in changes[kind][:20]]
+    return "\n".join(lines)
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -201,6 +242,12 @@ def main(argv: list[str] | None = None) -> int:
     made = sub.add_parser("build", help="parse the corpus into data/processed")
     made.add_argument("--out", type=Path, default=PROCESSED)
 
+    grab = sub.add_parser("harvest", help="fetch the normativa the CPE index lists")
+    grab.add_argument("--out", type=Path, default=HARVEST_DIR)
+
+    watch = sub.add_parser("watch", help="report what the site published since last run")
+    watch.add_argument("--state", type=Path, default=SITEMAP_STATE)
+
     cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
     cut.add_argument("pdf", type=Path)
     cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
@@ -212,6 +259,14 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build(args.out))
+        return 0
+
+    if args.command == "harvest":
+        print(run_harvest(args.out))
+        return 0
+
+    if args.command == "watch":
+        print(run_watch(args.state))
         return 0
 
     if not args.pdf.exists():

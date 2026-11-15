@@ -23,3 +23,6 @@ tmp/*
 src/vectorstore/chroma/*.sqlite3
 *.bin
 *.onnx
+
+# Cosechado por `cli harvest`; no se versiona
+data/raw/rrhh/
