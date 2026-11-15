@@ -199,3 +199,126 @@ def test_the_full_width_threshold_leaves_room_for_a_faded_border():
     from rag.ingestion.tables import FULL_WIDTH
 
     assert FULL_WIDTH <= 0.56
+
+
+# --- a band of the grid is not always a row of the table ---------------
+
+def ruled(rows, *, crossed=None, joined=None, columns=CANONICAL_COLUMNS, heights=None):
+    """A table whose bands can be given their own measurements."""
+    from rag.ingestion.tables import Table, _share
+
+    edges = [0.0]
+    for height in heights or [10.0] * len(rows):
+        edges.append(edges[-1] + height)
+    grid = Grid(
+        tuple(float(i) for i in range(columns + 1)),
+        rows=tuple(edges),
+        crossed=tuple(crossed or [1.0] * len(rows)),
+        joined=tuple(joined or ()),
+    )
+    cells, displaced = _share(tuple(rows), grid.joined)
+    return Table(page=43, grid=grid, cells=cells, spilled=displaced)
+
+
+def test_the_footnotes_below_the_table_are_not_a_row():
+    """They cite norms like a licence does, and the table's rules stop above them.
+
+    Five pages of volume II end with a band of bullets reaching down to
+    the swimlane. Read as rows they would enter the corpus as licences.
+    """
+    footnotes = licence_row(**{"0": "- Esta licencia Ley 1974 será acordada"})
+    assert ruled([header_row(), licence_row(), footnotes]).rows_checked == 2
+    held = ruled([header_row(), licence_row(), footnotes], crossed=[1.0, 1.0, 0.0])
+    assert held.rows_checked == 1
+
+
+def test_a_header_mangled_into_citing_a_norm_is_not_a_row():
+    """Page 60 of tomo I reads its header as `LOMO O —>$|.>7 e`, which cites one.
+
+    The header is inside the table, so its columns cross it like any
+    row; what it is not is as tall as a row of text.
+    """
+    mangled = licence_row(**{"0": "LOMO O —>$|.>7 e", "4": "|R EOLAMENTACIÓN Dto Ra RS"})
+    assert ruled([mangled, licence_row()], heights=[50.0, 50.0]).rows_checked == 2
+    held = ruled([mangled, licence_row()], heights=[6.0, 50.0])
+    assert held.rows_checked == 1
+    assert held.data_rows[0][0] == "Art. 6° inc. h)"
+
+
+def test_a_band_with_no_measurement_is_still_a_row():
+    """Unmeasured must not read as unsound: it would invent a failure."""
+    assert ruled([licence_row(), licence_row()], crossed=[]).rows_checked == 2
+
+
+# --- a cell shared with the row above ----------------------------------
+
+def test_a_cell_the_rule_does_not_cross_continues_the_one_above():
+    """Pages 57 and 58 print the article once for two situaciones de revista."""
+    second = licence_row(**{"0": "", "1": "", "4": "Art. 89° Ley 14473"})
+    rows = [header_row(), licence_row(**{"1": "2404 a"}), second]
+    assert ruled(rows).problems == ("row 1: nothing read under ARTICULO, CODIGO A INFORMAR",)
+
+    shared = ruled(rows, joined=[(False,) * CANONICAL_COLUMNS, (False,) * CANONICAL_COLUMNS,
+                                 (True, True) + (False,) * (CANONICAL_COLUMNS - 2)])
+    assert shared.rows_checked == 2
+    assert shared.data_rows[1][0] == "Art. 6° inc. h)"
+    assert shared.data_rows[1][1] == "2404 a"
+    assert shared.problems == ()
+
+
+def test_ink_inside_a_shared_cell_is_reported_not_dropped():
+    """Page 56 of tomo I reads a `y` under a code of 2000."""
+    shared = ruled(
+        [licence_row(**{"1": "2000"}), licence_row(**{"1": "y"})],
+        joined=[(False,) * CANONICAL_COLUMNS, (False, True) + (False,) * (CANONICAL_COLUMNS - 2)],
+    )
+    assert shared.data_rows[1][1] == "2000"
+    assert "y" in shared.spilled
+
+
+# --- two readings of the same scan -------------------------------------
+
+def test_the_readings_are_merged_cell_by_cell():
+    """Page 54 of tomo I loses the code under one mode and the pay under the other."""
+    from rag.ingestion.tables import merge
+
+    default = ruled([licence_row(**{"10": ""})])
+    block = ruled([licence_row(**{"1": "", "10": "Con sueldo"})])
+    both = merge([default, block])
+    assert both.data_rows[0][1] == "c1"
+    assert both.data_rows[0][10] == "Con sueldo"
+    assert both.problems == ()
+
+
+def test_a_reading_does_not_overwrite_what_another_already_read():
+    """The merge adds what a reading missed; it does not arbitrate spelling."""
+    from rag.ingestion.tables import merge
+
+    assert merge([ruled([licence_row(**{"1": "2000"})]),
+                  ruled([licence_row(**{"1": "20OO"})])]).data_rows[0][1] == "2000"
+
+
+def test_readings_that_disagree_on_the_grid_are_not_merged():
+    """Their cells would not be the same boxes, so merging would move text."""
+    import pytest
+
+    from rag.ingestion.tables import merge
+
+    with pytest.raises(ValueError, match="grid"):
+        merge([ruled([licence_row()]), ruled([licence_row()], columns=CANONICAL_COLUMNS - 1)])
+
+
+def test_rules_invented_inside_one_cell_do_not_lose_the_layout():
+    """Page 56 of tomo I draws seven of them in its last column.
+
+    All thirteen of the design are there and exact, but they are only
+    0.65 of what was read, so the proportion alone rejected the page.
+    """
+    invented = LAYOUT[:-1] + (0.917, 0.924, 0.936, 0.942, 0.945, 0.953, 0.96, 1.0)
+    assert _fits(invented, LAYOUT)
+    assert complete_with(grid(invented), [LAYOUT]).shape[1] == CANONICAL_COLUMNS
+
+
+def test_a_different_table_is_still_rejected():
+    """Containing most of the design is not containing it."""
+    assert not _fits((0.0, 0.25, 0.5, 0.75, 1.0), LAYOUT)

@@ -55,13 +55,34 @@ FULL_HEIGHT = 0.4
 # rule seen more than once.
 RULE_MERGE = 3
 
+# How much of a cell's width a horizontal rule has to cover to count as
+# drawn across it. Measured on the two pages of tomo I whose template
+# merges a cell down: a rule that is there covers 0.94 to 1.00 of the
+# cell, one that is not covers 0.00. Faded borders read as low as 0.38,
+# which is why this sits below them — a faded rule is still a rule, and
+# calling it absent would merge two cells that the sheet keeps apart.
+RULE_DRAWN = 0.3
+
 
 @dataclass(frozen=True)
 class Grid:
-    """Cell boundaries of one table, in PDF points."""
+    """Cell boundaries of one table, in PDF points.
+
+    `crossed` says, for each band between two rules, what fraction of
+    the table's columns are actually drawn through it. It separates the
+    table's own rows from the band below its last rule, which holds the
+    footnotes and reaches down to the swimlane. Empty means nobody
+    measured it, not that nothing crosses.
+
+    `joined` says, for each cell, whether the rule above it is missing
+    there — which is how the sheet writes a cell shared by two rows.
+    Empty means the same thing: unmeasured, not unjoined.
+    """
 
     columns: tuple[float, ...]
     rows: tuple[float, ...]
+    crossed: tuple[float, ...] = ()
+    joined: tuple[tuple[bool, ...], ...] = ()
 
     @property
     def shape(self) -> tuple[int, int]:
@@ -106,6 +127,24 @@ REQUIRED_COLUMNS = tuple(CANONICAL_HEADERS.index(name) for name in REQUIRED)
 # decree.
 CITES_NORM = re.compile(r"\b(Art|Res|Ley|Decreto|Dto)\b", re.IGNORECASE)
 
+# Citing a norm is not enough on its own, because the page goes on citing
+# norms below the table: most licences are followed by footnotes, and the
+# band between the table's last rule and the swimlane's own strip sweeps
+# them up as if they were a row. Two things tell that band from a row.
+#
+# A row of the table is crossed by the table's columns. Measured over the
+# 91 bands the Manual admits: every licence row is crossed by at least
+# 75% of them, and every band of footnotes by at most 30% — the rules
+# stop where the table does.
+MIN_COLUMNS_CROSSED = 0.5
+
+# And a row of the table is as tall as a row of text. The header is
+# inside the table and its columns cross it like any row; what it is not
+# is tall. Measured: the one header the OCR mangles into something that
+# cites a norm — page 60 of tomo I — is 12% of its table's tallest band,
+# and the shortest real licence row is 36%.
+MIN_RELATIVE_HEIGHT = 0.25
+
 
 @dataclass(frozen=True)
 class Table:
@@ -130,6 +169,21 @@ class Table:
         transcription rather than entered, because a column of text
         sitting in its neighbour reads as data and is wrong.
         """
+        return self.structural + tuple(
+            f"row {number}: nothing read under {', '.join(missing)}"
+            for number, missing in enumerate(self.unread)
+            if missing
+        )
+
+    @property
+    def structural(self) -> tuple[str, ...]:
+        """What is wrong with the table as a table, before reading a row.
+
+        Kept apart from the rest because the two cannot be answered the
+        same way. A cell the scan lost can be read off the page by a
+        person; a table whose rules were not all found cannot, because
+        nobody knows which column the text in it belongs to.
+        """
         found = []
         if not self.data_rows:
             found.append("no data row was read: there is nothing here to check")
@@ -138,15 +192,19 @@ class Table:
                 f"{self.grid.shape[1]} columns, not {CANONICAL_COLUMNS}: "
                 "some rule was not drawn clearly enough to be read"
             )
-        for number, row in enumerate(self.data_rows):
-            missing = [
+        return tuple(found)
+
+    @property
+    def unread(self) -> tuple[tuple[str, ...], ...]:
+        """Per licence row, the columns a licence must answer and this one does not."""
+        return tuple(
+            tuple(
                 CANONICAL_HEADERS[column]
                 for column in REQUIRED_COLUMNS
                 if column < len(row) and not row[column].strip()
-            ]
-            if missing:
-                found.append(f"row {number}: nothing read under {', '.join(missing)}")
-        return tuple(found)
+            )
+            for row in self.data_rows
+        )
 
     @property
     def usable(self) -> bool:
@@ -154,15 +212,45 @@ class Table:
 
     @property
     def data_rows(self) -> tuple[tuple[str, ...], ...]:
-        """The rows that hold a licence, which is every row but the header.
+        """The rows that hold a licence, in the order the page prints them.
 
-        The header is recognised by what it says, not by being first.
-        Pages 40 and 41 come back with a single row because the scan did
-        not show the rule under their header, and dropping the first row
-        regardless left those two with nothing to check — they passed
-        every test by having no data at all.
+        A row is recognised by what it is, not by where it sits. Pages 40
+        and 41 come back with a single row because the scan did not show
+        the rule under their header, and dropping the first row regardless
+        left those two with nothing to check — they passed every test by
+        having no data at all.
+
+        Three things have to hold at once, and each one was measured
+        against a band that fails only it: the row cites the norm that
+        grants the licence, the table's columns are drawn through it, and
+        it is as tall as a row of text rather than a header strip.
         """
-        return tuple(row for row in self.cells if _is_data(row))
+        heights = self.band_heights
+        tallest = max(heights, default=0.0)
+        return tuple(
+            row
+            for number, row in enumerate(self.cells)
+            if _is_data(row)
+            and self._crossing(number) >= MIN_COLUMNS_CROSSED
+            and (not tallest or heights[number] / tallest >= MIN_RELATIVE_HEIGHT)
+        )
+
+    @property
+    def band_heights(self) -> tuple[float, ...]:
+        """How tall each band between two rules is, in PDF points."""
+        return tuple(
+            bottom - top for top, bottom in zip(self.grid.rows, self.grid.rows[1:], strict=False)
+        )
+
+    def _crossing(self, band: int) -> float:
+        """What share of the table's columns cross a band.
+
+        Unmeasured counts as crossed: a grid built by hand has no such
+        reading, and refusing its rows would be inventing a failure.
+        """
+        if band >= len(self.grid.crossed):
+            return 1.0
+        return self.grid.crossed[band]
 
     @property
     def rows_checked(self) -> int:
@@ -185,6 +273,53 @@ class Table:
         transcription rather than entered into the corpus.
         """
         return self.grid.shape[1] == CANONICAL_COLUMNS
+
+
+def merge(readings: list[Table]) -> Table:
+    """One table out of several readings of the same page.
+
+    The two OCR passes do not fail on the same cells: on page 54 of
+    tomo I the default mode reads the code and loses whether the licence
+    pays, and the single-block mode reads the pay and loses the code.
+    Keeping whichever table passed the gate first threw away the half
+    the other one had, and the page was held back although between them
+    the two readings had read every cell.
+
+    Merging is sound because the grid is detected from the rendered
+    scan, not from the text layer, and re-OCRing replaces only the text:
+    measured, all 85 tables of the Manual come back with a byte-identical
+    grid under both modes, so cell (row, column) is the same box in both.
+
+    Where both readings filled a cell the first one's text is kept. That
+    is not a vote on spelling — the merge adds what a reading missed, it
+    does not arbitrate between two readings of the same ink.
+    """
+    if not readings:
+        raise ValueError("no readings to merge")
+    first = readings[0]
+    if any(other.grid != first.grid for other in readings):
+        raise ValueError(
+            f"page {first.page}: the readings disagree on the grid, "
+            "so their cells are not the same boxes and cannot be merged"
+        )
+
+    cells = [list(row) for row in first.cells]
+    for other in readings[1:]:
+        for r, row in enumerate(other.cells):
+            for c, cell in enumerate(row):
+                if r < len(cells) and c < len(cells[r]) and not cells[r][c].strip():
+                    cells[r][c] = cell
+
+    spilled = list(first.spilled)
+    for other in readings[1:]:
+        spilled += [word for word in other.spilled if word not in spilled]
+
+    return Table(
+        page=first.page,
+        grid=first.grid,
+        cells=tuple(tuple(row) for row in cells),
+        spilled=tuple(spilled),
+    )
 
 
 def render(pdf_path: Path | str, page_number: int, dpi: int = RENDER_DPI) -> Image.Image:
@@ -210,7 +345,50 @@ def _grid_of(page: pypdfium2.PdfPage, dpi: int) -> Grid | None:
     if len(columns) < 2:
         return None
     scale = 72 / dpi
-    return Grid(tuple(x * scale for x in columns), tuple(y * scale for y in rows))
+    return Grid(
+        tuple(x * scale for x in columns),
+        tuple(y * scale for y in rows),
+        _crossing(image, rows, columns),
+        _joins(image, rows, columns),
+    )
+
+
+def _crossing(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[float, ...]:
+    """How much of the table each band between two rules really carries.
+
+    A rule drawn down the whole table crosses every one of its rows and
+    stops at its last line, so counting how many of them reappear inside
+    a band tells a row of the table from whatever the band below it
+    happens to contain.
+    """
+    found = []
+    for top, bottom in zip(rows, rows[1:], strict=False):
+        inside = vertical_rules(image, top, bottom)
+        hit = sum(1 for x in columns if any(abs(x - other) <= RULE_MERGE for other in inside))
+        found.append(hit / len(columns))
+    return tuple(found)
+
+
+def _joins(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[tuple[bool, ...], ...]:
+    """For each cell, whether the rule above it is not drawn across it.
+
+    That is how the template writes one cell shared by two rows: page 57
+    of tomo I prints `4° a` once and rules the row below it only from the
+    third column on, so the cell below is blank because nothing is
+    written there and not because nothing was read. Measured there and on
+    page 58: the dividing rule covers 0.00 of the first two columns and
+    0.94 to 1.00 of the other ten.
+    """
+    ink = _ink(image)
+    found = []
+    for y in rows:
+        band = ink[max(y - RULE_MERGE, 0) : y + RULE_MERGE + 1]
+        drawn = []
+        for left, right in zip(columns, columns[1:], strict=False):
+            inside = band[:, left + RULE_MERGE : right - RULE_MERGE]
+            drawn.append(inside.size > 0 and bool(inside.any(axis=0).mean() >= RULE_DRAWN))
+        found.append(tuple(not is_drawn for is_drawn in drawn))
+    return tuple(found)
 
 
 def _merge(positions: list[int], gap: int = RULE_MERGE) -> list[int]:
@@ -307,7 +485,44 @@ def _read(page: pdfplumber.page.Page, page_number: int, grid: Grid) -> Table:
         )
         for row in range(rows)
     )
-    return Table(page_number, grid, cells, tuple(w.text for w in spilled))
+    cells, displaced = _share(cells, grid.joined)
+    return Table(page_number, grid, cells, tuple(w.text for w in spilled) + displaced)
+
+
+def _share(
+    cells: tuple[tuple[str, ...], ...], joined: tuple[tuple[bool, ...], ...]
+) -> tuple[tuple[tuple[str, ...], ...], tuple[str, ...]]:
+    """Give every band of a cell shared with the row above its one text.
+
+    The template merges ARTICULO and CODIGO across the situaciones de
+    revista of one licence: page 57 of tomo I prints `4° a` once and
+    rules the row below it only from the third column on. Cutting that
+    cell at a rule that is not drawn makes a second, empty copy of it,
+    and reading that as unread text held two correct pages back.
+
+    The sheet writes a shared cell once, at the top, so the bands below
+    take that text. What the scan read in them is a speck inside the
+    same cell — page 56 of tomo I shows a `y` under a code of `2000` —
+    and it comes back as displaced rather than being dropped, because
+    quietly losing text is the failure this whole module is built
+    against.
+    """
+    if not joined:
+        return cells, ()
+    shared: list[tuple[str, ...]] = []
+    displaced: list[str] = []
+    for number, row in enumerate(cells):
+        above = shared[number - 1] if number else ()
+        marks = joined[number] if number < len(joined) else ()
+        kept = []
+        for column, cell in enumerate(row):
+            if column < len(marks) and marks[column] and column < len(above):
+                displaced += cell.split()
+                kept.append(above[column])
+            else:
+                kept.append(cell)
+        shared.append(tuple(kept))
+    return tuple(shared), tuple(displaced)
 
 
 def _is_data(row: tuple[str, ...]) -> bool:
@@ -363,11 +578,27 @@ def _fits(
     line. Demanding that every rule be explained rejects that page
     outright; asking that most of them are lets the design correct both
     kinds of error, while a genuinely different table still fails.
+
+    A page can also invent a great many at once, and then the proportion
+    is the wrong question. Page 56 of tomo I comes back with twenty
+    rules: the thirteen of the design, every one of them within 0.001 of
+    where it belongs, and seven more bunched between 0.917 and 0.960 —
+    the wrapped lines of a long observation, read as rules inside the
+    last column. Only 0.65 of its rules are explained, so it failed and
+    the page was held back. A shape that holds the whole design is
+    therefore accepted on that ground instead: having all thirteen at the
+    right relative positions is itself the evidence that this is the
+    design, whatever else the scan drew inside a cell.
     """
-    explained = sum(
-        1 for position in shape if any(abs(position - known) <= slack for known in template)
-    )
-    return explained >= len(shape) * agreement
+    explained = sum(1 for position in shape if _near(position, template, slack))
+    if explained >= len(shape) * agreement:
+        return True
+    return all(_near(position, shape, slack) for position in template)
+
+
+def _near(position: float, known: tuple[float, ...], slack: float) -> bool:
+    """Whether some rule of `known` sits where `position` does."""
+    return any(abs(position - other) <= slack for other in known)
 
 
 def complete_with(grid: Grid, templates: list[tuple[float, ...]]) -> Grid:
@@ -383,8 +614,37 @@ def complete_with(grid: Grid, templates: list[tuple[float, ...]]) -> Grid:
     left, span = grid.columns[0], grid.columns[-1] - grid.columns[0]
     for template in templates:
         if _fits(shape, template):
-            return Grid(tuple(left + f * span for f in template), grid.rows)
+            columns = tuple(left + f * span for f in template)
+            return Grid(columns, grid.rows, grid.crossed, _remap(grid, columns))
     return grid
+
+
+def _remap(grid: Grid, columns: tuple[float, ...]) -> tuple[tuple[bool, ...], ...]:
+    """Carry the shared cells onto a repaired set of columns.
+
+    Which cells the template shares with the row above was read off the
+    rules the scan showed, and a repair moves those rules: page 56 of
+    tomo I is read with nineteen columns and restored to twelve. Each
+    restored cell covers one or more of the gaps that were detected, and
+    the rule above it is drawn either across the whole cell or across
+    none of it, so the cell is shared exactly when every gap beneath it
+    was. A cell that covers no detected gap is left unshared, which is
+    the reading that cannot invent one.
+    """
+    if not grid.joined:
+        return ()
+    middles = [(a + b) / 2 for a, b in zip(grid.columns, grid.columns[1:], strict=False)]
+    inside = [
+        [i for i, middle in enumerate(middles) if left <= middle < right]
+        for left, right in zip(columns, columns[1:], strict=False)
+    ]
+    return tuple(
+        tuple(
+            bool(covered) and all(band[i] for i in covered if i < len(band))
+            for covered in inside
+        )
+        for band in grid.joined
+    )
 
 
 def read_tables(
