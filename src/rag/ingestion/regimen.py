@@ -81,15 +81,29 @@ class Provision:
 
 @dataclass
 class _Block:
-    """Lines accumulating under one heading, with where they started."""
+    """Lines accumulating under one heading, from where it started."""
 
-    page: int
     top: float
     lines: list[str]
+    page: int = 0
 
     @property
     def text(self) -> str:
         return re.sub(r"\s+", " ", " ".join(self.lines)).strip()
+
+
+@dataclass(frozen=True)
+class ParseResult:
+    """The provisions, and the regulation that could not be attached to one.
+
+    `unpaired` exists so that losing regulation text is impossible to do
+    quietly. It is empty on the current corpus — all 60 blocks attach —
+    and if it ever stops being empty that is a defect to look at, not a
+    number to let slide.
+    """
+
+    provisions: list[Provision]
+    unpaired: list[str]
 
 
 def _normative_pages(pages: list[PageColumns]) -> list[PageColumns]:
@@ -118,17 +132,15 @@ def _regulation_blocks(lines: tuple[Line, ...]) -> list[tuple[_Block, int, str]]
     current: _Block | None = None
     for line in lines:
         if match := LABEL_RE.match(line.text):
-            current = _Block(0, line.top, [line.text])
+            current = _Block(line.top, [line.text])
             blocks.append((current, int(match.group(1)), match.group(2)))
         elif current is not None and not REGULATION_ITEM_RE.match(line.text):
             current.lines.append(line.text)
     return blocks
 
 
-def parse_regimen(pdf_path: Path | str) -> list[Provision]:
-    """One record per inciso of the decree, in reading order."""
-    pages = _normative_pages(split_document(pdf_path))
-
+def _read_provisions(pages: list[PageColumns]) -> list[tuple[int, str | None, _Block]]:
+    """Walk the left column, opening a block at each article and inciso."""
     provisions: list[tuple[int, str | None, _Block]] = []
     article: int | None = None
     block: _Block | None = None
@@ -137,34 +149,63 @@ def parse_regimen(pdf_path: Path | str) -> list[Provision]:
         for line in page.left:
             if match := ARTICLE_RE.match(line.text):
                 article = int(match.group(1))
-                block = _Block(page.number, line.top, [line.text])
+                block = _Block(line.top, [line.text], page.number)
                 provisions.append((article, None, block))
             elif (match := INCISO_RE.match(line.text)) and article is not None:
-                block = _Block(page.number, line.top, [line.text])
+                block = _Block(line.top, [line.text], page.number)
                 provisions.append((article, match.group(1), block))
             elif block is not None:
                 # Text continues the open inciso, across the page break
                 # if need be: an inciso that starts on page 9 and ends on
                 # page 10 is still one provision.
                 block.lines.append(line.text)
+    return provisions
 
-    # Pair within a page: a label and the inciso it regulates sit on the
-    # same line, so there is no need to search further than that.
-    paired: dict[int, tuple[int, str, str]] = {}
+
+def _nearest_inciso(candidates: list[tuple[int, _Block]], top: float) -> int | None:
+    """Index of the inciso on the same line, if one is close enough."""
+    if not candidates:
+        return None
+    index, block = min(candidates, key=lambda c: abs(c[1].top - top))
+    return index if abs(block.top - top) <= PAIRING_TOLERANCE else None
+
+
+def _pair_regulations(
+    pages: list[PageColumns],
+    provisions: list[tuple[int, str | None, _Block]],
+) -> tuple[dict[int, tuple[int, str, str]], list[str]]:
+    """Attach each regulation block to the inciso beside it.
+
+    Pairing is within a page and by vertical position: a label and the
+    inciso it regulates sit on the same line. Anything that finds no
+    inciso, or whose inciso already has one, comes back in the second
+    list rather than disappearing.
+    """
     by_page: dict[int, list[tuple[int, _Block]]] = {}
     for index, (_, inciso, blk) in enumerate(provisions):
         if inciso is not None:
             by_page.setdefault(blk.page, []).append((index, blk))
 
+    paired: dict[int, tuple[int, str, str]] = {}
+    unpaired: list[str] = []
     for page in pages:
         candidates = by_page.get(page.number, [])
-        if not candidates:
-            continue
         for blk, label_article, label_inciso in _regulation_blocks(page.right):
-            index, nearest = min(candidates, key=lambda c: abs(c[1].top - blk.top))
-            if abs(nearest.top - blk.top) <= PAIRING_TOLERANCE:
+            index = _nearest_inciso(candidates, blk.top)
+            if index is None or index in paired:
+                # No inciso beside it, or that inciso already has its
+                # regulation. Either way the text goes nowhere, so it is
+                # reported instead of dropped.
+                unpaired.append(blk.text)
+            else:
                 paired[index] = (label_article, label_inciso, blk.text)
+    return paired, unpaired
 
+
+def _build(
+    provisions: list[tuple[int, str | None, _Block]],
+    paired: dict[int, tuple[int, str, str]],
+) -> list[Provision]:
     records = []
     for index, (article_number, inciso, blk) in enumerate(provisions):
         label = paired.get(index)
@@ -186,3 +227,21 @@ def parse_regimen(pdf_path: Path | str) -> list[Provision]:
             )
         )
     return records
+
+
+def parse_pages(pages: list[PageColumns]) -> ParseResult:
+    """Parse already-split pages. Pure: no file access.
+
+    Narrows to the normative annex itself, so a caller cannot get a
+    plausible answer built from the annexes of excerpts by forgetting a
+    step.
+    """
+    normative = _normative_pages(pages)
+    provisions = _read_provisions(normative)
+    paired, unpaired = _pair_regulations(normative, provisions)
+    return ParseResult(_build(provisions, paired), unpaired)
+
+
+def parse_regimen(pdf_path: Path | str) -> ParseResult:
+    """One record per inciso of the decree, in reading order."""
+    return parse_pages(split_document(pdf_path))

@@ -25,8 +25,18 @@ def _require_corpus():
 
 
 @pytest.fixture(scope="module")
-def provisions():
+def result():
     return parse_regimen(REGIMEN)
+
+
+@pytest.fixture
+def provisions(result):
+    return result.provisions
+
+
+def test_no_regulation_is_left_unattached(result):
+    """All 60 blocks find their inciso. Anything else is a defect."""
+    assert result.unpaired == []
 
 
 def test_every_inciso_of_the_decree_is_a_record(provisions):

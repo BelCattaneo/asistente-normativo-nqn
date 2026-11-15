@@ -16,7 +16,7 @@ import argparse
 from pathlib import Path
 
 from rag.ingestion.columns import PageColumns, split_document, split_page
-from rag.ingestion.regimen import Provision, parse_regimen
+from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.verify import Report, verify_document
 
 
@@ -84,8 +84,9 @@ def render_report(report: Report) -> str:
     return "\n".join(out)
 
 
-def show_provisions(provisions: list[Provision], article: int | None) -> str:
+def show_provisions(result: ParseResult, article: int | None) -> str:
     """One block per record, so a wrong split is obvious at a glance."""
+    provisions = result.provisions
     chosen = [p for p in provisions if article is None or p.article == article]
     out = [
         f"{len(provisions)} records | "
@@ -93,6 +94,10 @@ def show_provisions(provisions: list[Provision], article: int | None) -> str:
         + f"{sum(1 for p in provisions if p.conflict)} conflicts",
         "",
     ]
+    for orphan in result.unpaired:
+        out.append(f"/!\\  regulation attached to no inciso: {orphan[:110]}")
+    if result.unpaired:
+        out.append("")
     for p in chosen:
         out.append(f"--- {p.citation}   page {p.page}   [{p.regulation_status}]")
         out.append(f"    norma: {p.text[:150]}")
