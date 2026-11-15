@@ -137,6 +137,7 @@ def test_the_decree_becomes_citable_records(provisions):
         url=f"https://www.neuquen.edu.ar/wp-content/uploads/2022/07/{REGIMEN.name}",
         harvested_on=date(2026, 11, 15),
         printed_page_offset=None,
+        page_count=66,
     )
     records = [r for p in provisions for r in p.to_records(source, annex="ANEXO II")]
 

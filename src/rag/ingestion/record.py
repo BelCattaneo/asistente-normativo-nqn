@@ -22,7 +22,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal
 
-from pydantic import BaseModel, Field, field_validator, model_validator
+from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
 
 from rag.ingestion.patterns import ALPHABET
 
@@ -44,10 +44,11 @@ class Source(BaseModel):
 
     norm: str = Field(min_length=1, description="Decreto 1.429/73, Res. 1405/88, Ley 14.473")
     document: str = Field(min_length=1, description="file name as fetched")
-    url: str = Field(min_length=1)
+    url: HttpUrl
     harvested_on: date
     volume: str | None = None
     printed_page_offset: int | None = 0
+    page_count: int | None = Field(default=None, gt=0)
 
     def printed_page(self, pdf_page: int) -> int | None:
         if self.printed_page_offset is None:
@@ -77,6 +78,19 @@ class Record(BaseModel):
     pdf_page: int = Field(gt=0)
     conflict: str | None = None
 
+    @field_validator("text")
+    @classmethod
+    def _text_is_not_blank(cls, value: str) -> str:
+        """Whitespace is not a passage.
+
+        `min_length` counts spaces, so a record holding only blanks
+        validates and is then retrieved as a citation to nothing.
+        """
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("a record needs text, not whitespace")
+        return stripped
+
     @field_validator("inciso")
     @classmethod
     def _inciso_is_a_letter(cls, value: str | None) -> str | None:
@@ -84,6 +98,14 @@ class Record(BaseModel):
         if value is not None and value not in ALPHABET:
             raise ValueError(f"{value!r} is not a letter of the alphabet the decree uses")
         return value
+
+    @model_validator(mode="after")
+    def _page_is_inside_the_document(self) -> Record:
+        """A page past the end means the record points at nothing."""
+        count = self.source.page_count
+        if count is not None and self.pdf_page > count:
+            raise ValueError(f"page {self.pdf_page} is past the end of {self.source.document}")
+        return self
 
     @model_validator(mode="after")
     def _regulation_text_matches_its_status(self) -> Record:

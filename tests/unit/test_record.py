@@ -18,9 +18,25 @@ REGIMEN = Source(
     url="https://example.org/Regimen.pdf",
     harvested_on=date(2026, 11, 15),
     printed_page_offset=None,
+    page_count=66,
 )
-MANUAL_II = REGIMEN.model_copy(update={"volume": "tomo II", "printed_page_offset": 65})
-ESTATUTO = REGIMEN.model_copy(update={"printed_page_offset": 0})
+MANUAL_II = Source(
+    norm="Manual de Procedimientos",
+    document="Manual_parte_II.pdf",
+    url="https://example.org/Manual_parte_II.pdf",
+    harvested_on=date(2026, 11, 15),
+    volume="tomo II",
+    printed_page_offset=65,
+    page_count=84,
+)
+ESTATUTO = Source(
+    norm="Ley 14.473",
+    document="Estatuto.pdf",
+    url="https://example.org/Estatuto.pdf",
+    harvested_on=date(2026, 11, 15),
+    printed_page_offset=0,
+    page_count=240,
+)
 
 
 def record(**overrides):
@@ -65,7 +81,7 @@ def test_a_citation_omits_the_page_when_the_document_prints_none():
 
 def test_a_citation_names_the_annex_and_the_printed_page():
     cited = record(source=ESTATUTO, annex="ANEXO II", pdf_page=9).citation
-    assert cited == "Decreto 1.429/73 ANEXO II · Art. 3° inciso h), pág. 9"
+    assert cited == "Ley 14.473 ANEXO II · Art. 3° inciso h), pág. 9"
 
 
 def test_a_regulation_citation_says_so():
@@ -111,3 +127,37 @@ def test_a_record_is_frozen():
     """Nothing downstream may edit a passage after it was validated."""
     with pytest.raises(ValidationError):
         record().article = 4
+
+
+def test_whitespace_is_not_a_passage():
+    """`min_length` counts spaces, so a blank record would validate.
+
+    It is then retrieved and shown as a citation to nothing.
+    """
+    with pytest.raises(ValidationError):
+        record(text="   \n  ")
+
+
+def test_text_is_stored_without_its_surrounding_blanks():
+    assert record(text="  h) La licencia...  ").text == "h) La licencia..."
+
+
+def test_a_page_past_the_end_of_the_document_is_refused():
+    """The Regimen has 66 pages; page 67 points at nothing."""
+    with pytest.raises(ValidationError):
+        record(pdf_page=67)
+
+
+def test_the_last_page_is_still_inside():
+    assert record(pdf_page=66).pdf_page == 66
+
+
+def test_a_source_needs_a_real_url():
+    """The link is built from it, so a broken one is a broken citation."""
+    with pytest.raises(ValidationError):
+        Source(
+            norm="Decreto 1.429/73",
+            document="Regimen.pdf",
+            url="no-es-una-url",
+            harvested_on=date(2026, 11, 15),
+        )

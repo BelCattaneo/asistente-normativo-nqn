@@ -16,7 +16,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
 
 from rag.ingestion.columns import Line, PageColumns, split_document
 from rag.ingestion.patterns import (
@@ -27,9 +26,7 @@ from rag.ingestion.patterns import (
     REGULATION_ITEM_RE,
     UNREGULATED_RE,
 )
-from rag.ingestion.record import Record, Source
-
-RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
+from rag.ingestion.record import Record, RegulationStatus, Source
 
 # Measured over the 60 labels of the document: the largest gap between an
 # inciso and the regulation beside it is 0.5pt, and the nearest inciso

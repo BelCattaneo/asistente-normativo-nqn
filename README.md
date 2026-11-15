@@ -25,6 +25,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/columns.py   detecta el canal entre columnas y asigna texto a cada lado
     src/rag/ingestion/patterns.py  las formas con que el decreto nombra sus propias partes
     src/rag/ingestion/regimen.py   un registro por inciso, con su reglamentación pareada
+    src/rag/ingestion/record.py    el contrato de cita: qué lleva un pasaje recuperado
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -70,6 +71,19 @@ tres cosas que no son lo mismo: `regulated` (hay reglamentación), `unregulated`
 dice expresamente que no la hay) y `unpaired` (no encontramos bloque). Cuando la posición y la
 etiqueta de la reglamentación se contradicen, el registro **declara el conflicto** en vez de
 elegir una de las dos.
+
+### El contrato de cita
+
+`record.py` es la frontera entre lo que se **leyó** —un OCR sobre un escaneo de 1995, un script
+agrupando coordenadas— y lo que el resto del sistema puede tratar como verdad. **Un registro
+que no valida no entra al corpus: se reporta, no se arregla.**
+
+Una provisión produce **dos** registros citables cuando está reglamentada, porque la norma y su
+reglamentación son textos jurídicos distintos y la cita del segundo lo dice.
+
+Dos campos de página, no uno: el enlace necesita el índice dentro del archivo y la cita
+necesita lo impreso en la hoja, y en este corpus **no coinciden** — el Régimen no imprime
+números, el Estatuto coincide, y el tomo II del Manual va 65 adelante.
 
 ### Comprobar el parseo
 
