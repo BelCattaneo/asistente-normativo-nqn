@@ -21,6 +21,7 @@ dependencies = [
     "pandas>=2.2",
     "numpy>=2.0",
     "scikit-learn>=1.5",
+    "pypdfium2>=5.15.2",
 ]
 
 [dependency-groups]

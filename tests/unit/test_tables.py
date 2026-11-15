@@ -1,0 +1,90 @@
+"""Tests for table reconstruction.
+
+The grid is found from the rules drawn on the page, so the failures that
+matter are the ones that move a cell's text into its neighbour: a rule
+the scan lost, a rule it invented, and a page whose other ruled things —
+the swimlane below the table — get swept into the same grid.
+"""
+
+from rag.ingestion.tables import (
+    CANONICAL_COLUMNS,
+    Grid,
+    _bucket,
+    _fits,
+    _matches,
+    _merge,
+    _relative,
+    complete_with,
+    templates,
+)
+
+# The layout measured on pages 38, 53 and 72, which agree to three decimals.
+LAYOUT = (0.0, 0.07, 0.132, 0.213, 0.289, 0.381, 0.461, 0.537, 0.623, 0.716, 0.808, 0.877, 1.0)
+
+
+def grid(fractions, left=68.0, right=744.0):
+    span = right - left
+    return Grid(tuple(left + f * span for f in fractions), rows=(156.0, 181.0, 265.0))
+
+
+def test_a_thick_rule_counts_once():
+    """Rules are several pixels wide; each would otherwise be a column."""
+    assert _merge([154, 155, 156, 324, 325]) == [155, 324]
+
+
+def test_a_word_outside_every_band_has_no_cell():
+    """The title above the table is not a cell, and must not be forced into one."""
+    assert _bucket(50.0, (156.0, 181.0, 265.0)) is None
+    assert _bucket(200.0, (156.0, 181.0, 265.0)) == 1
+
+
+def test_the_layout_is_learned_only_from_whole_tables():
+    """A page missing rules cannot say where they went; a whole one can."""
+    short = grid(LAYOUT[:6])
+    assert templates([short]) == []
+
+    learned = templates([grid(LAYOUT), short])
+    assert len(learned) == 1
+    assert _matches(learned[0], LAYOUT)
+
+
+def test_a_table_missing_rules_is_restored_from_the_layout():
+    """Page 39 shows eight of the twelve: the four it lost sat in the middle.
+
+    Left short, four columns of text each sit in a neighbour's cell — a
+    licence's day count reads as part of the column beside it.
+    """
+    short = grid((0.0, 0.07, 0.132, 0.213, 0.289, 0.716, 0.808, 0.877, 1.0))
+    restored = complete_with(short, [LAYOUT])
+    assert restored.shape[1] == CANONICAL_COLUMNS
+
+
+def test_an_invented_rule_is_corrected_too():
+    """Page 43 shows a rule at 0.243 the design does not have."""
+    extra = grid((*LAYOUT[:4], 0.243, *LAYOUT[4:]))
+    assert complete_with(extra, [LAYOUT]).shape[1] == CANONICAL_COLUMNS
+
+
+def test_a_different_table_is_not_forced_into_the_layout():
+    """Repairing a table that was never this design would invent its columns."""
+    other = grid((0.0, 0.33, 0.66, 1.0))
+    assert complete_with(other, [LAYOUT]).shape[1] == 3
+
+
+def test_fit_is_measured_against_what_was_detected():
+    """Judging it against the layout's length makes a short table unfixable.
+
+    A page missing four rules can never explain thirteen positions, so
+    the bar has to be what the page does show.
+    """
+    short = (0.0, 0.07, 0.132, 0.213, 0.289, 0.716, 0.808, 0.877, 1.0)
+    assert _fits(short, LAYOUT)
+
+
+def test_relative_positions_survive_a_shifted_table():
+    """The same table lands ten points away from page to page."""
+    assert _matches(
+        _relative(grid(LAYOUT, 68.0, 744.0).columns),
+        _relative(grid(LAYOUT, 73.0, 749.0).columns),
+        slack=1e-9,
+    )
