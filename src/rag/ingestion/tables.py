@@ -19,6 +19,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
+import numpy as np
 import pdfplumber
 import pypdfium2
 from PIL import Image
@@ -98,23 +99,37 @@ def render(pdf_path: Path | str, page_number: int, dpi: int = RENDER_DPI) -> Ima
     """One page as a greyscale image, 1-indexed."""
     document = pypdfium2.PdfDocument(str(pdf_path))
     try:
-        page = document[page_number - 1]
-        return page.render(scale=dpi / 72).to_pil().convert("L")
+        return _image_of(document[page_number - 1], dpi)
     finally:
         document.close()
 
 
+def _image_of(page: pypdfium2.PdfPage, dpi: int) -> Image.Image:
+    return page.render(scale=dpi / 72).to_pil().convert("L")
+
+
+def _grid_of(page: pypdfium2.PdfPage, dpi: int) -> Grid | None:
+    """The cell boundaries of an already-open page."""
+    image = _image_of(page, dpi)
+    rows = horizontal_rules(image)
+    if len(rows) < 2:
+        return None
+    columns = vertical_rules(image, rows[0], rows[-1])
+    if len(columns) < 2:
+        return None
+    scale = 72 / dpi
+    return Grid(tuple(x * scale for x in columns), tuple(y * scale for y in rows))
+
+
 def _merge(positions: list[int], gap: int = RULE_MERGE) -> list[int]:
     """One centre per group of neighbouring positions: a rule is a few px thick."""
-    centres: list[int] = []
-    group: list[int] = []
-    for position in [*positions, 10**9]:
-        if group and position - group[-1] > gap:
-            centres.append(sum(group) // len(group))
-            group = []
-        if position < 10**9:
-            group.append(position)
-    return centres
+    groups: list[list[int]] = []
+    for position in positions:
+        if groups and position - groups[-1][-1] <= gap:
+            groups[-1].append(position)
+        else:
+            groups.append([position])
+    return [sum(group) // len(group) for group in groups]
 
 
 def horizontal_rules(image: Image.Image, fraction: float = FULL_WIDTH) -> list[int]:
@@ -124,13 +139,9 @@ def horizontal_rules(image: Image.Image, fraction: float = FULL_WIDTH) -> list[i
     wide — the swimlane drawn below the table is a row of narrow boxes,
     so it contributes none and stays out of the grid.
     """
-    width, height = image.size
-    pixels = image.load()
-    inked = [
-        y for y in range(height)
-        if sum(1 for x in range(width) if pixels[x, y] < INK) > width * fraction
-    ]
-    return _merge(inked)
+    ink = _ink(image)
+    height, width = ink.shape
+    return _merge(np.flatnonzero(ink.sum(axis=1) > width * fraction).tolist())
 
 
 def vertical_rules(
@@ -142,32 +153,24 @@ def vertical_rules(
     is interrupted wherever it crosses a horizontal one, and asking for
     continuity finds only the outer borders.
     """
-    pixels = image.load()
-    span = bottom - top
-    if span <= 0:
+    if bottom <= top:
         return []
-    inked = [
-        x for x in range(image.size[0])
-        if sum(1 for y in range(top, bottom) if pixels[x, y] < INK) > span * fraction
-    ]
-    return _merge(inked)
+    band = _ink(image)[top:bottom]
+    return _merge(np.flatnonzero(band.sum(axis=0) > (bottom - top) * fraction).tolist())
+
+
+def _ink(image: Image.Image) -> np.ndarray:
+    """Where the page is dark. The scans are grey, so the threshold is not zero."""
+    return np.asarray(image) < INK
 
 
 def find_grid(pdf_path: Path | str, page_number: int, dpi: int = RENDER_DPI) -> Grid | None:
     """The table's cell boundaries, in PDF points, or None if there is no table."""
-    image = render(pdf_path, page_number, dpi)
-    rows = horizontal_rules(image)
-    if len(rows) < 2:
-        return None
-    columns = vertical_rules(image, rows[0], rows[-1])
-    if len(columns) < 2:
-        return None
-
-    scale = 72 / dpi
-    return Grid(
-        columns=tuple(x * scale for x in columns),
-        rows=tuple(y * scale for y in rows),
-    )
+    document = pypdfium2.PdfDocument(str(pdf_path))
+    try:
+        return _grid_of(document[page_number - 1], dpi)
+    finally:
+        document.close()
 
 
 def _bucket(value: float, edges: tuple[float, ...]) -> int | None:
@@ -185,12 +188,14 @@ def read_table(pdf_path: Path | str, page_number: int, dpi: int = RENDER_DPI) ->
     short. Use `read_tables` to let the whole pages repair it.
     """
     grid = find_grid(pdf_path, page_number, dpi)
-    return None if grid is None else _read(pdf_path, page_number, grid)
-
-
-def _read(pdf_path: Path | str, page_number: int, grid: Grid) -> Table:
+    if grid is None:
+        return None
     with pdfplumber.open(str(pdf_path)) as document:
-        words = words_of(document.pages[page_number - 1])
+        return _read(document.pages[page_number - 1], page_number, grid)
+
+
+def _read(page: pdfplumber.page.Page, page_number: int, grid: Grid) -> Table:
+    words = words_of(page)
 
     rows, columns = grid.shape
     buckets: dict[tuple[int, int], list[Word]] = {}
@@ -292,13 +297,20 @@ def read_tables(
 
     Done over a document rather than a page because that is the only way
     the repair is possible: a page missing four rules has no way to know
-    where they went, and a page that came back whole does.
+    where they went, and a page that came back whole does. Each file is
+    opened once for the same reason the splitter was changed to — a page
+    is cheap and an open is not.
     """
-    grids = {page: find_grid(pdf_path, page, dpi) for page in pages}
+    document = pypdfium2.PdfDocument(str(pdf_path))
+    try:
+        grids = {page: _grid_of(document[page - 1], dpi) for page in pages}
+    finally:
+        document.close()
+
     known = templates([grid for grid in grids.values() if grid])
-    tables = []
-    for page, grid in grids.items():
-        if grid is None:
-            continue
-        tables.append(_read(pdf_path, page, complete_with(grid, known)))
-    return tables
+    with pdfplumber.open(str(pdf_path)) as pages_of:
+        return [
+            _read(pages_of.pages[page - 1], page, complete_with(grid, known))
+            for page, grid in grids.items()
+            if grid is not None
+        ]

@@ -88,3 +88,12 @@ def test_relative_positions_survive_a_shifted_table():
         _relative(grid(LAYOUT, 73.0, 749.0).columns),
         slack=1e-9,
     )
+
+
+def test_merging_keeps_rules_that_are_merely_close_apart():
+    """Two columns of a narrow cell are not one rule seen twice."""
+    assert _merge([100, 101, 140, 141, 142]) == [100, 141]
+
+
+def test_merging_an_empty_page_finds_nothing():
+    assert _merge([]) == []
