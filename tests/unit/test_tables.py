@@ -97,3 +97,61 @@ def test_merging_keeps_rules_that_are_merely_close_apart():
 
 def test_merging_an_empty_page_finds_nothing():
     assert _merge([]) == []
+
+
+# --- the gate: an unsafe table does not enter the corpus ----------------
+
+def table(rows, columns=CANONICAL_COLUMNS):
+    from rag.ingestion.tables import Table
+
+    boundaries = tuple(float(i) for i in range(columns + 1))
+    return Table(
+        page=43,
+        grid=Grid(boundaries, rows=tuple(float(i) for i in range(len(rows) + 1))),
+        cells=tuple(rows),
+        spilled=(),
+    )
+
+
+def full_row(**overrides):
+    row = [f"c{i}" for i in range(CANONICAL_COLUMNS)]
+    for index, value in overrides.items():
+        row[int(index)] = value
+    return tuple(row)
+
+
+def test_a_complete_table_is_usable():
+    assert table([full_row(), full_row()]).usable
+
+
+def test_a_row_missing_the_pay_column_is_held_back():
+    """`CON O SIN SUELDO` is the answer a school is asking for.
+
+    Page 43 comes back without it because the OCR never read `Con
+    sueldo`, and a licence record that cannot say whether it pays is
+    worse than no record.
+    """
+    short = table([full_row(), full_row(**{"10": ""})])
+    assert not short.usable
+    assert "CON O SIN SUELDO" in short.problems[0]
+
+
+def test_an_optional_column_may_be_empty():
+    """A licence can require no seniority and carry no observations."""
+    assert table([full_row(), full_row(**{"7": "", "11": ""})]).usable
+
+
+def test_a_table_short_of_columns_is_held_back():
+    """Text then sits in its neighbour's cell and reads as data."""
+    short = table([tuple("abcde"), tuple("vwxyz")], columns=5)
+    assert not short.usable
+    assert "5 columns, not 12" in short.problems[0]
+
+
+def test_the_header_row_is_not_checked_for_content():
+    """Headers sit on a grey screen and the OCR reads them worst.
+
+    Judging them would hold back every table for a defect that does not
+    touch the data.
+    """
+    assert table([("",) * CANONICAL_COLUMNS, full_row()]).usable

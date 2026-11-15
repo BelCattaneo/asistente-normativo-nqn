@@ -64,7 +64,28 @@ class Grid:
 # What the CPE tabulated in 1995. Verified on pages 39, 43, 64 and 72:
 # every licence table in the Manual uses this same template, so a table
 # that does not come back with this many columns lost some.
-CANONICAL_COLUMNS = 12
+CANONICAL_HEADERS = (
+    "ARTICULO",
+    "CODIGO A INFORMAR",
+    "NIVEL Y/O MODALIDAD",
+    "SITUACION DE REVISTA",
+    "REGLAMENTACION VIGENTE",
+    "CANTIDAD DE DIAS",
+    "DIAS HABILES O CORRIDOS",
+    "ANTIGÜEDAD REQUERIDA",
+    "QUE PASA SI SUPERA LOS DIAS PERMITIDOS",
+    "DOCUMENTACION QUE AVALA",
+    "CON O SIN SUELDO",
+    "OBSERVACIONES",
+)
+CANONICAL_COLUMNS = len(CANONICAL_HEADERS)
+
+# Columns a licence always answers. The others legitimately hold `---`:
+# a licence may require no seniority and have no observations. But every
+# one of them cites an article, carries a code, and either pays or does
+# not — an empty cell in these three is text that was not read, and the
+# last of them is the answer a school is asking for.
+REQUIRED_COLUMNS = (0, 1, 10)
 
 
 @dataclass(frozen=True)
@@ -80,6 +101,45 @@ class Table:
     grid: Grid
     cells: tuple[tuple[str, ...], ...]
     spilled: tuple[str, ...]
+
+    @property
+    def problems(self) -> tuple[str, ...]:
+        """What would make this table unsafe to put in the corpus.
+
+        Empty is the only state in which it may be used. The rule from
+        the start was that an incomplete table is held back for manual
+        transcription rather than entered, because a column of text
+        sitting in its neighbour reads as data and is wrong.
+        """
+        found = []
+        if not self.complete:
+            found.append(
+                f"{self.grid.shape[1]} columns, not {CANONICAL_COLUMNS}: "
+                "some rule was not drawn clearly enough to be read"
+            )
+        for number, row in enumerate(self.data_rows):
+            missing = [
+                CANONICAL_HEADERS[column]
+                for column in REQUIRED_COLUMNS
+                if column < len(row) and not row[column].strip()
+            ]
+            if missing:
+                found.append(f"row {number}: nothing read under {', '.join(missing)}")
+        return tuple(found)
+
+    @property
+    def usable(self) -> bool:
+        return not self.problems
+
+    @property
+    def data_rows(self) -> tuple[tuple[str, ...], ...]:
+        """The rows below the header.
+
+        The header occupies the band above the first full-width rule, so
+        everything after it is data — one row for most licences, more
+        where the table lists variants.
+        """
+        return self.cells[1:] if len(self.cells) > 1 else ()
 
     @property
     def complete(self) -> bool:
