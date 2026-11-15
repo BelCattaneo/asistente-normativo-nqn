@@ -292,6 +292,16 @@ Los anexos III, 4 y 5 **transcriben artículos sueltos de otras leyes**, así qu
 
 `[m]` **De las 62 etiquetas de reglamentación del Régimen, 36 dicen "Sin reglamentación"** — o sea que solo ~26 incisos tienen texto reglamentario real.
 
+**El re-OCR con `ocrmypdf --force-ocr -l spa` resuelve la capa de texto** `[m]` — Medido sobre el tomo I: **24 segundos** para las 72 páginas con 4 jobs, y **+3.415 palabras recuperadas (13.827 → 17.242, +25%)**. Corrige los seis errores de referencia de la pág. 43: `deponista→deportista`, `Res.W→Res. N°`, `ar'lo→año`, `Formo W002→Form. N° 002`, `elCPE→el CPE`, `laque→la que`. **Conserva las coordenadas** porque devuelve un PDF, no markdown — condición necesaria para que lo consuman `columns.py` y el bucketeo de tablas. `--redo-ocr` **no** sirve: no toca la capa de Readiris; hace falta `--force-ocr`.
+
+**El Manual no tiene una sola línea vectorial** `[m]` — `pdfplumber` devuelve `lines=0, rects=0, curves=0, images=1` en todas las páginas: cada página es **una sola imagen**. Las líneas de las tablas y de los carriles son píxeles. Cualquier plan que dependa de leer las líneas dibujadas desde la capa de texto es inviable.
+
+**Pero las líneas se detectan en la imagen, y exactas** `[m]` — Un barrido de píxeles sobre la pág. 43 renderizada a 150 dpi encuentra **13 líneas verticales** en `x = [154, 235, 324, 430, 536, 666, 780, 878, 1000, 1130, 1260, 1366, 1540]`, o sea **las 12 fronteras** de la tabla de 11 columnas. Quince líneas de código, determinista, por página — que es necesario porque las posiciones **varían ~10pt entre páginas** y un juego fijo de coordenadas no transfiere.
+
+`[m]` **Lo que no funciona: clusterizar huecos de texto en las tablas densas.** Restringir el detector de franjas a la banda de la tabla funciona en algunas páginas (p39: 13 franjas, p40: 12) pero da **cero** en la pág. 43: el texto envuelto de las celdas, sumado entre filas, tapa todos los huecos. Por eso la vía es la imagen, no el texto.
+
+`[m]` **El detector de grillas solo ve tablas de página completa.** La pág. 43 vuelve como `single-column` porque la prosa de arriba y las notas al pie cruzan todo el ancho. Las tablas embebidas en una página con prosa necesitan acotar la banda primero.
+
 **El escaneo en sí está limpio y es legible** `[v]` — verificado visualmente sobre las páginas 16, 35, 36 y 47. El problema es la herramienta de conversión, no la imagen. `[m]` Re-OCRizar el escaneo limpio a 300 dpi recupera 16 de 25 encabezados contra 11 del texto embebido, y las coordenadas del TSV reconstruyen 7 columnas. No hace falta un modelo generativo.
 
 **El Régimen tiene maqueta a dos columnas** `[v]` — norma a la izquierda, reglamentación a la derecha. `pdftotext` las intercala en la misma línea. El chunker de ventana deslizante de la cátedra (`raglib/documents.py`) mezclaría norma con reglamentación de otro inciso.
