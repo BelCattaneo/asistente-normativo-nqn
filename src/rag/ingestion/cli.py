@@ -28,7 +28,7 @@ from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
 from rag.ingestion.record import Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
-from rag.ingestion.tables import Table, read_tables
+from rag.ingestion.tables import CANONICAL_HEADERS, REQUIRED, Table, merge, read_tables
 from rag.ingestion.verify import Report, verify_document
 
 
@@ -192,53 +192,116 @@ MANUAL_VOLUMES = (
     ),
 )
 
+TRANSCRIPTIONS = Path("data/transcriptions/swimlanes.json")
+CELL_FIXES = Path("data/transcriptions/celdas.json")
+
 # The order of `CANONICAL_HEADERS`, as the fields of `Licence`.
 LICENCE_FIELDS = (
     "article", "code", "level", "status", "regulation", "days",
     "day_kind", "seniority", "if_exceeded", "supported_by", "paid", "notes",
 )
 
+# The fields behind the columns a licence always answers, derived from
+# the headers rather than listed again, so that the two cannot drift.
+MUST_ANSWER = tuple(LICENCE_FIELDS[CANONICAL_HEADERS.index(name)] for name in REQUIRED)
 
-def _best_reading(
-    source: Source, readings: tuple[Path, ...]
-) -> tuple[dict[int, str], dict[int, tuple[Table, Path]], list[str]]:
-    """Each page's title and its best table across the OCR readings.
 
-    Neither page segmentation mode wins everywhere, so both are read and
-    the first reading that produces a table passing the quality gate is
-    the one kept. A page no reading gets right is reported once.
+def _tables(source: Source, readings: tuple[Path, ...]) -> tuple[dict[int, str], dict[int, Table]]:
+    """Each page's title, and its table read from every OCR pass at once.
+
+    Neither page segmentation mode wins everywhere, and they do not fail
+    on the same cells: page 54 of tomo I loses the code under one and
+    whether the licence pays under the other. Keeping whichever table
+    passed the gate first threw away the half the other one had, so the
+    readings are merged cell by cell instead — see `tables.merge` for
+    why that is sound.
     """
     titles: dict[int, str] = {}
-    best: dict[int, tuple[Table, Path]] = {}
-    failed: dict[int, str] = {}
-
     for pdf in readings:
         for number, page in enumerate(_layout_text(pdf).split("\f"), start=1):
             if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
                 titles[number] = match.group(1).strip()
+
+    read: dict[int, list[Table]] = {}
+    for pdf in readings:
         for table in read_tables(pdf, sorted(titles)):
-            if table.usable:
-                best.setdefault(table.page, (table, pdf))
-            else:
-                failed.setdefault(table.page, f"{source.volume} p{table.page}: {table.problems[0]}")
-
-    held = [reason for page, reason in sorted(failed.items()) if page not in best]
-    return titles, best, held
+            read.setdefault(table.page, []).append(table)
+    return titles, {page: merge(tables) for page, tables in read.items()}
 
 
-def _licence(source: Source, page: int, title: str, table: Table) -> Licence:
-    """One row of the template, as the fields it fills."""
-    row = table.data_rows[0]
-    return Licence(
-        source=source,
-        pdf_page=page,
-        title=title,
-        **{
-            name: (row[index].strip() or None)
-            for index, name in enumerate(LICENCE_FIELDS)
-            if index < len(row)
-        },
-    )
+def load_cell_fixes(path: Path = CELL_FIXES) -> dict[str, dict[str, str | None]]:
+    """Cells read by eye where the scan defeated the OCR.
+
+    Keyed `<document>:<page>:<row>`, because a page can tabulate two
+    licences and they do not fail together. A handful of rows come back
+    missing a cell the gate requires — the article, the code, or whether
+    the licence pays — and the alternative to reading those off the page
+    is leaving a correct licence out of the corpus.
+
+    A field present with a null value is a person reporting that the
+    sheet leaves that cell empty, which is an answer and not a miss:
+    page 56 of tomo I really does print nothing under CON O SIN SUELDO
+    for its second situación de revista.
+    """
+    if not path.exists():
+        return {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _licences(
+    source: Source, page: int, title: str, table: Table, fixes: dict[str, dict[str, str | None]]
+) -> tuple[list[Licence], list[str]]:
+    """Every licence a page tabulates, and what held a row back.
+
+    One per row and not one per page: four pages of the Manual tabulate
+    the same article twice, once per situación de revista, and each has
+    its own regulation, its own day count and its own consequence. Taking
+    only the first row dropped the other silently.
+
+    A table whose rules were not all found has no trustworthy row at all
+    — nobody can say which column its text belongs to — so there the
+    hand-read cells are not a correction but the row itself.
+    """
+    prefix = f"{_key(source, page)}:"
+    by_hand = {key[len(prefix) :]: value for key, value in fixes.items() if key.startswith(prefix)}
+
+    if table.structural:
+        if not by_hand:
+            return [], [f"{source.volume} p{page}: {table.structural[0]}"]
+        rows = [({}, by_hand[number]) for number in sorted(by_hand)]
+    else:
+        rows = [
+            (
+                {
+                    name: (row[index].strip() or None)
+                    for index, name in enumerate(LICENCE_FIELDS)
+                    if index < len(row)
+                },
+                by_hand.get(str(number), {}),
+            )
+            for number, row in enumerate(table.data_rows)
+        ]
+
+    made: list[Licence] = []
+    held: list[str] = []
+    for number, (read, answered) in enumerate(rows):
+        fields = {**read, **answered}
+        missing = [
+            header
+            for field, header in zip(MUST_ANSWER, REQUIRED, strict=True)
+            if field not in answered and fields.get(field) is None
+        ]
+        where = f"{source.volume} p{page}" + (f" fila {number}" if len(rows) > 1 else "")
+        if missing:
+            held.append(f"{where}: nada bajo {', '.join(missing)}")
+            continue
+        made.append(Licence(source=source, pdf_page=page, title=title, **fields))
+    return made, held
+
+
+def _key(source: Source, page: int) -> str:
+    """How a page is named in the files a person fills in by hand."""
+    return f"{source.document.removesuffix('.pdf')}:{page}"
 
 
 def build_manual(out_dir: Path) -> list[str]:
@@ -252,6 +315,7 @@ def build_manual(out_dir: Path) -> list[str]:
     procedures: list[Procedure] = []
     held_back: list[str] = []
     transcribed = load_transcriptions(TRANSCRIPTIONS)
+    cell_fixes = load_cell_fixes()
 
     for source, readings in MANUAL_VOLUMES:
         available = tuple(pdf for pdf in readings if pdf.exists())
@@ -263,13 +327,14 @@ def build_manual(out_dir: Path) -> list[str]:
         # from, so the citation names the sheet rather than a number
         # arithmetic guessed at.
         source = source.model_copy(update={"printed_pages": sources.printed_pages(available[0])})
-        titles, best, held = _best_reading(source, available)
-        held_back += held
-        for page in sorted(best):
-            table, pdf = best[page]
-            licences.append(_licence(source, page, titles.get(page, "?"), table))
+        titles, tables = _tables(source, available)
+        pdf = available[0]
+        for page in sorted(tables):
+            table = tables[page]
+            # The swimlane is drawn below the table and read off the
+            # page as pixels, so it survives a table nobody could read.
             if find_diagram(pdf, page) is not None:
-                read = transcribed.get(f"{source.document.removesuffix('.pdf')}:{page}")
+                read = transcribed.get(_key(source, page))
                 procedures.append(
                     Procedure(
                         source=source,
@@ -286,6 +351,9 @@ def build_manual(out_dir: Path) -> list[str]:
                         ),
                     )
                 )
+            made, held = _licences(source, page, titles.get(page, "?"), table, cell_fixes)
+            licences += made
+            held_back += held
 
     lines = [
         write_json(out_dir / "licencias.json", licences),
@@ -350,7 +418,6 @@ def crops(pdf: Path, out_dir: Path) -> str:
 
 HARVEST_DIR = Path("data/raw/rrhh")
 SITEMAP_STATE = Path("data/interim/sitemap.json")
-TRANSCRIPTIONS = Path("data/transcriptions/swimlanes.json")
 
 
 def run_harvest(destination: Path) -> str:
