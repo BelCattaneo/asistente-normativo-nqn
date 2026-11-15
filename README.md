@@ -103,9 +103,14 @@ dentro de un proceso — es el artefacto que consumen el índice, el grafo y la 
 | `regimen.json` · `estatuto.json` | pasajes citables: norma y reglamentación |
 | `licencias.json` | **la ficha misma**, campo por campo — las 11 columnas que el CPE tabuló |
 | `procedimientos.json` | los carriles, con su recorte y si ya fueron transcriptos |
+| `cosechadas.json` | las ~100 normas del índice, **un pasaje por página** |
 
 Las licencias que no pasan la compuerta **no entran**: se listan al final de la corrida con el
 motivo, para transcripción manual.
+
+Las cosechadas entran **planas**: la unidad citable es la página, no el artículo. Parsear cien
+documentos hasta el artículo es trabajo que el POC no necesita — las cuatro que gobiernan sus
+licencias se leen así de fino, las otras noventa y seis alcanza con que sean encontrables.
 
 ### Recortar los diagramas de carriles
 

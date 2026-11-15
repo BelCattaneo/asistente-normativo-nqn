@@ -24,8 +24,12 @@ import re
 import time
 import urllib.request
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from urllib.parse import quote, urlparse
+
+from rag.ingestion.index_tematico import _layout_text
+from rag.ingestion.patterns import squash
 
 BASE = "https://www.neuquen.edu.ar"
 INDEX = f"{BASE}/normativas-resoluciones-disposiciones/normativa-rrhh-personal-docente/"
@@ -171,6 +175,34 @@ def changes_since(previous: dict[str, str], current: dict[str, str]) -> dict[str
     }
 
 
+# A norm states its own number on its first page, which is the fallback
+# when the filename does not. Read only from the opening lines, where the
+# heading sits: further in, every citation to another norm would match.
+STATED_RE = re.compile(
+    r"\b(RESOLUCI[OÓ]N|DISPOSICI[OÓ]N|DECRETO|LEY|CIRCULAR)\s*"
+    r"(?:N[°ºoO]?\.?)?\s*([\d.]{1,6})(?:\s*/\s*(\d{2,4}))?",
+    re.IGNORECASE,
+)
+
+KINDS = {
+    "resolucion": "Res.", "resolución": "Res.", "disposicion": "Disp.",
+    "disposición": "Disp.", "decreto": "Decreto", "ley": "Ley", "circular": "Circular",
+}
+
+
+def stated_identity(first_page: str) -> str | None:
+    """The norm a document declares in its own heading, or None."""
+    match = STATED_RE.search(first_page[:900])
+    if not match:
+        return None
+    kind = KINDS.get(match.group(1).lower())
+    number = match.group(2).replace(".", "")
+    if not kind or not number.isdigit():
+        return None
+    year = match.group(3)
+    return f"{kind} {int(number)}/{year[-2:]}" if year else f"{kind} {int(number)}"
+
+
 # How the council names its files. Measured over the hundred: the bare
 # `r_1405_88` form is the most common, but decrees, ministerial
 # resolutions and laws each have their own, and a dozen files are named
@@ -182,8 +214,19 @@ NAME_PATTERNS = (
     (re.compile(r"^(?:\d+-)?Dto\.?-?N?[oº°]?-?(\d+)[_-](\d+)", re.I), "Decreto"),
     (re.compile(r"^(?:\d+-)?Decreto-N?[oº°]?-?(\d+)[-_](\d+)", re.I), "Decreto"),
     (re.compile(r"^(?:\d+-)?RES(?:OLUCION)?[-_]?N?[oº°]?[-_]?(\d+)[-_](\d+)", re.I), "Res."),
+    # `Decto-4477_90`, `DecretoProvincial1158_00`, `DECRETONQN1670-2018`.
+    # The first of those is one of the four norms that govern the POC, so
+    # losing it to a missing separator is not a small matter.
+    (re.compile(r"^(?:\d+-)?Dec(?:to|reto)(?:Provincial|NQN)?-?N?[oº°]?-?(\d+)[-_](\d+)", re.I),
+     "Decreto"),
+    (re.compile(r"^(?:\d+-)?Doc-LEY-N?-?(\d+)", re.I), "Ley"),
     (re.compile(r"^(?:\d+-)?LEY[-_](\d+)", re.I), "Ley"),
     (re.compile(r"^(?:\d+-)?CIRCULAR[-_]N?[oº°]?[-_]?(\d+)", re.I), "Circular"),
+    # Some names put words before the norm: `Jefatura-Departamento-D_4218_1997`,
+    # `19-RES-1103-INTERRUPCION`. Anchored to a separator so a stray
+    # number inside a word cannot pass for one.
+    (re.compile(r"(?:^|[-_])D_(\d+)_(\d+)", re.I), "Decreto"),
+    (re.compile(r"(?:^|[-_])RES[-_](\d+)[-_][A-Za-zÁ-ú]", re.I), "Res."),
     # `135-10-inc-mtros-especiales` is Resolución 135 of 2010 — verified
     # by opening it. Kept last so the explicit forms win first.
     (re.compile(r"^(\d{3,4})-(\d{2})-[a-z]", re.I), "Res."),
@@ -199,11 +242,73 @@ def norm_identity(filename: str) -> str | None:
     worse than a citation that admits it does not know.
     """
     stem = Path(filename).stem
+    # Searched, not matched: the patterns that must sit at the start say
+    # so with `^`, while two of them allow words before the norm —
+    # `Jefatura-Departamento-D_4218_1997` — and anchoring loses those.
     for pattern, kind in NAME_PATTERNS:
-        if match := pattern.match(stem):
+        if match := pattern.search(stem):
             groups = [g for g in match.groups() if g]
-            if kind in ("Ley", "Circular"):
+            if kind in ("Ley", "Circular") or len(groups) == 1:
                 return f"{kind} {int(groups[0])}"
             number, year = int(groups[0]), groups[1]
             return f"{kind} {number}/{year[-2:]}"
     return None
+
+
+def ingest(
+    raw_dir: Path, reocr_dir: Path, manifest_path: Path, harvested_on: date | None = None
+) -> tuple[list, list[str]]:
+    """Turn the harvested files into one citable passage per page.
+
+    Flat on purpose: the page is the unit, not the article. Parsing a
+    hundred documents to the article is work the POC does not need —
+    only the four that govern its licences are read that closely.
+
+    A file that arrived as a scan is read from its re-OCRed copy when
+    one exists, and a page whose text did not survive is reported rather
+    than stored as an empty passage.
+    """
+    from rag.ingestion.record import Record, Source
+
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    topics = {d["filename"]: (d["url"], d["topic"]) for d in manifest["documents"]}
+    stamp = harvested_on or date.fromisoformat(manifest["harvested_on"])
+
+    passages, skipped = [], []
+    for filename, (url, topic) in sorted(topics.items()):
+        best = reocr_dir / filename
+        path = best if best.exists() else raw_dir / filename
+        if not path.exists():
+            skipped.append(f"{filename}: not on disk")
+            continue
+
+        pages = _layout_text(path).split("\f")
+        norm = norm_identity(filename) or stated_identity(pages[0] if pages else "")
+        source = Source(
+            norm=norm or filename,
+            document=filename,
+            url=url,
+            harvested_on=stamp,
+            printed_page_offset=None,
+            page_count=len(pages) or None,
+        )
+        kept = 0
+        for number, text in enumerate(pages, start=1):
+            if not squash(text):
+                continue
+            passages.append(
+                Record(
+                    source=source,
+                    norm=norm,
+                    norm_declared=norm is not None,
+                    topic=topic,
+                    nature="norma",
+                    text=squash(text),
+                    regulation_status="unpaired",
+                    pdf_page=number,
+                )
+            )
+            kept += 1
+        if not kept:
+            skipped.append(f"{filename}: no page kept any text")
+    return passages, skipped

@@ -99,3 +99,35 @@ def test_an_index_prefix_is_not_mistaken_for_the_number():
     from rag.ingestion.harvest import norm_identity
 
     assert norm_identity("3-d_0675_87.pdf") == "Decreto 675/87"
+
+
+def test_a_norm_states_its_number_on_its_own_first_page():
+    """Nine files are named in prose but declare the norm in the heading."""
+    from rag.ingestion.harvest import stated_identity
+
+    assert stated_identity("DISPOSICIÓN N°    2642 /20 — caratulas") == "Disp. 2642/20"
+    assert stated_identity("LEY N° 14.473") == "Ley 14473"
+    assert stated_identity("Decreto 003/84 del Poder Ejecutivo") == "Decreto 3/84"
+
+
+def test_a_citation_further_in_the_document_is_not_its_identity():
+    """Every norm quotes others; only the opening heading names itself."""
+    from rag.ingestion.harvest import stated_identity
+
+    body = "x" * 900 + " RESOLUCIÓN N° 999 citada al pasar"
+    assert stated_identity(body) is None
+
+
+def test_a_document_that_names_no_norm_keeps_none():
+    from rag.ingestion.harvest import stated_identity
+
+    assert stated_identity("CODIGOS DE NOVEDADES - planilla") is None
+
+
+def test_the_names_with_words_before_the_norm_are_read():
+    """`Decto-4477_90` is one of the four norms that govern the POC."""
+    from rag.ingestion.harvest import norm_identity
+
+    assert norm_identity("Decto-4477_90-Int-Supl-c_menos-4-meses1.pdf") == "Decreto 4477/90"
+    assert norm_identity("Jefatura-Departamento-D_4218_1997.pdf") == "Decreto 4218/97"
+    assert norm_identity("DecretoProvincial1158_00.pdf") == "Decreto 1158/00"

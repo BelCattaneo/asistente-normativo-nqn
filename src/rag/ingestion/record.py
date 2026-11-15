@@ -59,6 +59,13 @@ class Source(BaseModel):
 class Record(BaseModel):
     """One citable passage: a single text, of a single nature.
 
+    The unit is the article and inciso where the document was parsed to
+    that depth, and the page where it was not. The hundred harvested
+    norms arrive as a flat layer — citable as `Res. 1405/88, pág. 3` —
+    because parsing a hundred documents to the article is work the POC
+    does not need: only the four that govern its licences are read that
+    closely, and those are the ones where a precise citation matters.
+
     A provision of the Regimen produces two of these — the decree text
     and the text of its regulation — because they are different legal
     texts with different force, and an answer leaning on the second must
@@ -80,7 +87,15 @@ class Record(BaseModel):
     annex: str | None = Field(default=None, description="ANEXO II — the Regimen's own")
     titulo: str | None = None
     capitulo: str | None = None
-    article: int = Field(gt=0)
+    topic: str | None = Field(
+        default=None,
+        description="the thematic group the council's index files this under",
+    )
+    article: int | None = Field(
+        default=None,
+        gt=0,
+        description="absent in the flat layer, where the citable unit is the page",
+    )
     inciso: str | None = None
     nature: Nature
     text: str = Field(min_length=1)
@@ -145,6 +160,7 @@ class Record(BaseModel):
         citing it as Ley 14.473 states law that is not in force.
         """
         inciso = f" inciso {self.inciso})" if self.inciso else ""
+        unit = f" · Art. {self.article}°{inciso}" if self.article else ""
         place = self.annex or (f"Cap. {self.capitulo}" if self.capitulo else "")
         page = self.printed_page
         where = f", pág. {page}" if page is not None else ""
@@ -154,7 +170,7 @@ class Record(BaseModel):
             norm += " (norma no declarada)"
         if place:
             norm += f" {place}"
-        return f"{norm} · Art. {self.article}°{inciso}{kind}{where}"
+        return f"{norm}{unit}{kind}{where}"
 
     @property
     def link(self) -> str:

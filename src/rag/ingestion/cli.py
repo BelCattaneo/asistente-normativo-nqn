@@ -146,7 +146,29 @@ def build(out_dir: Path) -> str:
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
     written.append(write_json(out_dir / "estatuto.json", estatuto))
     written += build_manual(out_dir)
+    written += build_harvested(out_dir)
     return "\n".join(written)
+
+
+def build_harvested(out_dir: Path) -> list[str]:
+    """The hundred harvested norms, as one passage per page.
+
+    Flat rather than parsed to the article: the four that govern the
+    POC's licences are worth reading closely, the other ninety-six are
+    worth being findable.
+    """
+    manifest = HARVEST_DIR / "manifest.json"
+    if not manifest.exists():
+        return ["  /!\\ nothing harvested yet — run `cli harvest`"]
+
+    passages, skipped = harvesting.ingest(HARVEST_DIR, Path("data/interim/rrhh"), manifest)
+    named = sum(1 for p in passages if p.norm_declared)
+    lines = [
+        write_json(out_dir / "cosechadas.json", passages),
+        f"  {named} of {len(passages)} passages under a named norm",
+    ]
+    lines += [f"  /!\\ {reason}" for reason in skipped]
+    return lines
 
 
 # Each volume read twice, under the two page segmentation modes. Neither
