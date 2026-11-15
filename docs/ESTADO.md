@@ -276,21 +276,23 @@ Importa porque el detector parte en **dos**: en una grilla el hueco más ancho n
 
 Los anexos III, 4 y 5 **transcriben artículos sueltos de otras leyes**, así que su numeración salta por diseño (21 de los 38 artículos detectados caen ahí) y el chequeo de secuencia no aplica. La p49 no es articulado sino una lista de normas referenciadas, y los **anexos 4 y 5 son los formularios en blanco** (`SOLICITUD DE LICENCIA` y siguientes).
 
-**Los incisos del Régimen no tienen ni un hueco** `[m]` — Extraídos del ANEXO II y contrastados contra el conteo manual previo de §F, que se hizo por separado:
+**Los incisos del Régimen son 69, y tres se escriben con letras del alfabeto español** `[m]` — Extraídos del ANEXO II:
 
 | | Art. 1° | Art. 3° | Art. 4° | Art. 5° | Art. 6° | Art. 7° | Art. 8° | Art. 9° |
 |---|---|---|---|---|---|---|---|---|
-| Incisos | 2 | **14** | **5** | **13** | **11** | **11** | **7** | **3** |
+| Incisos | 2 | **16** | 5 | **14** | 11 | 11 | 7 | 3 |
 
-66 en total, todos consecutivos desde `a)` y sin repeticiones. Las seis cifras en negrita coinciden **exactamente** con el conteo manual registrado en §F, hecho de forma independiente. Es la verificación cruzada más fuerte que tenemos sobre la extracción.
+El Art. 3° corre `a … k, l, ll, m, n, ñ` y el Art. 5° `a … l, ll, m`. **`ll` y `ñ` son letras**, y una expresión regular `[a-z]` descarta esos tres incisos sin decir nada: el chequeo de secuencia tampoco los extraña, porque el alfabeto contra el que compara tampoco los tiene. El alfabeto del decreto es `a b c d e f g h i j k l ll m n ñ …` — usa `ll` y `ñ` pero **no** `ch`.
+
+⚠️ `[v]` **Y esto invalida una verificación cruzada que dábamos por buena.** Un conteo manual previo había dado 14 para el Art. 3° y 13 para el Art. 5°, y el parser dio lo mismo. Pareció confirmación y no lo era: **los dos contaron con el mismo alfabeto ASCII y los dos perdieron los mismos tres incisos**. Dos métodos que comparten un supuesto coinciden sobre el supuesto, no sobre el documento.
 
 **El Régimen tiene al menos una reglamentación mal etiquetada** `[v]` — En la pág. 9, al lado del **inciso i) del `Art. 3°`**, la reglamentación está rotulada **`Art. 4°- inciso i)`**. Por contenido —habla de cómo las licencias del `Art. 4°` afectan a la ordinaria del `Art. 3°`— parece un error de tipeo del impreso. Verificado sobre la imagen, no es pérdida de OCR: el documento es nativo digital (Word 2010, 0,5% de corrupción).
 
 **Consecuencia de diseño:** el pareo de columnas **no puede hacerse por etiqueta**. Va por solapamiento vertical de los bloques, con la etiqueta como verificación cruzada; cuando las dos no coinciden, el registro se marca como conflictivo y se declara, en vez de elegir una en silencio. `[i]` Probablemente haya más casos: hay 62 etiquetas y solo se auditó la pág. 9.
 
-`[m]` **Las 60 etiquetas distintas de reglamentación resuelven todas** a un artículo detectado en la columna izquierda: cero huérfanas. Es el invariante más fuerte que tiene el documento, porque las dos columnas fueron tipeadas por separado y coinciden.
+`[m]` **Las etiquetas de reglamentación resuelven todas** a un artículo detectado en la columna izquierda, y ningún bloque queda sin parear. Es el invariante más fuerte que tiene el documento, porque las dos columnas fueron tipeadas por separado y coinciden.
 
-`[m]` **De las 62 etiquetas de reglamentación del Régimen, 36 dicen "Sin reglamentación"** — o sea que solo ~26 incisos tienen texto reglamentario real.
+`[m]` **El Régimen tiene 64 etiquetas de reglamentación de inciso: 38 con texto y 26 que dicen "Sin reglamentación".** El documento contiene además 36 apariciones de esa frase en total, pero las otras son etiquetas de artículo entero (`Art. N°- Sin reglamentación`, sin inciso) y casos en los anexos — conflacionar los dos conteos era un error de una versión anterior de esta nota.
 
 **El re-OCR con `ocrmypdf --force-ocr -l spa` resuelve la capa de texto** `[m]` — Medido sobre el tomo I: **24 segundos** para las 72 páginas con 4 jobs, y **+3.415 palabras recuperadas (13.827 → 17.242, +25%)**. Corrige los seis errores de referencia de la pág. 43: `deponista→deportista`, `Res.W→Res. N°`, `ar'lo→año`, `Formo W002→Form. N° 002`, `elCPE→el CPE`, `laque→la que`. **Conserva las coordenadas** porque devuelve un PDF, no markdown — condición necesaria para que lo consuman `columns.py` y el bucketeo de tablas. `--redo-ocr` **no** sirve: no toca la capa de Readiris; hace falta `--force-ocr`.
 
