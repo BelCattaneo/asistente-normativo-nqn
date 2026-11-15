@@ -19,7 +19,7 @@ complementary, which is why the sampling plan in the epic survives.
 from __future__ import annotations
 
 import re
-from collections import defaultdict
+from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -100,21 +100,37 @@ def _ascending_runs(values: list[tuple[int, int]]) -> list[list[tuple[int, int]]
 
 
 def check_conservation(page: PageColumns, original: list[Word], report: Report) -> None:
-    """Every word of the page must appear in exactly one column."""
-    kept = [w for ln in (*page.left, *page.right) for w in ln.words]
-    if len(kept) != len(original):
-        report.add(
-            "conservation",
-            f"{len(original)} words in, {len(kept)} out",
-            page.number,
-        )
+    """Every word of the page must appear in exactly one column.
+
+    Compared as multisets rather than counts: losing one word while
+    duplicating another keeps the count identical, and that is exactly the
+    shape a bad split takes when a word lands on both sides.
+    """
+    kept = Counter(w for ln in (*page.left, *page.right) for w in ln.words)
+    started = Counter(original)
+    if kept == started:
+        return
+    lost = sum((started - kept).values())
+    gained = sum((kept - started).values())
+    report.add(
+        "conservation",
+        f"{len(original)} words in, {sum(kept.values())} out ({lost} lost, {gained} duplicated)",
+        page.number,
+    )
 
 
 def check_article_sequence(articles: list[tuple[int, int]], report: Report) -> None:
-    """Inside one numbering scope, article numbers must not skip."""
+    """Inside one numbering scope, article numbers must not skip or repeat.
+
+    A repeat is as much a defect as a gap — it means a heading was counted
+    twice, or a citation slipped past the heading pattern — but a run of
+    equal numbers hides it from a gap check, so it is reported on its own.
+    """
     for run in _ascending_runs(articles):
         for (_, a), (page, b) in zip(run, run[1:], strict=False):
-            if b > a + 1:
+            if b == a:
+                report.add("article_sequence", f"Art. {a} appears twice in a row", page)
+            elif b > a + 1:
                 missing = ", ".join(str(n) for n in range(a + 1, b))
                 report.add("article_sequence", f"after Art. {a} comes {b}; missing {missing}", page)
 
@@ -163,7 +179,11 @@ def verify_document(pdf_path: Path | str) -> Report:
 
     segments: list[list[tuple[int, int]]] = [[]]
     normative: list[bool] = [False]
-    incisos: dict[int, set[str]] = defaultdict(set)
+    # Keyed per segment, not per document: each annex restarts at Art. 1,
+    # so a single map would let a label resolve against the inciso of a
+    # different law's article that happens to share its number. Art. 6
+    # exists in two annexes of the Regimen, so this is not hypothetical.
+    by_segment: list[dict[int, set[str]]] = [defaultdict(set)]
     current_article: int | None = None
 
     for page in pages:
@@ -174,6 +194,7 @@ def verify_document(pdf_path: Path | str) -> Report:
             if ANNEX_RE.match(line.text):
                 segments.append([])
                 normative.append(False)
+                by_segment.append(defaultdict(set))
                 current_article = None
             elif match := ARTICLE_RE.match(line.text):
                 current_article = int(match.group(1))
@@ -181,7 +202,7 @@ def verify_document(pdf_path: Path | str) -> Report:
             elif REGULATION_ITEM_RE.match(line.text):
                 normative[-1] = True
             elif (match := INCISO_RE.match(line.text)) and current_article is not None:
-                incisos[current_article].add(match.group(1))
+                by_segment[-1][current_article].add(match.group(1))
 
     # In a flow the law and its regulation are interleaved and both write
     # `Artículo N.-`, so a numbering run mixes two sequences and every gap
@@ -200,6 +221,14 @@ def verify_document(pdf_path: Path | str) -> Report:
             "article_sequence",
             "flow layout interleaves the law with its regulation; needs the parser from #11",
         )
+
+    # Labels only ever appear in a normative segment, so resolve against
+    # those and leave the excerpts out.
+    incisos: dict[int, set[str]] = defaultdict(set)
+    for mapping, is_normative in zip(by_segment, normative, strict=True):
+        if is_normative:
+            for article, found in mapping.items():
+                incisos[article] |= found
 
     if labels:
         check_label_resolution(labels, incisos, report)

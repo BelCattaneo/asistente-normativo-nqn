@@ -59,6 +59,18 @@ def test_article_sequence_reports_a_missing_article():
     assert "missing 10" in report.findings[0].detail
 
 
+def test_article_sequence_reports_a_repeated_article():
+    """A repeat hides from a gap check because the run never decreases.
+
+    It means a heading was counted twice, or a citation slipped past the
+    heading pattern — both are defects worth a look.
+    """
+    report = Report()
+    check_article_sequence([(3, 7), (3, 7)], report)
+    assert len(report.findings) == 1
+    assert "twice in a row" in report.findings[0].detail
+
+
 def test_article_sequence_accepts_a_consecutive_run():
     report = Report()
     check_article_sequence([(1, 1), (1, 2), (2, 3)], report)
@@ -88,6 +100,28 @@ def test_label_resolution_accepts_a_label_that_resolves():
     assert report.ok
 
 
+def test_conservation_notices_a_word_lost_and_another_duplicated():
+    """The count stays identical, which is why counting is not enough.
+
+    A word landing on both sides of the gutter while another is dropped
+    is the exact shape of a bad split, and a length comparison waves it
+    through.
+    """
+    report = Report()
+    kept = Word("a", 60.0, 80.0, 100.0, 110.0)
+    dropped = Word("b", 90.0, 110.0, 100.0, 110.0)
+    original = [kept, dropped]
+
+    # `kept` ends up on both sides; `dropped` on neither. Two in, two out.
+    page = PageColumns(1, (Line((kept,)),), (Line((kept,)),), None)
+    check_conservation(page, original, report)
+
+    assert len(report.findings) == 1
+    assert "2 words in, 2 out" in report.findings[0].detail
+    assert "1 lost" in report.findings[0].detail
+    assert "1 duplicated" in report.findings[0].detail
+
+
 def test_conservation_notices_a_lost_word():
     report = Report()
     original = [Word(f"w{i}", 60.0, 80.0, 100.0, 110.0) for i in range(5)]
@@ -107,8 +141,29 @@ def test_conservation_accepts_a_complete_page():
 
 # --- a clean report must not hide a check that never looked --------------
 
-def test_a_skipped_check_is_not_a_pass():
+def test_ok_means_no_findings_and_says_nothing_about_coverage():
+    """`ok` is not "the document is fine" — it is "nothing was found".
+
+    A report that skipped every check is still `ok`, which is why the
+    renderer prints the skips rather than letting a caller read `ok` as a
+    clean bill of health.
+    """
     report = Report()
     report.skip("label_resolution", "no labels in this document")
+    report.skip("article_sequence", "nothing normative to check")
     assert report.ok
-    assert report.skipped == {"label_resolution": "no labels in this document"}
+    assert len(report.skipped) == 2
+
+
+def test_an_excerpt_inciso_must_not_resolve_a_label():
+    """Each annex restarts at Art. 1, so article numbers collide.
+
+    Art. 6 exists in two annexes of the Regimen. If the incisos of both
+    were merged, a label could resolve against an inciso belonging to a
+    different law, and the check would pass when it should speak.
+    """
+    report = Report()
+    normative_only = {6: {"a", "b"}}
+    check_label_resolution({(6, "f")}, normative_only, report)
+    assert len(report.findings) == 1
+    assert "inciso not" in report.findings[0].detail

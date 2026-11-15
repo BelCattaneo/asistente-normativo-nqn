@@ -27,7 +27,7 @@ from pathlib import Path
 import pdfplumber
 
 # A gutter narrower than this is more likely to be word spacing than a
-# column separator. Measured: the real gutter in both documents is ~25pt.
+# column separator. Measured: 16pt in the Regimen, 42-61pt in the Estatuto.
 MIN_GUTTER_WIDTH = 8.0
 
 # Words on the same line rarely differ in `top` by more than a few points.
@@ -208,15 +208,14 @@ def split_words(words: list[Word], page_width: float, number: int) -> PageColumn
     When no gutter is found the page is returned whole on the left, so a
     caller that ignores `gutter` still sees every word exactly once.
     """
-    page_number = number
     gutter = find_gutter(words, page_width)
 
     if gutter is None:
-        return PageColumns(page_number, tuple(group_lines(words)), (), None)
+        return PageColumns(number, tuple(group_lines(words)), (), None)
 
     left, right = assign_sides(words, gutter)
     return PageColumns(
-        page_number,
+        number,
         tuple(group_lines(left)),
         tuple(group_lines(right)),
         gutter,

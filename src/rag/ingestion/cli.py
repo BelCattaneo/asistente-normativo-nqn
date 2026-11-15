@@ -77,7 +77,8 @@ def render_report(report: Report) -> str:
             out.append(f"    {where}{f.detail}")
         out.append("")
     n = len(report.findings)
-    out.append(f"{n} finding{'' if n == 1 else 's'} — each is a parser miss or a defect in the source")
+    plural = "" if n == 1 else "s"
+    out.append(f"{n} finding{plural} — each is a parser miss or a defect in the source")
     return "\n".join(out)
 
 
