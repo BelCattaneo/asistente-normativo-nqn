@@ -147,9 +147,25 @@ def build(out_dir: Path) -> str:
     return "\n".join(written)
 
 
+# Each volume read twice, under the two page segmentation modes. Neither
+# wins everywhere — 60 tables pass under the default, 49 under psm 6, and
+# 72 under either — so both are kept and the better reading of each page
+# is the one that survives the quality gate.
 MANUAL_VOLUMES = (
-    (sources.MANUAL_I, Path("data/interim/Manual_de_procedimientos.reocr.pdf")),
-    (sources.MANUAL_II, Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf")),
+    (
+        sources.MANUAL_I,
+        (
+            Path("data/interim/Manual_de_procedimientos.reocr.pdf"),
+            Path("data/interim/Manual_de_procedimientos.reocr-block.pdf"),
+        ),
+    ),
+    (
+        sources.MANUAL_II,
+        (
+            Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf"),
+            Path("data/interim/Manual_de_procedimientos_parte_II.reocr-block.pdf"),
+        ),
+    ),
 )
 
 # The order of `CANONICAL_HEADERS`, as the fields of `Licence`.
@@ -174,26 +190,36 @@ def build_manual(out_dir: Path) -> list[str]:
     procedures: list[Procedure] = []
     held_back: list[str] = []
 
-    for source, pdf in MANUAL_VOLUMES:
-        if not pdf.exists():
-            held_back.append(f"{pdf.name} missing — run scripts/reocr_manual.sh")
+    for source, readings in MANUAL_VOLUMES:
+        available = [pdf for pdf in readings if pdf.exists()]
+        if not available:
+            held_back.append(f"{readings[0].name} missing — run scripts/reocr_manual.sh")
             continue
-        pages = _layout_text(pdf).split("\f")
-        titles = {
-            number: match.group(1).strip()
-            for number, page in enumerate(pages, start=1)
-            if (match := PAGE_TITLE_RE.search(page))
-        }
-        for table in read_tables(pdf, sorted(titles)):
-            if not table.usable:
-                held_back.append(f"{source.volume} p{table.page}: {table.problems[0]}")
-                continue
+
+        titles: dict[int, str] = {}
+        best: dict[int, object] = {}
+        failed: dict[int, str] = {}
+        for pdf in available:
+            pages = _layout_text(pdf).split("\f")
+            for number, page in enumerate(pages, start=1):
+                if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
+                    titles[number] = match.group(1).strip()
+            for table in read_tables(pdf, sorted(titles)):
+                if table.usable:
+                    best.setdefault(table.page, (table, pdf))
+                else:
+                    reason = f"{source.volume} p{table.page}: {table.problems[0]}"
+                    failed.setdefault(table.page, reason)
+
+        held_back += [reason for page, reason in sorted(failed.items()) if page not in best]
+        for page in sorted(best):
+            table, pdf = best[page]
             row = table.data_rows[0]
             licences.append(
                 Licence(
                     source=source,
-                    pdf_page=table.page,
-                    title=titles.get(table.page, "?"),
+                    pdf_page=page,
+                    title=titles.get(page, "?"),
                     **{
                         name: (row[index].strip() or None)
                         for index, name in enumerate(LICENCE_FIELDS)
@@ -201,12 +227,12 @@ def build_manual(out_dir: Path) -> list[str]:
                     },
                 )
             )
-            if find_diagram(pdf, table.page) is not None:
+            if find_diagram(pdf, page) is not None:
                 procedures.append(
                     Procedure(
                         source=source,
-                        pdf_page=table.page,
-                        crop=f"data/interim/swimlanes/{pdf.stem}.p{table.page:03d}.png",
+                        pdf_page=page,
+                        crop=f"data/interim/swimlanes/{pdf.stem}.p{page:03d}.png",
                     )
                 )
 
