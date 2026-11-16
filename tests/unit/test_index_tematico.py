@@ -87,3 +87,56 @@ def test_a_page_is_claimed_by_one_entry_only():
         {("tomo II", 58): "LICENCIA POR MATERNIDAD"},
     )
     assert len(found.matched) + len(found.missing_table) == 2
+
+
+# --- the pairing is the edge, so it has to come back ---------------------
+
+def test_the_match_says_which_page_it_landed_on():
+    """It used to record only that an entry had found one.
+
+    The pairing is what the contrast is for: it is the edge from the
+    licence the index names to the sheet that documents it.
+    """
+    found = contrast(
+        [entry("Licencia por maternidad")],
+        {("tomo II", 58): "LICENCIA POR MATERNIDAD"},
+    )
+    assert (found.matched[0].volume, found.matched[0].page) == ("tomo II", 58)
+    assert found.matched[0].entry.name == "Licencia por maternidad"
+
+
+def test_an_entry_claims_every_sheet_that_documents_it():
+    """The Manual prints the same licence once per region and escalafón.
+
+    Measured: 15 titles occupy 34 sheets. Keeping one made the other
+    three look like sheets the index forgot.
+    """
+    found = contrast(
+        [entry("Licencia por accidente de trabajo")],
+        {
+            ("tomo I", 60): "LICENCIA POR ACCIDENTE DE TRABAJO",
+            ("tomo I", 61): "LICENCIA POR ACCIDENTE DE TRABAJO",
+            ("tomo II", 54): "LICENCIA POR ACCIDENTE DE TRABAJO",
+        },
+    )
+    assert {(m.volume, m.page) for m in found.matched} == {
+        ("tomo I", 60), ("tomo I", 61), ("tomo II", 54)
+    }
+    assert not found.unlisted_pages
+
+
+def test_a_sheet_that_fits_worse_is_still_left_out():
+    """`MATERNIDAD Y ADOPCION` shares every word `maternidad` has.
+
+    Claiming every sheet must not become claiming every sheet that
+    merely fits: the worse one scores strictly lower and stays out.
+    """
+    found = contrast(
+        [entry("Licencia por maternidad")],
+        {
+            ("tomo II", 58): "LICENCIA POR MATERNIDAD",
+            ("tomo II", 59): "LICENCIA POR MATERNIDAD Y ADOPCION",
+        },
+    )
+    assert {(m.volume, m.page) for m in found.matched} == {("tomo II", 58)}
+    assert found.unlisted_pages == (("tomo II", 59),)

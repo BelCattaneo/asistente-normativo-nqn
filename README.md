@@ -35,7 +35,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/tables.py    reconstruye las tablas desde las líneas dibujadas
     src/rag/ingestion/swimlanes.py ubica y recorta los diagramas de carriles
     src/rag/ingestion/harvest.py   cosecha la normativa del CPE y vigila lo que se publica
-    src/rag/ingestion/index_tematico.py  el índice temático del tomo II, y qué vale como verdad
+    src/rag/ingestion/index_tematico.py  el índice temático del tomo II, y en qué hoja cae cada entrada
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -111,6 +111,7 @@ dentro de un proceso — es el artefacto que consumen el índice, el grafo y la 
 | `regimen.json` · `estatuto.json` | pasajes citables: norma y reglamentación |
 | `licencias.json` | **la ficha misma**, campo por campo — las 12 columnas que el CPE tabuló |
 | `procedimientos.json` | los carriles, con su recorte y si ya fueron transcriptos |
+| `indice.json` | el índice temático: qué licencia existe, bajo qué escalafón y **en qué hoja** |
 | `cosechadas.json` | las ~100 normas del índice, **un pasaje por página** |
 
 Un registro por **fila**, no por página: cuatro páginas tabulan el mismo artículo dos veces, una

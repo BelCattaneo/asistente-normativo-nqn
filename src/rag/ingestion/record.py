@@ -235,6 +235,62 @@ class Licence(BaseModel):
         return f"{self.source.url}#page={self.pdf_page}"
 
 
+class Catalogued(BaseModel):
+    """One licence as the Manual's own index catalogues it, and where it landed.
+
+    The index of volume II is the only inventory the corpus gives itself:
+    the CPE tabulated which licences exist, under which escalafón and on
+    which sheet. That makes it the seed of the graph — this record is the
+    `processed_by` edge, from the licence the index names to the sheet
+    that says how it is processed.
+
+    Two pages, and they are not the same claim. `printed_page` is what
+    the index says; `pdf_page` is where the sheet that carries this title
+    actually is, found by matching the name. They are kept apart because
+    the index is a 1995 scan of a typed table and it is wrong often
+    enough to matter — and because the distance between the two is not a
+    constant to subtract: measured over volume II it drifts from 65 to
+    60.
+
+    `pdf_page` is None when no page claims this entry. That is not a
+    parsing failure to hide: 15 of the 76 entries are sanctions, which
+    the Manual documents in a section outside the scope of licences.
+    """
+
+    model_config = {"frozen": True}
+
+    source: Source
+    name: str = Field(min_length=1, description="what the index calls this licence")
+    escalafon: str = Field(min_length=1, description="Docente, General o Ambos")
+    topic: str | None = Field(default=None, description="one of the eight thematic groups")
+    printed_page: int | None = Field(default=None, gt=0, description="the sheet the index claims")
+    volume: str | None = Field(default=None, description="which volume the sheet is in")
+    pdf_page: int | None = Field(default=None, gt=0, description="where that sheet really is")
+    disagreement: str | None = Field(default=None, description="what the two readings disputed")
+
+    @model_validator(mode="after")
+    def _volume_comes_with_a_page(self) -> Catalogued:
+        """A volume without a page names nowhere, and a page without a volume is ambiguous.
+
+        Checked after the whole model and not on the field: `volume` is
+        declared before `pdf_page`, so a field validator would be asked
+        the question before the answer existed.
+        """
+        if (self.volume is None) != (self.pdf_page is None):
+            raise ValueError("volume and pdf_page are given together or not at all")
+        return self
+
+    @property
+    def located(self) -> bool:
+        """Whether a sheet in the Manual claims this entry."""
+        return self.pdf_page is not None
+
+    @property
+    def citation(self) -> str:
+        where = f"{self.volume}, pág. {self.pdf_page}" if self.located else "sin hoja"
+        return f"{self.name} ({self.escalafon}) — {where}"
+
+
 class Procedure(BaseModel):
     """The swimlane below a licence table, and whether it has been read.
 

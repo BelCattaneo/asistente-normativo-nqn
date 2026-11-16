@@ -34,14 +34,9 @@ ENTRY_RE = re.compile(
 # Group headings are printed in capitals and carry no escalafón.
 GROUP_RE = re.compile(r"^[A-ZÁÉÍÓÚÑ][A-ZÁÉÍÓÚÑ\s,/()-]{10,}$")
 
-# The index cites printed page numbers. Volume I numbers itself from one
-# and agrees with the file; volume II continues from it, so its printed
-# 114 is the file's 49. Measured, and verified against two entries.
-LAST_PRINTED_PAGE_OF_VOLUME_I = 72
 
 # Where the index is printed in volume II.
 INDEX_PAGES = (78, 82)
-VOLUME_II_OFFSET = 65
 
 
 @dataclass(frozen=True)
@@ -54,14 +49,6 @@ class Entry:
     group: str | None = None
     disagreement: str | None = None
 
-    @property
-    def location(self) -> tuple[str, int] | None:
-        """Which volume and which page of the file, or None if unreadable."""
-        if self.printed_page is None:
-            return None
-        if self.printed_page <= LAST_PRINTED_PAGE_OF_VOLUME_I:
-            return "tomo I", self.printed_page
-        return "tomo II", self.printed_page - VOLUME_II_OFFSET
 
 
 def layout_text(pdf_path: Path | str, first: int = 1, last: int | None = None) -> str:
@@ -189,10 +176,30 @@ def title_words(text: str) -> frozenset[str]:
 
 
 @dataclass(frozen=True)
+class Match:
+    """An index entry and the page that documents it.
+
+    This pairing is the whole point of the contrast and it used to be
+    thrown away: `matched` recorded that an entry had found a page, not
+    which one. It is the `processed_by` edge of the graph — from the
+    licence the index names to the sheet that says how it is processed.
+
+    `page` is the page of the file, read from the page itself. It is not
+    the printed number minus an offset: measured over volume II, that
+    distance drifts from 65 to 60, so the arithmetic misplaces 20 of the
+    76 entries — among them maternidad, adopción and matrimonio.
+    """
+
+    entry: Entry
+    volume: str
+    page: int
+
+
+@dataclass(frozen=True)
 class Contrast:
     """What the index promises against what the pages actually hold."""
 
-    matched: tuple[Entry, ...]
+    matched: tuple[Match, ...]
     missing_table: tuple[Entry, ...]
     unlisted_pages: tuple[tuple[str, int], ...]
     unreadable: tuple[Entry, ...]
@@ -240,12 +247,25 @@ def contrast(entries: list[Entry], titles: dict[tuple[str, int], str]) -> Contra
             for where, words in pages.items()
             if len(wanted & words) >= needed
         ]
-        hit = max(candidates)[1] if candidates else None
-        if hit is None:
+        if not candidates:
             missing.append(entry)
-        else:
-            claimed.add(hit)
-            matched.append(entry)
+            continue
+        # Every page that fits equally well, not one of them. The Manual
+        # documents the same licence on several sheets — one per region
+        # and per escalafón: measured, 15 titles occupy 34 sheets, and
+        # `LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES` has four.
+        # Keeping one made the other three look like sheets the index
+        # forgot, and would send an agent of the escalafón general to the
+        # docente sheet, which is the one thing this index exists to stop.
+        #
+        # Equally well, and not merely well enough: `LICENCIA POR
+        # MATERNIDAD Y ADOPCION` shares every word `maternidad` has but
+        # scores strictly lower, so it stays out.
+        best = max(score for score, _ in candidates)
+        for score, where in candidates:
+            if score == best:
+                claimed.add(where)
+                matched.append(Match(entry, *where))
 
     unlisted = sorted(where for where in pages if where not in claimed)
     return Contrast(tuple(matched), tuple(missing), tuple(unlisted), tuple(unreadable))

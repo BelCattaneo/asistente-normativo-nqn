@@ -24,8 +24,16 @@ from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
-from rag.ingestion.index_tematico import PAGE_TITLE_RE, layout_text
-from rag.ingestion.record import Licence, Procedure, Record, Source
+from rag.ingestion.index_tematico import (
+    PAGE_TITLE_RE,
+    Entry,
+    Match,
+    contrast,
+    cross_read,
+    layout_text,
+    page_titles,
+)
+from rag.ingestion.record import Catalogued, Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
 from rag.ingestion.tables import CANONICAL_HEADERS, REQUIRED, Table, merge, read_tables
@@ -146,8 +154,80 @@ def build(out_dir: Path) -> str:
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
     written.append(write_json(out_dir / "estatuto.json", estatuto))
     written += build_manual(out_dir)
+    written += build_index(out_dir)
     written += build_harvested(out_dir)
     return "\n".join(written)
+
+
+def build_index(out_dir: Path) -> list[str]:
+    """The Manual's own index of licences, and the sheet each one lands on.
+
+    It is the only inventory the corpus gives itself — the CPE tabulated
+    which licences exist, under which escalafón and on which sheet — and
+    it is the seed of the graph: each entry that lands on a page is an
+    edge from the licence to the procedure that documents it.
+
+    The index is read twice and crossed, because the two readings fail
+    differently: the original scan keeps the page numbers the re-OCR
+    loses, and the re-OCR reads the names the original mangles.
+
+    Where an entry lands is decided by **matching its title against what
+    each page calls itself**, never by arithmetic on the printed number.
+    That distance is not constant — measured over volume II it drifts
+    from 65 to 60 — and subtracting it misplaces 20 of the 76 entries,
+    among them maternidad, adopción and matrimonio.
+    """
+    original = sources.raw_path(sources.MANUAL_II.document)
+    reocred = Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf")
+    if not reocred.exists():
+        return [f"  /!\\ {reocred.name} missing — run scripts/reocr_manual.sh"]
+
+    titles: dict[tuple[str, int], str] = {}
+    for source, pdf in MANUAL_VOLUMES:
+        available = next((p for p in pdf if p.exists()), None)
+        if available and source.volume:
+            titles |= page_titles(available, source.volume)
+
+    entries = cross_read(original, reocred)
+    found = contrast(entries, titles)
+    source = sources.MANUAL_II.model_copy(
+        update={"printed_pages": sources.printed_pages(reocred)}
+    )
+
+    def record(entry: Entry, volume: str | None = None, page: int | None = None) -> Catalogued:
+        return Catalogued(
+            source=source,
+            name=entry.name,
+            escalafon=entry.escalafon,
+            topic=entry.group,
+            printed_page=entry.printed_page,
+            volume=volume,
+            pdf_page=page,
+            disagreement=entry.disagreement,
+        )
+
+    # One record per sheet, not per entry: the same licence is documented
+    # on several — one per region and per escalafón — and each of those
+    # is an edge of its own. But only the sheets of its own escalafón:
+    # the two sets of rules are not interchangeable, and a title alone
+    # does not tell them apart because both sections use the same titles.
+    def applies(match: Match) -> bool:
+        wants = match.entry.escalafon
+        sheet = sources.escalafon(match.volume, match.page)
+        return sheet is None or wants == "Ambos" or wants == sheet
+
+    kept = [m for m in found.matched if applies(m)]
+    dropped = len(found.matched) - len(kept)
+    catalogued = [record(m.entry, m.volume, m.page) for m in kept]
+    landed = {id(m.entry) for m in kept}
+    catalogued += [record(e) for e in entries if id(e) not in landed and e.name.strip()]
+    return [
+        write_json(out_dir / "indice.json", catalogued),
+        f"  {len(landed)} of {len(entries)} entries land, over "
+        f"{len({(m.volume, m.page) for m in kept})} sheets",
+        f"  {dropped} matches dropped as the other escalafón's sheet",
+        f"  /!\\ {len(found.unlisted_pages)} sheets no entry of the index claims",
+    ]
 
 
 def build_harvested(out_dir: Path) -> list[str]:

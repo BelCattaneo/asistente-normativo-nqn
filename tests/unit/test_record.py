@@ -264,3 +264,42 @@ def test_the_sheet_s_own_number_beats_the_offset():
 def test_a_document_that_prints_nothing_stays_unnumbered():
     """An offset of None is not a page zero."""
     assert REGIMEN.model_copy(update={"printed_pages": {}}).printed_page(9) is None
+
+
+# --- the index as a record ----------------------------------------------
+
+def test_a_catalogued_entry_without_a_sheet_is_valid():
+    """15 of the 76 entries are sanctions, documented outside the licences.
+
+    Refusing them would hide that the index promises more than the
+    Manual's licence section documents.
+    """
+    from rag.ingestion.record import Catalogued
+
+    entry = Catalogued(source=MANUAL_II, name="Amonestación", escalafon="Ambos")
+    assert not entry.located
+    assert "sin hoja" in entry.citation
+
+
+def test_a_sheet_needs_both_its_volume_and_its_page():
+    """Either alone names nowhere: the two volumes both have a page 58."""
+    from rag.ingestion.record import Catalogued
+
+    with pytest.raises(ValidationError, match="together or not at all"):
+        Catalogued(source=MANUAL_II, name="Licencia", escalafon="Docente", volume="tomo II")
+    with pytest.raises(ValidationError, match="together or not at all"):
+        Catalogued(source=MANUAL_II, name="Licencia", escalafon="Docente", pdf_page=58)
+
+
+def test_the_manual_declares_where_each_escalafon_starts():
+    """Page 45 of volume I opens the docente part, 46 of volume II the general.
+
+    What comes before the first is common to both, and saying `None`
+    there is what keeps it from being guessed either way.
+    """
+    from rag.ingestion.sources import escalafon
+
+    assert escalafon("tomo I", 44) is None
+    assert escalafon("tomo I", 45) == "Docente"
+    assert escalafon("tomo II", 45) == "Docente"
+    assert escalafon("tomo II", 46) == "General"

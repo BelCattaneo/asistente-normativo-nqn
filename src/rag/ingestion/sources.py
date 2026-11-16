@@ -92,6 +92,38 @@ ALL = (REGIMEN, ESTATUTO, MANUAL_I, MANUAL_II)
 PRINTED_NUMBER_RE = re.compile(r"-\s*(\d{1,3})\s*-?\s*$|^\s*-?\s*(\d{1,3})\s*-\s*$", re.MULTILINE)
 
 
+# Where the Manual splits into its two escalafones, which it declares
+# itself: page 45 of volume I opens `PARTE II — ASPECTOS ESPECIFICOS
+# PARA EL ESCALAFON DOCENTE`, and page 46 of volume II opens `PARTE III
+# … PARA EL ESCALAFON GENERAL`. What comes before the first is common to
+# both, which is why it is `None` and not a guess.
+#
+# Cross-checked against a signal that does not share its blind spot —
+# which statute each sheet cites under REGLAMENTACION VIGENTE, the
+# Régimen and the Estatuto for the docente and the EPCAPP for the
+# general. Of the 58 sheets whose citation says, **58 agree and none
+# disagree**; the other 28 cite a norm that names neither, and there the
+# section is the only thing that knows.
+DOCENTE_OPENS = ("tomo I", 45)
+GENERAL_OPENS = ("tomo II", 46)
+
+
+def escalafon(volume: str | None, page: int) -> str | None:
+    """Which escalafón a sheet of the Manual documents, or None if both.
+
+    It decides which of two parallel sets of rules applies, and they are
+    not interchangeable: the same licence has different articles and a
+    different procedure under each. Sending an agent of the escalafón
+    general to the docente sheet is the failure the Manual's own index
+    exists to prevent.
+    """
+    if volume == DOCENTE_OPENS[0]:
+        return "Docente" if page >= DOCENTE_OPENS[1] else None
+    if volume == GENERAL_OPENS[0]:
+        return "General" if page >= GENERAL_OPENS[1] else "Docente"
+    return None
+
+
 def printed_pages(pdf_path: Path) -> dict[int, int]:
     """Each page's own printed number, where the scan kept it legible."""
     found: dict[int, int] = {}
