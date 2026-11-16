@@ -1106,7 +1106,16 @@
    "inciso": "a",
    "annex": "ANEXO II",
    "citation": "Decreto 1.429/73 ANEXO II · Art. 1° inciso a)",
-   "regulation_status": "unpaired"
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:1:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 1,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 1° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
   },
   "provision:ANEXO_II:1:b": {
    "kind": "provision",
@@ -1115,7 +1124,7 @@
    "inciso": "b",
    "annex": "ANEXO II",
    "citation": "Decreto 1.429/73 ANEXO II · Art. 1° inciso b)",
-   "regulation_status": "unpaired"
+   "regulation_status": "unregulated"
   },
   "provision:ANEXO_II:2:-": {
    "kind": "provision",
@@ -4052,6 +4061,12 @@
    "end": "sheet:Manual_de_procedimientos_parte_II:75:0",
    "source": "indice.json",
    "escalafon": "General"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:1:a:reglamentacion",
+   "end": "provision:ANEXO_II:1:a",
+   "source": "regimen.json"
   },
   {
    "kind": "regulates",

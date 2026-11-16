@@ -195,16 +195,25 @@ class Licence(BaseModel):
     """A licence as the Manual tabulates it: one row of the template.
 
     Not a passage of text but the answer itself, field by field — which
-    is the whole point of having recovered the structure. The eleven
+    is the whole point of having recovered the structure. The twelve
     columns the CPE tabulated in 1995 are the shape of the reply, so a
     record that cannot fill the ones a licence always answers does not
     enter the corpus; `Table.problems` holds it back upstream of here.
+
+    `row` is carried and not left to be counted later. A page can
+    tabulate two licences, one per situación de revista, and when the
+    gate holds one of them back the other is still the row the sheet
+    prints it as. Recounting the survivors renames it, and anything that
+    identifies a sheet by position then moves under its own feet.
     """
 
     model_config = {"frozen": True}
 
     source: Source
     pdf_page: int = Field(gt=0)
+    row: int = Field(
+        default=0, ge=0, description="which row of the page's table — a page can hold two"
+    )
     title: str = Field(min_length=1, description="what the page calls this licence")
     article: str | None = Field(default=None, description="ARTICULO")
     code: str | None = Field(default=None, description="CODIGO A INFORMAR")

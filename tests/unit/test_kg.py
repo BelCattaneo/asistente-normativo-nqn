@@ -92,20 +92,24 @@ def test_two_licences_on_one_page_are_two_sheets_sharing_a_procedure():
     Keyed by page alone the second would overwrite the first, and the
     diagram belongs to the page, so both rows reach it.
     """
-    licence = {
-        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
-        "pdf_page": 57, "title": "LICENCIA", "code": "2404", "paid": "Con sueldo",
-        "days": "Treinta (30)", "regulation": "Art. 4° a", "supported_by": "Form. N* 003",
-        "citation": "pág. 57",
-    }
+    def licence(row):
+        return {
+            "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+            "pdf_page": 57, "row": row, "title": "LICENCIA", "code": "2404",
+            "paid": "Con sueldo", "days": "Treinta (30)", "regulation": "Art. 4° a",
+            "supported_by": "Form. N* 003", "citation": "pág. 57",
+        }
     procedures = [{
         "source": {"document": "Manual_de_procedimientos.pdf"},
         "pdf_page": 57, "crop": "x.png", "steps": [],
     }]
     nodes = {}
-    edges = _sheets([licence, dict(licence)], procedures, nodes)
+    edges = _sheets([licence(0), licence(1)], procedures, nodes)
     sheets = sorted(n for n in nodes if n.startswith("sheet:"))
-    assert len(sheets) == 2
+    assert sheets == [
+        "sheet:Manual_de_procedimientos:57:0",
+        "sheet:Manual_de_procedimientos:57:1",
+    ]
     assert [e.end for e in edges if e.kind == "has_procedure"] == [
         "procedure:Manual_de_procedimientos:57"
     ] * 2
@@ -118,3 +122,72 @@ def test_the_neighbours_of_a_node_can_be_asked_by_edge_kind():
     ))
     assert graph.neighbours("a", "conditions") == ("b",)
     assert set(graph.neighbours("a")) == {"b", "c"}
+
+
+def test_a_graph_short_of_the_corpus_says_so(tmp_path):
+    """It already happened: a graph was committed holding 37 `regulates`
+
+    where the corpus held 38, because the corpus on disk had been
+    written by a broken build and nothing compared the two. A short
+    closure reads exactly like a complete one.
+    """
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([
+        provision(6, "h"), provision(6, "h", nature="reglamentacion"), provision(7, "h"),
+    ]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "LICENCIA", "code": "1", "paid": "Con sueldo",
+        "days": "1", "regulation": "Art. 6° h", "supported_by": "", "citation": "p43",
+    }]))
+    # An index naming two licences where the graph can build only one.
+    (tmp_path / "indice.json").write_text(json.dumps([
+        {"name": "A", "escalafon": "Docente", "topic": None, "pdf_page": None, "volume": None},
+        {"name": "A", "escalafon": "Docente", "topic": None, "pdf_page": None, "volume": None},
+    ]))
+    graph, missing = build(tmp_path)
+    assert graph.by_kind["regulates"] == 1
+    assert not [m for m in missing if m.startswith("regulates")]
+
+    (tmp_path / "regimen.json").write_text(json.dumps([
+        provision(6, "h"), provision(6, "h", nature="reglamentacion"),
+        provision(7, "h"), provision(7, "h", nature="reglamentacion"),
+    ]))
+    _, missing = build(tmp_path)
+    assert [m for m in missing if m.startswith("regulates")] == []
+
+
+def test_a_node_missing_for_a_record_is_reported(tmp_path):
+    """One node per record is an identity, not a threshold."""
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "LICENCIA", "code": "1", "paid": "x",
+        "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
+    }] * 2))  # two records on the same page and row: one node, two records
+    _, missing = build(tmp_path)
+    assert any(m.startswith("sheet:") for m in missing), missing
+
+
+def test_a_sheet_keeps_its_name_when_the_row_beside_it_is_held_back():
+    """The gate can hold row 0 and pass row 1.
+
+    Recounting the survivors would rename the one that entered, and the
+    graph is versioned precisely so a diff shows what moved.
+    """
+    def licence(row):
+        return {
+            "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+            "pdf_page": 57, "row": row, "title": "LICENCIA", "code": "2404",
+            "paid": "Con sueldo", "days": "30", "regulation": "", "supported_by": "",
+            "citation": "pág. 57",
+        }
+
+    both, only_second = {}, {}
+    _sheets([licence(0), licence(1)], [], both)
+    _sheets([licence(1)], [], only_second)
+    assert set(only_second) < set(both)
+    assert "sheet:Manual_de_procedimientos:57:1" in only_second

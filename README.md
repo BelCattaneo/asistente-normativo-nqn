@@ -38,6 +38,8 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/index_tematico.py  el índice temático del tomo II, y en qué hoja cae cada entrada
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
+    src/kg/vocabulary.py           qué puede decir el grafo: tipos de nodo y arista, conjunto cerrado
+    src/kg/build.py                une el corpus en relaciones y comprueba que no pierda ninguna
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico
@@ -133,6 +135,38 @@ puede decir a qué columna pertenece su texto, así que ahí la transcripción n
 Las cosechadas entran **planas**: la unidad citable es la página, no el artículo. Parsear cien
 documentos hasta el artículo es trabajo que el POC no necesita — las cuatro que gobiernan sus
 licencias se leen así de fino, las otras noventa y seis alcanza con que sean encontrables.
+
+### Armar el grafo normativo
+
+    PYTHONPATH=src python -m rag.ingestion.cli graph   # corpus -> data/graph/normativa.json
+
+Une el corpus en relaciones. Separado de `build` a propósito: ése convierte documentos en
+registros, éste convierte registros en relaciones, y una falla en uno no tiene que parecerse a
+una falla en el otro.
+
+Lo que resuelve es la **clausura**, que es lo que la similitud no puede dar. El `Art. 6° inciso
+h)` concede la licencia deportiva y dice *«Sin reglamentación»*; la condición que hace verdadera
+la respuesta —solo para justas internacionales, con constancia del Comité Olímpico— está en el
+`Art. 7° inciso h)`, otro artículo que casi no comparte palabras. Ningún buscador está obligado
+a traer los dos; la arista `conditions` los une **por regla**, y medido cierra 11 de 11.
+
+| arista | qué une | cuántas |
+|---|---|---:|
+| `conditions` | el derecho con su condición, por la letra | 11 |
+| `regulates` | la provisión con el texto que la reglamenta | 38 |
+| `processed_by` | la licencia del índice con la hoja que la tramita | 76 |
+| `has_procedure` | la hoja con su diagrama de carriles | 78 |
+| `supported_by` | la hoja con el formulario que exige | 60 |
+
+**El grafo se versiona, el corpus no.** Sus errores son silenciosos: si falta una arista la
+clausura devuelve de menos y el verificador, que chequea contra el grafo, no puede ver la
+ausencia. Un archivo en git, ordenado y con una arista por línea, es lo único que convierte una
+arista perdida en un diff que alguien lee.
+
+Por lo mismo el comando **informa lo que no pudo construir**. `expires_in` y `governs_for` están
+declaradas y vacías, cada una con su motivo, y se comprueba que cada registro del corpus haya
+dado su nodo: son identidades, no umbrales. Esa comprobación existe porque la falla ya ocurrió —
+se versionó un grafo con 37 `regulates` donde el corpus tenía 38.
 
 ### Recortar los diagramas de carriles
 

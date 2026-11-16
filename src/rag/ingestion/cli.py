@@ -393,7 +393,9 @@ def _licences(
         if missing:
             held.append(f"{where}: nothing read under {', '.join(missing)}")
             continue
-        made.append(Licence(source=source, pdf_page=page, title=title, **fields))
+        made.append(
+            Licence(source=source, pdf_page=page, row=int(label), title=title, **fields)
+        )
 
     # A key only counts as applied when a row of this page claimed it,
     # which is what makes the ones nobody claimed visible.

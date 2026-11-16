@@ -85,6 +85,16 @@ class Graph:
         return tuple(sorted(set(self.nodes) - touched))
 
 
+def sheet_id(document: str, page: int, row: int) -> str:
+    """How a row of the Manual's template is named, in one place.
+
+    The row comes from the record and is never recounted: the gate can
+    hold one row of a page back, and renumbering what survives would
+    rename the other one between builds.
+    """
+    return node_id("sheet", Path(document).stem, page, row)
+
+
 def _load(name: str, corpus: Path) -> list[dict]:
     path = corpus / f"{name}.json"
     return json.loads(path.read_text(encoding="utf-8")) if path.exists() else []
@@ -109,16 +119,60 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     edges += _sheets(licences, procedures, nodes)
     edges += _licences(index, licences, nodes)
 
+    graph = Graph(nodes, tuple(edges))
     built = {edge.kind for edge in edges}
-    missing = [
-        f"{kind}: {why}" for kind, why in UNPOPULATED.items() if kind not in built
-    ]
+    missing = [f"{kind}: {why}" for kind, why in UNPOPULATED.items() if kind not in built]
     missing += [
         f"{kind}: declared but nothing was built"
-        for kind in ("conditions", "regulates", "processed_by", "has_procedure", "supported_by")
-        if kind not in built
+        for kind in EdgeKind.__args__
+        if kind not in built and kind not in UNPOPULATED
     ]
-    return Graph(nodes, tuple(edges)), missing
+    return graph, missing + _conserved(graph, regimen, licences, index, procedures)
+
+
+def _conserved(
+    graph: Graph,
+    regimen: list[dict],
+    licences: list[dict],
+    index: list[dict],
+    procedures: list[dict],
+) -> list[str]:
+    """Every record that should have become a node did.
+
+    The graph's failures are silent, and this one has already happened:
+    a graph was committed holding 37 `regulates` where the corpus held
+    38, because the corpus on disk had been written by a broken build
+    and nothing compared the two. A short closure reads exactly like a
+    complete one.
+
+    These are identities and not thresholds — one node per record, no
+    judgement involved — so anything but equality is a builder that
+    stopped matching or a corpus that is not the one it was built from.
+    """
+    kinds: dict[str, int] = defaultdict(int)
+    for node in graph.nodes.values():
+        kinds[node["kind"]] += 1
+
+    expected = {
+        "sheet": len(licences),
+        "procedure": len(procedures),
+        "licence": len({(entry["name"], entry["escalafon"]) for entry in index}),
+        "provision": sum(1 for record in regimen if record["article"]),
+    }
+    found = [
+        f"{kind}: {kinds[kind]} nodes for {count} records of the corpus"
+        for kind, count in expected.items()
+        if kinds[kind] != count
+    ]
+    regulations = sum(
+        1 for r in regimen if r["article"] and r["nature"] == "reglamentacion"
+    )
+    if graph.by_kind.get("regulates", 0) != regulations:
+        found.append(
+            f"regulates: {graph.by_kind.get('regulates', 0)} edges for "
+            f"{regulations} regulation records"
+        )
+    return found
 
 
 def _provisions(regimen: list[dict], nodes: dict[str, dict]) -> list[Edge]:
@@ -189,13 +243,10 @@ def _sheets(
     """
     edges: list[Edge] = []
     drawn = {(p["source"]["document"], p["pdf_page"]): p for p in procedures}
-    seen: dict[tuple[str, int], int] = defaultdict(int)
 
     for licence in licences:
         document, page = licence["source"]["document"], licence["pdf_page"]
-        row = seen[(document, page)]
-        seen[(document, page)] += 1
-        sheet = node_id("sheet", Path(document).stem, page, row)
+        sheet = sheet_id(document, page, licence["row"])
         nodes[sheet] = {
             "kind": "sheet",
             "title": licence["title"],
@@ -238,8 +289,9 @@ def _licences(index: list[dict], licences: list[dict], nodes: dict[str, dict]) -
     edges: list[Edge] = []
     rows: dict[tuple[str, int], list[str]] = defaultdict(list)
     for licence in licences:
-        key = (Path(licence["source"]["document"]).stem, licence["pdf_page"])
-        rows[key].append(node_id("sheet", key[0], key[1], len(rows[key])))
+        document = licence["source"]["document"]
+        key = (Path(document).stem, licence["pdf_page"])
+        rows[key].append(sheet_id(document, licence["pdf_page"], licence["row"]))
 
     for entry in index:
         licence = node_id("licence", entry["name"], entry["escalafon"])
