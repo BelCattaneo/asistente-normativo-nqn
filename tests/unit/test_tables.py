@@ -102,16 +102,25 @@ def test_merging_an_empty_page_finds_nothing():
 
 # --- the gate: an unsafe table does not enter the corpus ----------------
 
-def table(rows, columns=CANONICAL_COLUMNS):
-    from rag.ingestion.tables import Table
+def table(rows, *, crossed=None, joined=None, columns=CANONICAL_COLUMNS, heights=None):
+    """A table, with each band's own measurements when a test needs them.
 
-    boundaries = tuple(float(i) for i in range(columns + 1))
-    return Table(
-        page=43,
-        grid=Grid(boundaries, rows=tuple(float(i) for i in range(len(rows) + 1))),
-        cells=tuple(rows),
-        spilled=(),
+    Unmeasured bands stand for a grid nobody read off an image — all
+    crossed, all the same height — which is what the gate tests want.
+    """
+    from rag.ingestion.tables import Table, _share
+
+    edges = [0.0]
+    for height in heights or [10.0] * len(rows):
+        edges.append(edges[-1] + height)
+    grid = Grid(
+        tuple(float(i) for i in range(columns + 1)),
+        rows=tuple(edges),
+        crossed=tuple(crossed or [1.0] * len(rows)),
+        joined=tuple(joined or ()),
     )
+    cells, displaced = _share(tuple(rows), grid.joined)
+    return Table(page=43, grid=grid, cells=cells, spilled=displaced)
 
 
 def licence_row(**overrides):
@@ -203,23 +212,6 @@ def test_the_full_width_threshold_leaves_room_for_a_faded_border():
 
 # --- a band of the grid is not always a row of the table ---------------
 
-def ruled(rows, *, crossed=None, joined=None, columns=CANONICAL_COLUMNS, heights=None):
-    """A table whose bands can be given their own measurements."""
-    from rag.ingestion.tables import Table, _share
-
-    edges = [0.0]
-    for height in heights or [10.0] * len(rows):
-        edges.append(edges[-1] + height)
-    grid = Grid(
-        tuple(float(i) for i in range(columns + 1)),
-        rows=tuple(edges),
-        crossed=tuple(crossed or [1.0] * len(rows)),
-        joined=tuple(joined or ()),
-    )
-    cells, displaced = _share(tuple(rows), grid.joined)
-    return Table(page=43, grid=grid, cells=cells, spilled=displaced)
-
-
 def test_the_footnotes_below_the_table_are_not_a_row():
     """They cite norms like a licence does, and the table's rules stop above them.
 
@@ -227,9 +219,9 @@ def test_the_footnotes_below_the_table_are_not_a_row():
     the swimlane. Read as rows they would enter the corpus as licences.
     """
     footnotes = licence_row(**{"0": "- Esta licencia Ley 1974 será acordada"})
-    assert ruled([header_row(), licence_row(), footnotes]).rows_checked == 2
-    held = ruled([header_row(), licence_row(), footnotes], crossed=[1.0, 1.0, 0.0])
-    assert held.rows_checked == 1
+    assert len(table([header_row(), licence_row(), footnotes]).data_rows) == 2
+    held = table([header_row(), licence_row(), footnotes], crossed=[1.0, 1.0, 0.0])
+    assert len(held.data_rows) == 1
 
 
 def test_a_header_mangled_into_citing_a_norm_is_not_a_row():
@@ -239,15 +231,15 @@ def test_a_header_mangled_into_citing_a_norm_is_not_a_row():
     row; what it is not is as tall as a row of text.
     """
     mangled = licence_row(**{"0": "LOMO O —>$|.>7 e", "4": "|R EOLAMENTACIÓN Dto Ra RS"})
-    assert ruled([mangled, licence_row()], heights=[50.0, 50.0]).rows_checked == 2
-    held = ruled([mangled, licence_row()], heights=[6.0, 50.0])
-    assert held.rows_checked == 1
+    assert len(table([mangled, licence_row()], heights=[50.0, 50.0]).data_rows) == 2
+    held = table([mangled, licence_row()], heights=[6.0, 50.0])
+    assert len(held.data_rows) == 1
     assert held.data_rows[0][0] == "Art. 6° inc. h)"
 
 
 def test_a_band_with_no_measurement_is_still_a_row():
     """Unmeasured must not read as unsound: it would invent a failure."""
-    assert ruled([licence_row(), licence_row()], crossed=[]).rows_checked == 2
+    assert len(table([licence_row(), licence_row()], crossed=[]).data_rows) == 2
 
 
 # --- a cell shared with the row above ----------------------------------
@@ -256,11 +248,11 @@ def test_a_cell_the_rule_does_not_cross_continues_the_one_above():
     """Pages 57 and 58 print the article once for two situaciones de revista."""
     second = licence_row(**{"0": "", "1": "", "4": "Art. 89° Ley 14473"})
     rows = [header_row(), licence_row(**{"1": "2404 a"}), second]
-    assert ruled(rows).problems == ("row 1: nothing read under ARTICULO, CODIGO A INFORMAR",)
+    assert table(rows).problems == ("row 1: nothing read under ARTICULO, CODIGO A INFORMAR",)
 
-    shared = ruled(rows, joined=[(False,) * CANONICAL_COLUMNS, (False,) * CANONICAL_COLUMNS,
+    shared = table(rows, joined=[(False,) * CANONICAL_COLUMNS, (False,) * CANONICAL_COLUMNS,
                                  (True, True) + (False,) * (CANONICAL_COLUMNS - 2)])
-    assert shared.rows_checked == 2
+    assert len(shared.data_rows) == 2
     assert shared.data_rows[1][0] == "Art. 6° inc. h)"
     assert shared.data_rows[1][1] == "2404 a"
     assert shared.problems == ()
@@ -268,7 +260,7 @@ def test_a_cell_the_rule_does_not_cross_continues_the_one_above():
 
 def test_ink_inside_a_shared_cell_is_reported_not_dropped():
     """Page 56 of tomo I reads a `y` under a code of 2000."""
-    shared = ruled(
+    shared = table(
         [licence_row(**{"1": "2000"}), licence_row(**{"1": "y"})],
         joined=[(False,) * CANONICAL_COLUMNS, (False, True) + (False,) * (CANONICAL_COLUMNS - 2)],
     )
@@ -282,8 +274,8 @@ def test_the_readings_are_merged_cell_by_cell():
     """Page 54 of tomo I loses the code under one mode and the pay under the other."""
     from rag.ingestion.tables import merge
 
-    default = ruled([licence_row(**{"10": ""})])
-    block = ruled([licence_row(**{"1": "", "10": "Con sueldo"})])
+    default = table([licence_row(**{"10": ""})])
+    block = table([licence_row(**{"1": "", "10": "Con sueldo"})])
     both = merge([default, block])
     assert both.data_rows[0][1] == "c1"
     assert both.data_rows[0][10] == "Con sueldo"
@@ -294,8 +286,8 @@ def test_a_reading_does_not_overwrite_what_another_already_read():
     """The merge adds what a reading missed; it does not arbitrate spelling."""
     from rag.ingestion.tables import merge
 
-    assert merge([ruled([licence_row(**{"1": "2000"})]),
-                  ruled([licence_row(**{"1": "20OO"})])]).data_rows[0][1] == "2000"
+    assert merge([table([licence_row(**{"1": "2000"})]),
+                  table([licence_row(**{"1": "20OO"})])]).data_rows[0][1] == "2000"
 
 
 def test_readings_that_disagree_on_the_grid_are_not_merged():
@@ -305,7 +297,7 @@ def test_readings_that_disagree_on_the_grid_are_not_merged():
     from rag.ingestion.tables import merge
 
     with pytest.raises(ValueError, match="grid"):
-        merge([ruled([licence_row()]), ruled([licence_row()], columns=CANONICAL_COLUMNS - 1)])
+        merge([table([licence_row()]), table([licence_row()], columns=CANONICAL_COLUMNS - 1)])
 
 
 def test_rules_invented_inside_one_cell_do_not_lose_the_layout():

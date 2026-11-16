@@ -242,45 +242,59 @@ def load_cell_fixes(path: Path = CELL_FIXES) -> dict[str, dict[str, str | None]]
     sheet leaves that cell empty, which is an answer and not a miss:
     page 56 of tomo I really does print nothing under CON O SIN SUELDO
     for its second situación de revista.
+
+    Checked on load rather than trusted. A field name that is not one of
+    the template's columns would otherwise be dropped without a word —
+    the record model ignores what it does not know — and the row would
+    then be held back for a cell somebody had already read off the page.
     """
     if not path.exists():
         return {}
-    return json.loads(path.read_text(encoding="utf-8"))
+    fixes = json.loads(path.read_text(encoding="utf-8"))
+    for key, cells in fixes.items():
+        document, _, rest = str(key).partition(":")
+        page, _, row = rest.partition(":")
+        if not document or not page.isdigit() or not row.isdigit():
+            raise ValueError(f"{path}: `{key}` is not <document>:<page>:<row>")
+        if unknown := sorted(set(cells) - set(LICENCE_FIELDS)):
+            raise ValueError(
+                f"{path}: `{key}` names no column of the template: {', '.join(unknown)}"
+            )
+    return fixes
 
 
 def _licences(
     source: Source, page: int, title: str, table: Table, fixes: dict[str, dict[str, str | None]]
-) -> tuple[list[Licence], list[str]]:
-    """Every licence a page tabulates, and what held a row back.
+) -> tuple[list[Licence], list[str], set[str]]:
+    """Every licence a page tabulates, what held a row back, and which
+    hand-read cells were applied.
 
-    One per row and not one per page: four pages of the Manual tabulate
-    the same article twice, once per situación de revista, and each has
-    its own regulation, its own day count and its own consequence. Taking
-    only the first row dropped the other silently.
+    One licence per row and not one per page: four pages of the Manual
+    tabulate the same article twice, once per situación de revista, and
+    each has its own regulation, its own day count and its own
+    consequence. Taking only the first row dropped the other silently.
 
     A table whose rules were not all found has no trustworthy row at all
     — nobody can say which column its text belongs to — so there the
     hand-read cells are not a correction but the row itself.
+
+    Which keys were applied comes back so that a transcription nobody's
+    page ever claimed is reported instead of sitting in the file unused.
     """
     prefix = f"{_key(source, page)}:"
     by_hand = {key[len(prefix) :]: value for key, value in fixes.items() if key.startswith(prefix)}
 
     if table.structural:
         if not by_hand:
-            return [], [f"{source.volume} p{page}: {table.structural[0]}"]
-        rows = [({}, by_hand[number]) for number in sorted(by_hand)]
+            return [], [f"{source.volume} p{page}: {table.structural[0]}"], set()
+        rows = [({}, by_hand[row]) for row in sorted(by_hand, key=int)]
+        applied = set(by_hand)
     else:
         rows = [
-            (
-                {
-                    name: (row[index].strip() or None)
-                    for index, name in enumerate(LICENCE_FIELDS)
-                    if index < len(row)
-                },
-                by_hand.get(str(number), {}),
-            )
+            (_fields(row), by_hand.get(str(number), {}))
             for number, row in enumerate(table.data_rows)
         ]
+        applied = {row for row in by_hand if int(row) < len(table.data_rows)}
 
     made: list[Licence] = []
     held: list[str] = []
@@ -291,12 +305,21 @@ def _licences(
             for field, header in zip(MUST_ANSWER, REQUIRED, strict=True)
             if field not in answered and fields.get(field) is None
         ]
-        where = f"{source.volume} p{page}" + (f" fila {number}" if len(rows) > 1 else "")
+        where = f"{source.volume} p{page}" + (f" row {number}" if len(rows) > 1 else "")
         if missing:
-            held.append(f"{where}: nada bajo {', '.join(missing)}")
+            held.append(f"{where}: nothing read under {', '.join(missing)}")
             continue
         made.append(Licence(source=source, pdf_page=page, title=title, **fields))
-    return made, held
+    return made, held, {prefix + row for row in applied}
+
+
+def _fields(row: tuple[str, ...]) -> dict[str, str | None]:
+    """One row of the template, as the fields of a licence."""
+    return {
+        name: (row[index].strip() or None)
+        for index, name in enumerate(LICENCE_FIELDS)
+        if index < len(row)
+    }
 
 
 def _key(source: Source, page: int) -> str:
@@ -316,6 +339,7 @@ def build_manual(out_dir: Path) -> list[str]:
     held_back: list[str] = []
     transcribed = load_transcriptions(TRANSCRIPTIONS)
     cell_fixes = load_cell_fixes()
+    applied: set[str] = set()
 
     for source, readings in MANUAL_VOLUMES:
         available = tuple(pdf for pdf in readings if pdf.exists())
@@ -351,9 +375,18 @@ def build_manual(out_dir: Path) -> list[str]:
                         ),
                     )
                 )
-            made, held = _licences(source, page, titles.get(page, "?"), table, cell_fixes)
+            made, held, used = _licences(source, page, titles.get(page, "?"), table, cell_fixes)
             licences += made
             held_back += held
+            applied |= used
+
+    # A hand transcription nobody's page ever claimed is work that was
+    # done and then quietly ignored — the same silent loss the gate
+    # exists to prevent, only on the other side of it.
+    held_back += [
+        f"{CELL_FIXES}: `{key}` was read by hand and matched no row"
+        for key in sorted(set(cell_fixes) - applied)
+    ]
 
     lines = [
         write_json(out_dir / "licencias.json", licences),

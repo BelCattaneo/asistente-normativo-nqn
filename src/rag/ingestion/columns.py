@@ -353,10 +353,8 @@ def inherit_gutter(pages: list[PageColumns], words: list[list[Word]]) -> list[Pa
     if shared is None:
         return pages
     return [
-        _retry_with(page, shared, words[page.number - 1])
-        if page.layout == "single-column"
-        else page
-        for page in pages
+        _retry_with(page, shared, page_words) if page.layout == "single-column" else page
+        for page, page_words in zip(pages, words, strict=True)
     ]
 
 

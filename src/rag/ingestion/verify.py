@@ -282,7 +282,8 @@ def verify_document(pdf_path: Path | str) -> Report:
     report = Report()
     with pdfplumber.open(str(pdf_path)) as pdf:
         total_pages = len(pdf.pages)
-        read = [(words_of(page), float(page.width)) for page in pdf.pages]
+        scanned = [(words_of(page), float(page.width)) for page in pdf.pages]
+    words = [page_words for page_words, _ in scanned]
 
     # Split the way the parsers do, gutter inherited and all. Checking a
     # page on its own left the verifier certifying a different document:
@@ -290,11 +291,14 @@ def verify_document(pdf_path: Path | str) -> Report:
     # the pages whose heading crosses the gutter were conserved as the
     # single column that nothing downstream ever sees.
     pages = inherit_gutter(
-        [split_words(words, width, number) for number, (words, width) in enumerate(read, start=1)],
-        [words for words, _ in read],
+        [
+            split_words(page_words, width, number)
+            for number, (page_words, width) in enumerate(scanned, start=1)
+        ],
+        words,
     )
-    for page, (words, _) in zip(pages, read, strict=True):
-        check_conservation(page, words, report)
+    for page, page_words in zip(pages, words, strict=True):
+        check_conservation(page, page_words, report)
 
     labels: set[tuple[int, str]] = set()
     for page in pages:

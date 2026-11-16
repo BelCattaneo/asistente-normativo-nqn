@@ -162,12 +162,15 @@ class Table:
 
     @property
     def problems(self) -> tuple[str, ...]:
-        """What would make this table unsafe to put in the corpus.
+        """What this page, on its own, could not answer.
 
-        Empty is the only state in which it may be used. The rule from
-        the start was that an incomplete table is held back for manual
-        transcription rather than entered, because a column of text
-        sitting in its neighbour reads as data and is wrong.
+        The table's own account of itself, which is not the same as the
+        verdict: whether a licence enters the corpus is settled where
+        the cells read off the page by a person are known, and a row
+        held back here can still be answered there. What does not change
+        is the rule it came from — a column of text sitting in its
+        neighbour reads as data and is wrong, so it is held back rather
+        than entered.
         """
         return self.structural + tuple(
             f"row {number}: nothing read under {', '.join(missing)}"
@@ -224,16 +227,24 @@ class Table:
         against a band that fails only it: the row cites the norm that
         grants the licence, the table's columns are drawn through it, and
         it is as tall as a row of text rather than a header strip.
+
+        What nobody measured counts as sound. A grid built by hand
+        carries no such reading, and refusing its rows would be inventing
+        a failure out of an absence.
         """
         heights = self.band_heights
         tallest = max(heights, default=0.0)
-        return tuple(
-            row
-            for number, row in enumerate(self.cells)
-            if _is_data(row)
-            and self._crossing(number) >= MIN_COLUMNS_CROSSED
-            and (not tallest or heights[number] / tallest >= MIN_RELATIVE_HEIGHT)
-        )
+
+        def is_row(band: int, row: tuple[str, ...]) -> bool:
+            crossed = self.grid.crossed[band] if band < len(self.grid.crossed) else 1.0
+            height = heights[band] if band < len(heights) else tallest
+            return (
+                _is_data(row)
+                and crossed >= MIN_COLUMNS_CROSSED
+                and (not tallest or height / tallest >= MIN_RELATIVE_HEIGHT)
+            )
+
+        return tuple(row for band, row in enumerate(self.cells) if is_row(band, row))
 
     @property
     def band_heights(self) -> tuple[float, ...]:
@@ -241,25 +252,6 @@ class Table:
         return tuple(
             bottom - top for top, bottom in zip(self.grid.rows, self.grid.rows[1:], strict=False)
         )
-
-    def _crossing(self, band: int) -> float:
-        """What share of the table's columns cross a band.
-
-        Unmeasured counts as crossed: a grid built by hand has no such
-        reading, and refusing its rows would be inventing a failure.
-        """
-        if band >= len(self.grid.crossed):
-            return 1.0
-        return self.grid.crossed[band]
-
-    @property
-    def rows_checked(self) -> int:
-        """How many rows the gate actually looked at.
-
-        Reported because `usable` on a table with no data rows says
-        nothing was found, not that nothing is wrong.
-        """
-        return len(self.data_rows)
 
     @property
     def complete(self) -> bool:
@@ -304,14 +296,12 @@ def merge(readings: list[Table]) -> Table:
         )
 
     cells = [list(row) for row in first.cells]
-    for other in readings[1:]:
-        for r, row in enumerate(other.cells):
-            for c, cell in enumerate(row):
-                if r < len(cells) and c < len(cells[r]) and not cells[r][c].strip():
-                    cells[r][c] = cell
-
     spilled = list(first.spilled)
     for other in readings[1:]:
+        for row, read in zip(cells, other.cells, strict=False):
+            for column, cell in enumerate(read[: len(row)]):
+                if not row[column].strip():
+                    row[column] = cell
         spilled += [word for word in other.spilled if word not in spilled]
 
     return Table(
@@ -348,12 +338,12 @@ def _grid_of(page: pypdfium2.PdfPage, dpi: int) -> Grid | None:
     return Grid(
         tuple(x * scale for x in columns),
         tuple(y * scale for y in rows),
-        _crossing(image, rows, columns),
+        _crossings(image, rows, columns),
         _joins(image, rows, columns),
     )
 
 
-def _crossing(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[float, ...]:
+def _crossings(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[float, ...]:
     """How much of the table each band between two rules really carries.
 
     A rule drawn down the whole table crosses every one of its rows and
@@ -370,7 +360,7 @@ def _crossing(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[
 
 
 def _joins(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[tuple[bool, ...], ...]:
-    """For each cell, whether the rule above it is not drawn across it.
+    """Per band of the grid and per column, whether the rule above is missing there.
 
     That is how the template writes one cell shared by two rows: page 57
     of tomo I prints `4° a` once and rules the row below it only from the
@@ -378,10 +368,14 @@ def _joins(image: Image.Image, rows: list[int], columns: list[int]) -> tuple[tup
     written there and not because nothing was read. Measured there and on
     page 58: the dividing rule covers 0.00 of the first two columns and
     0.94 to 1.00 of the other ten.
+
+    One entry per band and not per rule, so that it lines up with
+    `Grid.crossed` and with the cells: the last rule is the table's foot
+    and has no band under it.
     """
     ink = _ink(image)
     found = []
-    for y in rows:
+    for y in rows[:-1]:
         band = ink[max(y - RULE_MERGE, 0) : y + RULE_MERGE + 1]
         drawn = []
         for left, right in zip(columns, columns[1:], strict=False):

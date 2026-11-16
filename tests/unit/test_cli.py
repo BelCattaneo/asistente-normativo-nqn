@@ -6,7 +6,10 @@ held back, and that a cell nobody could read is answered by a person
 rather than guessed.
 """
 
+import json
 from datetime import date
+
+import pytest
 
 from rag.ingestion.cli import _licences, load_cell_fixes
 from rag.ingestion.record import Source
@@ -50,27 +53,27 @@ def test_a_page_that_tabulates_two_licences_yields_two():
     Each has its own regulation and its own day count, so keeping only
     the first row dropped the other without saying so.
     """
-    made, held = _licences(MANUAL, 57, "LICENCIA", table([row(), row(**{"4": "Art. 89°"})]), {})
+    made, held, _ = _licences(MANUAL, 57, "LICENCIA", table([row(), row(**{"4": "Art. 89°"})]), {})
     assert held == []
     assert [licence.regulation for licence in made] == ["c4", "Art. 89°"]
 
 
 def test_a_row_missing_a_column_a_licence_must_answer_is_held_back():
-    made, held = _licences(MANUAL, 70, "LICENCIA", table([row(**{"1": ""})]), {})
+    made, held, _ = _licences(MANUAL, 70, "LICENCIA", table([row(**{"1": ""})]), {})
     assert made == []
-    assert held == ["tomo I p70: nada bajo CODIGO A INFORMAR"]
+    assert held == ["tomo I p70: nothing read under CODIGO A INFORMAR"]
 
 
 def test_only_the_row_that_fails_is_held_back():
     """The page's other licence is correct and enters."""
-    made, held = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), {})
+    made, held, _ = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), {})
     assert [licence.code for licence in made] == ["c1"]
-    assert held == ["tomo I p56 fila 1: nada bajo CON O SIN SUELDO"]
+    assert held == ["tomo I p56 row 1: nothing read under CON O SIN SUELDO"]
 
 
 def test_a_cell_read_off_the_page_lets_the_row_in():
     fixes = {"Manual_de_procedimientos:70:0": {"code": "2000"}}
-    made, held = _licences(MANUAL, 70, "LICENCIA", table([row(**{"1": ""})]), fixes)
+    made, held, _ = _licences(MANUAL, 70, "LICENCIA", table([row(**{"1": ""})]), fixes)
     assert held == []
     assert made[0].code == "2000"
 
@@ -82,21 +85,21 @@ def test_a_cell_the_sheet_leaves_empty_is_an_answer():
     nothing to read there, which is not a failure to read.
     """
     fixes = {"Manual_de_procedimientos:56:1": {"paid": None}}
-    made, held = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), fixes)
+    made, held, _ = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), fixes)
     assert held == []
     assert made[1].paid is None
 
 
 def test_a_fix_for_one_row_does_not_answer_for_another():
     fixes = {"Manual_de_procedimientos:56:0": {"paid": "Con sueldo"}}
-    made, held = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), fixes)
+    made, held, _ = _licences(MANUAL, 56, "LICENCIA", table([row(), row(**{"10": ""})]), fixes)
     assert len(made) == 1
-    assert held == ["tomo I p56 fila 1: nada bajo CON O SIN SUELDO"]
+    assert held == ["tomo I p56 row 1: nothing read under CON O SIN SUELDO"]
 
 
 def test_a_table_whose_rules_were_not_all_found_is_held_back_whole():
     """Nobody can say which column its text belongs to, so no cell is readable."""
-    made, held = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), {})
+    made, held, _ = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), {})
     assert made == []
     assert "26 columns" in held[0]
 
@@ -108,7 +111,7 @@ def test_an_unreadable_table_may_be_transcribed_by_hand():
             "article": "78 Inc e)", "code": "2278 E", "paid": "Con sueldo"
         }
     }
-    made, held = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), fixes)
+    made, held, _ = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), fixes)
     assert held == []
     assert (made[0].article, made[0].code) == ("78 Inc e)", "2278 E")
     assert made[0].level is None
@@ -116,11 +119,42 @@ def test_an_unreadable_table_may_be_transcribed_by_hand():
 
 def test_a_half_transcribed_row_does_not_enter():
     fixes = {"Manual_de_procedimientos:67:0": {"article": "78 Inc e)"}}
-    made, held = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), fixes)
+    made, held, _ = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), fixes)
     assert made == []
-    assert held == ["tomo I p67: nada bajo CODIGO A INFORMAR, CON O SIN SUELDO"]
+    assert held == ["tomo I p67: nothing read under CODIGO A INFORMAR, CON O SIN SUELDO"]
 
 
 def test_no_file_of_hand_read_cells_is_not_an_error(tmp_path):
     """The pipeline has to run on a clean checkout."""
     assert load_cell_fixes(tmp_path / "celdas.json") == {}
+
+
+def test_a_cell_read_by_hand_that_matches_no_row_is_reported():
+    """Otherwise the transcription sits in the file unused and unnoticed.
+
+    It is the same silent loss the gate exists to prevent, on the other
+    side of it: a person read the page and nothing used what they read.
+    """
+    fixes = {"Manual_de_procedimientos:56:7": {"paid": "Con sueldo"}}
+    made, held, used = _licences(MANUAL, 56, "LICENCIA", table([row(), row()]), fixes)
+    assert len(made) == 2
+    assert used == set()
+
+
+def test_a_field_the_template_does_not_have_is_refused_on_load(tmp_path):
+    """`codigo` for `code` would be dropped without a word.
+
+    The record model ignores what it does not know, so the row would be
+    held back for the very cell somebody had just read off the page.
+    """
+    path = tmp_path / "celdas.json"
+    path.write_text(json.dumps({"Manual_de_procedimientos:70:0": {"codigo": "2000"}}))
+    with pytest.raises(ValueError, match="codigo"):
+        load_cell_fixes(path)
+
+
+def test_a_key_that_is_not_document_page_row_is_refused_on_load(tmp_path):
+    path = tmp_path / "celdas.json"
+    path.write_text(json.dumps({"Manual_de_procedimientos:70": {"code": "2000"}}))
+    with pytest.raises(ValueError, match="document"):
+        load_cell_fixes(path)
