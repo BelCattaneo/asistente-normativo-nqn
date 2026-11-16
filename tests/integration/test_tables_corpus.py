@@ -101,3 +101,46 @@ def test_the_transcribed_procedures_are_sound():
     loaded = load_transcriptions(Path("data/transcriptions/swimlanes.json"))
     assert len(loaded) >= 7
     assert all(diagram.usable for diagram in loaded.values())
+
+
+# --- the cell two rows share, read off the rules ------------------------
+
+SHARED_CELL_PAGES = [56, 57, 58]
+
+
+def test_the_rule_between_two_licence_rows_skips_the_shared_columns():
+    """Page 57 prints `4° a` once for two situaciones de revista.
+
+    Nothing in the text says the cell is shared — it is simply blank
+    below. The only evidence is the rule, and it is not drawn there:
+    measured, it covers 0.00 of the first two columns and 0.94 to 1.00
+    of the other ten. Reading that blank as text the OCR lost is what
+    held this page and page 58 out of the corpus.
+    """
+    from rag.ingestion.tables import find_grid
+
+    grid = find_grid(MANUAL, 57)
+    shared = [tuple(c for c, joined in enumerate(band) if joined) for band in grid.joined]
+    assert shared == [(), (), (0, 1)]
+
+
+def test_a_shared_cell_carries_its_value_down_to_the_second_licence():
+    """Both rows are licences of the same article, with different rules.
+
+    Without this the second row has no article and no code, the gate
+    holds the page back, and three licences leave the corpus.
+    """
+    from rag.ingestion.tables import merge, read_tables
+
+    block = MANUAL.with_name(MANUAL.name.replace(".reocr", ".reocr-block"))
+    by_page: dict[int, list] = {}
+    for pdf in (MANUAL, block):
+        if pdf.exists():
+            for read in read_tables(pdf, SHARED_CELL_PAGES):
+                by_page.setdefault(read.page, []).append(read)
+
+    table = merge(by_page[57])
+    assert len(table.data_rows) == 2
+    article, code = table.data_rows[0][0], table.data_rows[0][1]
+    assert (table.data_rows[1][0], table.data_rows[1][1]) == (article, code)
+    assert table.problems == ()
