@@ -140,3 +140,88 @@ def test_a_sheet_that_fits_worse_is_still_left_out():
     )
     assert {(m.volume, m.page) for m in found.matched} == {("tomo II", 58)}
     assert found.unlisted_pages == (("tomo II", 59),)
+
+
+# --- the two escalafones are not interchangeable ------------------------
+
+def docente_sheets(volume, page):
+    """Volume I from page 45 is the docente part; volume II from 46, the general."""
+    if volume == "tomo I":
+        return "Docente" if page >= 45 else None
+    return "General" if page >= 46 else "Docente"
+
+
+def test_an_entry_does_not_claim_the_other_escalafon_sheet():
+    """Both sections print the same titles, so the title alone pairs them wrong.
+
+    Sending an agent of the escalafón general to the docente sheet is
+    the one thing this index exists to stop.
+    """
+    found = contrast(
+        [entry("Licencia por maternidad", escalafon="General")],
+        {("tomo I", 64): "LICENCIA POR MATERNIDAD", ("tomo II", 58): "LICENCIA POR MATERNIDAD"},
+        docente_sheets,
+    )
+    assert {(m.volume, m.page) for m in found.matched} == {("tomo II", 58)}
+
+
+def test_a_sheet_set_aside_is_reported_not_dropped():
+    """And the sheet it was claiming goes back to being unclaimed.
+
+    Filtering outside the contrast left three sheets orphaned with
+    nothing saying so, because the unclaimed list was already computed.
+    """
+    found = contrast(
+        [entry("Licencia por maternidad", escalafon="General")],
+        {("tomo I", 64): "LICENCIA POR MATERNIDAD", ("tomo II", 58): "LICENCIA POR MATERNIDAD"},
+        docente_sheets,
+    )
+    assert [(m.volume, m.page) for m in found.other_escalafon] == [("tomo I", 64)]
+    assert found.unlisted_pages == (("tomo I", 64),)
+
+
+def test_an_entry_whose_only_sheet_is_the_other_escalafon_lands_nowhere():
+    """It is a promise the Manual does not keep for that escalafón."""
+    found = contrast(
+        [entry("Licencia por maternidad", escalafon="General")],
+        {("tomo I", 64): "LICENCIA POR MATERNIDAD"},
+        docente_sheets,
+    )
+    assert not found.matched
+    assert [e.name for e in found.missing_table] == ["Licencia por maternidad"]
+
+
+def test_an_entry_for_both_escalafones_claims_either_sheet():
+    found = contrast(
+        [entry("Licencia especial deportiva", escalafon="Ambos")],
+        {
+            ("tomo I", 43): "LICENCIA ESPECIAL DEPORTIVA",
+            ("tomo II", 58): "LICENCIA ESPECIAL DEPORTIVA",
+        },
+        docente_sheets,
+    )
+    assert len(found.matched) == 2
+
+
+def test_a_sheet_in_the_common_part_serves_both():
+    """Before either specific section opens, the Manual documents both."""
+    found = contrast(
+        [entry("Licencia ordinaria", escalafon="General")],
+        {("tomo I", 20): "LICENCIA ORDINARIA PARA DESCANSO ANUAL"},
+        docente_sheets,
+    )
+    assert len(found.matched) == 1
+
+
+def test_two_entries_of_one_escalafon_on_a_sheet_are_reported():
+    """The index wraps its long lines and the OCR makes the tail an entry.
+
+    A sheet serving the docente and the general entry of one licence is
+    legitimate; two of the same escalafón is a fragment.
+    """
+    found = contrast(
+        [entry("Licencia por razones particulares"), entry("Po razones particulares")],
+        {("tomo II", 2): "LICENCIA POR RAZONES PARTICULARES"},
+        docente_sheets,
+    )
+    assert found.contested == (("tomo II", 2),)

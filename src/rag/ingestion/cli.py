@@ -25,12 +25,9 @@ from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
 from rag.ingestion.index_tematico import (
-    PAGE_TITLE_RE,
     Entry,
-    Match,
     contrast,
     cross_read,
-    layout_text,
     page_titles,
 )
 from rag.ingestion.record import Catalogued, Licence, Procedure, Record, Source
@@ -177,56 +174,45 @@ def build_index(out_dir: Path) -> list[str]:
     from 65 to 60 — and subtracting it misplaces 20 of the 76 entries,
     among them maternidad, adopción and matrimonio.
     """
-    original = sources.raw_path(sources.MANUAL_II.document)
-    reocred = Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf")
+    # The volume the index is printed in, and its first reading, taken
+    # from the same table the tables are read from rather than named
+    # again here: a second spelling of the path is one that can drift.
+    reocred = next(r[0] for source, r in MANUAL_VOLUMES if source is sources.MANUAL_II)
     if not reocred.exists():
         return [f"  /!\\ {reocred.name} missing — run scripts/reocr_manual.sh"]
 
+    # The first reading of each volume wins, as it does when the tables
+    # are read. `|=` would let the last one overwrite the title text, and
+    # which OCR pass names a sheet would then depend on tuple order.
     titles: dict[tuple[str, int], str] = {}
-    for source, pdf in MANUAL_VOLUMES:
-        available = next((p for p in pdf if p.exists()), None)
-        if available and source.volume:
-            titles |= page_titles(available, source.volume)
+    for manual, readings in MANUAL_VOLUMES:
+        for pdf in readings:
+            if pdf.exists() and manual.volume:
+                for number, title in page_titles(pdf).items():
+                    titles.setdefault((manual.volume, number), title)
 
-    entries = cross_read(original, reocred)
-    found = contrast(entries, titles)
-    source = sources.MANUAL_II.model_copy(
-        update={"printed_pages": sources.printed_pages(reocred)}
-    )
+    entries = cross_read(sources.raw_path(sources.MANUAL_II.document), reocred)
+    found = contrast(entries, titles, sources.escalafon)
 
     def record(entry: Entry, volume: str | None = None, page: int | None = None) -> Catalogued:
         return Catalogued(
-            source=source,
+            source=sources.MANUAL_II,
             name=entry.name,
             escalafon=entry.escalafon,
-            topic=entry.group,
-            printed_page=entry.printed_page,
+            topic=entry.topic,
+            claimed_page=entry.printed_page,
             volume=volume,
             pdf_page=page,
             disagreement=entry.disagreement,
         )
 
-    # One record per sheet, not per entry: the same licence is documented
-    # on several — one per region and per escalafón — and each of those
-    # is an edge of its own. But only the sheets of its own escalafón:
-    # the two sets of rules are not interchangeable, and a title alone
-    # does not tell them apart because both sections use the same titles.
-    def applies(match: Match) -> bool:
-        wants = match.entry.escalafon
-        sheet = sources.escalafon(match.volume, match.page)
-        return sheet is None or wants == "Ambos" or wants == sheet
-
-    kept = [m for m in found.matched if applies(m)]
-    dropped = len(found.matched) - len(kept)
-    catalogued = [record(m.entry, m.volume, m.page) for m in kept]
-    landed = {id(m.entry) for m in kept}
-    catalogued += [record(e) for e in entries if id(e) not in landed and e.name.strip()]
-    return [
-        write_json(out_dir / "indice.json", catalogued),
-        f"  {len(landed)} of {len(entries)} entries land, over "
-        f"{len({(m.volume, m.page) for m in kept})} sheets",
-        f"  {dropped} matches dropped as the other escalafón's sheet",
-        f"  /!\\ {len(found.unlisted_pages)} sheets no entry of the index claims",
+    # One record per sheet and not per entry: the same licence is
+    # documented on several — one per region and per escalafón — and
+    # each of those is an edge of its own.
+    catalogued = [record(m.entry, m.volume, m.page) for m in found.matched]
+    catalogued += [record(e) for e in found.missing_table + found.unreadable]
+    return [write_json(out_dir / "indice.json", catalogued)] + [
+        f"  {line}" for line in found.summary
     ]
 
 
@@ -296,11 +282,13 @@ def _tables(source: Source, readings: tuple[Path, ...]) -> tuple[dict[int, str],
     readings are merged cell by cell instead — see `tables.merge` for
     why that is sound.
     """
+    # Merged across the readings rather than taken from one: measured,
+    # the two agree on all 88 titles, but a page the first loses is a
+    # table nobody reads and the merge costs nothing.
     titles: dict[int, str] = {}
     for pdf in readings:
-        for number, page in enumerate(layout_text(pdf).split("\f"), start=1):
-            if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
-                titles[number] = match.group(1).strip()
+        for number, title in page_titles(pdf).items():
+            titles.setdefault(number, title)
 
     read: dict[int, list[Table]] = {}
     for pdf in readings:

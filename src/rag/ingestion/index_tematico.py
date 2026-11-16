@@ -21,6 +21,7 @@ from __future__ import annotations
 import re
 import subprocess
 import unicodedata
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -46,7 +47,7 @@ class Entry:
     name: str
     escalafon: str
     printed_page: int | None
-    group: str | None = None
+    topic: str | None = None
     disagreement: str | None = None
 
 
@@ -88,7 +89,7 @@ def read_index(
 ) -> list[Entry]:
     """Every entry of the index, in order, from one reading of the file."""
     entries: list[Entry] = []
-    group: str | None = None
+    topic: str | None = None
     continuation = ""
     for line in layout_text(pdf_path, first, last).split("\n"):
         stripped = line.strip()
@@ -108,11 +109,11 @@ def read_index(
                     name=name,
                     escalafon=match.group("escalafon"),
                     printed_page=_page_number(match.group("page")),
-                    group=group,
+                    topic=topic,
                 )
             )
         elif GROUP_RE.match(stripped):
-            group = stripped
+            topic = stripped
             continuation = ""
         elif len(stripped) > 15:
             continuation = f"{continuation} {stripped}".strip()[-120:]
@@ -152,7 +153,7 @@ def cross_read(original: Path | str, reocred: Path | str) -> list[Entry]:
             )
             page = other.printed_page
         merged.append(
-            Entry(entry.name, entry.escalafon, page, entry.group, disagreement)
+            Entry(entry.name, entry.escalafon, page, entry.topic, disagreement)
         )
     return merged
 
@@ -203,18 +204,53 @@ class Contrast:
     missing_table: tuple[Entry, ...]
     unlisted_pages: tuple[tuple[str, int], ...]
     unreadable: tuple[Entry, ...]
+    other_escalafon: tuple[Match, ...] = ()
 
     @property
-    def summary(self) -> str:
-        return (
-            f"{len(self.matched)} entries land on a table | "
-            f"{len(self.missing_table)} land on a page with none | "
-            f"{len(self.unlisted_pages)} tables the index does not list | "
-            f"{len(self.unreadable)} entries whose page could not be read"
-        )
+    def contested(self) -> tuple[tuple[str, int], ...]:
+        """Sheets claimed by more than one entry of the same escalafón.
+
+        Legitimately a sheet can serve the docente and the general entry
+        of one licence, when it sits in the Manual's common part. Two
+        entries of the *same* escalafón on one sheet is something else:
+        the index wraps its long lines and the OCR turns the second half
+        into an entry of its own — `Po razones particulares`, `ras
+        Licencia por incompatibili`. Reported rather than cleaned,
+        because a fragment is still evidence of a line that exists.
+        """
+        seen: dict[tuple[str, int, str], int] = {}
+        for match in self.matched:
+            key = (match.volume, match.page, match.entry.escalafon)
+            seen[key] = seen.get(key, 0) + 1
+        return tuple(sorted({(v, p) for (v, p, _), n in seen.items() if n > 1}))
+
+    @property
+    def summary(self) -> tuple[str, ...]:
+        """One finding per line: a single line this long is not read."""
+        sheets = len({(m.volume, m.page) for m in self.matched})
+        # Counted by identity: the index wraps a long line and the OCR
+        # makes the tail an entry of its own, so two entries can hold the
+        # same words and still be two lines of the page.
+        found = [
+            f"{len({id(m.entry) for m in self.matched})} entries land, over {sheets} sheets",
+        ]
+        for count, what in (
+            (len(self.missing_table), "entries land on no sheet of their escalafón"),
+            (len(self.other_escalafon), "sheets set aside as the other escalafón's"),
+            (len(self.unlisted_pages), "sheets no entry of the index claims"),
+            (len(self.unreadable), "entries whose page could not be read"),
+            (len(self.contested), "sheets two entries of one escalafón both claim"),
+        ):
+            if count:
+                found.append(f"/!\\ {count} {what}")
+        return tuple(found)
 
 
-def contrast(entries: list[Entry], titles: dict[tuple[str, int], str]) -> Contrast:
+def contrast(
+    entries: list[Entry],
+    titles: dict[tuple[str, int], str],
+    escalafon_of: Callable[[str, int], str | None] | None = None,
+) -> Contrast:
     """Check the index against the pages, matched by title and not by page.
 
     The page number looked like the obvious key and is not: volume II's
@@ -225,7 +261,7 @@ def contrast(entries: list[Entry], titles: dict[tuple[str, int], str]) -> Contra
     and the page is kept as a second opinion.
     """
     pages = {where: title_words(title) for where, title in titles.items()}
-    matched, missing, unreadable = [], [], []
+    matched, missing, unreadable, foreign = [], [], [], []
     claimed: set[tuple[str, int]] = set()
 
     for entry in entries:
@@ -250,25 +286,55 @@ def contrast(entries: list[Entry], titles: dict[tuple[str, int], str]) -> Contra
         if not candidates:
             missing.append(entry)
             continue
-        # Every page that fits equally well, not one of them. The Manual
-        # documents the same licence on several sheets — one per region
-        # and per escalafón: measured, 15 titles occupy 34 sheets, and
-        # `LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES` has four.
-        # Keeping one made the other three look like sheets the index
-        # forgot, and would send an agent of the escalafón general to the
-        # docente sheet, which is the one thing this index exists to stop.
+        # Every page that fits equally well, and only those of this
+        # entry's own escalafón.
         #
-        # Equally well, and not merely well enough: `LICENCIA POR
-        # MATERNIDAD Y ADOPCION` shares every word `maternidad` has but
-        # scores strictly lower, so it stays out.
+        # Equally well, because the Manual documents one licence on
+        # several sheets — one per region and per escalafón: measured, 15
+        # titles occupy 34 sheets. Keeping one made the other three look
+        # like sheets the index forgot. But equally well and not merely
+        # well enough: `LICENCIA POR MATERNIDAD Y ADOPCION` shares every
+        # word `maternidad` has and scores strictly lower, so it stays out.
+        #
+        # Of this escalafón, because both sections of the Manual use the
+        # same titles, so the title alone pairs the general entry with
+        # the docente sheet — which is the one thing this index exists to
+        # stop. What is set aside is reported and not dropped: a sheet
+        # whose only claimant was set aside goes back to being unclaimed,
+        # and the caller has to be able to see that.
         best = max(score for score, _ in candidates)
+        own = []
         for score, where in candidates:
-            if score == best:
-                claimed.add(where)
-                matched.append(Match(entry, *where))
+            if score != best:
+                continue
+            match = Match(entry, *where)
+            (own if _same_escalafon(match, escalafon_of) else foreign).append(match)
+
+        if not own:
+            missing.append(entry)
+            continue
+        for match in own:
+            claimed.add((match.volume, match.page))
+            matched.append(match)
 
     unlisted = sorted(where for where in pages if where not in claimed)
-    return Contrast(tuple(matched), tuple(missing), tuple(unlisted), tuple(unreadable))
+    return Contrast(
+        tuple(matched), tuple(missing), tuple(unlisted), tuple(unreadable), tuple(foreign)
+    )
+
+
+def _same_escalafon(
+    match: Match, escalafon_of: Callable[[str, int], str | None] | None
+) -> bool:
+    """Whether a sheet documents the escalafón its entry asks for.
+
+    A sheet the rule places in neither — the Manual's common part, before
+    either specific section opens — serves both and is never set aside.
+    """
+    if escalafon_of is None:
+        return True
+    sheet = escalafon_of(match.volume, match.page)
+    return sheet is None or match.entry.escalafon in ("Ambos", sheet)
 
 
 # What a procedure page calls itself. Not every one is a `LICENCIA`: the
@@ -281,10 +347,15 @@ PAGE_TITLE_RE = re.compile(
 )
 
 
-def page_titles(pdf_path: Path | str, volume: str) -> dict[tuple[str, int], str]:
-    """What each page of a volume says it documents."""
-    found = {}
-    for number, page in enumerate(layout_text(pdf_path).split("\f"), start=1):
-        if match := PAGE_TITLE_RE.search(page):
-            found[(volume, number)] = match.group(1).strip()
-    return found
+def page_titles(pdf_path: Path | str) -> dict[int, str]:
+    """What each page of a document says it documents, by page of the file.
+
+    The one place that reads a sheet's own title. Callers key it as they
+    need — by page alone within a volume, or by volume and page across
+    both — but what counts as a title is decided here.
+    """
+    return {
+        number: match.group(1).strip()
+        for number, page in enumerate(layout_text(pdf_path).split("\f"), start=1)
+        if (match := PAGE_TITLE_RE.search(page))
+    }

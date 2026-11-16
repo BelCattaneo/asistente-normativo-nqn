@@ -244,9 +244,12 @@ class Catalogued(BaseModel):
     `processed_by` edge, from the licence the index names to the sheet
     that says how it is processed.
 
-    Two pages, and they are not the same claim. `printed_page` is what
-    the index says; `pdf_page` is where the sheet that carries this title
-    actually is, found by matching the name. They are kept apart because
+    Two pages, and they are not the same claim. `claimed_page` is the
+    number the index prints beside the licence — named apart from the
+    `printed_page` of every other record, which is the number a sheet
+    prints on *itself*; here it is a third party's claim about where the
+    sheet is. `pdf_page` is where the sheet that carries this title
+    actually turned out to be, found by matching the name. They are kept apart because
     the index is a 1995 scan of a typed table and it is wrong often
     enough to matter — and because the distance between the two is not a
     constant to subtract: measured over volume II it drifts from 65 to
@@ -263,7 +266,7 @@ class Catalogued(BaseModel):
     name: str = Field(min_length=1, description="what the index calls this licence")
     escalafon: str = Field(min_length=1, description="Docente, General o Ambos")
     topic: str | None = Field(default=None, description="one of the eight thematic groups")
-    printed_page: int | None = Field(default=None, gt=0, description="the sheet the index claims")
+    claimed_page: int | None = Field(default=None, gt=0, description="the sheet the index claims")
     volume: str | None = Field(default=None, description="which volume the sheet is in")
     pdf_page: int | None = Field(default=None, gt=0, description="where that sheet really is")
     disagreement: str | None = Field(default=None, description="what the two readings disputed")
