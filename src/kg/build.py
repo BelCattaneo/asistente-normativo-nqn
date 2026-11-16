@@ -85,6 +85,20 @@ class Graph:
         return tuple(sorted(set(self.nodes) - touched))
 
 
+def provision_id(record: dict) -> str:
+    """How a passage of the Regimen is named, in one place.
+
+    The nature is part of the name because a provision and the text that
+    regulates it are two passages with different force — same article,
+    same inciso, two nodes — and sharing a name made `regulates` point a
+    node at itself.
+    """
+    name = node_id(
+        "provision", record.get("annex") or "-", record["article"], record["inciso"] or "-"
+    )
+    return name if record["nature"] == "norma" else f"{name}:reglamentacion"
+
+
 def sheet_id(document: str, page: int, row: int) -> str:
     """How a row of the Manual's template is named, in one place.
 
@@ -202,18 +216,17 @@ def _provisions(regimen: list[dict], nodes: dict[str, dict]) -> list[Edge]:
         article, inciso = record.get("article"), record.get("inciso")
         if not article:
             continue
-        granted = node_id("provision", record.get("annex") or "-", article, inciso or "-")
+        name = provision_id(record)
+        nodes.setdefault(name, _passage(record, article, inciso))
         if record["nature"] == "norma":
-            nodes.setdefault(granted, _passage(record, article, inciso))
             if inciso:
-                by_letter[article][inciso] = granted
+                by_letter[article][inciso] = name
             continue
-        # The regulation is a passage of its own — a different legal text
-        # with different force — so it is a node and not an attribute,
-        # and the edge is what keeps the two together.
-        regulating = f"{granted}:reglamentacion"
-        nodes.setdefault(regulating, _passage(record, article, inciso))
-        edges.append(Edge("regulates", regulating, granted, "regimen.json"))
+        # The regulation is a passage of its own, so the edge is what
+        # keeps the two together.
+        edges.append(
+            Edge("regulates", name, provision_id({**record, "nature": "norma"}), "regimen.json")
+        )
 
     for letter, granting in by_letter.get(GRANTS, {}).items():
         if conditioning := by_letter.get(CONDITIONS, {}).get(letter):
@@ -256,6 +269,8 @@ def _sheets(
         nodes[sheet] = {
             "kind": "sheet",
             "title": licence["title"],
+            "page": page,
+            "row": licence["row"],
             "escalafon": escalafon(licence["source"].get("volume"), page),
             "code": licence["code"],
             "paid": licence["paid"],
@@ -270,6 +285,7 @@ def _sheets(
                 procedure,
                 {
                     "kind": "procedure",
+                    "page": page,
                     "crop": drawn[(document, page)]["crop"],
                     "steps": len(drawn[(document, page)]["steps"]),
                     "transcribed": bool(drawn[(document, page)]["steps"]),
@@ -432,9 +448,7 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
     claims — propose, then keep what the document confirms.
     """
     known = {
-        (record["article"], record["inciso"]): node_id(
-            "provision", record.get("annex") or "-", record["article"], record["inciso"] or "-"
-        )
+        (record["article"], record["inciso"]): provision_id(record)
         for record in regimen
         if record["article"] and record["nature"] == "norma"
     }

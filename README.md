@@ -183,6 +183,24 @@ No todo lo que se toca se arrastra: `supported_by` se camina en un solo sentido,
 `Form. N° 002` volver atrás alcanzaría las treinta hojas que también lo piden y no comparten
 nada más. Medido, la clausura tiene **mediana 1 y máximo 14** nodos sobre 369.
 
+### Dibujar el grafo
+
+    PYTHONPATH=src python -m rag.ingestion.cli graph --mermaid                      # la forma
+    PYTHONPATH=src python -m rag.ingestion.cli graph --closure <nodo> --mermaid     # un caso
+
+Mermaid y no una librería de imágenes: es texto, así que sale por la terminal, renderiza en
+GitHub y en la página de arquitectura, y queda en git como algo que un diff puede mostrar. No
+hay nada que instalar — **la materia no trae código de grafos**: Teoría 6 es solo el PDF.
+
+La **forma** contesta qué puede decir el grafo —los tipos de nodo, cómo se conectan y cuántos
+hay— y es la que muestra lo que **no** se construyó, en punteado. Un dibujo sin faltantes se lee
+como un grafo completo, y el peligro de éste es justamente que una clausura corta se parece a
+una entera.
+
+Una **clausura** contesta qué más aplica, y tiene que ser chica para leerse: mediana 1 nodo,
+máximo 14. Las flechas van en el sentido en que el grafo **afirma** la relación, no en el que la
+clausura la recorrió: `regulates` va de la reglamentación a la norma aunque se llegue al revés.
+
 ### Recortar los diagramas de carriles
 
     PYTHONPATH=src python -m rag.ingestion.cli crops data/interim/<manual>.reocr.pdf

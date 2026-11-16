@@ -71,9 +71,20 @@ def test_the_node_being_asked_about_counts_as_covered():
 
 
 def test_the_closure_says_why_it_reached_each_node():
-    """An answer has to be able to cite the rule, not just assert it."""
+    """An answer has to be able to cite the rule, not just assert it.
+
+    The edge itself and not the step that found it: half are walked
+    backwards, and the regulation of a provision is reached *from* the
+    provision while the edge runs the other way.
+    """
     found = closure(GRAPH, "provision:A:6:h")
-    assert found.why["provision:A:7:h"] == ("conditions", "provision:A:6:h")
+    assert found.why["provision:A:7:h"].kind == "conditions"
+    assert found.why["provision:A:7:h"].source == "r.json"
+
+    backwards = found.why["provision:A:7:h:reglamentacion"]
+    assert (backwards.start, backwards.end) == (
+        "provision:A:7:h:reglamentacion", "provision:A:7:h"
+    )
 
 
 def test_a_closure_that_reaches_only_one_half_is_not_complete():

@@ -20,7 +20,7 @@ from collections import deque
 from dataclasses import dataclass, field
 
 from kg.build import Graph
-from kg.vocabulary import EdgeKind
+from kg.vocabulary import Edge, EdgeKind
 
 #: Which way each relation carries necessity, which is not the way the
 #: edge points. A sheet's form is required *by* the sheet, so that is
@@ -52,7 +52,10 @@ class Closure:
     entry: str
     entry_kind: str | None = None
     reached: dict[str, tuple[str, ...]] = field(default_factory=dict)
-    why: dict[str, tuple[EdgeKind, str]] = field(default_factory=dict)
+    #: The edge each node was reached by — the edge itself and not the
+    #: step that found it, because half are walked backwards and a
+    #: drawing of the walk would assert the opposite of the graph.
+    why: dict[str, Edge] = field(default_factory=dict)
 
     def of(self, kind: str) -> tuple[str, ...]:
         """Everything of this kind the closure covers, the entry included.
@@ -90,7 +93,7 @@ def closure(graph: Graph, entry: str, hops: int = 4) -> Closure:
 
     seen = {entry}
     reached: dict[str, list[str]] = {}
-    why: dict[str, tuple[EdgeKind, str]] = {}
+    why: dict[str, Edge] = {}
     queue: deque[tuple[str, int]] = deque([(entry, 0)])
 
     while queue:
@@ -108,7 +111,7 @@ def closure(graph: Graph, entry: str, hops: int = 4) -> Closure:
             if other in seen:
                 continue
             seen.add(other)
-            why[other] = (edge.kind, node)
+            why[other] = edge
             reached.setdefault(graph.nodes[other]["kind"], []).append(other)
             queue.append((other, depth + 1))
 

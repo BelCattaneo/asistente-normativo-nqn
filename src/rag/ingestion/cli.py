@@ -216,7 +216,7 @@ def build_index(out_dir: Path) -> list[str]:
     ]
 
 
-def show_closure(node: str) -> str:
+def show_closure(node: str, as_diagram: bool = False) -> str:
     """What else necessarily applies, for a person auditing the graph.
 
     The graph is versioned to be read by eye, and reading a JSON of 294
@@ -224,6 +224,7 @@ def show_closure(node: str) -> str:
     for, one node at a time.
     """
     from kg.build import load
+    from kg.draw import draw
     from kg.query import closure
 
     graph = load()
@@ -234,12 +235,14 @@ def show_closure(node: str) -> str:
         return f"no node {node!r}\n  did you mean:\n    " + "\n    ".join(near)
 
     found = closure(graph, node)
+    if as_diagram:
+        return draw(graph, found)
     lines = [f"{node}  —  {'closes over both halves' if found.complete else 'INCOMPLETE'}"]
     for kind, reached in found.reached.items():
         lines.append(f"  {kind}")
         for other in reached:
-            why, parent = found.why[other]
-            lines.append(f"    {other:52} {why} {parent.split(':', 1)[1][:30]}")
+            edge = found.why[other]
+            lines.append(f"    {other:52} {edge.kind} {edge.source}")
     return "\n".join(lines)
 
 
@@ -626,6 +629,9 @@ def main(argv: list[str] | None = None) -> int:
 
     joined = sub.add_parser("graph", help="join the corpus into the normative graph")
     joined.add_argument("--closure", help="instead, show what else applies given this node")
+    joined.add_argument(
+        "--mermaid", action="store_true", help="draw it: the shape of the graph, or a closure"
+    )
     cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
     cut.add_argument("pdf", type=Path)
     cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
@@ -640,7 +646,15 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "graph":
-        print(show_closure(args.closure) if args.closure else build_graph())
+        if args.closure:
+            print(show_closure(args.closure, args.mermaid))
+        elif args.mermaid:
+            from kg.build import load
+            from kg.draw import shape
+
+            print(shape(load()))
+        else:
+            print(build_graph())
         return 0
 
     if args.command == "harvest":
