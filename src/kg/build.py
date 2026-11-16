@@ -23,6 +23,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
+from rag.ingestion.record import LICENCE_FIELDS
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
 CORPUS = Path("data/processed")
@@ -266,17 +267,17 @@ def _sheets(
     for licence in licences:
         document, page = licence["source"]["document"], licence["pdf_page"]
         sheet = sheet_id(document, page, licence["row"])
+        # Every column of the template, not a chosen few. A ficha built
+        # from a node missing a column cannot tell «the sheet leaves it
+        # blank» from «nobody carried it here», and it reports the first.
         nodes[sheet] = {
             "kind": "sheet",
             "title": licence["title"],
             "page": page,
             "row": licence["row"],
             "escalafon": escalafon(licence["source"].get("volume"), page),
-            "code": licence["code"],
-            "paid": licence["paid"],
-            "days": licence["days"],
-            "regulation": licence["regulation"],
             "citation": licence.get("citation"),
+            **{column: licence.get(column) for column in LICENCE_FIELDS},
         }
 
         if (document, page) in drawn:

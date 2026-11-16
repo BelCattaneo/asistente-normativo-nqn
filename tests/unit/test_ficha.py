@@ -1,0 +1,113 @@
+"""Tests for the contract of the answer.
+
+The rule the architecture rests on is that the model does not decide, it
+writes. That only means something if a field cannot exist without
+something holding it up, and if a column nobody could settle says so
+instead of going quiet. Both are enforced here rather than hoped for.
+"""
+
+import pytest
+from pydantic import ValidationError
+
+from kg.build import Graph
+from kg.ficha import Case, Ficha, Supported, fill
+from kg.query import closure
+from kg.vocabulary import Edge
+from rag.ingestion.record import LICENCE_FIELDS
+
+
+def sheet(page, row=0, **columns):
+    return {
+        "kind": "sheet", "title": "LICENCIA", "page": page, "row": row,
+        **dict.fromkeys(LICENCE_FIELDS), **columns,
+    }
+
+
+def test_a_field_cannot_exist_without_support():
+    """A value nobody can trace back is one the model could have invented."""
+    with pytest.raises(ValidationError):
+        Supported(value="Treinta (30) días", support=())
+
+
+def test_a_support_of_blanks_is_not_support():
+    """It would pass a length check and name nothing."""
+    with pytest.raises(ValidationError, match="name a node"):
+        Supported(value="30", support=("  ",))
+
+
+def test_a_ficha_refuses_a_field_the_template_does_not_have():
+    """A consumer reading the twelve columns would ignore it silently."""
+    with pytest.raises(ValidationError, match="not columns of the template"):
+        Ficha(
+            case=Case(asked="x"), licence="licence:A:Docente",
+            fields={"dias": Supported(value="30", support=("sheet:M:1:0",))},
+        )
+
+
+def test_a_column_cannot_be_answered_and_unanswered_at_once():
+    with pytest.raises(ValidationError, match="at once"):
+        Ficha(
+            case=Case(asked="x"), licence="licence:A:Docente",
+            fields={"days": Supported(value="30", support=("sheet:M:1:0",))},
+            unanswered={"days": "blank"},
+        )
+
+
+def test_the_case_asks_for_the_escalafon_first():
+    """Without it the question has two answers and picking one is the
+
+    failure the Manual's own index is organised to prevent.
+    """
+    assert Case(asked="x").missing[0] == "escalafon"
+    assert "escalafon" not in Case(asked="x", escalafon="Docente").missing
+
+
+def test_a_licence_no_sheet_documents_answers_nothing_and_says_why():
+    """Silence on every column would read as a licence with no conditions."""
+    graph = Graph({"licence:A:Docente": {"kind": "licence"}}, ())
+    made = fill(graph, closure(graph, "licence:A:Docente"), Case(asked="x"))
+    assert not made.fields
+    assert made.complete
+    assert set(made.unanswered) == set(LICENCE_FIELDS)
+    assert "no sheet" in made.unanswered["paid"]
+
+
+def test_one_sheet_fills_every_column_it_carries():
+    graph = Graph(
+        {"sheet:M:43:0": sheet(43, days="Treinta (30)", paid="Con sueldo")},
+        (),
+    )
+    made = fill(graph, closure(graph, "sheet:M:43:0"), Case(asked="x"))
+    assert made.fields["days"].value == "Treinta (30)"
+    assert made.fields["paid"].support == ("sheet:M:43:0",)
+    assert made.unanswered["code"] == "the sheets leave it blank"
+
+
+def test_sheets_that_disagree_leave_the_column_unanswered():
+    """The same licence is printed for the capital and for the interior.
+
+    Picking one is deciding which governs, which is a decision about
+    norms and not something to do quietly while filling a form.
+    """
+    graph = Graph(
+        {
+            "sheet:M:58:0": sheet(58, days="Treinta (30)", paid="Con sueldo"),
+            "sheet:M:59:0": sheet(59, days="Sesenta (60)", paid="Con sueldo"),
+            "provision:A:4:b": {"kind": "provision", "article": 4, "inciso": "b"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:58:0", "provision:A:4:b", "l.json"),
+            Edge("grounded_in", "sheet:M:59:0", "provision:A:4:b", "l.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "provision:A:4:b"), Case(asked="x"))
+    assert "disagree" in made.unanswered["days"]
+    assert made.fields["paid"].value == "Con sueldo", "agreement is still an answer"
+
+
+def test_every_field_names_the_nodes_it_rests_on():
+    """So the verifier can check the support against the graph."""
+    graph = Graph({"sheet:M:43:0": sheet(43, paid="Con sueldo")}, ())
+    made = fill(graph, closure(graph, "sheet:M:43:0"), Case(asked="x"))
+    assert made.supports == ("sheet:M:43:0",)
+    assert made.fields["paid"].assumption

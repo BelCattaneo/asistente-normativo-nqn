@@ -30,7 +30,7 @@ from rag.ingestion.index_tematico import (
     cross_read,
     page_titles,
 )
-from rag.ingestion.record import Catalogued, Licence, Procedure, Record, Source
+from rag.ingestion.record import LICENCE_FIELDS, Catalogued, Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
 from rag.ingestion.tables import CANONICAL_HEADERS, REQUIRED, Table, merge, read_tables
@@ -308,12 +308,6 @@ MANUAL_VOLUMES = (
 
 TRANSCRIPTIONS = Path("data/transcriptions/swimlanes.json")
 CELL_FIXES = Path("data/transcriptions/celdas.json")
-
-# The order of `CANONICAL_HEADERS`, as the fields of `Licence`.
-LICENCE_FIELDS = (
-    "article", "code", "level", "status", "regulation", "days",
-    "day_kind", "seniority", "if_exceeded", "supported_by", "paid", "notes",
-)
 
 # The fields behind the columns a licence always answers, derived from
 # the headers rather than listed again, so that the two cannot drift.

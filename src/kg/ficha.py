@@ -1,0 +1,187 @@
+"""The shape of the answer, and of the case it answers.
+
+This is the contract the whole system turns on, which is why it is
+written before the agents that fill it. The architecture's rule — **the
+model does not decide, it writes** — only means something if the fields
+it writes around are already settled and already supported. A ficha
+whose fields carry no support is a ficha the model could have invented.
+
+So the unit here is not the value but the **supported value**: what it
+says, which passages hold it up, and under what assumption. That is the
+pattern Teoría 7 names *guardar (hecho, soporte, supuestos)*, and it is
+what lets the vigencia seal exist at all: when a later resolution is
+known to rule a category, the facts resting on the old assumption
+become nogoods for that category and can be withdrawn by name.
+
+A field with no support does not enter the ficha. Not because an unsaid
+answer is better than a wrong one in general, but because this answer is
+read by someone who will act on it, and «no lo sé» is a thing a director
+can work with while a confident wrong number is not.
+"""
+
+from __future__ import annotations
+
+from typing import Literal
+
+from pydantic import BaseModel, Field, model_validator
+
+from kg.build import Graph
+from kg.query import Closure
+from rag.ingestion.record import LICENCE_FIELDS
+
+#: What a director can tell us about their situation. Every one of them
+#: is optional, and that is the point: the system has to be able to come
+#: back with `pedir_dato` instead of guessing, so the contract must be
+#: able to represent a case that is not yet complete.
+Escalafon = Literal["Docente", "General"]
+
+
+class Case(BaseModel):
+    """The situation a director brings, as far as it is known.
+
+    Not a query string. The same question has different answers under
+    the two escalafones — different articles, different procedure — so
+    the escalafón is part of the case and not something to infer from
+    wording. When it is missing the answer is a question, not a guess.
+    """
+
+    model_config = {"frozen": True}
+
+    asked: str = Field(min_length=1, description="what the director actually wrote")
+    escalafon: Escalafon | None = Field(
+        default=None, description="which of the two parallel sets of rules applies"
+    )
+    situacion_de_revista: str | None = Field(
+        default=None, description="titular, interino, suplente — the sheets split on it"
+    )
+    nivel: str | None = Field(default=None, description="inicial, primario, medio, superior")
+    antiguedad_meses: int | None = Field(
+        default=None, ge=0, description="several licences turn on a seniority threshold"
+    )
+    dias_pedidos: int | None = Field(default=None, ge=0)
+
+    @property
+    def missing(self) -> tuple[str, ...]:
+        """What is not known yet, in the order it is worth asking for.
+
+        `escalafon` leads because without it there is no single answer
+        to give — the question has two, and picking one is the failure
+        the Manual's own index is organised to prevent.
+        """
+        order = ("escalafon", "situacion_de_revista", "antiguedad_meses", "nivel", "dias_pedidos")
+        return tuple(name for name in order if getattr(self, name) is None)
+
+
+class Supported(BaseModel):
+    """One field of the ficha: what it says and what holds it up.
+
+    `support` holds node names of the graph, not prose. A citation can
+    be written from a node; a node cannot be written from a citation,
+    and the verifier has to be able to check the support against the
+    graph rather than read it.
+    """
+
+    model_config = {"frozen": True}
+
+    value: str = Field(min_length=1)
+    support: tuple[str, ...] = Field(min_length=1, description="the nodes this rests on")
+    assumption: str | None = Field(
+        default=None,
+        description="what has to hold for it to be true — normally that the corpus is current",
+    )
+
+    @model_validator(mode="after")
+    def _support_is_not_blank(self) -> Supported:
+        """A support of empty strings is no support, and it would pass `min_length`."""
+        if not all(node.strip() for node in self.support):
+            raise ValueError("every support has to name a node")
+        return self
+
+
+class Ficha(BaseModel):
+    """The answer, field by field, each one held up by something.
+
+    The fields are the Manual's own columns, taken from `LICENCE_FIELDS`
+    rather than listed again: the sheet's template is the shape of the
+    reply, and two lists of it would drift.
+
+    `unanswered` is as much of the answer as the rest. A ficha that
+    silently lacks `paid` reads as a licence that does not pay.
+    """
+
+    model_config = {"frozen": True}
+
+    case: Case
+    licence: str = Field(min_length=1, description="the node the answer is about")
+    fields: dict[str, Supported] = Field(default_factory=dict)
+    unanswered: dict[str, str] = Field(
+        default_factory=dict, description="column → why nothing could be said"
+    )
+
+    @model_validator(mode="after")
+    def _fields_are_the_template(self) -> Ficha:
+        """Nothing outside the twelve columns, and nothing in both halves.
+
+        A name the template does not have would be silently ignored by
+        a consumer reading the columns, and a column both answered and
+        unanswered says two things at once.
+        """
+        known = set(LICENCE_FIELDS)
+        if unknown := sorted((set(self.fields) | set(self.unanswered)) - known):
+            raise ValueError(f"not columns of the template: {', '.join(unknown)}")
+        if both := sorted(set(self.fields) & set(self.unanswered)):
+            raise ValueError(f"answered and unanswered at once: {', '.join(both)}")
+        return self
+
+    @property
+    def complete(self) -> bool:
+        """Whether every column the template has was settled one way or the other."""
+        return set(self.fields) | set(self.unanswered) == set(LICENCE_FIELDS)
+
+    @property
+    def supports(self) -> tuple[str, ...]:
+        """Every node the answer rests on, so the verifier can check them."""
+        return tuple(sorted({node for field in self.fields.values() for node in field.support}))
+
+
+def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
+    """Build the ficha from a closure, taking each column from its sheet.
+
+    Nothing is inferred and nothing is merged. When the closure reaches
+    more than one sheet — the same licence printed for the capital and
+    for the interior — and they disagree on a column, the column is left
+    unanswered saying so. Choosing between two sheets is a decision
+    about which one governs, and that is #60, not something to do
+    quietly here.
+    """
+    sheets = list(found.of("sheet"))
+    if not sheets:
+        return Ficha(
+            case=case,
+            licence=found.entry,
+            unanswered=dict.fromkeys(LICENCE_FIELDS, "no sheet of the Manual documents this"),
+        )
+
+    fields: dict[str, Supported] = {}
+    unanswered: dict[str, str] = {}
+    grounds = tuple(found.of("provision"))
+
+    for column in LICENCE_FIELDS:
+        said = {
+            graph.nodes[sheet].get(column)
+            for sheet in sheets
+            if graph.nodes[sheet].get(column)
+        }
+        if not said:
+            unanswered[column] = "the sheets leave it blank"
+        elif len(said) > 1:
+            unanswered[column] = (
+                f"{len(said)} sheets disagree, and which governs is not settled"
+            )
+        else:
+            fields[column] = Supported(
+                value=said.pop(),
+                support=tuple(sheets) + grounds,
+                assumption="the corpus is current for this category",
+            )
+    return Ficha(case=case, licence=found.entry, fields=fields, unanswered=unanswered)

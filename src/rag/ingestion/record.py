@@ -303,6 +303,16 @@ class Catalogued(BaseModel):
         return f"{self.name} ({self.escalafon}) — {where}"
 
 
+#: The template's columns, in order, as the fields of `Licence`. Kept
+#: beside the model and not in whatever builds it: the mapping from the
+#: sheet's columns to the record's fields is a fact of the domain, and
+#: the graph and the tools both read it.
+LICENCE_FIELDS = (
+    "article", "code", "level", "status", "regulation", "days",
+    "day_kind", "seniority", "if_exceeded", "supported_by", "paid", "notes",
+)
+
+
 class Procedure(BaseModel):
     """The swimlane below a licence table, and whether it has been read.
 
