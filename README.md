@@ -17,6 +17,7 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
     ./scripts/fetch_corpus.sh data/raw
     ./scripts/reocr_manual.sh          # rehace la capa de texto del Manual (24 s, +25% palabras)
+    ./scripts/reocr_harvested.sh       # lo mismo para las 36 normas cosechadas que vienen escaneadas
 
 ## Cómo está armado el código
 
@@ -32,6 +33,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/tables.py    reconstruye las tablas desde las líneas dibujadas
     src/rag/ingestion/swimlanes.py ubica y recorta los diagramas de carriles
     src/rag/ingestion/harvest.py   cosecha la normativa del CPE y vigila lo que se publica
+    src/rag/ingestion/index_tematico.py  el índice temático del tomo II, y qué vale como verdad
     src/rag/ingestion/verify.py    invariantes: comprueba que no se haya perdido nada al parsear
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
 
@@ -57,7 +59,7 @@ La distinción entre los dos últimos importa: una columna única se lee en orde
 El módulo parte una página **en dos**, y cuando la página es una tabla lo dice en vez de
 adivinar — porque el hueco más ancho de una grilla no es un canal, y partir ahí devuelve dos
 mitades de tabla que se leen como prosa y son falsas. Es exactamente el daño que sufrió el
-Manual cuando sus páginas de 11 columnas se aplanaron a una dimensión.
+Manual cuando sus páginas de 12 columnas se aplanaron a una dimensión.
 
 ### Inspeccionar el corte
 
@@ -174,9 +176,17 @@ regalan y sale con código distinto de cero si encuentra algo:
 - **conservación** — ninguna palabra puede quedar fuera de una columna ni aparecer en dos.
 - **secuencia de artículos** — dentro de un mismo ámbito de numeración no puede haber saltos.
   Los anexos transcriben artículos sueltos de otras leyes, así que quedan excluidos.
+- **secuencia de incisos** — las letras corren `a) b) c)` desde el principio, sin huecos ni
+  repeticiones, y el alfabeto español incluye `ll` y `ñ`. Un hueco es una provisión perdida sin
+  nada que lo anuncie.
 - **resolución de etiquetas** — cada `Art. N°- inciso x)` de la reglamentación tiene que apuntar
   a un inciso que exista. Es el invariante más fuerte que hay: las dos columnas se tipearon por
   separado en 1973 y coinciden.
+- **jerarquía** — los títulos y capítulos del Estatuto corren desde el uno, consecutivos y en
+  el orden en que aparecen. Un hueco es un encabezado que el parser no reconoció, y entonces
+  cada artículo debajo queda citado bajo el capítulo anterior al suyo.
+- **artículos contabilizados** — en una compilación, cada número tiene que aparecer bajo alguna
+  de las normas que la componen.
 
 **Un chequeo que no corre se informa, no se calla.** Sobre el Estatuto los dos últimos no
 aplican todavía, y el reporte lo dice con `!!! DID NOT RUN`: un informe limpio que no miró nada

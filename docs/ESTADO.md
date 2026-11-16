@@ -136,7 +136,7 @@ Taxonomía completa verificada:
 
 Recuperar solo el `Art. 6°` produce una respuesta **correctamente fundada y administrativamente equivocada**.
 
-**El esquema tabular del Manual** `[v]` — Cada trámite está tabulado con 11 columnas (verificado sobre la página 36, "RENUNCIA POR ACOGERSE A LA JUBILACION"):
+**El esquema tabular del Manual** `[v]` — Cada trámite está tabulado con **12 columnas** bajo 11 encabezados impresos —el de `SITUACION DE REVISTA SEGUN NIVEL Y/O MODALIDAD` abarca dos— (verificado sobre la página 36, "RENUNCIA POR ACOGERSE A LA JUBILACION"):
 
 `ARTICULO` · `CODIGO A INFORMAR` · `NIVEL Y/O MODALIDAD` · `SITUACION DE REVISTA` · `REGLAMENTACION VIGENTE` · `CANTIDAD DE DIAS` · `DIAS HABILES O CORRIDOS` · `ANTIGÜEDAD REQUERIDA` · `QUE PASA SI SUPERA LOS DIAS PERMITIDOS` · `DOCUMENTACION QUE AVALA` · `CON O SIN SUELDO` · `OBSERVACIONES`
 
@@ -245,7 +245,7 @@ Requisitos según el Manual: *"el agente deberá presentar constancia respectiva
 
 **El Manual es un impreso de enero de 1995** `[v]` — Al pie de cada página: `1ra. Edición - Enero 1995` (22 apariciones). Tiene 31 años. Los encabezados dicen "SECRETARIA DE ESTADO DE EDUCACION / DIRECCION GENERAL DE RECURSOS HUMANOS", nomenclatura anterior a la estructura actual.
 
-**La causa de la degradación no son los typos: es dimensional** `[v]` — La información del Manual es bidimensional (11 columnas + 5 carriles) y el OCR la aplana a una secuencia de texto. Cada celda pierde su columna y cada acción pierde su actor. **Aunque el OCR hubiera leído cada carácter perfecto, el documento seguiría siendo inservible**, porque la estructura no está en las letras.
+**La causa de la degradación no son los typos: es dimensional** `[v]` — La información del Manual es bidimensional (12 columnas + 5 carriles) y el OCR la aplana a una secuencia de texto. Cada celda pierde su columna y cada acción pierde su actor. **Aunque el OCR hubiera leído cada carácter perfecto, el documento seguiría siendo inservible**, porque la estructura no está en las letras.
 
 **Inventario de daño** `[m]`:
 - 213 casos de basura proveniente de líneas y flechas del diagrama leídas como caracteres (`~`, `\`, `:;`, `|--`). Es la fuente dominante.
@@ -542,7 +542,7 @@ La pregunta que responde: **¿cuánto del fracaso en normativa administrativa es
 
 **El producto no es un bot de preguntas y respuestas: es un resolutor de casos.** La entrada no es una pregunta sino un caso ("Pérez, 12 años de antigüedad, titular, pide 5 días para un torneo provincial de hockey"). La salida no es prosa con citas sino una **ficha de trámite resuelta**, campo por campo, con cada campo trazado a su artículo.
 
-**El esquema de salida es el esquema recuperado.** Las 11 columnas que el CPE tabuló en 1995 (§B2) son el formato de la respuesta. No es una feature agregada encima del proyecto: es la consecuencia directa de haber recuperado la estructura. Cuatro propiedades que lo distinguen de un chatbot:
+**El esquema de salida es el esquema recuperado.** Las 12 columnas que el CPE tabuló en 1995 (§B2) son el formato de la respuesta. No es una feature agregada encima del proyecto: es la consecuencia directa de haber recuperado la estructura. Cuatro propiedades que lo distinguen de un chatbot:
 
 1. **Puede responder que no, y fundarlo.** Un retriever semántico matchea "deportivo" → `Art. 6° inc. h)` → "sí corresponde". Con el join al `Art. 7°`, el sistema dice *no corresponde con goce de sueldo* y nombra la condición que falla (torneo provincial ≠ justas internacionales).
 2. **El verificador controla completitud, no solo fundamentación.** No pregunta "¿está citado?" sino "¿están todos los artículos que condicionan esta respuesta?". Se niega a emitir veredicto si tiene el artículo del tipo pero no el de las condiciones.

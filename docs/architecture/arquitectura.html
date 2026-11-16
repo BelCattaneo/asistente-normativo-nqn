@@ -380,7 +380,7 @@ La prueba, en la pág. 22 del Estatuto: la columna izquierda termina en <em>«�
 <p><b>Qué se rompe si falta:</b> la trazabilidad. Si no podés decir «esto es el <code>Art. 7°</code> inciso h)», no podés citar, y sin cita el sistema no sirve para una decisión administrativa.</p>
 
 <h3>Recuperación de estructura — determinista, sin modelo de visión</h3>
-<p><b>Qué hace:</b> recupera la estructura de las páginas degradadas del Manual de Procedimientos: las celdas de la tabla de 11 columnas y los pasos del diagrama de carriles. <span class="muted">(Medimos 20 de 62 páginas con texto real por encima del 15% de basura en el tomo I; el tomo II suma 84 páginas con 12,2% de corrupción global, sin recuento por página. <b>Los dos tomos entran en el POC</b>: solo 4 procedimientos se solapan entre ellos y las licencias están repartidas —deportiva, accidente y descanso anual en el I; maternidad, matrimonio, nacimiento, enfermedad de familiar, corto tratamiento y vacaciones en el II—.)</span></p>
+<p><b>Qué hace:</b> recupera la estructura de las páginas degradadas del Manual de Procedimientos: las celdas de la tabla de 12 columnas y los pasos del diagrama de carriles. <span class="muted">(Medimos 20 de 62 páginas con texto real por encima del 15% de basura en el tomo I; el tomo II suma 84 páginas con 12,2% de corrupción global, sin recuento por página. <b>Los dos tomos entran en el POC</b>: solo 4 procedimientos se solapan entre ellos y las licencias están repartidas —deportiva, accidente y descanso anual en el I; maternidad, matrimonio, nacimiento, enfermedad de familiar, corto tratamiento y vacaciones en el II—.)</span></p>
 <p><b>Por qué hace falta:</b> el Manual es un impreso de enero de 1995 escaneado y pasado por <code>Readiris Build 4787</code>, con 10,9% (tomo I) y 12,2% (tomo II) de tokens corruptos. Pero el problema real no son los errores de letra: la información es <em>bidimensional</em> —qué celda está en qué columna, qué acción en qué carril— y el OCR la aplanó a una secuencia. Aunque hubiera leído cada carácter perfecto, el documento seguiría siendo inservible.</p>
 <p><b>Por qué no alcanza un OCR mejor — y por qué tampoco hace falta un modelo:</b> un OCR devuelve caracteres, y lo que se perdió es la <em>estructura</em>. Pero la estructura no hay que inventarla: <b>está en las coordenadas</b>. Medido sobre la página 36 — re-renderizar a 300 dpi y re-OCRizar con tesseract recupera <b>16 de 25 encabezados</b> contra 11 del texto embebido, y agrupar las palabras por su coordenada <code>left</code> del TSV reconstruye <b>7 columnas</b> con un script de veinte líneas sin afinar. Y como la tabla tiene sus líneas dibujadas, detectarlas es aún más robusto que clusterizar huecos de texto. <span class="muted">(Dato contraintuitivo: el preprocesado agresivo —binarizado y despeckle— <em>empeoró</em> el resultado: 14 encabezados contra 16 del render simple. Borra trazos finos.)</span></p>
 <div class="ok">
@@ -421,7 +421,11 @@ autoridad tramitar la misma con la anticipación  [ ... ]  Con sueldo</code></pr
 <li>La nota al pie <em>«Para solicitar esta licencia el agente deberá presentar constancia respectiva…»</em> sale <b>despedazada e intercalada</b> con las celdas de la tabla: <code>- Para solicitar</code> … <code>esta licencia</code> … <code>el agente</code> … <code>superen</code> … <code>deberá</code> … <code>presentar</code>.</li>
 <li><b><code>Con sueldo</code> queda al final del todo</b>, lo más lejos posible de la licencia a la que pertenece. Y es <em>la</em> respuesta que el directivo vino a buscar: si cobra o no cobra.</li>
 </ul>
-<p><b>La solución es que la estructura no se perdió, está en las coordenadas.</b> La salida TSV de tesseract trae, para cada palabra, su <code>left</code> — la posición horizontal en píxeles. Las palabras de una misma columna comparten <code>left</code>. Agrupando por ahí vuelven a aparecer las once columnas que el CPE tabuló: <code>ARTICULO</code> · <code>CODIGO A INFORMAR</code> · <code>NIVEL Y/O MODALIDAD</code> · <code>SITUACION DE REVISTA</code> · <code>REGLAMENTACION VIGENTE</code> · <code>CANTIDAD DE DIAS</code> · <code>DIAS HABILES O CORRIDOS</code> · <code>ANTIGÜEDAD REQUERIDA</code> · <code>QUE PASA SI SUPERA LOS DIAS PERMITIDOS</code> · <code>DOCUMENTO QUE AVALA</code> · <code>CON O SIN SUELDO</code> · <code>OBSERVACIONES</code>.</p>
+<p><b>La solución es que la estructura no se perdió, está en las coordenadas.</b> La salida TSV de tesseract trae, para cada palabra, su <code>left</code> — la posición horizontal en píxeles. Las palabras de una misma columna comparten <code>left</code>. Agrupando por ahí vuelven a aparecer las doce columnas que el CPE tabuló: <code>ARTICULO</code> · <code>CODIGO A INFORMAR</code> · <code>NIVEL Y/O MODALIDAD</code> · <code>SITUACION DE REVISTA</code> · <code>REGLAMENTACION VIGENTE</code> · <code>CANTIDAD DE DIAS</code> · <code>DIAS HABILES O CORRIDOS</code> · <code>ANTIGÜEDAD REQUERIDA</code> · <code>QUE PASA SI SUPERA LOS DIAS PERMITIDOS</code> · <code>DOCUMENTO QUE AVALA</code> · <code>CON O SIN SUELDO</code> · <code>OBSERVACIONES</code>.</p>
+
+<p><b>Corregido al implementarlo: agrupar por <code>left</code> no alcanza, y la tabla trae algo mejor.</b> La idea —que la estructura está en las coordenadas— es correcta; la vía no. Medido sobre la pág. 43, la más densa: el texto envuelto de las celdas, sumado entre filas, <b>tapa todos los huecos</b> y el agrupamiento devuelve <b>cero</b> columnas. Lo que sí está ahí son las reglas dibujadas de la tabla. El Manual no tiene una sola línea vectorial —<code>pdfplumber</code> devuelve <code>lines=0, rects=0, images=1</code> en todas sus páginas—, pero un barrido de píxeles sobre la página renderizada a 150 dpi encuentra sus <b>13 verticales exactas</b>, que son las fronteras de sus doce columnas. Determinista, por página, y necesario porque las posiciones <b>varían ~10pt entre páginas</b>: un juego fijo de coordenadas no transfiere.</p>
+
+<p>Y como el diseño es el mismo en todas, <b>las páginas que el escaneo mostró enteras dicen dónde iban las reglas que a otras les faltan</b>: la reparación por plantilla llevó las tablas completas del tomo I de 4 sobre 12 a 12 sobre 12. El detalle de lo que quedó —83 tablas, ninguna retenida, 5 celdas leídas a ojo— está en <code>docs/ESTADO.md</code> §M8.</p>
 
 <p><b>Tres · el diagrama de carriles.</b> Debajo de cada tabla hay un diagrama de flujo donde <b>cada columna es un actor</b>. El de la página 43 tiene cuatro, redibujado acá tal como está en el original:</p>
 
@@ -842,23 +846,26 @@ volumes: { qdrant_data: }</code></pre>
 <p>Siete épicas comprometidas más <b>una condicional</b>. Cada una entrega algo terminado y retira un riesgo distinto. El orden no es el lógico: <b>① y ⑤ arrancan primero porque son las que pueden hundir el proyecto</b>, y conviene enterarse con margen. La <b>⑧ es alcance condicional</b>: se construye si sobra tiempo y se declara como mejora futura si no.</p>
 
 <div class="warn">
-<b>El orden no es el lógico a propósito.</b> ① y ⑤ arrancan primero porque son las que pueden hundir el proyecto: la primera porque la recuperación de estructura sobre los diagramas de carriles no está medida y no hay fallback, la quinta porque sin set de evaluación no hay informe, pase lo que pase con el resto. ⑦ se escribe <b>en paralelo desde el principio</b>: el informe se cosecha de <code>docs/ESTADO.md</code> y de este documento, que ya existen.
+<b>El orden no es el lógico a propósito.</b> ① y ⑤ arrancan primero porque son las que pueden hundir el proyecto: la primera porque la recuperación de estructura sobre los diagramas de carriles no estaba medida y no había fallback —<b>riesgo ya retirado</b>, ver abajo—, la quinta porque sin set de evaluación no hay informe, pase lo que pase con el resto. ⑦ se escribe <b>en paralelo desde el principio</b>: el informe se cosecha de <code>docs/ESTADO.md</code> y de este documento, que ya existen.
 </div>
 
-<h3>① Corpus estructurado <span class="muted">· riesgo alto</span></h3>
+<h3>① Corpus estructurado <span class="muted">· entregada</span></h3>
 <p class="muted"><b>Entrega:</b> los datos con los que trabaja todo lo demás · <b>Construye:</b> bloque 1 del diagrama</p>
+<p><b>1.670 registros citables desde 104 PDF</b>, y los cinco archivos vuelven a validar contra su modelo: 124 pasajes del Régimen (2 marcados), 639 del Estatuto, <b>86 licencias</b> campo por campo, 77 procedimientos y 744 páginas cosechadas.</p>
 <ul>
-<li>Instalar el paquete de español de tesseract — hoy falta y todo se midió en inglés</li>
+<li><s>Instalar el paquete de español de tesseract</s> — hecho; el re-OCR corre con <code>ocrmypdf --force-ocr -l spa</code> y recupera +25% de palabras en el tomo I</li>
 <li><code>fetch_corpus.sh</code>: descarga la base de cuatro PDF, verifica HTTP 200 y recuento de páginas</li>
-<li><b>Cosechar las normas del índice de RRHH</b> — 100 PDF en catorce subpáginas, medidos</li>
-<li><b>Detección de normativa nueva por <code>sitemap.xml</code></b> — comparar <code>lastmod</code> por URL contra la corrida anterior</li>
-<li>Parser del Régimen: separar las dos columnas (norma · reglamentación) y extraer artículo e inciso</li>
-<li>Parser del Estatuto: títulos y capítulos</li>
-<li>Re-render del Manual a 300 dpi y re-OCR con tesseract + <code>spa</code></li>
-<li>Reconstrucción de tablas agrupando por coordenada <code>left</code> del TSV</li>
-<li><b>Reconstrucción de los diagramas de carriles</b> ⚠️ — no medido, sin fallback generativo. Plan B: transcripción manual acotada a las licencias del POC</li>
+<li><b>Cosechar las normas del índice de RRHH</b> — 100 PDF en catorce subpáginas, bajados y con manifiesto</li>
+<li><b>Detección de normativa nueva por <code>sitemap.xml</code></b> — <code>cli watch</code> compara <code>lastmod</code> sobre ~4.600 URL contra la corrida anterior. <b>Informa, no actúa.</b></li>
+<li>Parser del Régimen: 86 provisiones → 124 registros, con la reglamentación pareada a 0,5pt y las 60 etiquetas resueltas</li>
+<li>Parser del Estatuto: 8 títulos, 51 capítulos, 260 artículos bajo las 11 normas que lo compilan</li>
+<li>Re-OCR del Manual <b>con los dos modos de segmentación</b>, fundidos celda por celda</li>
+<li><s>Reconstrucción de tablas agrupando por coordenada <code>left</code> del TSV</s> — <b>esa vía se descartó por medición</b>, ver §9: sobre la pág. 43 el texto envuelto de las celdas tapa todos los huecos y el agrupamiento devuelve cero columnas. Las reglas de la tabla son píxeles y se detectan exactas sobre la imagen. <b>83 tablas, ninguna retenida, 5 celdas leídas a ojo.</b></li>
+<li><b>Reconstrucción de los diagramas de carriles</b> — el «plan B» pasó a ser la vía elegida, y por medición ajena: el mejor pipeline publicado recupera <b>54,6% de las aristas</b> sobre escaneos y catorce modelos de visión llegan a <b>0,475 de F1 en relaciones</b> sobre renders limpios; peor, los errores son <i>flechas inventadas</i>. La máquina los encuentra y los recorta; las flechas se transcriben a mano y <code>Diagram.problems</code> valida después que lo transcripto sea un procedimiento coherente.</li>
 <li>Modelos Pydantic de validación; los registros que no validan se rechazan, no se arreglan</li>
+<li><b>Invariantes</b> (<code>cli verify</code>): conservación, secuencia de artículos e incisos, resolución de etiquetas y jerarquía. Un chequeo que no corre se informa con <code>!!! DID NOT RUN</code> y el motivo medido.</li>
 </ul>
+<p class="muted"><b>El riesgo alto se retiró sin modelo de visión.</b> Queda abierto lo que no bloquea: 70 de los 77 carriles sin transcribir —mecánico, los recortes están listos— y la vigencia, que es materia de la épica ②.</p>
 
 <h3>② Grafo normativo </h3>
 <p class="muted"><b>Entrega:</b> el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> determinista · <b>Construye:</b> bloque 2b</p>
@@ -867,7 +874,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Definir tipos de nodo y arista — salen de lo ya verificado: <code>condiciona</code>, <code>reglamenta</code>, <code>rige_para</code>, <code>tramita_con</code>, <code>avala</code>, <code>vence_en</code></li>
 <li>Poblar desde el parser, más el pareo por inciso del Régimen</li>
 <li>Serializar a JSON y versionar en git — el grafo tiene que poder auditarse a ojo</li>
-<li><b>Contrato de la ficha</b> (Pydantic) derivado de las once columnas del Manual</li>
+<li><b>Contrato de la ficha</b> (Pydantic) derivado de las doce columnas del Manual</li>
 <li>Consulta de vecinos por tipo de arista</li>
 <li><b>Resolver qué norma rige cada caso</b> — ponderar escalafón, materia, jerarquía y fecha, en ese orden; el caso de prueba es <code>Res. 1405/88</code> contra el decreto general</li>
 </ul>
@@ -943,7 +950,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Redacción de la ficha en prosa alrededor de los campos ya resueltos</li>
 </ul>
 <div class="why">
-<b>Por qué se puede cortar sin que se caiga nada.</b> El ítem 2 de la consigna pide <b>«≥ 2 agentes»</b>, y Normativo + Verificador lo satisface. La acción automática es uno de los <b>dos opcionales</b>, y los siete obligatorios no la incluyen; además ya cuelga de la <b>derivación por abstención</b> en la épica ⑥, no del acta. Y el <b>contrato de la ficha</b> —las once columnas en Pydantic— vive en la épica ②, porque es contra ese esquema que el Verificador mide completitud y es lo que vuelve la evaluación un <em>exact match</em> campo por campo. Lo que se difiere es <b>la entrevista y la redacción</b>, no el esquema ni la salida estructurada.
+<b>Por qué se puede cortar sin que se caiga nada.</b> El ítem 2 de la consigna pide <b>«≥ 2 agentes»</b>, y Normativo + Verificador lo satisface. La acción automática es uno de los <b>dos opcionales</b>, y los siete obligatorios no la incluyen; además ya cuelga de la <b>derivación por abstención</b> en la épica ⑥, no del acta. Y el <b>contrato de la ficha</b> —las doce columnas en Pydantic— vive en la épica ②, porque es contra ese esquema que el Verificador mide completitud y es lo que vuelve la evaluación un <em>exact match</em> campo por campo. Lo que se difiere es <b>la entrevista y la redacción</b>, no el esquema ni la salida estructurada.
 </div>
 
 
