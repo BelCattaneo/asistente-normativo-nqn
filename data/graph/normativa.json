@@ -1,0 +1,4639 @@
+{
+ "nodes": {
+  "form:001": {
+   "kind": "form",
+   "number": "001"
+  },
+  "form:002": {
+   "kind": "form",
+   "number": "002"
+  },
+  "form:003": {
+   "kind": "form",
+   "number": "003"
+  },
+  "form:004": {
+   "kind": "form",
+   "number": "004"
+  },
+  "form:005": {
+   "kind": "form",
+   "number": "005"
+  },
+  "form:011": {
+   "kind": "form",
+   "number": "011"
+  },
+  "licence:Abandono_de_cargo:General": {
+   "kind": "licence",
+   "name": "Abandono de cargo",
+   "escalafon": "General",
+   "topic": "ABANDONO DE CARGO",
+   "located": false
+  },
+  "licence:C.P.E_Licencia_por_haber_sido_designado_en_un_cargo_directivo_Licencia_por_incompatibilidad_al_ser_designado_en_un_cargo_no_dependiente_del_Consejo_Provincial_de_Educación:Docente": {
+   "kind": "licence",
+   "name": "C.P.E Licencia por haber sido designado en un cargo directivo Licencia por incompatibilidad al ser designado en un cargo no dependiente del Consejo Provincial de Educación",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Cambio_de_funciones_por_embarazo_exclusivamente_para_profesoras_de_Educación_Fisica:Docente": {
+   "kind": "licence",
+   "name": "Cambio de funciones por embarazo exclusivamente para profesoras de Educación Fisica",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Central_u_organismos_descentralizados:Ambos": {
+   "kind": "licence",
+   "name": "Central u organismos descentralizados",
+   "escalafon": "Ambos",
+   "topic": "LICENCIA POR REPRESENTACION POLITICA Y GREMIAL",
+   "located": false
+  },
+  "licence:Cátedra_Nivel_Terciario_dentro_del_C.P.E.:Docente": {
+   "kind": "licence",
+   "name": "Cátedra Nivel Terciario dentro del C.P.E.",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Cátedra_totalizando_un_minimo_de_24_Horas_Cátedra:Docente": {
+   "kind": "licence",
+   "name": "Cátedra totalizando un minimo de 24 Horas Cátedra",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Directivo_de_mayor_jerarquía_y_que_contara_con_licencia_1661:Docente": {
+   "kind": "licence",
+   "name": "Directivo de mayor jerarquía y que contara con licencia 1661",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Educación_Fisica:Docente": {
+   "kind": "licence",
+   "name": "Educación Fisica",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Franquicia_por_cambio_de_funciones:Docente": {
+   "kind": "licence",
+   "name": "Franquicia por cambio de funciones",
+   "escalafon": "Docente",
+   "topic": "FRANQUICIAS",
+   "located": true
+  },
+  "licence:Franquicia_por_lactancia:General": {
+   "kind": "licence",
+   "name": "Franquicia por lactancia",
+   "escalafon": "General",
+   "topic": "FRANQUICIAS",
+   "located": true
+  },
+  "licence:Horas_Cátedra_y_Jefes_de_Departamento:Docente": {
+   "kind": "licence",
+   "name": "Horas Cátedra y Jefes de Departamento",
+   "escalafon": "Docente",
+   "topic": "JUSTIFICACIONES",
+   "located": true
+  },
+  "licence:Inciso_a)_Amonestación:Docente": {
+   "kind": "licence",
+   "name": "Inciso a) Amonestación",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_b)___Apercibimiento:Docente": {
+   "kind": "licence",
+   "name": "Inciso b)   Apercibimiento",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_c)_Suspensión_hasta_cinco_(5)_días:Docente": {
+   "kind": "licence",
+   "name": "Inciso c) Suspensión hasta cinco (5) días",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_d)_Suspención_desde_5_hasta_90_días:Docente": {
+   "kind": "licence",
+   "name": "Inciso d) Suspención desde 5 hasta 90 días",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_e)_Postergación_de_ascenso:Docente": {
+   "kind": "licence",
+   "name": "Inciso e) Postergación de ascenso",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_f)_Retrogradación_de_jerarquía_o_categoría:Docente": {
+   "kind": "licence",
+   "name": "Inciso f) Retrogradación de jerarquía o categoría",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_g)_Cesantía:Docente": {
+   "kind": "licence",
+   "name": "Inciso g) Cesantía",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Inciso_h)_Exoneración:Docente": {
+   "kind": "licence",
+   "name": "Inciso h) Exoneración",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Justificación_de_ausencia_(Artículo_114_Estatuto_del_Docente):Docente": {
+   "kind": "licence",
+   "name": "Justificación de ausencia (Artículo 114 Estatuto del Docente)",
+   "escalafon": "Docente",
+   "topic": "JUSTIFICACIONES",
+   "located": false
+  },
+  "licence:Justificación_de_inasistencia_por_razones_particulares-___Cargos:Docente": {
+   "kind": "licence",
+   "name": "Justificación de inasistencia por razones particulares-   Cargos",
+   "escalafon": "Docente",
+   "topic": "JUSTIFICACIONES",
+   "located": true
+  },
+  "licence:Justificación_por_donación_de_sangre:Docente": {
+   "kind": "licence",
+   "name": "Justificación por donación de sangre",
+   "escalafon": "Docente",
+   "topic": "JUSTIFICACIONES",
+   "located": true
+  },
+  "licence:Justificación_por_fallecimiento_de_parientes:Docente": {
+   "kind": "licence",
+   "name": "Justificación por fallecimiento de parientes",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS VO JUSTIFICACIONES POR FALLECIMIENTOS",
+   "located": true
+  },
+  "licence:Justificación_por_fallecimiento_del_cónvuge_o_parientes_consanguineos_de_1*_grado:Docente": {
+   "kind": "licence",
+   "name": "Justificación por fallecimiento del cónvuge o parientes consanguineos de 1* grado",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS VO JUSTIFICACIONES POR FALLECIMIENTOS",
+   "located": true
+  },
+  "licence:Justificación_por_fenómenos_meteorológicos_y_causas_de_fuerza_mayor:Docente": {
+   "kind": "licence",
+   "name": "Justificación por fenómenos meteorológicos y causas de fuerza mayor",
+   "escalafon": "Docente",
+   "topic": "JUSTIFICACIONES",
+   "located": true
+  },
+  "licence:Ley_1661:Docente": {
+   "kind": "licence",
+   "name": "Ley 1661",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": false
+  },
+  "licence:Licencia_especial_deportiva:Ambos": {
+   "kind": "licence",
+   "name": "Licencia especial deportiva",
+   "escalafon": "Ambos",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_excepcional_por_razones_atendibles_o_de_fuerza_mayor:General": {
+   "kind": "licence",
+   "name": "Licencia excepcional por razones atendibles o de fuerza mayor",
+   "escalafon": "General",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_ordinaria_para_descanso_anual:Docente": {
+   "kind": "licence",
+   "name": "Licencia ordinaria para descanso anual",
+   "escalafon": "Docente",
+   "topic": "LICENCIA ORDINARIA PARA DESCANSO ANUAL",
+   "located": true
+  },
+  "licence:Licencia_para_afecciones_comunes:Docente": {
+   "kind": "licence",
+   "name": "Licencia para afecciones comunes",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_para_afecciones_o_lesiones_de_largo_tratamiento:General": {
+   "kind": "licence",
+   "name": "Licencia para afecciones o lesiones de largo tratamiento",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_para_cumplir_el_servicio_militar:Docente": {
+   "kind": "licence",
+   "name": "Licencia para cumplir el servicio militar",
+   "escalafon": "Docente",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_para_cumplir_el_servicio_militar:General": {
+   "kind": "licence",
+   "name": "Licencia para cumplir el servicio militar",
+   "escalafon": "General",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_para_desempeñarse_como:_autoridades_superiores,_asesores_de_gabinete_y_funcionarios_de_la_S.E.E.:Docente": {
+   "kind": "licence",
+   "name": "Licencia para desempeñarse como: autoridades superiores, asesores de gabinete y funcionarios de la S.E.E.",
+   "escalafon": "Docente",
+   "topic": "DEL CONSEJO PROVINCIAL DE EDUCACION",
+   "located": true
+  },
+  "licence:Licencia_para_integrar_la_Junta_Electoral:Docente": {
+   "kind": "licence",
+   "name": "Licencia para integrar la Junta Electoral",
+   "escalafon": "Docente",
+   "topic": "DEL CONSEJO PROVINCIAL DE EDUCACION",
+   "located": true
+  },
+  "licence:Licencia_para_integrar_la_Junta_de_Clasificación:Docente": {
+   "kind": "licence",
+   "name": "Licencia para integrar la Junta de Clasificación",
+   "escalafon": "Docente",
+   "topic": "DEL CONSEJO PROVINCIAL DE EDUCACION",
+   "located": true
+  },
+  "licence:Licencia_para_ocupar_cargo_en_carrera_Educador_de_Adultos:Docente": {
+   "kind": "licence",
+   "name": "Licencia para ocupar cargo en carrera Educador de Adultos",
+   "escalafon": "Docente",
+   "topic": "DEL CONSEJO PROVINCIAL DE EDUCACION",
+   "located": true
+  },
+  "licence:Licencia_para_ocupar_cargos_en_EMETA:Docente": {
+   "kind": "licence",
+   "name": "Licencia para ocupar cargos en EMETA",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_con_auspicio_oficial:General": {
+   "kind": "licence",
+   "name": "Licencia para realizar estudios o actividad cultural en el País o en el extranjero con auspicio oficial",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "licence:Licencia_para_realizar_estudios_o_investigaciones_científicas,_técnicas_o_culturales_(Con_goce_de_haberes):Docente": {
+   "kind": "licence",
+   "name": "Licencia para realizar estudios o investigaciones científicas, técnicas o culturales (Con goce de haberes)",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "licence:Licencia_para_rendir_exámen:Docente": {
+   "kind": "licence",
+   "name": "Licencia para rendir exámen",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "licence:Licencia_por_accidente_de_trabajo:Docente": {
+   "kind": "licence",
+   "name": "Licencia por accidente de trabajo",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_por_adopción:Docente": {
+   "kind": "licence",
+   "name": "Licencia por adopción",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Licencia_por_adopción:General": {
+   "kind": "licence",
+   "name": "Licencia por adopción",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Licencia_por_asuntos_particulares_especiales:General": {
+   "kind": "licence",
+   "name": "Licencia por asuntos particulares especiales",
+   "escalafon": "General",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_por_complicación_de_embarazo:Docente": {
+   "kind": "licence",
+   "name": "Licencia por complicación de embarazo",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Licencia_por_corto_tratamiento_de_salud:General": {
+   "kind": "licence",
+   "name": "Licencia por corto tratamiento de salud",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_por_designación_en_cargos_docentes_de_Asesor_Licencia_por_ascenso_escalafonario_en_cargos_no_directivos_sin_que_exista_incompatibilidad:Docente": {
+   "kind": "licence",
+   "name": "Licencia por designación en cargos docentes de Asesor Licencia por ascenso escalafonario en cargos no directivos sin que exista incompatibilidad",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Licencia_por_ejercicio_de_representación_política:Docente": {
+   "kind": "licence",
+   "name": "Licencia por ejercicio de representación política",
+   "escalafon": "Docente",
+   "topic": "LICENCIA POR REPRESENTACION POLITICA Y GREMIAL",
+   "located": true
+  },
+  "licence:Licencia_por_enfermedad_de_un_miembro_del_grupo_familiar:General": {
+   "kind": "licence",
+   "name": "Licencia por enfermedad de un miembro del grupo familiar",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_por_enfermedad_profesional_o_accidente_de_trabajo:General": {
+   "kind": "licence",
+   "name": "Licencia por enfermedad profesional o accidente de trabajo",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:Licencia_por_fallecimiento_del_cónyuge_o_parientes_consanguineos_de_1”_grado:General": {
+   "kind": "licence",
+   "name": "Licencia por fallecimiento del cónyuge o parientes consanguineos de 1” grado",
+   "escalafon": "General",
+   "topic": "LICENCIAS VO JUSTIFICACIONES POR FALLECIMIENTOS",
+   "located": true
+  },
+  "licence:Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_Licencia_por_designación_para_ocupar_cargo_de_Prosecretario_y_Secretario:Docente": {
+   "kind": "licence",
+   "name": "Licencia por incompatibilidad al ser designado en un Cargo Licencia por designación para ocupar cargo de Prosecretario y Secretario",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Licencia_por_incorporación_como_reservista_a_las_FEAA:Docente": {
+   "kind": "licence",
+   "name": "Licencia por incorporación como reservista a las FEAA",
+   "escalafon": "Docente",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_por_maternidad:Docente": {
+   "kind": "licence",
+   "name": "Licencia por maternidad",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Licencia_por_maternidad:General": {
+   "kind": "licence",
+   "name": "Licencia por maternidad",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR MATERNIDAD",
+   "located": true
+  },
+  "licence:Licencia_por_matrimonio_de_hijos_del_agente:Docente": {
+   "kind": "licence",
+   "name": "Licencia por matrimonio de hijos del agente",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATRIMONIO",
+   "located": false
+  },
+  "licence:Licencia_por_matrimonio_de_hijos_del_agente:General": {
+   "kind": "licence",
+   "name": "Licencia por matrimonio de hijos del agente",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR MATRIMONIO",
+   "located": true
+  },
+  "licence:Licencia_por_matrimonio_del_agente:Docente": {
+   "kind": "licence",
+   "name": "Licencia por matrimonio del agente",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR MATRIMONIO",
+   "located": false
+  },
+  "licence:Licencia_por_matrimonio_del_agente:General": {
+   "kind": "licence",
+   "name": "Licencia por matrimonio del agente",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR MATRIMONIO",
+   "located": true
+  },
+  "licence:Licencia_por_razones_de_estudio_(Sin_goce_de_haberes):Docente": {
+   "kind": "licence",
+   "name": "Licencia por razones de estudio (Sin goce de haberes)",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "licence:Licencia_por_razones_particulares:Docente": {
+   "kind": "licence",
+   "name": "Licencia por razones particulares",
+   "escalafon": "Docente",
+   "topic": "OTRAS LICENCIAS",
+   "located": true
+  },
+  "licence:Licencia_por_vacaciones_(Ordinaria):General": {
+   "kind": "licence",
+   "name": "Licencia por vacaciones (Ordinaria)",
+   "escalafon": "General",
+   "topic": "LICENCIA ORDINARIA PARA DESCANSO ANUAL",
+   "located": true
+  },
+  "licence:Licencia_porfallecimiento_de_parientes_de_1”_grado_consanguiíneos_y_afines_de_2*_grado:General": {
+   "kind": "licence",
+   "name": "Licencia porfallecimiento de parientes de 1” grado consanguiíneos y afines de 2* grado",
+   "escalafon": "General",
+   "topic": "LICENCIAS VO JUSTIFICACIONES POR FALLECIMIENTOS",
+   "located": true
+  },
+  "licence:Nivel_Medio:Docente": {
+   "kind": "licence",
+   "name": "Nivel Medio",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:No_cómputo_de_inasistencia_por_curso_de_perfeccionamiento:Docente": {
+   "kind": "licence",
+   "name": "No cómputo de inasistencia por curso de perfeccionamiento",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "licence:Pedagógico_o_____Auxiliar_de___Asesor_Pedagógico:Docente": {
+   "kind": "licence",
+   "name": "Pedagógico o     Auxiliar de   Asesor Pedagógico",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:Po_razones_particulares:Ambos": {
+   "kind": "licence",
+   "name": "Po razones particulares",
+   "escalafon": "Ambos",
+   "topic": "FRANQUICIAS",
+   "located": true
+  },
+  "licence:Por_acogerse_a_los_beneficios_de_la_Jubilación:Ambos": {
+   "kind": "licence",
+   "name": "Por acogerse a los beneficios de la Jubilación",
+   "escalafon": "Ambos",
+   "topic": "FRANQUICIAS",
+   "located": false
+  },
+  "licence:Sanciones_Art._54”_Estatuto_del_Docente:Docente": {
+   "kind": "licence",
+   "name": "Sanciones Art. 54” Estatuto del Docente",
+   "escalafon": "Docente",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:Sanciones_Artículo_N*_109_del_EPCAPP:General": {
+   "kind": "licence",
+   "name": "Sanciones Artículo N* 109 del EPCAPP",
+   "escalafon": "General",
+   "topic": "DE LA DISCIPLINA",
+   "located": false
+  },
+  "licence:de_la_entidad_con_personería_gremial_a_la_que_pertenece_o_cuando_sean_nominados_como_candidatos_de_listas_oficializadas,_apoderados_de_lista:Ambos": {
+   "kind": "licence",
+   "name": "de la entidad con personería gremial a la que pertenece o cuando sean nominados como candidatos de listas oficializadas, apoderados de lista",
+   "escalafon": "Ambos",
+   "topic": "LICENCIA POR REPRESENTACION POLITICA Y GREMIAL",
+   "located": false
+  },
+  "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente": {
+   "kind": "licence",
+   "name": "para afecciones o lesiones de largo tratamiento      Docente Licencia para atención de un familiar enfermo o accidentado que requiera atención personal del agente",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR ENFERMEDAD",
+   "located": true
+  },
+  "licence:para_ocupar_cargo_de_Jefe_de_Area_en_1.F.D._____________Docente_Licencia_para_ocupar_cargo_de_asesor_de_gestión_docente,_asesor_de_gestión_administrativa_o_secretario_administrativo:Docente": {
+   "kind": "licence",
+   "name": "para ocupar cargo de Jefe de Area en 1.F.D.             Docente Licencia para ocupar cargo de asesor de gestión docente, asesor de gestión administrativa o secretario administrativo",
+   "escalafon": "Docente",
+   "topic": "DEL CONSEJO PROVINCIAL DE EDUCACION",
+   "located": true
+  },
+  "licence:ras_Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_No_Directivo_de_mayor_jerarquía_dentro_del_mismo_escalfón_docente:Docente": {
+   "kind": "licence",
+   "name": "ras Licencia por incompatibilidad al ser designado en un Cargo No Directivo de mayor jerarquía dentro del mismo escalfón docente",
+   "escalafon": "Docente",
+   "topic": "LICENCIAS POR DESIGNACIONES EN CARGOS DIRECTIVOS",
+   "located": true
+  },
+  "licence:tencia_a_clase,_cursos_prácticos_________________General_Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_sin_auspicio_oficial:General": {
+   "kind": "licence",
+   "name": "tencia a clase, cursos prácticos                 General Licencia para realizar estudios o actividad cultural en el País o en el extranjero sin auspicio oficial",
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ESTUDIO",
+   "located": true
+  },
+  "procedure:Manual_de_procedimientos:38": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p038.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:39": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p039.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:40": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p040.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:41": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p041.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:42": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p042.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:43": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p043.png",
+   "steps": 5,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos:53": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p053.png",
+   "steps": 6,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos:54": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p054.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:55": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p055.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:58": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p058.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:59": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p059.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:64": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p064.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:65": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p065.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:66": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p066.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:67": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p067.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:69": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p069.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:70": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p070.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:71": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p071.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos:72": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos.reocr.p072.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:1": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p001.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:10": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p010.png",
+   "steps": 4,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos_parte_II:11": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p011.png",
+   "steps": 7,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos_parte_II:12": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p012.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:13": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p013.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:14": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p014.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:15": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p015.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:16": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p016.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:17": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p017.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:18": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p018.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:19": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p019.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:2": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p002.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:20": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p020.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:21": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p021.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:22": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p022.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:23": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p023.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:24": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p024.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:25": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p025.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:26": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p026.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:27": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p027.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:28": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p028.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:29": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p029.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:3": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p003.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:30": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p030.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:31": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p031.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:32": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p032.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:33": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p033.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:34": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p034.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:35": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p035.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:4": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p004.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:45": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p045.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:49": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p049.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:5": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p005.png",
+   "steps": 7,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos_parte_II:50": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p050.png",
+   "steps": 3,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos_parte_II:51": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p051.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:52": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p052.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:53": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p053.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:58": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p058.png",
+   "steps": 5,
+   "transcribed": true
+  },
+  "procedure:Manual_de_procedimientos_parte_II:59": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p059.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:6": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p006.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:60": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p060.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:61": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p061.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:62": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p062.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:63": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p063.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:64": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p064.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:65": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p065.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:66": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p066.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:67": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p067.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:68": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p068.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:69": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p069.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:7": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p007.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:70": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p070.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:71": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p071.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:72": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p072.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:74": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p074.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:75": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p075.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:8": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p008.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "procedure:Manual_de_procedimientos_parte_II:9": {
+   "kind": "procedure",
+   "crop": "data/interim/swimlanes/Manual_de_procedimientos_parte_II.reocr.p009.png",
+   "steps": 0,
+   "transcribed": false
+  },
+  "provision:ANEXO_II:10:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 10,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 10°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:11:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 11,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 11°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:12:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 12,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 12°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:13:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 13,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 13°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:14:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 14,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 14°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:15:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 15,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 15°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:16:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 16,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 16°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:17:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 17,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 17°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:1:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 1,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 1°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:1:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 1,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 1° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:1:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 1,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 1° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:2:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 2,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 2°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:3:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:3:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso a)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 3,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso b)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso c)",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:3:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso d)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:d:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 3,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso d) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso e)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso f)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:g": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso g)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:h": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso h)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:i": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso i)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:i:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 3,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso i) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:j": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso j)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:k": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso k)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:k:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 3,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso k) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:l": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "l",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso l)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:ll": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "ll",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso ll)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:m": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "m",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso m)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:m:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 3,
+   "inciso": "m",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso m) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:3:n": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "n",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso n)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:3:ñ": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 3,
+   "inciso": "ñ",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 3° inciso ñ)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:4:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:4:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:4:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso b)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:b:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 4,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso b) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso c)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:c:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 4,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso c) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso d)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:d:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 4,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso d) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 4,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso e)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:4:e:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 4,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 4° inciso e) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:5:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso a)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso b)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:5:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso c)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:5:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso d)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:d:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso d) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso e)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:5:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso f)",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:5:g": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso g)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:g:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso g) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:h": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso h)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:h:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso h) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:i": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso i)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:i:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso i) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:j": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso j)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:j:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso j) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:k": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso k)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:k:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso k) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:l": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "l",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso l)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:5:ll": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "ll",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso ll)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:5:m": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 5,
+   "inciso": "m",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso m)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:5:m:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 5,
+   "inciso": "m",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 5° inciso m) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:6:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:6:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso a)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso b)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso c)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso d)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso e)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso f)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:6:f:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 6,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso f) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:6:g": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso g)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:h": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso h)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:i": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso i)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:j": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso j)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:6:k": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 6,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 6° inciso k)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:7:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:7:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso a)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso b)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:b:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso b) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso c)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:c:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso c) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso d)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:d:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso d) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso e)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:e:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso e) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso f)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:f:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso f) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:g": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso g)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:g:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso g) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:h": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso h)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:h:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "h",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso h) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:i": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso i)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:i:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "i",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso i) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:j": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso j)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:j:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "j",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso j) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:k": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 7,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso k)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:7:k:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 7,
+   "inciso": "k",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 7° inciso k) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:8:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso a)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso b)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:b:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso b) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso c)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:c:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso c) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso d)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:d:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "d",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso d) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso e)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:e:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "e",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso e) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "f",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso f)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:8:g": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 8,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso g)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:8:g:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 8,
+   "inciso": "g",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 8° inciso g) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:9:-": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 9,
+   "inciso": null,
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9°",
+   "regulation_status": "unpaired"
+  },
+  "provision:ANEXO_II:9:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 9,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9° inciso a)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:9:a:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 9,
+   "inciso": "a",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9° inciso a) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:9:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 9,
+   "inciso": "b",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9° inciso b)",
+   "regulation_status": "unregulated"
+  },
+  "provision:ANEXO_II:9:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 9,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9° inciso c)",
+   "regulation_status": "regulated"
+  },
+  "provision:ANEXO_II:9:c:reglamentacion": {
+   "kind": "provision",
+   "nature": "reglamentacion",
+   "article": 9,
+   "inciso": "c",
+   "annex": "ANEXO II",
+   "citation": "Decreto 1.429/73 ANEXO II · Art. 9° inciso c) (reglamentación)",
+   "regulation_status": "regulated"
+  },
+  "sheet:Manual_de_procedimientos:38:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA DESEMPEÑARSE COMO: AUTORIDADES SUPERIORES, ASESORES DE GABINETE",
+   "escalafon": null,
+   "code": "21878",
+   "paid": "Sin sueldo .",
+   "days": "Mientras subsista la causal",
+   "regulation": "Ley 1878 Art. 19 A.4",
+   "citation": "Manual de Procedimientos tomo I, pág. 38 — LICENCIA PARA DESEMPEÑARSE COMO: AUTORIDADES SUPERIORES, ASESORES DE GABINETE"
+  },
+  "sheet:Manual_de_procedimientos:39:0": {
+   "kind": "sheet",
+   "title": "LICENCIA GREMIAL CUANDO SEA DESIGNADO O ELEGIDO PARA OCUPAR CARGOS DE REPRESEN",
+   "escalafon": null,
+   "code": "21913 Con goce haberes 21914 Sin goce haberes",
+   "paid": "Ley 1913 Art. 1? Código 21913 Con goce de haberes Art. 4% Código 21914 Sin goce de haberes",
+   "days": "Mientras subsista la causal",
+   "regulation": "Ley 1913 Decreto 1291/92 Art 1? y 42",
+   "citation": "Manual de Procedimientos tomo I, pág. 39 — LICENCIA GREMIAL CUANDO SEA DESIGNADO O ELEGIDO PARA OCUPAR CARGOS DE REPRESEN"
+  },
+  "sheet:Manual_de_procedimientos:40:0": {
+   "kind": "sheet",
+   "title": "NO COMPUTO DE INASISTENCIAS DE LOS REPRESENTANTES GREMIALES ELEGIDOS O DESIGNADO",
+   "escalafon": null,
+   "code": "21915 En caso de solicitar | días de viaje se debe informar además Código 22912 por dichos días",
+   "paid": "Con sueldo",
+   "days": "Quince (15) días hábiles * y hasta cinco (5) por oportunidad",
+   "regulation": "Ley N* 1913 Art. 4% Decreto 1291/92 Art. 49",
+   "citation": "Manual de Procedimientos tomo I, pág. 40 — NO COMPUTO DE INASISTENCIAS DE LOS REPRESENTANTES GREMIALES ELEGIDOS O DESIGNADO"
+  },
+  "sheet:Manual_de_procedimientos:41:0": {
+   "kind": "sheet",
+   "title": "FRANQUICIA GREMIAL PARA UTILIZACION DE CREDITO HORARIO PARA EL EJERCICIO DE SUS",
+   "escalafon": null,
+   "code": "22915",
+   "paid": "Con sueldo",
+   "days": "Ver detalle al pie",
+   "regulation": "Decreto 1291/92 Art. 1",
+   "citation": "Manual de Procedimientos tomo I, pág. 41 — FRANQUICIA GREMIAL PARA UTILIZACION DE CREDITO HORARIO PARA EL EJERCICIO DE SUS"
+  },
+  "sheet:Manual_de_procedimientos:42:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA EL PERSONAL QUE SEA REQUERIDO POR LOS MUNICIPIOS DE LA PROVINCIA",
+   "escalafon": null,
+   "code": "21340",
+   "paid": "Sin sueldo",
+   "days": "Mientras subsista la causal que dió origen a la licencia y como fecha máxima el 10/12/95",
+   "regulation": "Dec. 340/92",
+   "citation": "Manual de Procedimientos tomo I, pág. 42 — LICENCIA PARA EL PERSONAL QUE SEA REQUERIDO POR LOS MUNICIPIOS DE LA PROVINCIA"
+  },
+  "sheet:Manual_de_procedimientos:43:0": {
+   "kind": "sheet",
+   "title": "LICENCIA ESPECIAL DEPORTIVA",
+   "escalafon": null,
+   "code": "21405",
+   "paid": "Con sueldo",
+   "days": "Hasta treinta (30) días por año Continuos o discontinuos",
+   "regulation": "Res. N? 1405/88",
+   "citation": "Manual de Procedimientos tomo I, pág. 43 — LICENCIA ESPECIAL DEPORTIVA"
+  },
+  "sheet:Manual_de_procedimientos:53:0": {
+   "kind": "sheet",
+   "title": "LICENCIA ORDINARIA PARA DESCANSO ANUAL",
+   "escalafon": "Docente",
+   "code": "2403",
+   "paid": "Con sueldo",
+   "days": "Los que correspondan de acuerdo ala antiguedad",
+   "regulation": "Art. 3* del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 53 — LICENCIA ORDINARIA PARA DESCANSO ANUAL"
+  },
+  "sheet:Manual_de_procedimientos:54:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Treinta (30) días por año calendario",
+   "regulation": "Art. 4” a del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 54 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:55:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2404 a",
+   "paid": "Con sueido",
+   "days": "Treinta (30) días por año calendario",
+   "regulation": "Art. 4% a del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 54 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:56:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "=-.-",
+   "days": "Treinta (30) dias por año calendario",
+   "regulation": "Art. 4* \"a\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Dto. 728/81 Dto. 2299/87 Dto. 4587/88",
+   "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:56:1": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": null,
+   "days": "Treinta (30) días por año calendario",
+   "regulation": "Art, 89\" Ley 14473 Resolución N* 511/86 l :",
+   "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:57:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2404 a",
+   "paid": "-",
+   "days": "Treinta (30) días por año calendario",
+   "regulation": "Art. 4? “a” del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Dto. 728/81 Dto. 2299/87 Dto. 4587/88",
+   "citation": "Manual de Procedimientos tomo I, pág. 55 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:57:1": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
+   "escalafon": "Docente",
+   "code": "2404 a",
+   "paid": "--",
+   "days": "Treinta (30) dias por año calendario",
+   "regulation": "Art, 89% Ley 14473 Resolución N* 511/86",
+   "citation": "Manual de Procedimientos tomo I, pág. 55 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+  },
+  "sheet:Manual_de_procedimientos:58:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo :",
+   "days": "Dos (2) años :",
+   "regulation": "Art. 4 ” b\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos:58:1": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Dos (2). años",
+   "regulation": "Art. 4? * b” del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Dto. 728/81 Dto. 2299/87 Dto. 4587/88",
+   "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos:59:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo Con sueldo",
+   "days": "Dos (2) años Dos (2) años",
+   "regulation": "Art. 4? \" b\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Art. 4? \" b\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429173 Dto. 728/81 Dto. 2299/87 Dto. 4587/88",
+   "citation": "Manual de Procedimientos tomo I, pág. 59 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos:60:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ACCIDENTE DE TRABAJO",
+   "escalafon": "Docente",
+   "code": "2002 con 100% sueldo 2002 con 50% sueldo",
+   "paid": "Con sueldo",
+   "days": "Dos (2) años con goce integro de haberes y Un (1) año con el 50% de tos haberes",
+   "regulation": "Art 4%c Régimen de Licencias, Justificaciones y Franquicias Decreto 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 60 — LICENCIA POR ACCIDENTE DE TRABAJO"
+  },
+  "sheet:Manual_de_procedimientos:61:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ACCIDENTE DE TRABAJO",
+   "escalafon": "Docente",
+   "code": "2002 con 100% sueldo 2002 con 50% sueldo",
+   "paid": "Con sueldo",
+   "days": "Dos (2) años con goce integro de haberes y Un (1) año con el 50% de los haberes",
+   "regulation": "Art. 4% c Régimen de Licencias, Justificaciones y Franquicias Decreto 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 61 — LICENCIA POR ACCIDENTE DE TRABAJO"
+  },
+  "sheet:Manual_de_procedimientos:64:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATERNIDAD",
+   "escalafon": "Docente",
+   "code": "244d1",
+   "paid": "sueldo",
+   "days": "PIAR Noventa (90) días divididos en dos períodos",
+   "regulation": "Ley 1492 Dto. 2907/83",
+   "citation": "Manual de Procedimientos tomo I, pág. 64 — LICENCIA POR MATERNIDAD"
+  },
+  "sheet:Manual_de_procedimientos:65:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC",
+   "escalafon": "Docente",
+   "code": "2001",
+   "paid": "Con sueldo .",
+   "days": "Veinte dias por año calendario",
+   "regulation": "Art. 4e del Régimen de Licencias Justificaciones y Franquicias Dto 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 65 — LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC"
+  },
+  "sheet:Manual_de_procedimientos:66:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC",
+   "escalafon": "Docente",
+   "code": "2404 e",
+   "paid": "Con sueldo",
+   "days": "Veinte días por año calendario",
+   "regulation": "Ant. 4%e del Régimen de Licencias * Justificaciones y Franquicias Dto 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 66 — LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC"
+  },
+  "sheet:Manual_de_procedimientos:67:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ADOPCION",
+   "escalafon": "Docente",
+   "code": "244 d3",
+   "paid": "Con sueldo",
+   "days": "Cuarenta y cinco (45) días",
+   "regulation": "Ley 1492 Dto 2907/83",
+   "citation": "Manual de Procedimientos tomo I, pág. 61 — LICENCIA POR ADOPCION"
+  },
+  "sheet:Manual_de_procedimientos:69:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR COMPLICACIÓN DE EMBARAZO",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Los que correspondan en los términos del corto o largo tratamiento",
+   "regulation": "Ley 1492 Dto 2907/83",
+   "citation": "Manual de Procedimientos tomo I, pág. 63 — LICENCIA POR COMPLICACIÓN DE EMBARAZO"
+  },
+  "sheet:Manual_de_procedimientos:70:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR COMPLICACION DE EMBARAZO",
+   "escalafon": "Docente",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Los que correspondan en los términos del corto o largo tratamiento",
+   "regulation": "Ley 1492 Dto 2907/83",
+   "citation": "Manual de Procedimientos tomo I, pág. 70 — LICENCIA POR COMPLICACION DE EMBARAZO"
+  },
+  "sheet:Manual_de_procedimientos:71:0": {
+   "kind": "sheet",
+   "title": "FRANQUICIA POR CAMBIO DE FUNCIONES",
+   "escalafon": "Docente",
+   "code": "2409 c",
+   "paid": "Con sueldo",
+   "days": "Por el tiempo que determine Salud Ocupacional pudiendo ser transitoria o permanente",
+   "regulation": "Art. 9% c del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Art. 6% d Ley 14473 Estatuto del Docente",
+   "citation": "Manual de Procedimientos tomo I, pág. 71 — FRANQUICIA POR CAMBIO DE FUNCIONES"
+  },
+  "sheet:Manual_de_procedimientos:72:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR EJERCICIO DE REPRESENTACION POLITICA",
+   "escalafon": "Docente",
+   "code": "2406 a",
+   "paid": "Sin sueldo",
+   "days": "Esta licencia se inicia el dia de la toma de posesión del cargo para el que fue elegido y finaliza con el término del mandato",
+   "regulation": "Art. \"7* a\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo I, pág. 72 — LICENCIA POR EJERCICIO DE REPRESENTACION POLITICA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:10:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACIÓN POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
+   "escalafon": "Docente",
+   "code": "2408 a",
+   "paid": "Con sueldo",
+   "days": "Dos (2) días",
+   "regulation": "Art. 8* \"a\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 75 — JUSTIFICACIÓN POR NACIMIENTO DE HIJOS DEL AGENTE VARON"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:11:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES",
+   "escalafon": "Docente",
+   "code": "248 b1",
+   "paid": "Con sueldo",
+   "days": "Cinco (5) días",
+   "regulation": "Art. 8* \"b\" Punto 1 del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 76 — JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:12:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES",
+   "escalafon": "Docente",
+   "code": "248 b2",
+   "paid": "Con sueldo",
+   "days": "Dos (2) días",
+   "regulation": "Art. 8%b Punto 2 del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 77 — JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:13:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACIÓN POR FENOMENOS METEOROLÓGICOS Y CAUSAS DE FUERZA MAYOR",
+   "escalafon": "Docente",
+   "code": "2408 c",
+   "paid": "Con sueldo",
+   "days": "Mientras dure la causal invocada",
+   "regulation": "Art. 8* \"c\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 78 — JUSTIFICACIÓN POR FENOMENOS METEOROLÓGICOS Y CAUSAS DE FUERZA MAYOR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:14:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES - CARGOS -",
+   "escalafon": "Docente",
+   "code": "2408 d :",
+   "paid": "sueldo",
+   "days": "Seis (6) por año calendario y no más de dos (2) por mes",
+   "regulation": "Art. 8% “d\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 79 — JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES - CARGOS -"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:15:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES: HORAS CATEDRA - JEFES DEPAR",
+   "escalafon": "Docente",
+   "code": "2408 d",
+   "paid": "Con sueldo",
+   "days": "Seis (6) obligaciones por año calendario y no más de dos (2) obligaciones al mes",
+   "regulation": "Art. 8% “d\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73 Dto. 389/87 Adultos Ley 1429",
+   "citation": "Manual de Procedimientos tomo II, pág. 80 — JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES: HORAS CATEDRA - JEFES DEPAR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:16:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION POR DONACION DE SANGRE",
+   "escalafon": "Docente",
+   "code": "2408 e",
+   "paid": "---",
+   "days": "Un (1) día por cada oportunidad",
+   "regulation": "Art, 8* \"e\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 81 — JUSTIFICACION POR DONACION DE SANGRE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:17:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION POR REVISACION MEDICA PREVIA A LA INCORPORACION A LAS FFAA",
+   "escalafon": "Docente",
+   "code": "24081",
+   "paid": "Con sueldo",
+   "days": "Mientras dure la revisación",
+   "regulation": "An. 80 ef del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 82 — JUSTIFICACION POR REVISACION MEDICA PREVIA A LA INCORPORACION A LAS FFAA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:18:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR HABER SIDO DESIGNADO EN CARGO DIRECTIVO",
+   "escalafon": "Docente",
+   "code": "23117",
+   "paid": "=--",
+   "days": "n-",
+   "regulation": "Ley 1661 Dto. 3174/86 Art. 7? - Inc 2)",
+   "citation": "Manual de Procedimientos tomo II, pág. 83 — LICENCIA POR HABER SIDO DESIGNADO EN CARGO DIRECTIVO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:19:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DEPENDIENTE DEL",
+   "escalafon": "Docente",
+   "code": "26751",
+   "paid": "Sin sueldo",
+   "days": "Dos (2) Años",
+   "regulation": "Art. 12 Inciso 1 Decreto 675/87",
+   "citation": "Manual de Procedimientos tomo II, pág. 84 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DEPENDIENTE DEL"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:1:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA RENDIR EXAMEN",
+   "escalafon": "Docente",
+   "code": "2406 c",
+   "paid": "Con sueldo",
+   "days": "Veintiocho (28) días por año calendario",
+   "regulation": "Art. \"7\" c\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 66 — LICENCIA PARA RENDIR EXAMEN"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:20:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA NIVEL TERCIARI",
+   "escalafon": "Docente",
+   "code": "26752",
+   "paid": "Sin sueldo",
+   "days": "Cinco (5) Años |",
+   "regulation": "Art 12 Inciso 2) Decreto 675/87",
+   "citation": "Manual de Procedimientos tomo II, pág. 85 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA NIVEL TERCIARI"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:21:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA TOTALIZANDO UN",
+   "escalafon": "Docente",
+   "code": "26754",
+   "paid": "Sin sueldo",
+   "days": "Dos (2) Años y Uno (1) de prórroga | l",
+   "regulation": "Art. 1? inciso 4) Decreto 679/87",
+   "citation": "Manual de Procedimientos tomo II, pág. 86 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA TOTALIZANDO UN"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:22:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DIRECTIVO DE MAY",
+   "escalafon": "Docente",
+   "code": "Preprimario Primario Medio Superior Especial Adultos Artística Ed.",
+   "paid": "Solicitud de licencia Form. N* Constancia propuesta de designación",
+   "days": "Dos (2) Años y Uno (1) de prórroga",
+   "regulation": "Art. 12 Inciso 1) e Inciso 5) Decreto 395/88",
+   "citation": "Manual de Procedimientos tomo II, pág. 87 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DIRECTIVO DE MAY"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:23:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO DIRECTIVO DE MAYOR",
+   "escalafon": "Docente",
+   "code": "23952",
+   "paid": "Sin sueldo",
+   "days": "Seis (6) meses prorrogable por igual periodo",
+   "regulation": "Art. 19 Inciso 2) Decreto 395/88",
+   "citation": "Manual de Procedimientos tomo II, pág. 88 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO DIRECTIVO DE MAYOR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:24:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR DESIGNACION PARA OCUPAR CARGO DE PROSECRETARIO Y SECRETARIO",
+   "escalafon": "Docente",
+   "code": "23953 23956",
+   "paid": "Sin sueldo",
+   "days": "Dos (2) años",
+   "regulation": "Art. 19 inciso 3) e Inciso 5) Decreto 395/88",
+   "citation": "Manual de Procedimientos tomo II, pág. 89 — LICENCIA POR DESIGNACION PARA OCUPAR CARGO DE PROSECRETARIO Y SECRETARIO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:25:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR DESIGNACIÓN EN CARGOS DOCENTES DE ASESOR PEDAGÓGICO O AUXILIAR DE",
+   "escalafon": "Docente",
+   "code": "23954",
+   "paid": "Sin sueldo",
+   "days": "Mientras subsista la causal",
+   "regulation": "Art. 19 inciso 4) Decreto 399/88",
+   "citation": "Manual de Procedimientos tomo II, pág. 90 — LICENCIA POR DESIGNACIÓN EN CARGOS DOCENTES DE ASESOR PEDAGÓGICO O AUXILIAR DE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:26:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ASCENSO ESCALAFONARIO EN CARGOS NO DIRECTIVOS SIN QUE EXISTA INCO",
+   "escalafon": "Docente",
+   "code": "23955 239595",
+   "paid": "Sin sueldo Sin sueldo",
+   "days": "Dos (2) años _ Dos (2) años",
+   "regulation": "Art. 5* Inciso a) Decreto 395/88 Art. 59 Inciso b) Decreto 395/88",
+   "citation": "Manual de Procedimientos tomo II, pág. 91 — LICENCIA POR ASCENSO ESCALAFONARIO EN CARGOS NO DIRECTIVOS SIN QUE EXISTA INCO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:27:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA OCUPAR CARGO DE JEFE DE AREA EN INSTITUTOS DE FORMACION DOCENTE",
+   "escalafon": "Docente",
+   "code": "23997",
+   "paid": "Sin sueldo",
+   "days": "Mientras subsista la causal",
+   "regulation": "Art. 12 Inciso 4) Punto b) Resolución 1019/92",
+   "citation": "Manual de Procedimientos tomo II, pág. 92 — LICENCIA PARA OCUPAR CARGO DE JEFE DE AREA EN INSTITUTOS DE FORMACION DOCENTE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:28:0": {
+   "kind": "sheet",
+   "title": "NO COMPUTO DE ¡NASISTENCIA POR CURSO DE PERFECCIONAMIENTO",
+   "escalafon": "Docente",
+   "code": "26107",
+   "paid": "sueldo",
+   "days": "Seis (6) dias por año calendario",
+   "regulation": "Res. N* 039/93",
+   "citation": "Manual de Procedimientos tomo II, pág. 93 — NO COMPUTO DE ¡NASISTENCIA POR CURSO DE PERFECCIONAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:29:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA INTEGRAR LA JUNTA DE CLASIFICACIÓN",
+   "escalafon": "Docente",
+   "code": "21811",
+   "paid": "Sin sueldo",
+   "days": "Electos: Cuatro (4) años Designados por el CPE: Dos (2) años",
+   "regulation": "Ley 1811 Art. 19",
+   "citation": "Manual de Procedimientos tomo II, pág. 94 — LICENCIA PARA INTEGRAR LA JUNTA DE CLASIFICACIÓN"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:2:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR RAZONES PARTICULARES",
+   "escalafon": "Docente",
+   "code": "2406 d",
+   "paid": "Sin sueldo",
+   "days": "Un (1) año dentro de cada decenio",
+   "regulation": "Art. \"7? d\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 67 — LICENCIA POR RAZONES PARTICULARES"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:30:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA INTEGRAR LA JUNTA ELECTORAL",
+   "escalafon": "Docente",
+   "code": "2309 b",
+   "paid": "Con sueldo",
+   "days": "Desde ciento veinte (120) días antes del Acto Eleccionario hasta la constitución de la Junta de Clasificación y Disciplina",
+   "regulation": "Ley 1597 Resolución N* 1607/84",
+   "citation": "Manual de Procedimientos tomo II, pág. 95 — LICENCIA PARA INTEGRAR LA JUNTA ELECTORAL"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:31:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA OCUPAR CARGOS EN EMETA",
+   "escalafon": "Docente",
+   "code": "23493",
+   "paid": "Sin sueldo",
+   "days": "Mientras subsista la causal que dio origen a la licencia",
+   "regulation": "Cláusula 16 Convenio aprobado por Dec. 3493/90",
+   "citation": "Manual de Procedimientos tomo II, pág. 96 — LICENCIA PARA OCUPAR CARGOS EN EMETA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:32:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE NIVEL MEDIO",
+   "escalafon": "Docente",
+   "code": "26106",
+   "paid": "Sin sueldo",
+   "days": "Un año calendario con opción a continuar",
+   "regulation": "Decreto 1016/91 y su modificatorio Decreto 1812/92",
+   "citation": "Manual de Procedimientos tomo II, pág. 97 — LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE NIVEL MEDIO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:33:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE EDUCACION FISICA",
+   "escalafon": "Docente",
+   "code": "21237 :",
+   "paid": "Sin sueldo",
+   "days": "..-",
+   "regulation": "Decreto 1237/91 Art. 109",
+   "citation": "Manual de Procedimientos tomo II, pág. 98 — LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE EDUCACION FISICA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:34:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA OCUPAR CARGO EN CARRERA EDUCADOR DE ADULTOS",
+   "escalafon": "Docente",
+   "code": "20552",
+   "paid": "Sin sueldo",
+   "days": "Caduca al finalizar el Ciclo Lectivo",
+   "regulation": "Art. 4? Decreto 552/93 |",
+   "citation": "Manual de Procedimientos tomo II, pág. 99 — LICENCIA PARA OCUPAR CARGO EN CARRERA EDUCADOR DE ADULTOS"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:35:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA OCUPAR CARGO DE ASESOR DE GESTION DOCENTE; ASESOR DE GESTION ADM",
+   "escalafon": "Docente",
+   "code": "21039",
+   "paid": "Sin sueldo",
+   "days": "Mientras dure la gestión",
+   "regulation": "Art. 6* Decreto 1039/93",
+   "citation": "Manual de Procedimientos tomo II, pág. 100 — LICENCIA PARA OCUPAR CARGO DE ASESOR DE GESTION DOCENTE; ASESOR DE GESTION ADM"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:3:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR RAZONES DE ESTUDIO (Sin goce de haberes)",
+   "escalafon": "Docente",
+   "code": "2406 e",
+   "paid": "Sin sueldo",
+   "days": "Un (1) año prorrogable por un período igual",
+   "regulation": "Art. \"7* e\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 68 — LICENCIA POR RAZONES DE ESTUDIO (Sin goce de haberes)"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:45:0": {
+   "kind": "sheet",
+   "title": "JUSTIFICACION DE AUSENCIA",
+   "escalafon": "Docente",
+   "code": "23114 A",
+   "paid": "Con sueldo",
+   "days": "Diez (10) dias",
+   "regulation": "Art. 114 Estatuto del Docente",
+   "citation": "Manual de Procedimientos tomo II, pág. 110 — JUSTIFICACION DE AUSENCIA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:49:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "escalafon": "General",
+   "code": "2252",
+   "paid": "Con sueldo",
+   "days": "Los que correspondan de acuerdo ala antiguedad",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 52* Art 53* Art 549 Art. 58? Art. 609",
+   "citation": "Manual de Procedimientos tomo II, pág. 114 — LICENCIA POR VACACIONES (ORDINARIA)"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:4:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS, TECNICAS O CULT",
+   "escalafon": "Docente",
+   "code": "2406 f",
+   "paid": "Con sueldo",
+   "days": "Su duración será determinada en forma expresa en el acto que se dicte para su concesión",
+   "regulation": "Art. 7* \"f\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 69 — LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS, TECNICAS O CULT"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:50:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR CORTO TRATAMIENTO DE SALUD",
+   "escalafon": "General",
+   "code": "2261",
+   "paid": "Con sueldo",
+   "days": "Hasta 45 dias",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58",
+   "citation": "Manual de Procedimientos tomo II, pág. 115 — LICENCIA POR CORTO TRATAMIENTO DE SALUD"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:51:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR CORTO TRATAMIENTO DE SALUD",
+   "escalafon": "General",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Hasta 45 días",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58",
+   "citation": "Manual de Procedimientos tomo II, pág. 115 — LICENCIA POR CORTO TRATAMIENTO DE SALUD"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:52:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
+   "escalafon": "General",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Hasta dos (2) años 100% haberes Un (1) año con el 50% haberes",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Artículos: 62-63-64",
+   "citation": "Manual de Procedimientos tomo II, pág. 116 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:53:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
+   "escalafon": "General",
+   "code": "2000",
+   "paid": "Con sueldo",
+   "days": "Hasta dos (2) años 100% haberes Un (1) año con el 50% haberes",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Artículos: 62-63-64",
+   "citation": "Manual de Procedimientos tomo II, pág. 116 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:54:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO",
+   "escalafon": "General",
+   "code": "2002",
+   "paid": "Con sueldo",
+   "days": "Dos (2) años con goce integro de haberes prorrogable por un (1) año con el 50% de los haberes",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 65",
+   "citation": "Manual de Procedimientos tomo II, pág. 119 — LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:55:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO",
+   "escalafon": "General",
+   "code": "2002",
+   "paid": "Con sueldo",
+   "days": "Dos (2) años con goce integro de haberes prorrogable por un(1) año con el 50% de los haberes",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 65",
+   "citation": "Manual de Procedimientos tomo II, pág. 117 — LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:58:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATERNIDAD",
+   "escalafon": "General",
+   "code": "2273 Con sueldo 22731 | Sin sueldo",
+   "paid": "Con sueldo",
+   "days": "Noventa (90) dias",
+   "regulation": "EPCAPP Ley 1974 Decreto . 1853/58 Art. 73 y 74 Ley 1159 Art. 42 |",
+   "citation": "Manual de Procedimientos tomo II, pág. 119 — LICENCIA POR MATERNIDAD"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:59:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ADOPCION",
+   "escalafon": "General",
+   "code": "- 21026 : os . -",
+   "paid": "Con sueldo",
+   "days": "Sesenta (60) dias J",
+   "regulation": "EPCAPP Art. 730 Ley 1974 Decreto 1026/84 a l",
+   "citation": "Manual de Procedimientos tomo II, pág. 120 — LICENCIA POR ADOPCION"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:5:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
+   "escalafon": "Docente",
+   "code": "246 g1 Matrimonio del agente",
+   "paid": "Con sueldo",
+   "days": "Diez (10) días",
+   "regulation": "Art. 7* “g\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 70 — LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:60:0": {
+   "kind": "sheet",
+   "title": "FRANQUICIA POR LACTANCIA",
+   "escalafon": "General",
+   "code": "2275",
+   "paid": "Con sueldo",
+   "days": "140 días a partir del alumbramiento",
+   "regulation": "EPCAPP Ley 1974 | Decreto 1853/58 Decreto 155/65 Í A",
+   "citation": "Manual de Procedimientos tomo II, pág. 121 — FRANQUICIA POR LACTANCIA"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:61:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA CUMPLIR EL SERVICIO MILITAR",
+   "escalafon": "General",
+   "code": "2276",
+   "paid": "50% sueldo",
+   "days": "Mientras dure la causal de la licencia",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 76 Incisos a) b) c) d)",
+   "citation": "Manual de Procedimientos tomo II, pág. 122 — LICENCIA PARA CUMPLIR EL SERVICIO MILITAR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:62:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACION POLÍTICA EN EL O",
+   "escalafon": "General",
+   "code": "2277 A",
+   "paid": "Sin sueldo",
+   "days": "Mientras subsista la causal de la licencía Pudiendo reintegrarse dentro de los 30 días del término de sus funciones",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 An. 77 Inc. a)",
+   "citation": "Manual de Procedimientos tomo II, pág. 123 — LICENCIA PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACION POLÍTICA EN EL O"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:63:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATRIMONIO DEL AGENTE",
+   "escalafon": "General",
+   "code": "2278A",
+   "paid": "Con sueldo",
+   "days": "Diez (10) días",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. a)",
+   "citation": "Manual de Procedimientos tomo II, pág. 124 — LICENCIA POR MATRIMONIO DEL AGENTE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:64:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",
+   "escalafon": "General",
+   "code": "2278B",
+   "paid": "Con sueldo",
+   "days": "Un (1) día",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. b)",
+   "citation": "Manual de Procedimientos tomo II, pág. 125 — LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:65:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
+   "escalafon": "General",
+   "code": "2278c",
+   "paid": "Con sueldo",
+   "days": "Dos (2) días",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. c) 0",
+   "citation": "Manual de Procedimientos tomo II, pág. 126 — LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:66:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO",
+   "escalafon": "General",
+   "code": "2278D",
+   "paid": "Con sueldo",
+   "days": "Cinco (5) días",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. d)",
+   "citation": "Manual de Procedimientos tomo II, pág. 127 — LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:67:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES DE 1? GRADO CONSANGUINEOS Y AFI",
+   "escalafon": "General",
+   "code": "2278 E",
+   "paid": "Con sueldo",
+   "days": "Dos (2) días",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. e)",
+   "citation": "Manual de Procedimientos tomo II, pág. 128 — LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES DE 1? GRADO CONSANGUINEOS Y AFI"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:68:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR",
+   "escalafon": "General",
+   "code": "2278 F",
+   "paid": "Con sueldo",
+   "days": "Veinte días por año calendario",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. f",
+   "citation": "Manual de Procedimientos tomo II, pág. 133 — LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:69:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR",
+   "escalafon": "General",
+   "code": "2001",
+   "paid": "Con sueldo",
+   "days": "Veinte días por año calendario",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. f",
+   "citation": "Manual de Procedimientos tomo II, pág. 129 — LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:6:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE (Con goce de haberes)",
+   "escalafon": "Docente",
+   "code": "246 g2 Matrimonio de los hijos del agente",
+   "paid": "Con sueldo",
+   "days": "Dos (2) días",
+   "regulation": "Art. 7* \"g\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 71 — LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE (Con goce de haberes)"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:70:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR ASUNTOS PARTICULARES ESPECIALES",
+   "escalafon": "General",
+   "code": "2279",
+   "paid": "Sin sueldo",
+   "days": "Un (1) año dentro de cada decenio [",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58",
+   "citation": "Manual de Procedimientos tomo II, pág. 135 — LICENCIA POR ASUNTOS PARTICULARES ESPECIALES"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:71:0": {
+   "kind": "sheet",
+   "title": "LICENCIA EXCEPCIONAL POR RAZONES ATENDIBLES O DE FUERZA MAYOR",
+   "escalafon": "General",
+   "code": "2280",
+   "paid": "Con sueldo",
+   "days": "Personal femenino hasta dos (2) dias al mes y doce (12) anuales Personal masculino un (1) día al mesy seis (6) anuales",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58 Art. 80 Incisos a) yb)",
+   "citation": "Manual de Procedimientos tomo II, pág. 131 — LICENCIA EXCEPCIONAL POR RAZONES ATENDIBLES O DE FUERZA MAYOR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:72:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS INCORPORADOS, NACIONALES, PROV",
+   "escalafon": "General",
+   "code": "2281",
+   "paid": "Con sueldo",
+   "days": "Veintiocho (28) días por año calendario",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/53",
+   "citation": "Manual de Procedimientos tomo II, pág. 132 — LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS INCORPORADOS, NACIONALES, PROV"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:74:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAIS O EN EL EXTRAN",
+   "escalafon": "General",
+   "code": "2283",
+   "paid": "Sin sueldo",
+   "days": "Hasta dos (2) año",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58",
+   "citation": "Manual de Procedimientos tomo II, pág. 134 — LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAIS O EN EL EXTRAN"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:75:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAÍS O EN EL EXTRAN",
+   "escalafon": "General",
+   "code": "2284",
+   "paid": "Con sueldo",
+   "days": "Hasta un (1) año ¡",
+   "regulation": "EPCAPP Ley 1974 Decreto 1853/58",
+   "citation": "Manual de Procedimientos tomo II, pág. 140 — LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAÍS O EN EL EXTRAN"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:7:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE",
+   "escalafon": "Docente",
+   "code": "2406 ¡",
+   "paid": "Sin sueldo",
+   "days": "Por el tiempo que dure la misión",
+   "regulation": "Art. 6* \"\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 72 — LICENCIA PARA AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:8:0": {
+   "kind": "sheet",
+   "title": "LICENCIA PARA CUMPLIR EL SERVICIO MILITAR",
+   "escalafon": "Docente",
+   "code": "2406 j",
+   "paid": "50% sueldo",
+   "days": "a) Desde la fecha de incorporación hasta cinco (5) dias después de! día de baja: - Inepto - Exceptuado - Periodo menor a 6 meses b) Desde la fecha de incorporación hasta quince (15) días después del día de baja si el periodo fuera mayor de 6 meses",
+   "regulation": "Art. 79 \"\" del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 73 — LICENCIA PARA CUMPLIR EL SERVICIO MILITAR"
+  },
+  "sheet:Manual_de_procedimientos_parte_II:9:0": {
+   "kind": "sheet",
+   "title": "LICENCIA POR INCORPORACIÓN COMO RESERVISTA CONVOCADO A LAS FUERZAS ARMADAS",
+   "escalafon": "Docente",
+   "code": "2406 k",
+   "paid": "Sin sueldo en caso de ser Oficial o Suboficial de reserva Cuando el sueldo del cargo civil sea mayor que dicha remuneración se debe liquidar la diferencia",
+   "days": "Mientras dure su incorporación",
+   "regulation": "Art 70 \"k del Régimen de Licencias, Justificaciones y Franquicias Dto. 1429/73",
+   "citation": "Manual de Procedimientos tomo II, pág. 74 — LICENCIA POR INCORPORACIÓN COMO RESERVISTA CONVOCADO A LAS FUERZAS ARMADAS"
+  }
+ },
+ "edges": [
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:a",
+   "end": "provision:ANEXO_II:7:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:b",
+   "end": "provision:ANEXO_II:7:b",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:c",
+   "end": "provision:ANEXO_II:7:c",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:d",
+   "end": "provision:ANEXO_II:7:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:e",
+   "end": "provision:ANEXO_II:7:e",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:f",
+   "end": "provision:ANEXO_II:7:f",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:g",
+   "end": "provision:ANEXO_II:7:g",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:h",
+   "end": "provision:ANEXO_II:7:h",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:i",
+   "end": "provision:ANEXO_II:7:i",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:j",
+   "end": "provision:ANEXO_II:7:j",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "conditions",
+   "start": "provision:ANEXO_II:6:k",
+   "end": "provision:ANEXO_II:7:k",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:38:0",
+   "end": "procedure:Manual_de_procedimientos:38",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:39:0",
+   "end": "procedure:Manual_de_procedimientos:39",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:40:0",
+   "end": "procedure:Manual_de_procedimientos:40",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:41:0",
+   "end": "procedure:Manual_de_procedimientos:41",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:42:0",
+   "end": "procedure:Manual_de_procedimientos:42",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:43:0",
+   "end": "procedure:Manual_de_procedimientos:43",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:53:0",
+   "end": "procedure:Manual_de_procedimientos:53",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:54:0",
+   "end": "procedure:Manual_de_procedimientos:54",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:55:0",
+   "end": "procedure:Manual_de_procedimientos:55",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:58:0",
+   "end": "procedure:Manual_de_procedimientos:58",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "procedure:Manual_de_procedimientos:58",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "procedure:Manual_de_procedimientos:59",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:64:0",
+   "end": "procedure:Manual_de_procedimientos:64",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:65:0",
+   "end": "procedure:Manual_de_procedimientos:65",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:66:0",
+   "end": "procedure:Manual_de_procedimientos:66",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:67:0",
+   "end": "procedure:Manual_de_procedimientos:67",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:69:0",
+   "end": "procedure:Manual_de_procedimientos:69",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:70:0",
+   "end": "procedure:Manual_de_procedimientos:70",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:71:0",
+   "end": "procedure:Manual_de_procedimientos:71",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos:72:0",
+   "end": "procedure:Manual_de_procedimientos:72",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:10:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:10",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:11:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:11",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:12",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:13:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:13",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:14:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:14",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:15",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:16:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:16",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:17:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:17",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:18:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:18",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:19:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:19",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:1:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:1",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:20:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:20",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:21:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:21",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:22:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:22",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:23:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:23",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:24:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:24",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:25:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:25",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:26:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:26",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:27:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:27",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:28:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:28",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:29:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:29",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:2",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:30:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:30",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:31:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:31",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:32:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:32",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:33:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:33",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:34:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:34",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:35:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:35",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:3:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:3",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:45:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:45",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:49:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:49",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:4:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:4",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:50:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:50",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:51:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:51",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:52:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:52",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:53:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:53",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:58:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:58",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:59:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:59",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:5:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:5",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:60:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:60",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:61:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:61",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:62:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:62",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:63:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:63",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:64:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:64",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:65:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:65",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:66",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:67:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:67",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:68:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:68",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:69:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:69",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:6:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:6",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:70:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:70",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:71:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:71",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:72:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:72",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:74",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:75",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:7:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:7",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:8:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:8",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "has_procedure",
+   "start": "sheet:Manual_de_procedimientos_parte_II:9:0",
+   "end": "procedure:Manual_de_procedimientos_parte_II:9",
+   "source": "procedimientos.json"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:C.P.E_Licencia_por_haber_sido_designado_en_un_cargo_directivo_Licencia_por_incompatibilidad_al_ser_designado_en_un_cargo_no_dependiente_del_Consejo_Provincial_de_Educación:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:19:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Cambio_de_funciones_por_embarazo_exclusivamente_para_profesoras_de_Educación_Fisica:Docente",
+   "end": "sheet:Manual_de_procedimientos:71:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Cátedra_Nivel_Terciario_dentro_del_C.P.E.:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:20:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Cátedra_totalizando_un_minimo_de_24_Horas_Cátedra:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:21:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Directivo_de_mayor_jerarquía_y_que_contara_con_licencia_1661:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:23:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Educación_Fisica:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:33:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Franquicia_por_cambio_de_funciones:Docente",
+   "end": "sheet:Manual_de_procedimientos:71:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Franquicia_por_lactancia:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:60:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Horas_Cátedra_y_Jefes_de_Departamento:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Horas_Cátedra_y_Jefes_de_Departamento:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:21:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Justificación_de_inasistencia_por_razones_particulares-___Cargos:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:14:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Justificación_por_donación_de_sangre:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:16:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Justificación_por_fallecimiento_de_parientes:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Justificación_por_fallecimiento_del_cónvuge_o_parientes_consanguineos_de_1*_grado:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Justificación_por_fenómenos_meteorológicos_y_causas_de_fuerza_mayor:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:13:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_especial_deportiva:Ambos",
+   "end": "sheet:Manual_de_procedimientos:43:0",
+   "source": "indice.json",
+   "escalafon": "Ambos"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_excepcional_por_razones_atendibles_o_de_fuerza_mayor:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:71:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_ordinaria_para_descanso_anual:Docente",
+   "end": "sheet:Manual_de_procedimientos:53:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:54:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:55:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:56:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:56:1",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:57:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_comunes:Docente",
+   "end": "sheet:Manual_de_procedimientos:57:1",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_o_lesiones_de_largo_tratamiento:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:52:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_afecciones_o_lesiones_de_largo_tratamiento:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:53:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_cumplir_el_servicio_militar:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:8:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_cumplir_el_servicio_militar:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:61:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_desempeñarse_como:_autoridades_superiores,_asesores_de_gabinete_y_funcionarios_de_la_S.E.E.:Docente",
+   "end": "sheet:Manual_de_procedimientos:38:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_integrar_la_Junta_Electoral:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:30:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_integrar_la_Junta_de_Clasificación:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:29:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_ocupar_cargo_en_carrera_Educador_de_Adultos:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:34:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_ocupar_cargos_en_EMETA:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:31:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_con_auspicio_oficial:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_con_auspicio_oficial:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_realizar_estudios_o_investigaciones_científicas,_técnicas_o_culturales_(Con_goce_de_haberes):Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:4:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_para_rendir_exámen:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:1:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_accidente_de_trabajo:Docente",
+   "end": "sheet:Manual_de_procedimientos:60:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_accidente_de_trabajo:Docente",
+   "end": "sheet:Manual_de_procedimientos:61:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_adopción:Docente",
+   "end": "sheet:Manual_de_procedimientos:67:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_adopción:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:59:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_asuntos_particulares_especiales:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:70:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_complicación_de_embarazo:Docente",
+   "end": "sheet:Manual_de_procedimientos:69:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_complicación_de_embarazo:Docente",
+   "end": "sheet:Manual_de_procedimientos:70:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_corto_tratamiento_de_salud:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:50:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_corto_tratamiento_de_salud:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:51:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_designación_en_cargos_docentes_de_Asesor_Licencia_por_ascenso_escalafonario_en_cargos_no_directivos_sin_que_exista_incompatibilidad:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:26:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_ejercicio_de_representación_política:Docente",
+   "end": "sheet:Manual_de_procedimientos:72:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_enfermedad_de_un_miembro_del_grupo_familiar:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:68:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_enfermedad_de_un_miembro_del_grupo_familiar:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:69:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_enfermedad_profesional_o_accidente_de_trabajo:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:54:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_enfermedad_profesional_o_accidente_de_trabajo:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:55:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_fallecimiento_del_cónyuge_o_parientes_consanguineos_de_1”_grado:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_Licencia_por_designación_para_ocupar_cargo_de_Prosecretario_y_Secretario:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:24:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_incorporación_como_reservista_a_las_FEAA:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:9:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_maternidad:Docente",
+   "end": "sheet:Manual_de_procedimientos:64:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_maternidad:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:58:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_matrimonio_de_hijos_del_agente:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:64:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_matrimonio_del_agente:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:63:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_razones_de_estudio_(Sin_goce_de_haberes):Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:3:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_razones_particulares:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_por_vacaciones_(Ordinaria):General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:49:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Licencia_porfallecimiento_de_parientes_de_1”_grado_consanguiíneos_y_afines_de_2*_grado:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Nivel_Medio:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:32:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:No_cómputo_de_inasistencia_por_curso_de_perfeccionamiento:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:28:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Pedagógico_o_____Auxiliar_de___Asesor_Pedagógico:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:25:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:Po_razones_particulares:Ambos",
+   "end": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "source": "indice.json",
+   "escalafon": "Ambos"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
+   "end": "sheet:Manual_de_procedimientos:58:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
+   "end": "sheet:Manual_de_procedimientos:58:1",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
+   "end": "sheet:Manual_de_procedimientos:59:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
+   "end": "sheet:Manual_de_procedimientos:65:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
+   "end": "sheet:Manual_de_procedimientos:66:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:para_ocupar_cargo_de_Jefe_de_Area_en_1.F.D._____________Docente_Licencia_para_ocupar_cargo_de_asesor_de_gestión_docente,_asesor_de_gestión_administrativa_o_secretario_administrativo:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:35:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:ras_Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_No_Directivo_de_mayor_jerarquía_dentro_del_mismo_escalfón_docente:Docente",
+   "end": "sheet:Manual_de_procedimientos_parte_II:23:0",
+   "source": "indice.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:tencia_a_clase,_cursos_prácticos_________________General_Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_sin_auspicio_oficial:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "processed_by",
+   "start": "licence:tencia_a_clase,_cursos_prácticos_________________General_Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_sin_auspicio_oficial:General",
+   "end": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "source": "indice.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:3:a:reglamentacion",
+   "end": "provision:ANEXO_II:3:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:3:d:reglamentacion",
+   "end": "provision:ANEXO_II:3:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:3:i:reglamentacion",
+   "end": "provision:ANEXO_II:3:i",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:3:k:reglamentacion",
+   "end": "provision:ANEXO_II:3:k",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:3:m:reglamentacion",
+   "end": "provision:ANEXO_II:3:m",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:4:b:reglamentacion",
+   "end": "provision:ANEXO_II:4:b",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:4:c:reglamentacion",
+   "end": "provision:ANEXO_II:4:c",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:4:d:reglamentacion",
+   "end": "provision:ANEXO_II:4:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:4:e:reglamentacion",
+   "end": "provision:ANEXO_II:4:e",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:a:reglamentacion",
+   "end": "provision:ANEXO_II:5:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:d:reglamentacion",
+   "end": "provision:ANEXO_II:5:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:g:reglamentacion",
+   "end": "provision:ANEXO_II:5:g",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:h:reglamentacion",
+   "end": "provision:ANEXO_II:5:h",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:i:reglamentacion",
+   "end": "provision:ANEXO_II:5:i",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:j:reglamentacion",
+   "end": "provision:ANEXO_II:5:j",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:k:reglamentacion",
+   "end": "provision:ANEXO_II:5:k",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:5:m:reglamentacion",
+   "end": "provision:ANEXO_II:5:m",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:6:f:reglamentacion",
+   "end": "provision:ANEXO_II:6:f",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:a:reglamentacion",
+   "end": "provision:ANEXO_II:7:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:b:reglamentacion",
+   "end": "provision:ANEXO_II:7:b",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:c:reglamentacion",
+   "end": "provision:ANEXO_II:7:c",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:d:reglamentacion",
+   "end": "provision:ANEXO_II:7:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:e:reglamentacion",
+   "end": "provision:ANEXO_II:7:e",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:f:reglamentacion",
+   "end": "provision:ANEXO_II:7:f",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:g:reglamentacion",
+   "end": "provision:ANEXO_II:7:g",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:h:reglamentacion",
+   "end": "provision:ANEXO_II:7:h",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:i:reglamentacion",
+   "end": "provision:ANEXO_II:7:i",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:j:reglamentacion",
+   "end": "provision:ANEXO_II:7:j",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:7:k:reglamentacion",
+   "end": "provision:ANEXO_II:7:k",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:a:reglamentacion",
+   "end": "provision:ANEXO_II:8:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:b:reglamentacion",
+   "end": "provision:ANEXO_II:8:b",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:c:reglamentacion",
+   "end": "provision:ANEXO_II:8:c",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:d:reglamentacion",
+   "end": "provision:ANEXO_II:8:d",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:e:reglamentacion",
+   "end": "provision:ANEXO_II:8:e",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:8:g:reglamentacion",
+   "end": "provision:ANEXO_II:8:g",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:9:a:reglamentacion",
+   "end": "provision:ANEXO_II:9:a",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "regulates",
+   "start": "provision:ANEXO_II:9:c:reglamentacion",
+   "end": "provision:ANEXO_II:9:c",
+   "source": "regimen.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:38:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:42:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:43:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:53:0",
+   "end": "form:001",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:55:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:57:1",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:60:0",
+   "end": "form:011",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:61:0",
+   "end": "form:011",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:66:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:67:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:70:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos:72:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:11:0",
+   "end": "form:004",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "end": "form:004",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:13:0",
+   "end": "form:004",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "form:004",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:18:0",
+   "end": "form:005",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:19:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:1:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:20:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:21:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:24:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:25:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:26:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:27:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:28:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:29:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:30:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:31:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:32:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:33:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:34:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:35:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:3:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:49:0",
+   "end": "form:001",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:4:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:50:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:53:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:54:0",
+   "end": "form:011",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:55:0",
+   "end": "form:011",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:59:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:5:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:62:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:63:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:64:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:65:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:67:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:68:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:6:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:70:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:71:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:72:0",
+   "end": "form:003",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:7:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:8:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "supported_by",
+   "start": "sheet:Manual_de_procedimientos_parte_II:9:0",
+   "end": "form:002",
+   "source": "licencias.json"
+  }
+ ]
+}

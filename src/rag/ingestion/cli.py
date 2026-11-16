@@ -216,6 +216,24 @@ def build_index(out_dir: Path) -> list[str]:
     ]
 
 
+def build_graph() -> str:
+    """Join the corpus into the graph, and say what it could not join.
+
+    Kept out of `build` on purpose: that one turns documents into
+    records, this one turns records into relations, and a failure in
+    either should not look like a failure in the other.
+    """
+    from kg.build import build as join
+    from kg.build import save
+
+    graph, missing = join()
+    lines = [save(graph), f"  {' '.join(f'{k}={v}' for k, v in graph.by_kind.items())}"]
+    if graph.orphans:
+        lines.append(f"  {len(graph.orphans)} nodes no edge touches")
+    lines += [f"  /!\\ not built — {reason}" for reason in missing]
+    return "\n".join(lines)
+
+
 def build_harvested(out_dir: Path) -> list[str]:
     """The hundred harvested norms, as one passage per page.
 
@@ -577,6 +595,7 @@ def main(argv: list[str] | None = None) -> int:
     watch = sub.add_parser("watch", help="report what the site published since last run")
     watch.add_argument("--state", type=Path, default=SITEMAP_STATE)
 
+    sub.add_parser("graph", help="join the corpus into the normative graph")
     cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
     cut.add_argument("pdf", type=Path)
     cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
@@ -588,6 +607,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build(args.out))
+        return 0
+
+    if args.command == "graph":
+        print(build_graph())
         return 0
 
     if args.command == "harvest":
