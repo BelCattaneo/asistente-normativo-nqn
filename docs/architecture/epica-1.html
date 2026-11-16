@@ -110,7 +110,7 @@ Art. 3°- inciso l) Sin reglamentación.          ← esto es la OTRA columna
 <tbody>
 <tr><td><b>② Grafo</b></td><td>el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> es determinista porque el pareo por inciso ya está resuelto y verificado: de las <b>66</b> etiquetas de reglamentación, <b>65 apuntan a un inciso que existe</b> y la que no es el error de imprenta de 1973. Los nodos salen de campos, no de inferencia.</td></tr>
 <tr><td><b>③ Recuperación</b></td><td>el chunking por artículo e inciso ya está hecho, y cada registro trae la metadata obligatoria: escalafón, tomo, página del archivo, página impresa, artículo, anexo, título, capítulo y fecha de corte.</td></tr>
-<tr><td><b>④ Resolución</b></td><td>las 12 columnas de la ficha son el esquema de salida. El cálculo de días opera sobre campos tipados, no sobre texto.</td></tr>
+<tr><td><b>④ Resolución</b></td><td>las 12 columnas de la ficha son el esquema de salida, y cada valor está <b>en su campo</b> en vez de disuelto en un párrafo. Lo que todavía no son es <b>valores tipados</b>: <code>days</code> trae 67 cadenas distintas y <code>day_kind</code> 22 donde el concepto tiene dos. Normalizarlos es trabajo de la épica ②.</td></tr>
 <tr><td><b>⑤ Evaluación</b></td><td>el set se genera <b>desde la estructura</b>: cada licencia con sus campos es un caso con respuesta conocida, lo que vuelve la métrica un <i>exact match</i> por campo y no un juicio de similitud.</td></tr>
 </tbody></table></div>
 
