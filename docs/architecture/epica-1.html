@@ -1,0 +1,131 @@
+<title>Qué dejó la épica 1 — Asistente Normativo Neuquén</title>
+<link rel="stylesheet" href="estilo.css">
+
+<div class="wrap">
+<header>
+  <h1>Qué dejó la épica ①</h1>
+  <p class="sub">Trabajo final · PLN III · FIUBA — el corpus estructurado: qué entregó, qué cambió del plan, y qué método quedó · <a href="arquitectura.html">volver a la arquitectura</a></p>
+</header>
+
+<p class="lead">La épica ① entregó <b>1.670 registros citables desde 104 PDF</b>. Pero lo que más cambió el proyecto no fueron los datos: fueron <b>tres planes que la medición tiró abajo</b>, y un puñado de cosas que los documentos sabían de sí mismos y nosotros no.</p>
+
+<h2><span class="n">§1</span>El corpus que antes no existía</h2>
+
+<p>Antes de esto había cuatro PDF —462 páginas— y cien más sin bajar. Un escaneo de 1973, otro de 1995 pasado por Readiris, y ningún punto por donde agarrarlos. Ahora hay cinco archivos en <code>data/processed/</code>, y los cinco vuelven a validar contra su modelo Pydantic.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>archivo</th><th>registros</th><th>unidad citable</th><th>por qué ésa y no otra</th></tr></thead>
+<tbody>
+<tr><td><code>regimen.json</code></td><td><b>124</b></td><td>el inciso</td>
+<td>porque la cita «<i>Art. 3° inciso h)</i>» tiene que nombrar algo que exista como tal en el documento. Media página no es citable.</td></tr>
+<tr><td><code>estatuto.json</code></td><td><b>639</b></td><td>el artículo, bajo la norma que le da su texto</td>
+<td>el Estatuto es una compilación: citar todo como <i>Ley 14.473</i> atribuye a la ley original un texto que la reemplazó.</td></tr>
+<tr><td><code>licencias.json</code></td><td><b>86</b></td><td>la fila de la ficha, campo por campo</td>
+<td>no es un pasaje de texto: es la respuesta misma. Es lo que vuelve la evaluación un <i>exact match</i> campo por campo.</td></tr>
+<tr><td><code>procedimientos.json</code></td><td><b>77</b></td><td>el diagrama de carriles</td>
+<td>la tabla dice qué corresponde; el carril dice <b>quién hace qué y cuándo</b>. Es la otra mitad de la respuesta.</td></tr>
+<tr><td><code>cosechadas.json</code></td><td><b>744</b></td><td>la página</td>
+<td>las cuatro normas que gobiernan el POC se leen al inciso; a las otras noventa y seis alcanza con que sean <b>encontrables</b>.</td></tr>
+</tbody></table></div>
+
+<div class="why">
+<p><b>La regla que ordena la tabla:</b> la unidad de recuperación tiene que coincidir con la unidad citable. Un <i>chunker</i> de ventana deslizante devuelve un fragmento que no se puede citar, y en una decisión administrativa un fundamento que no se puede verificar no sirve. Por eso el corpus se parte por artículo e inciso y no cada N tokens.</p>
+</div>
+
+<h2><span class="n">§2</span>Tres veces el plan estaba equivocado, y la medición lo dijo</h2>
+
+<p>Es la contribución menos visible de la épica y la más cara de obtener. Las tres decisiones estaban escritas en el plan original de este mismo documento; las tres cayeron contra el corpus real.</p>
+
+<h3>Uno · «agrupar las palabras por su coordenada <code>left</code> del TSV»</h3>
+<p>La idea de fondo —que la estructura no se perdió, está en las coordenadas— era correcta. La vía, no. Medido sobre la pág. 43, la más densa del tomo I: el texto envuelto de las celdas, sumado entre filas, <b>tapa todos los huecos</b> y el agrupamiento devuelve <b>cero</b> columnas.</p>
+<p>Lo que sí estaba ahí eran las reglas dibujadas. El Manual no tiene una sola línea vectorial —<code>pdfplumber</code> devuelve <code>lines=0, rects=0, images=1</code> en todas sus páginas—, pero un barrido de píxeles sobre la página renderizada encuentra sus <b>13 verticales exactas</b>. Y como el diseño se repite, <b>las páginas que el escaneo mostró enteras dicen dónde iban las reglas que a otras les faltan</b>: la reparación por plantilla llevó las tablas completas del tomo I de <b>4 sobre 12 a 12 sobre 12</b>.</p>
+
+<h3>Dos · «usar un parser de PDF general y no escribir uno»</h3>
+<p>Era la hipótesis sensata, y había que descartarla con evidencia y no por gusto de escribir código. Ésta es la pág. 10 del Régimen leída con <code>pdftotext</code> crudo:</p>
+
+<pre><code>l) La liquidación de haberes por el tiempo de duración de la licencia
+se practicará, respecto del personal retribuido a jornal o a destajo
+de la siguiente manera:
+
+Art. 3°- inciso l) Sin reglamentación.          ← esto es la OTRA columna
+
+1- A jornal: teniendo en cuenta el último Jornal percibido a la</code></pre>
+
+<p>La reglamentación de la columna derecha aterriza <b>en medio de la oración</b> de la norma de la izquierda, entre «de la siguiente manera:» y «1- A jornal:». Un chunker de ventana deslizante sobre ese texto mezcla norma con reglamentación y produce una cita que no existe. El detector de columnas busca el canal como <b>la franja vertical que ninguna palabra cruza</b>, y deja la columna izquierda continua.</p>
+
+<h3>Tres · «los carriles con un modelo de visión; plan B, transcripción manual»</h3>
+<p>El plan B pasó a ser la vía elegida, y por medición ajena antes que propia: el mejor pipeline publicado recupera <b>54,6% de las aristas</b> sobre escaneos, catorce modelos de visión llegan a <b>0,475 de F1 en relaciones</b> sobre renders limpios, y Reducto declara los diagramas fuera de alcance. Pero lo decisivo no es el número sino <b>la forma del error</b>: son <i>flechas inventadas</i>. Un asistente que cita un procedimiento puede permitirse no saber un paso; no puede permitirse inventar que el expediente va del distrito a salud ocupacional cuando va al revés.</p>
+
+<div class="ok">
+<p><b>Lo que la máquina sí hace, y es casi todo:</b> encuentra los 77 diagramas por sus trazos verticales, los recorta con sus notas al pie, y después <code>Diagram.problems</code> valida que lo transcripto sea un procedimiento coherente —pasos numerados sin huecos, cada flecha apuntando a un paso que existe—. Lo manual son las flechas: <b>7 transcriptos</b> —el set del POC— y 70 pendientes, que es trabajo mecánico y acotado.</p>
+</div>
+
+<h2><span class="n">§3</span>Lo que los documentos sabían de sí mismos y nosotros no</h2>
+
+<p>Cada uno de estos salió de un invariante que falló o de una celda que no cerraba. Ninguno estaba en el plan.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>hallazgo</th><th>cómo apareció</th><th>qué habría pasado sin él</th></tr></thead>
+<tbody>
+<tr><td><b>El Estatuto no es una ley: es una compilación de 11 normas.</b> 431 registros bajo <code>L. 14.473</code>, el resto bajo las leyes que reemplazaron su texto, y 121 sin marcador.</td>
+<td>al pedirle al parser la norma de cada artículo, no coincidía con la del documento</td>
+<td>citar el <code>Art. 9°</code> como Ley 14.473 cuando lo gobierna la <code>L. 19.464</code>: atribuirle a una ley un texto que no es suyo</td></tr>
+
+<tr><td><b><code>ll</code> y <code>ñ</code> son letras del alfabeto español.</b> El Régimen tiene <b>69</b> incisos, no 66.</td>
+<td>tres incisos faltaban y el chequeo de secuencia no los veía</td>
+<td>tres provisiones fuera del corpus, sin nada que lo anunciara — y la «validación cruzada» contra el conteo manual <b>compartía el punto ciego</b>, así que confirmaba el error</td></tr>
+
+<tr><td><b>El tomo II del Manual no tiene corrimiento constante</b> entre la página del archivo y la que imprime la hoja: deriva de +65 a +60.</td>
+<td>la cita calculada por aritmética no caía en la hoja correcta</td>
+<td>mandar a un directivo a una página que no es — el modo más barato de perder la confianza en todo el sistema</td></tr>
+
+<tr><td><b>El impreso de 1973 tiene una reglamentación mal etiquetada:</b> junto al <code>Art. 3° inciso i)</code> dice <code>Art. 4°- inciso i)</code>.</td>
+<td>el invariante de resolución de etiquetas, que es el más fuerte que hay</td>
+<td>elegir en silencio entre la posición y la etiqueta. El registro <b>declara el conflicto</b> en vez de resolverlo</td></tr>
+
+<tr><td><b>Una página puede tabular dos licencias</b>, una por situación de revista, cada una con su reglamentación y sus días.</td>
+<td>al revisar por qué cuatro tablas quedaban retenidas por una celda vacía que en la hoja estaba combinada</td>
+<td>quedarse con la primera fila y perder la otra <b>sin decirlo</b></td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§4</span>El método que quedó</h2>
+
+<p>Cuatro reglas que no estaban al empezar y que ahora se aplican solas. Son lo que la épica ① le deja a las que vienen.</p>
+
+<ul>
+<li><b>Medir antes de fijar un umbral.</b> Cada constante del módulo salió de barrer el corpus real: el ancho mínimo del canal, cuántas franjas distinguen una maqueta de una grilla, qué cobertura tiene una regla dibujada, qué modo de segmentación usar. Un umbral elegido a ojo funciona en la página que miraste.</li>
+<li><b>Decidir a nivel de documento, no de página.</b> Una página cuyo título cruza el canal no puede encontrarlo sola; el documento sí sabe dónde está el suyo. Heredar el canal llevó al Régimen de 43 a <b>58</b> páginas bien partidas, y la reparación por plantilla llevó las tablas de 4 a 12 sobre 12.</li>
+<li><b>Cuando dos lecturas fallan distinto, conservar las dos.</b> El índice se lee dos veces y se cruza; el Manual se re-OCRiza con dos modos de segmentación y se funden <b>celda por celda</b>. Esto último, solo, recuperó diez de las once tablas que estaban retenidas para transcripción manual.</li>
+<li><b>Nunca descartar en silencio.</b> Es la regla de la que salen casi todas las demás. Lo que no se puede ubicar se devuelve e informa: los bloques sin parear, las palabras que no cayeron en ninguna celda, los chequeos que no pudieron correr, las descargas que fallaron, y —desde la última revisión— también la celda que alguien leyó a mano y que ninguna fila reclamó.</li>
+</ul>
+
+<div class="warn">
+<p><b>Un corolario incómodo:</b> un informe limpio que no miró nada es peor que no tener informe. Por eso <code>cli verify</code> distingue «sin hallazgos» de «no pude mirar», y lo dice con <code>!!! DID NOT RUN</code> y el motivo <b>medido</b> — no un ticket pendiente. Sobre el Estatuto, la secuencia de incisos no corre porque el <code>Art. 7°</code> clasifica establecimientos bajo <code>I.-</code>, <code>II.-</code> y <code>III.-</code> y <b>las letras reinician bajo cada numeral</b>: no hay una corrida por artículo que chequear. Es una propiedad que el documento no tiene, no una tarea que falte.</p>
+</div>
+
+<h2><span class="n">§5</span>Qué habilita aguas abajo</h2>
+
+<div class="scroll"><table>
+<thead><tr><th>épica</th><th>qué puede hacer ahora que antes no</th></tr></thead>
+<tbody>
+<tr><td><b>② Grafo</b></td><td>el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> es determinista porque el pareo por inciso ya está resuelto y verificado: de las <b>66</b> etiquetas de reglamentación, <b>65 apuntan a un inciso que existe</b> y la que no es el error de imprenta de 1973. Los nodos salen de campos, no de inferencia.</td></tr>
+<tr><td><b>③ Recuperación</b></td><td>el chunking por artículo e inciso ya está hecho, y cada registro trae la metadata obligatoria: escalafón, tomo, página del archivo, página impresa, artículo, anexo, título, capítulo y fecha de corte.</td></tr>
+<tr><td><b>④ Resolución</b></td><td>las 12 columnas de la ficha son el esquema de salida. El cálculo de días opera sobre campos tipados, no sobre texto.</td></tr>
+<tr><td><b>⑤ Evaluación</b></td><td>el set se genera <b>desde la estructura</b>: cada licencia con sus campos es un caso con respuesta conocida, lo que vuelve la métrica un <i>exact match</i> por campo y no un juicio de similitud.</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§6</span>Lo que no resolvió</h2>
+
+<ul>
+<li><b>La vigencia</b> — el decreto es de 1973, el Manual dice <code>REGLAMENTACION VIGENTE</code> y eso significa vigente <b>en 1995</b>. <code>cli watch</code> informa qué se publicó desde la última corrida, pero no dice qué deroga a qué: eso es materia de la épica ②. Es el riesgo abierto más grande del proyecto.</li>
+<li><b>70 de los 77 carriles sin transcribir</b> — mecánico y acotado; los recortes están listos y el set del POC (7) ya está. No bloquea nada.</li>
+<li><b>El índice temático está parseado pero sin cablear</b> — 76 entradas, 60 caen en una página que las documenta, 14 grupos temáticos y 9 desacuerdos marcados. Nada en la CLI lo llama todavía, así que hoy una regresión ahí sería invisible. Es el ticket #16 de la épica ②.</li>
+<li><b>La calidad del OCR sigue siendo la del escaneo de 1995.</b> Las celdas recuperadas entran con su ruido: el artículo de la pág. 57 entra como <code>4a Con sueldo</code> en vez de <code>4° a</code>, y un <code>- - -</code> puede venir como <code>=-.-</code>. La compuerta verifica que la celda <b>esté</b>, no que esté bien escrita. Normalizarlas es trabajo de la épica ②, contra el vocabulario del grafo.</li>
+</ul>
+
+<footer>
+<p><b>El costo:</b> 3.762 líneas de ingesta y 2.409 de tests — <b>203 tests</b>, de los cuales los de integración se saltean solos si falta el corpus. Doce módulos, cada uno con su test, compuestos desde una CLI de siete subcomandos; no hay script monolítico.</p>
+<p>Detalle de las mediciones en <code>docs/ESTADO.md</code> §D (M1 a M8). Las decisiones de arquitectura, en <a href="arquitectura.html">arquitectura.html</a>.</p>
+</footer>
+
+</div>

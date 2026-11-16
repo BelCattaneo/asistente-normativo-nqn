@@ -10,6 +10,8 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 
 - `docs/ESTADO.md` — estado del proyecto: corpus, mediciones, decisiones vigentes y riesgos abiertos.
 - `docs/architecture/arquitectura.html` — arquitectura: diagrama, recorrido de un caso real, plan de épicas.
+- `docs/architecture/epica-1.html` — qué dejó la épica ①: el corpus, los tres planes que la medición tiró
+  abajo, lo que los documentos sabían de sí mismos, y el método que quedó.
 
 ## Puesta en marcha
 
@@ -143,7 +145,7 @@ y aplanar eso a texto pierde las dos cosas.
 recupera el **54,6% de las aristas** sobre escaneos; catorce modelos de visión llegan a **0,475
 de F1 en relaciones** sobre renders limpios; y Reducto declara los diagramas fuera de alcance.
 Peor: los errores son **flechas inventadas**, que es la falla que un asistente que cita un
-procedimiento no se puede permitir. Veintiún diagramas a mano es media jornada y es exacto.
+procedimiento no se puede permitir. Setenta y siete diagramas a mano es trabajo acotado y es exacto.
 
 El comando hace todo lo demás: los encuentra, los recorta con sus notas al pie, y después
 `Diagram.problems` valida que lo transcripto sea un procedimiento coherente.

@@ -1,47 +1,5 @@
 <title>Arquitectura — Asistente Normativo Neuquén</title>
-<style>
-  :root{
-    color-scheme: light;
-    --bg:#fbfaf8; --panel:#fff; --ink:#1a1a1a; --muted:#5f5f5f; --line:#e3e0da;
-    --accent:#8a5a2b; --accent-soft:#f3ece3; --code-bg:#f5f3ef;
-    --warn-bg:#fdf5f3; --warn-line:#c0392b; --ok-bg:#f2f8f4;
-    --t1:#2d6a4f; --t2:#9d2449; --t3:#1d4e89; --t4:#6a4c93; --t5:#b5651d; --t6:#00697a; --t7:#4a4a4a;
-  }
-  *{box-sizing:border-box}
-  body{background:var(--bg); color:var(--ink); font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-       margin:0; padding:0 20px 80px; -webkit-font-smoothing:antialiased}
-  .wrap{max-width:1040px; margin:0 auto}
-  header{padding:48px 0 28px; border-bottom:2px solid var(--line); margin-bottom:36px}
-  h1{font-size:30px; line-height:1.2; margin:0 0 10px; letter-spacing:-.4px}
-  .sub{color:var(--muted); font-size:16px; margin:0}
-  h2{font-size:22px; margin:52px 0 6px; letter-spacing:-.2px; padding-top:14px; border-top:1px solid var(--line)}
-  h2 .n{color:var(--accent); font-variant-numeric:tabular-nums; margin-right:8px}
-  h3{font-size:17px; margin:30px 0 8px}
-  p{margin:10px 0}
-  code{background:var(--code-bg); padding:1px 5px; border-radius:4px; font:13px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
-  pre{background:var(--code-bg); padding:14px 16px; border-radius:8px; overflow-x:auto; border:1px solid var(--line)}
-  pre code{background:none; padding:0; font-size:12.5px; line-height:1.55}
-  a{color:var(--accent)}
-  .lead{font-size:17px; background:var(--accent-soft); border-left:3px solid var(--accent);
-        padding:14px 18px; border-radius:0 8px 8px 0; margin:18px 0}
-
-  /* ---- tablas ---- */
-  .scroll{overflow-x:auto; margin:14px 0; border:1px solid var(--line); border-radius:8px}
-  table{border-collapse:collapse; width:100%; font-size:14px; background:var(--panel)}
-  th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
-  th{font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
-     background:var(--bg); position:sticky; top:0}
-  tbody tr:last-child td{border-bottom:none}
-  td code{white-space:nowrap}
-
-  .why{border:1px solid var(--line); border-radius:8px; padding:12px 16px; margin:12px 0; background:var(--panel)}
-  .why b{color:var(--accent)}
-  .warn{border-left:3px solid var(--warn-line); background:var(--warn-bg); padding:12px 16px; border-radius:0 8px 8px 0; margin:14px 0}
-  .ok{border-left:3px solid var(--t1); background:var(--ok-bg); padding:12px 16px; border-radius:0 8px 8px 0; margin:14px 0}
-  ul{margin:10px 0; padding-left:22px} li{margin:5px 0}
-  .muted{color:var(--muted); font-size:13.5px}
-  footer{margin-top:60px; padding-top:20px; border-top:1px solid var(--line); color:var(--muted); font-size:13px}
-</style>
+<link rel="stylesheet" href="estilo.css">
 
 <div class="wrap">
 <header>
@@ -865,7 +823,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Modelos Pydantic de validación; los registros que no validan se rechazan, no se arreglan</li>
 <li><b>Invariantes</b> (<code>cli verify</code>): conservación, secuencia de artículos e incisos, resolución de etiquetas y jerarquía. Un chequeo que no corre se informa con <code>!!! DID NOT RUN</code> y el motivo medido.</li>
 </ul>
-<p class="muted"><b>El riesgo alto se retiró sin modelo de visión.</b> Queda abierto lo que no bloquea: 70 de los 77 carriles sin transcribir —mecánico, los recortes están listos— y la vigencia, que es materia de la épica ②.</p>
+<p class="muted"><b>El riesgo alto se retiró sin modelo de visión.</b> Queda abierto lo que no bloquea: 70 de los 77 carriles sin transcribir —mecánico, los recortes están listos— y la vigencia, que es materia de la épica ②. → <a href="epica-1.html"><b>Qué dejó la épica ①</b></a>: qué entregó, los tres planes que la medición tiró abajo, y el método que quedó.</p>
 
 <h3>② Grafo normativo </h3>
 <p class="muted"><b>Entrega:</b> el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> determinista · <b>Construye:</b> bloque 2b</p>
