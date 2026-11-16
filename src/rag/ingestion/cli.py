@@ -24,7 +24,7 @@ from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.estatuto import parse_estatuto
-from rag.ingestion.index_tematico import PAGE_TITLE_RE, _layout_text
+from rag.ingestion.index_tematico import PAGE_TITLE_RE, layout_text
 from rag.ingestion.record import Licence, Procedure, Record, Source
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
@@ -218,7 +218,7 @@ def _tables(source: Source, readings: tuple[Path, ...]) -> tuple[dict[int, str],
     """
     titles: dict[int, str] = {}
     for pdf in readings:
-        for number, page in enumerate(_layout_text(pdf).split("\f"), start=1):
+        for number, page in enumerate(layout_text(pdf).split("\f"), start=1):
             if (match := PAGE_TITLE_RE.search(page)) and number not in titles:
                 titles[number] = match.group(1).strip()
 

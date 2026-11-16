@@ -10,6 +10,7 @@ import re
 from datetime import date
 from pathlib import Path
 
+from rag.ingestion.index_tematico import layout_text
 from rag.ingestion.record import Source
 
 BASE = "https://www.neuquen.edu.ar/wp-content/uploads"
@@ -93,10 +94,8 @@ PRINTED_NUMBER_RE = re.compile(r"-\s*(\d{1,3})\s*-?\s*$|^\s*-?\s*(\d{1,3})\s*-\s
 
 def printed_pages(pdf_path: Path) -> dict[int, int]:
     """Each page's own printed number, where the scan kept it legible."""
-    from rag.ingestion.index_tematico import _layout_text
-
     found: dict[int, int] = {}
-    for number, page in enumerate(_layout_text(pdf_path).split("\f"), start=1):
+    for number, page in enumerate(layout_text(pdf_path).split("\f"), start=1):
         if match := PRINTED_NUMBER_RE.search(page[:500]):
             found[number] = int(match.group(1) or match.group(2))
     return found

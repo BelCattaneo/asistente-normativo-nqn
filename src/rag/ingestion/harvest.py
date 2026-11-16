@@ -28,7 +28,7 @@ from datetime import date
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
-from rag.ingestion.index_tematico import _layout_text
+from rag.ingestion.index_tematico import layout_text
 from rag.ingestion.patterns import squash
 
 BASE = "https://www.neuquen.edu.ar"
@@ -282,7 +282,7 @@ def ingest(
             skipped.append(f"{filename}: not on disk")
             continue
 
-        pages = _layout_text(path).split("\f")
+        pages = layout_text(path).split("\f")
         norm = norm_identity(filename) or stated_identity(pages[0] if pages else "")
         source = Source(
             norm=norm or filename,

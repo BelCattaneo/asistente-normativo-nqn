@@ -64,8 +64,12 @@ class Entry:
         return "tomo II", self.printed_page - VOLUME_II_OFFSET
 
 
-def _layout_text(pdf_path: Path | str, first: int = 1, last: int | None = None) -> str:
+def layout_text(pdf_path: Path | str, first: int = 1, last: int | None = None) -> str:
     """Page text with its columns preserved, read by poppler.
+
+    Public, and depended on by the harvest, the sources and the command
+    line as well as by this module: how the package gets text out of a
+    PDF is not private to the thematic index.
 
     `pdfplumber` is used everywhere else in this package and would avoid
     a subprocess, but it is measurably worse here: its `layout=True`
@@ -99,7 +103,7 @@ def read_index(
     entries: list[Entry] = []
     group: str | None = None
     continuation = ""
-    for line in _layout_text(pdf_path, first, last).split("\n"):
+    for line in layout_text(pdf_path, first, last).split("\n"):
         stripped = line.strip()
         if not stripped:
             continue
@@ -260,7 +264,7 @@ PAGE_TITLE_RE = re.compile(
 def page_titles(pdf_path: Path | str, volume: str) -> dict[tuple[str, int], str]:
     """What each page of a volume says it documents."""
     found = {}
-    for number, page in enumerate(_layout_text(pdf_path).split("\f"), start=1):
+    for number, page in enumerate(layout_text(pdf_path).split("\f"), start=1):
         if match := PAGE_TITLE_RE.search(page):
             found[(volume, number)] = match.group(1).strip()
     return found
