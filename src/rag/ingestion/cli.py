@@ -287,30 +287,31 @@ def _licences(
     if table.structural:
         if not by_hand:
             return [], [f"{source.volume} p{page}: {table.structural[0]}"], set()
-        rows = [({}, by_hand[row]) for row in sorted(by_hand, key=int)]
-        applied = set(by_hand)
+        rows = [(label, {}, by_hand[label]) for label in sorted(by_hand, key=int)]
     else:
         rows = [
-            (_fields(row), by_hand.get(str(number), {}))
+            (str(number), _fields(row), by_hand.get(str(number), {}))
             for number, row in enumerate(table.data_rows)
         ]
-        applied = {row for row in by_hand if int(row) < len(table.data_rows)}
 
     made: list[Licence] = []
     held: list[str] = []
-    for number, (read, answered) in enumerate(rows):
+    for label, read, answered in rows:
         fields = {**read, **answered}
         missing = [
             header
             for field, header in zip(MUST_ANSWER, REQUIRED, strict=True)
             if field not in answered and fields.get(field) is None
         ]
-        where = f"{source.volume} p{page}" + (f" row {number}" if len(rows) > 1 else "")
+        where = f"{source.volume} p{page}" + (f" row {label}" if len(rows) > 1 else "")
         if missing:
             held.append(f"{where}: nothing read under {', '.join(missing)}")
             continue
         made.append(Licence(source=source, pdf_page=page, title=title, **fields))
-    return made, held, {prefix + row for row in applied}
+
+    # A key only counts as applied when a row of this page claimed it,
+    # which is what makes the ones nobody claimed visible.
+    return made, held, {prefix + label for label, _, answered in rows if answered}
 
 
 def _fields(row: tuple[str, ...]) -> dict[str, str | None]:

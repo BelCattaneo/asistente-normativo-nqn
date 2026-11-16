@@ -119,7 +119,9 @@ que los carriles — un archivo que una persona llena y el pipeline funde antes 
     { "Manual_de_procedimientos:70:0": { "code": "2000" } }      # documento : página : fila
 
 Un campo en `null` es una persona diciendo que **la hoja deja esa celda vacía**, que es una
-respuesta y no una lectura fallida. Una tabla a la que le faltan reglas se retiene entera: nadie
+respuesta y no una lectura fallida. El archivo se valida al cargarlo —un campo que no es columna
+de la plantilla se rechaza en vez de ser ignorado en silencio— y una clave que **ninguna fila
+reclama** se informa al final: si alguien leyó la hoja y nada usó lo que leyó, hay que saberlo. Una tabla a la que le faltan reglas se retiene entera: nadie
 puede decir a qué columna pertenece su texto, así que ahí la transcripción no corrige la fila, la
 **es**.
 

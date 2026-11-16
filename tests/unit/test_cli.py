@@ -158,3 +158,20 @@ def test_a_key_that_is_not_document_page_row_is_refused_on_load(tmp_path):
     path.write_text(json.dumps({"Manual_de_procedimientos:70": {"code": "2000"}}))
     with pytest.raises(ValueError, match="document"):
         load_cell_fixes(path)
+
+
+def test_a_hand_transcribed_row_is_named_by_the_key_it_was_written_under():
+    """Keys need not run 0, 1, 2, and calling key `2` "row 1" sends a
+
+    person looking at the wrong row of the page.
+    """
+    fixes = {
+        "Manual_de_procedimientos:67:0": {
+            "article": "78 Inc e)", "code": "2278 E", "paid": "Con sueldo"
+        },
+        "Manual_de_procedimientos:67:2": {"article": "79"},
+    }
+    made, held, used = _licences(MANUAL, 67, "LICENCIA", table([row()], columns=26), fixes)
+    assert [licence.article for licence in made] == ["78 Inc e)"]
+    assert held == ["tomo I p67 row 2: nothing read under CODIGO A INFORMAR, CON O SIN SUELDO"]
+    assert used == set(fixes)

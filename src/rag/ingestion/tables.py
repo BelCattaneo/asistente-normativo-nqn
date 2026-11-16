@@ -629,12 +629,14 @@ def _remap(grid: Grid, columns: tuple[float, ...]) -> tuple[tuple[bool, ...], ..
         return ()
     middles = [(a + b) / 2 for a, b in zip(grid.columns, grid.columns[1:], strict=False)]
     inside = [
-        [i for i, middle in enumerate(middles) if left <= middle < right]
+        [gap for gap, middle in enumerate(middles) if left <= middle < right]
         for left, right in zip(columns, columns[1:], strict=False)
     ]
+    # A gap with no reading leaves the cell unshared rather than passing
+    # an empty `all()`, which would mark it shared on no evidence at all.
     return tuple(
         tuple(
-            bool(covered) and all(band[i] for i in covered if i < len(band))
+            bool(covered) and all(gap < len(band) and band[gap] for gap in covered)
             for covered in inside
         )
         for band in grid.joined
