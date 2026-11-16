@@ -168,6 +168,21 @@ declaradas y vacías, cada una con su motivo, y se comprueba que cada registro d
 dado su nodo: son identidades, no umbrales. Esa comprobación existe porque la falla ya ocurrió —
 se versionó un grafo con 37 `regulates` donde el corpus tenía 38.
 
+### Preguntar qué más aplica
+
+    PYTHONPATH=src python -m rag.ingestion.cli graph --closure provision:ANEXO_II:4:b
+
+Dado un nodo, devuelve su **clausura**: lo que lo condiciona, lo que lo reglamenta, las hojas que
+lo tramitan, sus formularios y sus carriles — y **por qué** llegó a cada uno, para que una
+respuesta pueda citar la regla en vez de afirmarla.
+
+La propiedad que compra es que **el índice solo tiene que caer cerca**. La clausura entra igual
+desde un pasaje, desde una hoja o desde una licencia catalogada, y llega al mismo conjunto.
+
+No todo lo que se toca se arrastra: `supported_by` se camina en un solo sentido, porque desde
+`Form. N° 002` volver atrás alcanzaría las treinta hojas que también lo piden y no comparten
+nada más. Medido, la clausura tiene **mediana 1 y máximo 14** nodos sobre 369.
+
 ### Recortar los diagramas de carriles
 
     PYTHONPATH=src python -m rag.ingestion.cli crops data/interim/<manual>.reocr.pdf

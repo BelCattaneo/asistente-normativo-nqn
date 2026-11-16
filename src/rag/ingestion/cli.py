@@ -216,6 +216,33 @@ def build_index(out_dir: Path) -> list[str]:
     ]
 
 
+def show_closure(node: str) -> str:
+    """What else necessarily applies, for a person auditing the graph.
+
+    The graph is versioned to be read by eye, and reading a JSON of 294
+    edges is not reading it. This answers the question the graph exists
+    for, one node at a time.
+    """
+    from kg.build import load
+    from kg.query import closure
+
+    graph = load()
+    if node not in graph.nodes:
+        near = [n for n in graph.nodes if node.lower() in n.lower()][:8]
+        if not near:
+            return f"no node {node!r}"
+        return f"no node {node!r}\n  did you mean:\n    " + "\n    ".join(near)
+
+    found = closure(graph, node)
+    lines = [f"{node}  —  {'closes over both halves' if found.complete else 'INCOMPLETE'}"]
+    for kind, reached in found.reached.items():
+        lines.append(f"  {kind}")
+        for other in reached:
+            why, parent = found.why[other]
+            lines.append(f"    {other:52} {why} {parent.split(':', 1)[1][:30]}")
+    return "\n".join(lines)
+
+
 def build_graph() -> str:
     """Join the corpus into the graph, and say what it could not join.
 
@@ -597,7 +624,8 @@ def main(argv: list[str] | None = None) -> int:
     watch = sub.add_parser("watch", help="report what the site published since last run")
     watch.add_argument("--state", type=Path, default=SITEMAP_STATE)
 
-    sub.add_parser("graph", help="join the corpus into the normative graph")
+    joined = sub.add_parser("graph", help="join the corpus into the normative graph")
+    joined.add_argument("--closure", help="instead, show what else applies given this node")
     cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
     cut.add_argument("pdf", type=Path)
     cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
@@ -612,7 +640,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "graph":
-        print(build_graph())
+        print(show_closure(args.closure) if args.closure else build_graph())
         return 0
 
     if args.command == "harvest":

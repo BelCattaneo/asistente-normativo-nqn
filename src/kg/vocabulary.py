@@ -43,6 +43,7 @@ EdgeKind = Literal[
     "processed_by",  # a licence ← the sheet that says how it is processed
     "has_procedure",  # a sheet ← the swimlane below it
     "supported_by",  # a sheet ← the form it requires
+    "grounded_in",  # a sheet ← the provision it names as its own ground
     "governs_for",  # a licence ← the norm that rules it, for an escalafón
     "expires_in",  # a step ← the deadline that runs on it
 ]
@@ -76,10 +77,12 @@ UNPOPULATED: dict[EdgeKind, str] = {
         "in `notes` and 4 in `days` on the sheets themselves"
     ),
     "governs_for": (
-        "deciding which norm rules a case is #60, and the sheets do not settle "
-        "it: of 86, only 22 cite the Regimen with article and inciso, 24 cite "
-        "the EPCAPP and 31 cite some other norm — the deportiva among them, "
-        "citing a `Res. 1405/88` the corpus does not hold"
+        "which norm *rules* a case is a decision and not a reading — #60. What "
+        "a sheet cites is a fact and is built as `grounded_in`; choosing between "
+        "two that compete is not, and the sheets do not settle it: of the 86, "
+        "31 cite the Regimen, 24 cite the EPCAPP and 31 cite some other norm "
+        "— the deportiva among them, naming a `Res. 1405/88` the corpus does "
+        "not hold"
     ),
 }
 

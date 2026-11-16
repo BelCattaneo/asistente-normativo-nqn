@@ -118,6 +118,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     edges += _provisions(regimen, nodes)
     edges += _sheets(licences, procedures, nodes)
     edges += _licences(index, licences, nodes)
+    edges += _grounds(regimen, licences, nodes)
 
     graph = Graph(nodes, tuple(edges))
     built = {edge.kind for edge in edges}
@@ -127,6 +128,11 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
         for kind in EdgeKind.__args__
         if kind not in built and kind not in UNPOPULATED
     ]
+    if fused := {entry["name"] for entry in index if welded(entry["name"])}:
+        missing.append(
+            f"processed_by: {len(fused)} index names are two rows the OCR welded "
+            "together, and claim no sheet"
+        )
     return graph, missing + _conserved(graph, regimen, licences, index, procedures)
 
 
@@ -305,7 +311,11 @@ def _licences(index: list[dict], licences: list[dict], nodes: dict[str, dict]) -
                 "located": bool(entry["pdf_page"]),
             },
         )
-        if not entry["pdf_page"]:
+        # An entry whose name holds two licences cannot say which sheet
+        # processes which, and matching on it claims both — measured, 3
+        # of the 71 names. The node stays, because the line exists on
+        # the page; the edge does not, because it would be an invention.
+        if not entry["pdf_page"] or welded(entry["name"]):
             continue
         stem = MANUAL_STEMS.get(entry["volume"])
         for sheet in rows.get((stem, entry["pdf_page"]), ()):
@@ -358,3 +368,97 @@ def load(path: Path = GRAPH) -> Graph:
             for e in payload["edges"]
         ),
     )
+
+
+#: How the Manual cites an article of the Régimen under `REGLAMENTACION
+#: VIGENTE`. The canonical `Art. 4° a` appears **zero** times in that
+#: column: measured over the 31 sheets that cite the decree, the degree
+#: sign comes back as `*`, `%`, `?`, `”` or nothing, the inciso arrives
+#: inside quotes, and `Art.` loses its stop or turns into `Ant.`.
+CITATION_RE = re.compile(
+    r"""\bA[rn][tl]?\.?,?\s*["“']?\s*(\d{1,3})\s*[°ºo*%”?9'"\s]*["“']?\s*(ll|[a-zñ])?\b""",
+    re.IGNORECASE,
+)
+REGIMEN_RE = re.compile(r"R[eé]gimen\s+de\s+Licencias", re.IGNORECASE)
+
+#: How a licence names itself at the head of an index line.
+HEADING = r"licencias?|justificaci[oó]n(?:es)?|franquicias?|no\s+c[oó]mputo"
+HEADING_RE = re.compile(rf"\b(?:{HEADING})\b", re.IGNORECASE)
+
+#: The index wraps its long lines and the OCR welds the pieces back in
+#: the wrong order, so a name can carry a whole second row. Two shapes,
+#: both measured over the 71 names: the escalafón of one row followed by
+#: the heading of the next (3 names), and two headings with the escalafón
+#: column lost between them (3 more).
+#:
+#: Length alone does not tell them apart — a sound name reaches 140
+#: characters — and neither does the escalafón alone: `Justificación de
+#: ausencia (Artículo 114 Estatuto del Docente)` is a name, not a weld.
+WELDED_RE = re.compile(rf"\b(?:Docente|General|Ambos)\s+(?:{HEADING})\b", re.IGNORECASE)
+
+
+def welded(name: str) -> bool:
+    """Whether an index name is two rows the OCR read as one."""
+    return bool(WELDED_RE.search(name)) or len(HEADING_RE.findall(name)) > 1
+
+
+def _readings(article: int, inciso: str | None, last: int) -> list[tuple[int, str | None]]:
+    """The ways a citation could be read, best first.
+
+    One fallback, and it is measured rather than general: the decree has
+    17 articles, so a citation naming 70 or 80 is the degree sign read as
+    a digit and not an article that exists. Three of the 31 sheets need
+    it — `Art 70 "k`, `Art. 79 ""`, `An. 80 ef` — and with it every one
+    of the 31 resolves.
+    """
+    found = [(article, inciso)]
+    if article > last:
+        found.append((article // 10, inciso))
+    return found
+
+
+def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) -> list[Edge]:
+    """Each sheet joined to the provision it names as its own ground.
+
+    This is what closes the gap between the two halves of the corpus:
+    without it the decree and the Manual are separate islands, and a
+    reader landing on `Art. 6° inc. h)` can reach its condition but
+    never the sheet that says how to process it.
+
+    The citation is **resolved against the corpus** rather than trusted:
+    the scan offers several readings and only one of them names an
+    article and inciso that exist. It is the same move as the épica 1
+    invariant that resolves a regulation label against the incisos it
+    claims — propose, then keep what the document confirms.
+    """
+    known = {
+        (record["article"], record["inciso"]): node_id(
+            "provision", record.get("annex") or "-", record["article"], record["inciso"] or "-"
+        )
+        for record in regimen
+        if record["article"] and record["nature"] == "norma"
+    }
+    if not known:
+        return []
+    last = max(article for article, _ in known)
+
+    edges: list[Edge] = []
+    for licence in licences:
+        text = " ".join((licence.get("regulation") or "").split())
+        if not REGIMEN_RE.search(text):
+            continue
+        sheet = sheet_id(licence["source"]["document"], licence["pdf_page"], licence["row"])
+        cited = [
+            (int(article), (inciso or "").lower() or None)
+            for article, inciso in CITATION_RE.findall(text)
+        ]
+        provision = next(
+            (known[reading]
+             for hit in cited
+             for reading in _readings(*hit, last)
+             if reading in known),
+            None,
+        )
+        if provision and sheet in nodes:
+            edges.append(Edge("grounded_in", sheet, provision, "licencias.json"))
+    return edges

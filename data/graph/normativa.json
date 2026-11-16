@@ -3063,6 +3063,192 @@
    "source": "regimen.json"
   },
   {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:53:0",
+   "end": "provision:ANEXO_II:3:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:54:0",
+   "end": "provision:ANEXO_II:4:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:55:0",
+   "end": "provision:ANEXO_II:4:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:56:0",
+   "end": "provision:ANEXO_II:4:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "provision:ANEXO_II:4:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:58:0",
+   "end": "provision:ANEXO_II:4:b",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "provision:ANEXO_II:4:b",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "provision:ANEXO_II:4:b",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:60:0",
+   "end": "provision:ANEXO_II:4:c",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:61:0",
+   "end": "provision:ANEXO_II:4:c",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:65:0",
+   "end": "provision:ANEXO_II:4:e",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:66:0",
+   "end": "provision:ANEXO_II:4:e",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:71:0",
+   "end": "provision:ANEXO_II:9:c",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:72:0",
+   "end": "provision:ANEXO_II:7:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:10:0",
+   "end": "provision:ANEXO_II:8:a",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:11:0",
+   "end": "provision:ANEXO_II:8:b",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "end": "provision:ANEXO_II:8:b",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:13:0",
+   "end": "provision:ANEXO_II:8:c",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:14:0",
+   "end": "provision:ANEXO_II:8:d",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "provision:ANEXO_II:8:d",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:16:0",
+   "end": "provision:ANEXO_II:8:e",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:17:0",
+   "end": "provision:ANEXO_II:8:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:1:0",
+   "end": "provision:ANEXO_II:7:c",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "end": "provision:ANEXO_II:7:d",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:3:0",
+   "end": "provision:ANEXO_II:7:e",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:4:0",
+   "end": "provision:ANEXO_II:7:f",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:5:0",
+   "end": "provision:ANEXO_II:7:g",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:6:0",
+   "end": "provision:ANEXO_II:7:g",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:7:0",
+   "end": "provision:ANEXO_II:6:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:8:0",
+   "end": "provision:ANEXO_II:7:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos_parte_II:9:0",
+   "end": "provision:ANEXO_II:7:k",
+   "source": "licencias.json"
+  },
+  {
    "kind": "has_procedure",
    "start": "sheet:Manual_de_procedimientos:38:0",
    "end": "procedure:Manual_de_procedimientos:38",
@@ -3532,13 +3718,6 @@
   },
   {
    "kind": "processed_by",
-   "start": "licence:C.P.E_Licencia_por_haber_sido_designado_en_un_cargo_directivo_Licencia_por_incompatibilidad_al_ser_designado_en_un_cargo_no_dependiente_del_Consejo_Provincial_de_Educación:Docente",
-   "end": "sheet:Manual_de_procedimientos_parte_II:19:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
    "start": "licence:Cambio_de_funciones_por_embarazo_exclusivamente_para_profesoras_de_Educación_Fisica:Docente",
    "end": "sheet:Manual_de_procedimientos:71:0",
    "source": "indice.json",
@@ -3854,13 +4033,6 @@
   },
   {
    "kind": "processed_by",
-   "start": "licence:Licencia_por_designación_en_cargos_docentes_de_Asesor_Licencia_por_ascenso_escalafonario_en_cargos_no_directivos_sin_que_exista_incompatibilidad:Docente",
-   "end": "sheet:Manual_de_procedimientos_parte_II:26:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
    "start": "licence:Licencia_por_ejercicio_de_representación_política:Docente",
    "end": "sheet:Manual_de_procedimientos:72:0",
    "source": "indice.json",
@@ -3900,13 +4072,6 @@
    "end": "sheet:Manual_de_procedimientos_parte_II:66:0",
    "source": "indice.json",
    "escalafon": "General"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_Licencia_por_designación_para_ocupar_cargo_de_Prosecretario_y_Secretario:Docente",
-   "end": "sheet:Manual_de_procedimientos_parte_II:24:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
   },
   {
    "kind": "processed_by",
@@ -4001,66 +4166,10 @@
   },
   {
    "kind": "processed_by",
-   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
-   "end": "sheet:Manual_de_procedimientos:58:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
-   "end": "sheet:Manual_de_procedimientos:58:1",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
-   "end": "sheet:Manual_de_procedimientos:59:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
-   "end": "sheet:Manual_de_procedimientos:65:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:para_afecciones_o_lesiones_de_largo_tratamiento______Docente_Licencia_para_atención_de_un_familiar_enfermo_o_accidentado_que_requiera_atención_personal_del_agente:Docente",
-   "end": "sheet:Manual_de_procedimientos:66:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:para_ocupar_cargo_de_Jefe_de_Area_en_1.F.D._____________Docente_Licencia_para_ocupar_cargo_de_asesor_de_gestión_docente,_asesor_de_gestión_administrativa_o_secretario_administrativo:Docente",
-   "end": "sheet:Manual_de_procedimientos_parte_II:35:0",
-   "source": "indice.json",
-   "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
    "start": "licence:ras_Licencia_por_incompatibilidad_al_ser_designado_en_un_Cargo_No_Directivo_de_mayor_jerarquía_dentro_del_mismo_escalfón_docente:Docente",
    "end": "sheet:Manual_de_procedimientos_parte_II:23:0",
    "source": "indice.json",
    "escalafon": "Docente"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:tencia_a_clase,_cursos_prácticos_________________General_Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_sin_auspicio_oficial:General",
-   "end": "sheet:Manual_de_procedimientos_parte_II:74:0",
-   "source": "indice.json",
-   "escalafon": "General"
-  },
-  {
-   "kind": "processed_by",
-   "start": "licence:tencia_a_clase,_cursos_prácticos_________________General_Licencia_para_realizar_estudios_o_actividad_cultural_en_el_País_o_en_el_extranjero_sin_auspicio_oficial:General",
-   "end": "sheet:Manual_de_procedimientos_parte_II:75:0",
-   "source": "indice.json",
-   "escalafon": "General"
   },
   {
    "kind": "regulates",
