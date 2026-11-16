@@ -585,7 +585,7 @@ Esto no es cosmético: <b>toda la política de abstención depende de poner un u
 <thead><tr><th>Señal que mira</th><th>De dónde sale</th></tr></thead>
 <tbody>
 <tr><td><b>Completitud</b></td><td>¿están todos los nodos que el grafo declara requeridos? <b>Se calcula</b>, no se juzga (§4)</td></tr>
-<tr><td><b>Groundedness</b></td><td>¿cada campo lleva su cita?</td></tr>
+<tr><td><b>Groundedness</b></td><td>¿cada campo lleva su cita? <span class="muted">Chequea que la cita <b>esté</b>, no que el valor redactado coincida con ella: se puede citar el pasaje correcto y escribir otro número. Eso lo mide la fidelidad de la redacción, en la épica ⑤.</span></td></tr>
 <tr><td><b>Consistencia</b></td><td>¿hay soportes contradictorios? — el caso Decreto 1.429/73 contra <code>Res. 1405/88</code></td></tr>
 <tr><td><b>Vigencia</b></td><td>¿la norma rectora está en el corpus? ¿la categoría es de las superadas —salud → SISO—?</td></tr>
 <tr><td><b>Confianza</b></td><td>el score del reranker, y <b>va última</b>: medimos que en español la separación cae a 0,446 (§5)</td></tr>
@@ -872,6 +872,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Brazo C — sobre la estructura recuperada</li>
 <li>Brazo D — C + grafo</li>
 <li>Métricas de la rúbrica de Teoría 1: Recall@k, nDCG, MRR, Context Recall, Citación correcta, Abstención correcta, Formato/contrato</li>
+<li><b>Fidelidad de la redacción</b> — <i>fuera de la rúbrica, agregado nuestro</i>: de los valores que la ficha tipifica (días, código, formulario, artículo, con o sin sueldo), cuántos de los que la respuesta afirma coinciden con el campo del que debían salir. <b>Valor inventado y valor alterado, meta cero.</b> Es el supuesto sobre el que se apoya «el LLM no decide, redacta», y hoy nada lo mide</li>
 <li><b>Ablación de embedder: dos modelos</b> — <code>all-MiniLM-L6-v2</code> como control negativo y un multilingüe. El barrido de cinco pasa a trabajo futuro</li>
 <li>Determinismo: temperatura 0, semillas fijas, versiones de modelo pinneadas</li>
 </ul>
