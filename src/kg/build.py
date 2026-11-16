@@ -22,6 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
+from kg.norms import read, rules, same
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
 from rag.ingestion.record import LICENCE_FIELDS
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
@@ -134,6 +135,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     edges += _sheets(licences, procedures, nodes)
     edges += _licences(index, licences, nodes)
     edges += _grounds(regimen, licences, nodes)
+    edges += _norms(licences, _load("cosechadas", corpus), nodes)
 
     graph = Graph(nodes, tuple(edges))
     built = {edge.kind for edge in edges}
@@ -148,7 +150,37 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             f"processed_by: {len(fused)} index names are two rows the OCR welded "
             "together, and claim no sheet"
         )
-    return graph, missing + _conserved(graph, regimen, licences, index, procedures)
+    return graph, missing + _unreadable(graph) + _conserved(
+        graph, regimen, licences, index, procedures
+    )
+
+
+def _unreadable(graph: Graph) -> list[str]:
+    """Sheets whose governing norm the corpus cannot show.
+
+    The Manual is of 1995 and its `REGLAMENTACION VIGENTE` column means
+    vigente **then**. The system can still answer from the council's own
+    tabulation — that is what the Manual is for — but it cannot check
+    that the norm still says what the Manual says it says, and an answer
+    that does not carry that distinction claims more than it knows.
+    """
+    sheets = [name for name, node in graph.nodes.items() if node["kind"] == "sheet"]
+    unruled = [name for name in sheets if "ruled_by" not in graph.nodes[name]]
+    unreadable = [
+        name
+        for name in sheets
+        if (ruling := graph.nodes[name].get("ruled_by"))
+        and not graph.nodes[ruling]["held"]
+    ]
+    found = []
+    if unreadable:
+        found.append(
+            f"governs_for: {len(unreadable)} of {len(sheets)} sheets rest on a norm "
+            "the corpus does not hold, so their vigencia cannot be checked"
+        )
+    if unruled:
+        found.append(f"governs_for: {len(unruled)} sheets name no norm at all")
+    return found
 
 
 def _conserved(
@@ -476,4 +508,57 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
         )
         if provision and sheet in nodes:
             edges.append(Edge("grounded_in", sheet, provision, "licencias.json"))
+    return edges
+
+
+def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) -> list[Edge]:
+    """Each sheet joined to the norms it names, and which of them rules.
+
+    `held` is the field that matters. Measured, **28 of the 38 norms the
+    sheets name are not in the corpus**, and 36 of the 86 sheets rest
+    entirely on norms nobody can read. The system can still answer from
+    the Manual's own tabulation — that is what the Manual is for — but
+    it cannot check that the norm still says what the Manual says it
+    says, and an answer that does not carry that distinction is claiming
+    more than it knows.
+    """
+    corpus = {
+        identity
+        for record in harvested
+        if record.get("norm")
+        for identity in read(str(record["norm"]))
+    }
+
+    edges: list[Edge] = []
+    for licence in licences:
+        named = read(licence.get("regulation") or "")
+        if not named:
+            continue
+        sheet = sheet_id(licence["source"]["document"], licence["pdf_page"], licence["row"])
+        if sheet not in nodes:
+            continue
+        ruling = rules(named)
+        for identity in named:
+            name = node_id("norm", identity.kind, identity.number, identity.year or "-")
+            nodes.setdefault(
+                name,
+                {
+                    "kind": "norm",
+                    "citation": str(identity),
+                    "rank": identity.rank,
+                    "year": identity.year,
+                    "held": any(same(identity, held) for held in corpus),
+                },
+            )
+            edges.append(
+                Edge(
+                    "governs_for",
+                    sheet,
+                    name,
+                    "licencias.json",
+                    nodes[sheet].get("escalafon"),
+                )
+            )
+            if identity == ruling:
+                nodes[sheet]["ruled_by"] = name
     return edges

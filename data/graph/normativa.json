@@ -556,6 +556,279 @@
    "topic": "LICENCIAS POR ESTUDIO",
    "located": true
   },
+  "norm:decreto:1016:1991": {
+   "kind": "norm",
+   "citation": "Decreto 1016/91",
+   "rank": 2,
+   "year": 1991,
+   "held": false
+  },
+  "norm:decreto:1026:1984": {
+   "kind": "norm",
+   "citation": "Decreto 1026/84",
+   "rank": 2,
+   "year": 1984,
+   "held": false
+  },
+  "norm:decreto:1039:1993": {
+   "kind": "norm",
+   "citation": "Decreto 1039/93",
+   "rank": 2,
+   "year": 1993,
+   "held": false
+  },
+  "norm:decreto:1237:1991": {
+   "kind": "norm",
+   "citation": "Decreto 1237/91",
+   "rank": 2,
+   "year": 1991,
+   "held": false
+  },
+  "norm:decreto:1291:1992": {
+   "kind": "norm",
+   "citation": "Decreto 1291/92",
+   "rank": 2,
+   "year": 1992,
+   "held": false
+  },
+  "norm:decreto:1429173:-": {
+   "kind": "norm",
+   "citation": "Decreto 1429173",
+   "rank": 2,
+   "year": null,
+   "held": false
+  },
+  "norm:decreto:1429:1973": {
+   "kind": "norm",
+   "citation": "Decreto 1429/73",
+   "rank": 2,
+   "year": 1973,
+   "held": true
+  },
+  "norm:decreto:155:1965": {
+   "kind": "norm",
+   "citation": "Decreto 155/65",
+   "rank": 2,
+   "year": 1965,
+   "held": false
+  },
+  "norm:decreto:1812:1992": {
+   "kind": "norm",
+   "citation": "Decreto 1812/92",
+   "rank": 2,
+   "year": 1992,
+   "held": false
+  },
+  "norm:decreto:1853:1953": {
+   "kind": "norm",
+   "citation": "Decreto 1853/53",
+   "rank": 2,
+   "year": 1953,
+   "held": false
+  },
+  "norm:decreto:1853:1958": {
+   "kind": "norm",
+   "citation": "Decreto 1853/58",
+   "rank": 2,
+   "year": 1958,
+   "held": false
+  },
+  "norm:decreto:2299:1987": {
+   "kind": "norm",
+   "citation": "Decreto 2299/87",
+   "rank": 2,
+   "year": 1987,
+   "held": false
+  },
+  "norm:decreto:2907:1983": {
+   "kind": "norm",
+   "citation": "Decreto 2907/83",
+   "rank": 2,
+   "year": 1983,
+   "held": true
+  },
+  "norm:decreto:3174:1986": {
+   "kind": "norm",
+   "citation": "Decreto 3174/86",
+   "rank": 2,
+   "year": 1986,
+   "held": false
+  },
+  "norm:decreto:340:1992": {
+   "kind": "norm",
+   "citation": "Decreto 340/92",
+   "rank": 2,
+   "year": 1992,
+   "held": false
+  },
+  "norm:decreto:3493:1990": {
+   "kind": "norm",
+   "citation": "Decreto 3493/90",
+   "rank": 2,
+   "year": 1990,
+   "held": false
+  },
+  "norm:decreto:389:1987": {
+   "kind": "norm",
+   "citation": "Decreto 389/87",
+   "rank": 2,
+   "year": 1987,
+   "held": false
+  },
+  "norm:decreto:395:1988": {
+   "kind": "norm",
+   "citation": "Decreto 395/88",
+   "rank": 2,
+   "year": 1988,
+   "held": true
+  },
+  "norm:decreto:399:1988": {
+   "kind": "norm",
+   "citation": "Decreto 399/88",
+   "rank": 2,
+   "year": 1988,
+   "held": false
+  },
+  "norm:decreto:4587:1988": {
+   "kind": "norm",
+   "citation": "Decreto 4587/88",
+   "rank": 2,
+   "year": 1988,
+   "held": false
+  },
+  "norm:decreto:552:1993": {
+   "kind": "norm",
+   "citation": "Decreto 552/93",
+   "rank": 2,
+   "year": 1993,
+   "held": false
+  },
+  "norm:decreto:675:1987": {
+   "kind": "norm",
+   "citation": "Decreto 675/87",
+   "rank": 2,
+   "year": 1987,
+   "held": true
+  },
+  "norm:decreto:679:1987": {
+   "kind": "norm",
+   "citation": "Decreto 679/87",
+   "rank": 2,
+   "year": 1987,
+   "held": false
+  },
+  "norm:decreto:728:1981": {
+   "kind": "norm",
+   "citation": "Decreto 728/81",
+   "rank": 2,
+   "year": 1981,
+   "held": false
+  },
+  "norm:ley:1159:-": {
+   "kind": "norm",
+   "citation": "Ley 1159",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:ley:1429:-": {
+   "kind": "norm",
+   "citation": "Ley 1429",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:ley:14473:-": {
+   "kind": "norm",
+   "citation": "Ley 14473",
+   "rank": 3,
+   "year": null,
+   "held": true
+  },
+  "norm:ley:1492:-": {
+   "kind": "norm",
+   "citation": "Ley 1492",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:ley:1597:-": {
+   "kind": "norm",
+   "citation": "Ley 1597",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:ley:1661:-": {
+   "kind": "norm",
+   "citation": "Ley 1661",
+   "rank": 3,
+   "year": null,
+   "held": true
+  },
+  "norm:ley:1811:-": {
+   "kind": "norm",
+   "citation": "Ley 1811",
+   "rank": 3,
+   "year": null,
+   "held": true
+  },
+  "norm:ley:1878:-": {
+   "kind": "norm",
+   "citation": "Ley 1878",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:ley:1913:-": {
+   "kind": "norm",
+   "citation": "Ley 1913",
+   "rank": 3,
+   "year": null,
+   "held": true
+  },
+  "norm:ley:1974:-": {
+   "kind": "norm",
+   "citation": "Ley 1974",
+   "rank": 3,
+   "year": null,
+   "held": false
+  },
+  "norm:res:1019:1992": {
+   "kind": "norm",
+   "citation": "Res. 1019/92",
+   "rank": 1,
+   "year": 1992,
+   "held": false
+  },
+  "norm:res:1405:1988": {
+   "kind": "norm",
+   "citation": "Res. 1405/88",
+   "rank": 1,
+   "year": 1988,
+   "held": false
+  },
+  "norm:res:1607:1984": {
+   "kind": "norm",
+   "citation": "Res. 1607/84",
+   "rank": 1,
+   "year": 1984,
+   "held": false
+  },
+  "norm:res:39:1993": {
+   "kind": "norm",
+   "citation": "Res. 39/93",
+   "rank": 1,
+   "year": 1993,
+   "held": true
+  },
+  "norm:res:511:1986": {
+   "kind": "norm",
+   "citation": "Res. 511/86",
+   "rank": 1,
+   "year": 1986,
+   "held": false
+  },
   "procedure:Manual_de_procedimientos:38": {
    "kind": "procedure",
    "page": 38,
@@ -2229,7 +2502,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Declaración Jurada de Cargos y Actividades Constancia de designación",
    "paid": "Sin sueldo .",
-   "notes": ".-.-"
+   "notes": ".-.-",
+   "ruled_by": "norm:ley:1878:-"
   },
   "sheet:Manual_de_procedimientos:39:0": {
    "kind": "sheet",
@@ -2249,7 +2523,8 @@
    "if_exceeded": "=--",
    "supported_by": "Constancia designación Duración licencia Declaración Jurada de Cargos y Actividades Disposicion de la Dirección Gral. de Recursos Humanos",
    "paid": "Ley 1913 Art. 1? Código 21913 Con goce de haberes Art. 4% Código 21914 Sin goce de haberes",
-   "notes": "Transcurridos dos (2) días hábiles de presentada la documentación, el agente comenzará a gozar la licencia, la que podrá ser suspendida por la autoridad educativa en caso que la entidad gremial no hubiera presentado completa la documentación requerida o la designación estuviera viciada"
+   "notes": "Transcurridos dos (2) días hábiles de presentada la documentación, el agente comenzará a gozar la licencia, la que podrá ser suspendida por la autoridad educativa en caso que la entidad gremial no hubiera presentado completa la documentación requerida o la designación estuviera viciada",
+   "ruled_by": "norm:ley:1913:-"
   },
   "sheet:Manual_de_procedimientos:40:0": {
    "kind": "sheet",
@@ -2269,7 +2544,8 @@
    "if_exceeded": "---",
    "supported_by": "Constancia del congreso o plenario del que va a participar el agente, expedido por la autoridad que lo convoque",
    "paid": "Con sueldo",
-   "notes": "La autoridad educativa ampliará en cada caso los días en que no se computarán las inasistencias en función de los días de viaje que insuma la concurrencia En caso de solicitar días de viaje se elevará constancia a la DGRH quien determinará la cantidad que corresponden de acuerdo a la distancia"
+   "notes": "La autoridad educativa ampliará en cada caso los días en que no se computarán las inasistencias en función de los días de viaje que insuma la concurrencia En caso de solicitar días de viaje se elevará constancia a la DGRH quien determinará la cantidad que corresponden de acuerdo a la distancia",
+   "ruled_by": "norm:ley:1913:-"
   },
   "sheet:Manual_de_procedimientos:41:0": {
    "kind": "sheet",
@@ -2289,7 +2565,8 @@
    "if_exceeded": "=--",
    "supported_by": "Si la actividad se desarrolla fuera del establecimiento deberá adjuntar constancia de la actividad realizada expedida por la organización gremial",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1291:1992"
   },
   "sheet:Manual_de_procedimientos:42:0": {
    "kind": "sheet",
@@ -2309,7 +2586,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia o Norma Legal de designación Disposición DGRH",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia",
+   "ruled_by": "norm:decreto:340:1992"
   },
   "sheet:Manual_de_procedimientos:43:0": {
    "kind": "sheet",
@@ -2329,7 +2607,8 @@
    "if_exceeded": "Deberá solicitar licencia especial la que deberá ser avalada por - Disposición DGRH",
    "supported_by": "Solicitud licencia Form. N* 002 Constancia realización del evento al que asiste",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:res:1405:1988"
   },
   "sheet:Manual_de_procedimientos:53:0": {
    "kind": "sheet",
@@ -2349,7 +2628,8 @@
    "if_exceeded": "..-",
    "supported_by": "Solicitud de vacaciones Form. N* 001",
    "paid": "Con sueldo",
-   "notes": "En caso de registrar más de 6 meses pero no más de 1 año de trabajo, la licencia por vacaciones se otorgará proporcional al lapso de servicio, a razón de 1/12 partes de la licencia anual, por cada mes o fracción mayor de 15 días trabajados"
+   "notes": "En caso de registrar más de 6 meses pero no más de 1 año de trabajo, la licencia por vacaciones se otorgará proporcional al lapso de servicio, a razón de 1/12 partes de la licencia anual, por cada mes o fracción mayor de 15 días trabajados",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:54:0": {
    "kind": "sheet",
@@ -2369,7 +2649,8 @@
    "if_exceeded": "Corresponde Icencia 4% a sin sueldo Código 244 a1",
    "supported_by": "Certificado Médico",
    "paid": "Con sueldo",
-   "notes": "En aquelos casos en que el agente cumpla funciones en días alternados, la Icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario"
+   "notes": "En aquelos casos en que el agente cumpla funciones en días alternados, la Icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:55:0": {
    "kind": "sheet",
@@ -2389,7 +2670,8 @@
    "if_exceeded": "Corresponde licencia 4% a sin sueldo Código 244 a1 ,",
    "supported_by": "Solicitud de licencia Form. N* 003 Certificado * Médico",
    "paid": "Con sueido",
-   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, la icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario"
+   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, la icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:56:0": {
    "kind": "sheet",
@@ -2409,7 +2691,8 @@
    "if_exceeded": "Corresponde Icencia 4* \"a\" sin sueldo Código 244 a1 :",
    "supported_by": "Certificado Médico",
    "paid": "=-.-",
-   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, la Icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario"
+   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, la Icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario",
+   "ruled_by": "norm:decreto:4587:1988"
   },
   "sheet:Manual_de_procedimientos:56:1": {
    "kind": "sheet",
@@ -2429,7 +2712,8 @@
    "if_exceeded": "Corresponde reserva de cargo sin goce de haberes. Caduca automaticamente cuando se dieran las causales previstas en la Ley 1633 y su Dto. Reg.250/36 Código 211",
    "supported_by": "Certificado Médico",
    "paid": null,
-   "notes": "Corresponde reserva del cargo a los docentes que no contando con cuatro (4) meses de antigdedad en el cargo, le corresponda usufructuar Icencia por enfermedad debidamente acreditada. En aquellos casos en que el agente cumpla funciones en dias altemados, la Icencia se computará conforme con el plazo acordado por el servicio médico, en dias háblles de calendario"
+   "notes": "Corresponde reserva del cargo a los docentes que no contando con cuatro (4) meses de antigdedad en el cargo, le corresponda usufructuar Icencia por enfermedad debidamente acreditada. En aquellos casos en que el agente cumpla funciones en dias altemados, la Icencia se computará conforme con el plazo acordado por el servicio médico, en dias háblles de calendario",
+   "ruled_by": "norm:ley:14473:-"
   },
   "sheet:Manual_de_procedimientos:57:0": {
    "kind": "sheet",
@@ -2449,7 +2733,8 @@
    "if_exceeded": "Corresponde licencia 4* \"a\" sin sueldo Código 244 a1",
    "supported_by": "Solicitud licencia Form. N* 003 Certificado Médico",
    "paid": "-",
-   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, ta icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario"
+   "notes": "En aquellos casos en que el agente cumpla funciones en días alternados, ta icencia se computará conforme con el plazo acordado por el servicio médico en días hábiles de calendario",
+   "ruled_by": "norm:decreto:4587:1988"
   },
   "sheet:Manual_de_procedimientos:57:1": {
    "kind": "sheet",
@@ -2469,7 +2754,8 @@
    "if_exceeded": "Corresponde reserva de cargo sin goce de haberes. Caduca automaticamente cuando se dieran las causales previstas en la Ley 1633 y su Dto. Reg.250/86 Código 2111",
    "supported_by": "Solicitud ficencia Form. N* 003 Certificado Médico",
    "paid": "--",
-   "notes": "Corresponde reserva del cargo a los docentes que no contando con cuatro (4) meses de antiguedad en el cargo, le corresponda usufructuar licencia por enfermedad debidamente acreditada. En aquellos casos en que el agente cumpla funciones en dlas altemados, ta licencia se computará conforme con el plazo acordado por el servicio médico, en dias hábiles de calendario"
+   "notes": "Corresponde reserva del cargo a los docentes que no contando con cuatro (4) meses de antiguedad en el cargo, le corresponda usufructuar licencia por enfermedad debidamente acreditada. En aquellos casos en que el agente cumpla funciones en dlas altemados, ta licencia se computará conforme con el plazo acordado por el servicio médico, en dias hábiles de calendario",
+   "ruled_by": "norm:ley:14473:-"
   },
   "sheet:Manual_de_procedimientos:58:0": {
    "kind": "sheet",
@@ -2489,7 +2775,8 @@
    "if_exceeded": "Corr Iicencia 4%b con percepción 50% haberes por un (1) año más",
    "supported_by": "Dictámen Junta Médica de Salud Ocupacional!",
    "paid": "Con sueldo :",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:58:1": {
    "kind": "sheet",
@@ -2509,7 +2796,8 @@
    "if_exceeded": "Corresponde icencia 4%b con percepción 50% haberes poun (r1) año más",
    "supported_by": "Dictámen Junta Médica de Salud Ocupacional.",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:decreto:4587:1988"
   },
   "sheet:Manual_de_procedimientos:59:0": {
    "kind": "sheet",
@@ -2529,7 +2817,8 @@
    "if_exceeded": "Corresponde ficencia 4%b con percepción 50% haberes pourn (1) año más Corresponde licencia 4%b con percepción 50% haberes por un (1) año más",
    "supported_by": "Dictámen Junta Médica de Salud Ocupacional Dictámen Junta Médica de Salud Ocupacional",
    "paid": "Con sueldo Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:4587:1988"
   },
   "sheet:Manual_de_procedimientos:60:0": {
    "kind": "sheet",
@@ -2549,7 +2838,8 @@
    "if_exceeded": "--- :",
    "supported_by": "Acta de Denuncia Form. N* 011 Ver diagrama accidentes de trabajo",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:61:0": {
    "kind": "sheet",
@@ -2569,7 +2859,8 @@
    "if_exceeded": null,
    "supported_by": "Acta de Denuncia Form. N* 011 Ver diagrama accidentes de trabajo",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:64:0": {
    "kind": "sheet",
@@ -2589,7 +2880,8 @@
    "if_exceeded": "=--",
    "supported_by": "Certificación del Dpto Salud Ocupacional",
    "paid": "sueldo",
-   "notes": "En caso de nacimiento múltiple, la licencia podrá ampliarse en diez (10) días corridos por cada alumbramiento posterior al primero Código 244 d2"
+   "notes": "En caso de nacimiento múltiple, la licencia podrá ampliarse en diez (10) días corridos por cada alumbramiento posterior al primero Código 244 d2",
+   "ruled_by": "norm:ley:1492:-"
   },
   "sheet:Manual_de_procedimientos:65:0": {
    "kind": "sheet",
@@ -2609,7 +2901,8 @@
    "if_exceeded": "Corresponde Icencia 4? e sin sueldo Código 244 e1",
    "supported_by": "Certificado de médico particular",
    "paid": "Con sueldo .",
-   "notes": "Para poder utilizar esta Icencia deberá obrar en el legajo del agente Deciaración Jurada de los integrantes de su grupo familiar siempre que vivan en la misma residencia del dectarante y dependan exclusivamente de su atención y culdado. Los padres e hijos del agente podrán ser también consignados en la misma Dectaración Jurada aunque no convivan con él, siempre que se trate del famillar indicado para stenderio o culdario en caso de enfermedad"
+   "notes": "Para poder utilizar esta Icencia deberá obrar en el legajo del agente Deciaración Jurada de los integrantes de su grupo familiar siempre que vivan en la misma residencia del dectarante y dependan exclusivamente de su atención y culdado. Los padres e hijos del agente podrán ser también consignados en la misma Dectaración Jurada aunque no convivan con él, siempre que se trate del famillar indicado para stenderio o culdario en caso de enfermedad",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:66:0": {
    "kind": "sheet",
@@ -2629,7 +2922,8 @@
    "if_exceeded": "Corresponde licencia 4\" e sin sueldo Código 244 el",
    "supported_by": "Certificado de médico particular Soticitud icencia Form. N* 003",
    "paid": "Con sueldo",
-   "notes": "Para poder utilizar esta icencia deberá obrar en el legajo del agente Declaración Jurada de los integrantes de su grupo familiar siempre que vivan en ta misma residencia del declarante y dependan exclusivamente de su atención y cuidado. Los padres e hijos del agente podrán | ser también consignados en la misma Dectaración Jurada aunque no convivan con él, siempre que se trate del familar indicado para atenderjo o cuidarlo en caso de enfermedad"
+   "notes": "Para poder utilizar esta icencia deberá obrar en el legajo del agente Declaración Jurada de los integrantes de su grupo familiar siempre que vivan en ta misma residencia del declarante y dependan exclusivamente de su atención y cuidado. Los padres e hijos del agente podrán | ser también consignados en la misma Dectaración Jurada aunque no convivan con él, siempre que se trate del familar indicado para atenderjo o cuidarlo en caso de enfermedad",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos:67:0": {
    "kind": "sheet",
@@ -2649,7 +2943,8 @@
    "if_exceeded": "No corresponde",
    "supported_by": "Solicitud licencia Form. N* 003 Guarda anticipada otorgada por el Juez y/o Sentencia Judicial de adopción",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1492:-"
   },
   "sheet:Manual_de_procedimientos:69:0": {
    "kind": "sheet",
@@ -2669,7 +2964,8 @@
    "if_exceeded": "---",
    "supported_by": "Certificado Médico Historia Ciínica",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:ley:1492:-"
   },
   "sheet:Manual_de_procedimientos:70:0": {
    "kind": "sheet",
@@ -2689,7 +2985,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud de iicencia Form. N* 003 Certificado Médico Historia Clínica Justificación de Salud Ocupacional",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:ley:1492:-"
   },
   "sheet:Manual_de_procedimientos:71:0": {
    "kind": "sheet",
@@ -2709,7 +3006,8 @@
    "if_exceeded": "..-",
    "supported_by": "Certificación del Departamento Salud Ocupacional determinando el cambio de funciones",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:14473:-"
   },
   "sheet:Manual_de_procedimientos:72:0": {
    "kind": "sheet",
@@ -2729,7 +3027,8 @@
    "if_exceeded": ".--",
    "supported_by": "- Solicitud de licencia Form. N* 002 Norma Legal de designación en el cargo de representación política - Declaración Jurada de Cargos y Actividades",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:10:0": {
    "kind": "sheet",
@@ -2749,7 +3048,8 @@
    "if_exceeded": "---",
    "supported_by": "MA Formulario de justificacion N* 004 Fotocopia del Acta de Nacimiento y/o Certificado de Nacido vivo",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:11:0": {
    "kind": "sheet",
@@ -2769,7 +3069,8 @@
    "if_exceeded": "---",
    "supported_by": "Formulario de Justificación Form. N* 004 Fotocopia del Acta de Defunción",
    "paid": "Con sueldo",
-   "notes": "Puede iniciarse el día del fallecimiento o el siguiente y se otorgará a sola manifestación del agente sobre la fecha de fallecimiento sin perjuicio de presentar el comprobante respectivo al reintegrarse"
+   "notes": "Puede iniciarse el día del fallecimiento o el siguiente y se otorgará a sola manifestación del agente sobre la fecha de fallecimiento sin perjuicio de presentar el comprobante respectivo al reintegrarse",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:12:0": {
    "kind": "sheet",
@@ -2789,7 +3090,8 @@
    "if_exceeded": "---",
    "supported_by": "Formulario Justificación Form. N* 004 Fotocopia del Acta de Defunción y/o Fotocopia del aviso necrológico del diario",
    "paid": "Con sueldo",
-   "notes": ".--"
+   "notes": ".--",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:13:0": {
    "kind": "sheet",
@@ -2809,7 +3111,8 @@
    "if_exceeded": null,
    "supported_by": "Nota y elementos de juicio necesarios para valorar la situación Formulario Justificación Form. N* 004",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:14:0": {
    "kind": "sheet",
@@ -2829,7 +3132,8 @@
    "if_exceeded": null,
    "supported_by": "Formulario de justificación N* 004",
    "paid": "sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:15:0": {
    "kind": "sheet",
@@ -2849,7 +3153,8 @@
    "if_exceeded": "o.",
    "supported_by": "Formulario Justificación Form. N* 004",
    "paid": "Con sueldo",
-   "notes": "Se debe interpretar y aplicarse para los agentes Titulares e Interinos que prestan servicios por Horas Cátedra"
+   "notes": "Se debe interpretar y aplicarse para los agentes Titulares e Interinos que prestan servicios por Horas Cátedra",
+   "ruled_by": "norm:ley:1429:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:16:0": {
    "kind": "sheet",
@@ -2869,7 +3174,8 @@
    "if_exceeded": "---",
    "supported_by": "Formulario Justificación N? 004 Certificación extendida por el Organismo que posea servicio asistencial autorizado",
    "paid": "---",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:17:0": {
    "kind": "sheet",
@@ -2889,7 +3195,8 @@
    "if_exceeded": ".--",
    "supported_by": "Formulario Justificación N* 004 Comprobante respectivo extendido por autoridad militar",
    "paid": "Con sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:18:0": {
    "kind": "sheet",
@@ -2909,7 +3216,8 @@
    "if_exceeded": "2",
    "supported_by": "Declaración Jurada Ley 1661 autorizada por la Deción de nivel y/o modalidad o Supervisor del Establecimiento Form. N* 005",
    "paid": "=--",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1661:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:19:0": {
    "kind": "sheet",
@@ -2929,7 +3237,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia de ofrecimiento del cargo y de mayor imputación presupuestaria",
    "paid": "Sin sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:675:1987"
   },
   "sheet:Manual_de_procedimientos_parte_II:1:0": {
    "kind": "sheet",
@@ -2949,7 +3258,8 @@
    "if_exceeded": "=-.-",
    "supported_by": "- Solicitud de licencia Form. N* 003 - Constancia extendida por el Establecimiento donde rindiera exámen",
    "paid": "Con sueldo",
-   "notes": "Se puede fraccionar en tantos plazos como sea necesario pero ninguno podrá ser superior a siete (7) días"
+   "notes": "Se puede fraccionar en tantos plazos como sea necesario pero ninguno podrá ser superior a siete (7) días",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:20:0": {
    "kind": "sheet",
@@ -2969,7 +3279,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia de ofrecimiento de Horas Cátedra",
    "paid": "Sin sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:decreto:675:1987"
   },
   "sheet:Manual_de_procedimientos_parte_II:21:0": {
    "kind": "sheet",
@@ -2989,7 +3300,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia propuesta de designación",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:679:1987"
   },
   "sheet:Manual_de_procedimientos_parte_II:22:0": {
    "kind": "sheet",
@@ -3009,7 +3321,8 @@
    "if_exceeded": "Sin requisito",
    "supported_by": "---",
    "paid": "Solicitud de licencia Form. N* Constancia propuesta de designación",
-   "notes": "Sin sueldo 002"
+   "notes": "Sin sueldo 002",
+   "ruled_by": "norm:decreto:395:1988"
   },
   "sheet:Manual_de_procedimientos_parte_II:23:0": {
    "kind": "sheet",
@@ -3029,7 +3342,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N*-002 Constancia propuesta de designación",
    "paid": "Sin sueldo",
-   "notes": "”-- L"
+   "notes": "”-- L",
+   "ruled_by": "norm:decreto:395:1988"
   },
   "sheet:Manual_de_procedimientos_parte_II:24:0": {
    "kind": "sheet",
@@ -3049,7 +3363,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia propuesta de designación",
    "paid": "Sin sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:decreto:395:1988"
   },
   "sheet:Manual_de_procedimientos_parte_II:25:0": {
    "kind": "sheet",
@@ -3069,7 +3384,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia propuesta designación",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:399:1988"
   },
   "sheet:Manual_de_procedimientos_parte_II:26:0": {
    "kind": "sheet",
@@ -3089,7 +3405,8 @@
    "if_exceeded": "Puede ser prorrogada por la autoridad superior del nivel o modalidad siempre que existan razones de servicio concretamente explicitadas No Corresponde",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia propuesta designación Solicitud de licencia Form. N* 002 Constancia propuesta designación",
    "paid": "Sin sueldo Sin sueldo",
-   "notes": "=-- Esta licencia se otorgará a los docentes interinos siempre que no existan en el establecimiento docentes titulares en condiciones de cubrir el cargo o que acepten el ofrecimiento"
+   "notes": "=-- Esta licencia se otorgará a los docentes interinos siempre que no existan en el establecimiento docentes titulares en condiciones de cubrir el cargo o que acepten el ofrecimiento",
+   "ruled_by": "norm:decreto:395:1988"
   },
   "sheet:Manual_de_procedimientos_parte_II:27:0": {
    "kind": "sheet",
@@ -3109,7 +3426,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia propuesta designación",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:res:1019:1992"
   },
   "sheet:Manual_de_procedimientos_parte_II:28:0": {
    "kind": "sheet",
@@ -3129,7 +3447,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud con cinco (5) días de antelación Inc. 1.c Res 039/93 Form. N* 002",
    "paid": "sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:res:39:1993"
   },
   "sheet:Manual_de_procedimientos_parte_II:29:0": {
    "kind": "sheet",
@@ -3149,7 +3468,8 @@
    "if_exceeded": "Electos no puede ser reelegido para el periodo siguiente Designados por el CPE pueden ser confirmado por dos años más",
    "supported_by": "Solicitud de licencia Form. N* 002 Resolución de designación del CPE",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1811:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:2:0": {
    "kind": "sheet",
@@ -3169,7 +3489,8 @@
    "if_exceeded": ".--",
    "supported_by": "Nota del agente fundamentando los motivos Solicitud de licencia Form. N* 002 Declaración Jurada de Cargos y Actividades Nota de la Dirección del Establecimiento autorizando el pedido",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legal que la autorice Deberá ser solicitada con diez (10) días hábiles de anticipación ante la DGRH Podrá ser interrumpida solicitándolo con veinte (20) días hábiles de antelación ante la DGRH"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legal que la autorice Deberá ser solicitada con diez (10) días hábiles de anticipación ante la DGRH Podrá ser interrumpida solicitándolo con veinte (20) días hábiles de antelación ante la DGRH",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:30:0": {
    "kind": "sheet",
@@ -3189,7 +3510,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Resolución del CPE",
    "paid": "Con sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:ley:1597:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:31:0": {
    "kind": "sheet",
@@ -3209,7 +3531,8 @@
    "if_exceeded": "“.--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia de designación y Contrato DJdeCyA",
    "paid": "Sin sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:decreto:3493:1990"
   },
   "sheet:Manual_de_procedimientos_parte_II:32:0": {
    "kind": "sheet",
@@ -3229,7 +3552,8 @@
    "if_exceeded": "---",
    "supported_by": "Acta del Departamento por el cual es electo Jefe Dpto. Solicitud licencia Form. N* 002",
    "paid": "Sin sueldo",
-   "notes": "La Dirección del Establecimiento es la responsable que se cumplan los requisitos estipulados por los Decretos 1016y 1812"
+   "notes": "La Dirección del Establecimiento es la responsable que se cumplan los requisitos estipulados por los Decretos 1016y 1812",
+   "ruled_by": "norm:decreto:1812:1992"
   },
   "sheet:Manual_de_procedimientos_parte_II:33:0": {
    "kind": "sheet",
@@ -3249,7 +3573,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia del ofrecimiento",
    "paid": "Sin sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1237:1991"
   },
   "sheet:Manual_de_procedimientos_parte_II:34:0": {
    "kind": "sheet",
@@ -3269,7 +3594,8 @@
    "if_exceeded": "Puede volver a solicitarla al inicio del nuevo ciclo lectivo",
    "supported_by": "Resolución de designación en el cargo Solicitud licencia Form. N* 002",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:decreto:552:1993"
   },
   "sheet:Manual_de_procedimientos_parte_II:35:0": {
    "kind": "sheet",
@@ -3289,7 +3615,8 @@
    "if_exceeded": null,
    "supported_by": "Norma Legal de designación en el cargo Solicitud licencia Form. N* 002",
    "paid": "Sin sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1039:1993"
   },
   "sheet:Manual_de_procedimientos_parte_II:3:0": {
    "kind": "sheet",
@@ -3309,7 +3636,8 @@
    "if_exceeded": "Habiendo agotado el año se puede prorrogar por un período igual (Código 246 e1) Debiendo tramitarse la misma con la debida antelación",
    "supported_by": "- Solicitud de licencia Form. N* 002 - Declaración Jurada de Cargos y Actividades - Constancia con las características de la actividad a realizar",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia la que será tramitada con 20 días hábiles de antelación"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia la que será tramitada con 20 días hábiles de antelación",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:45:0": {
    "kind": "sheet",
@@ -3349,7 +3677,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud de licencia Form. N* 001",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:4:0": {
    "kind": "sheet",
@@ -3369,7 +3698,8 @@
    "if_exceeded": "---",
    "supported_by": "- Solicitud de licencia Form. N* 002 - Declaración Jurada de Cargos y Actividades - Constancia con las caracteristicas de la actividad a realizar - Curriculum vitae del agente",
    "paid": "Con sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia la que será tramitada con veinte (20) días hábiles de antelación"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia la que será tramitada con veinte (20) días hábiles de antelación",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:50:0": {
    "kind": "sheet",
@@ -3389,7 +3719,8 @@
    "if_exceeded": "Corresponde Acencia sin sueldo o utilización de vacaciones Decreto 155/65 Art 1",
    "supported_by": "Certificado médico que avale la enfermedad Solficitud de licencia Form. N* 003",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:51:0": {
    "kind": "sheet",
@@ -3409,7 +3740,8 @@
    "if_exceeded": "Corresponde licencia sin sueldo o utilización de vacaciones Decreto 155/65 Art 1?",
    "supported_by": "Certificado médico que avale ta enfermedad",
    "paid": "Con sueldo",
-   "notes": "..."
+   "notes": "...",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:52:0": {
    "kind": "sheet",
@@ -3429,7 +3761,8 @@
    "if_exceeded": "---",
    "supported_by": "Certificado médico particular Dictámen de Salud Ocupacional",
    "paid": "Con sueldo",
-   "notes": ".--"
+   "notes": ".--",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:53:0": {
    "kind": "sheet",
@@ -3449,7 +3782,8 @@
    "if_exceeded": "---",
    "supported_by": "Certificado médico particular Dictámen de Salud Ocupacional Solicitud licencia Form. N* 003",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:54:0": {
    "kind": "sheet",
@@ -3469,7 +3803,8 @@
    "if_exceeded": null,
    "supported_by": "Acta de denuncia Form. N* 011 Ver diagrama accidentes de trabajo",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:55:0": {
    "kind": "sheet",
@@ -3489,7 +3824,8 @@
    "if_exceeded": null,
    "supported_by": "Acta de denuncia Form. N* 011 Ver diagrama accidentes de trabajo",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:58:0": {
    "kind": "sheet",
@@ -3509,7 +3845,8 @@
    "if_exceeded": null,
    "supported_by": "Cert. Médico con fecha probable de parto ll",
    "paid": "Con sueldo",
-   "notes": "Si no reune la antigúedad deberá usufructuar la licencia sin goce de haberes (22731)"
+   "notes": "Si no reune la antigúedad deberá usufructuar la licencia sin goce de haberes (22731)",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:59:0": {
    "kind": "sheet",
@@ -3529,7 +3866,8 @@
    "if_exceeded": "-.-",
    "supported_by": "Solicitud de Licencia Form. N* 003 Constancia de tenencia legal expedida por autoridad competente",
    "paid": "Con sueldo",
-   "notes": "Se otorgará a partir del día hábil siguiente de haberse dispuesto la tenencia legal"
+   "notes": "Se otorgará a partir del día hábil siguiente de haberse dispuesto la tenencia legal",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:5:0": {
    "kind": "sheet",
@@ -3549,7 +3887,8 @@
    "if_exceeded": "---",
    "supported_by": "- Solicitud de licencia Form. N* 003 - Copia del acta de matrimonio",
    "paid": "Con sueldo",
-   "notes": "=--"
+   "notes": "=--",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:60:0": {
    "kind": "sheet",
@@ -3569,7 +3908,8 @@
    "if_exceeded": "o",
    "supported_by": "Certificado Médico",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:61:0": {
    "kind": "sheet",
@@ -3589,7 +3929,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Constancia expedida por autoridad militar",
    "paid": "50% sueldo",
-   "notes": "Si es incorporado como reservista a las FFAA gozará de la retribución que corresponda al grado de Reserva. Si el sueldo civil fuera mayor la dependencia pagara la diferencia"
+   "notes": "Si es incorporado como reservista a las FFAA gozará de la retribución que corresponda al grado de Reserva. Si el sueldo civil fuera mayor la dependencia pagara la diferencia",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:62:0": {
    "kind": "sheet",
@@ -3609,7 +3950,8 @@
    "if_exceeded": "---",
    "supported_by": "- Solicitud de licencia Form. N* 002 Comprobante de designación de autoridad competente",
    "paid": "Sin sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:63:0": {
    "kind": "sheet",
@@ -3629,7 +3971,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud de licencia Form. N* 003 Acta de matrimonio",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:64:0": {
    "kind": "sheet",
@@ -3649,7 +3992,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud Licencia Form. N* 003 Copia Acta Matrimonio",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:65:0": {
    "kind": "sheet",
@@ -3669,7 +4013,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 003 Acta de nacimiento ]",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:66:0": {
    "kind": "sheet",
@@ -3689,7 +4034,8 @@
    "if_exceeded": "=--",
    "supported_by": "Solicitud de licencia Form. N* 003 Acta de defunción",
    "paid": "Con sueldo",
-   "notes": "--"
+   "notes": "--",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:67:0": {
    "kind": "sheet",
@@ -3709,7 +4055,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N° 003 Acta de defunción o Aviso necrológico",
    "paid": "Con sueldo",
-   "notes": "---"
+   "notes": "---",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:68:0": {
    "kind": "sheet",
@@ -3729,7 +4076,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud licencia Form. N* 003",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:69:0": {
    "kind": "sheet",
@@ -3749,7 +4097,8 @@
    "if_exceeded": null,
    "supported_by": "Solicitud Icencia Form. N” 003 Justificación del Dpto Salud Ocupacional",
    "paid": "Con sueldo",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:6:0": {
    "kind": "sheet",
@@ -3769,7 +4118,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud Licencia Form. N* 003 Copia Acta Matrimonio",
    "paid": "Con sueldo",
-   "notes": "..-"
+   "notes": "..-",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:70:0": {
    "kind": "sheet",
@@ -3789,7 +4139,8 @@
    "if_exceeded": "---",
    "supported_by": "Nota fundamentando los motivos Solicitud de licencia Form. N* 002 Declaración Jurada de Cargos y Actividades",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legai que la autorice Deberá ser solicitada con diez (10) días hábiles de anticipación ante la DGRH Podrá ser interrumpida solicitándola con veinte (20) días hábiles de anticipación ante la Dirección General de Recursos Humanos"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legai que la autorice Deberá ser solicitada con diez (10) días hábiles de anticipación ante la DGRH Podrá ser interrumpida solicitándola con veinte (20) días hábiles de anticipación ante la Dirección General de Recursos Humanos",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:71:0": {
    "kind": "sheet",
@@ -3809,7 +4160,8 @@
    "if_exceeded": "-=--",
    "supported_by": "Justificación de inasistencia Form. N* 003",
    "paid": "Con sueldo",
-   "notes": "Inciso a): Aplicado al personal femenino Inciso b): Aplicado al personal masculino"
+   "notes": "Inciso a): Aplicado al personal femenino Inciso b): Aplicado al personal masculino",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:72:0": {
    "kind": "sheet",
@@ -3829,7 +4181,8 @@
    "if_exceeded": "a",
    "supported_by": "- Solicitud de licencia Form. N* 003 - Constancia extendida por el Establecimiento donde rindiera exámen",
    "paid": "Con sueldo",
-   "notes": "No corresponde el otorgamiento de esta licencia en caso de rendir simples pruebas"
+   "notes": "No corresponde el otorgamiento de esta licencia en caso de rendir simples pruebas",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:74:0": {
    "kind": "sheet",
@@ -3849,7 +4202,8 @@
    "if_exceeded": "---",
    "supported_by": "- Solicitud de licencia Form. N* 002 Constancia con las características de la actividad a realizar",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice ta licencia Deberá ser tramitada con veinte (20) días hábiles de antelación"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice ta licencia Deberá ser tramitada con veinte (20) días hábiles de antelación",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:75:0": {
    "kind": "sheet",
@@ -3869,7 +4223,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Constancia con las características de la actividad a realizar",
    "paid": "Con sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia Deberá ser tramitada con veinte (20) días hábiles de antelación"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el agente se notifique de la Norma Legal que autorice la licencia Deberá ser tramitada con veinte (20) días hábiles de antelación",
+   "ruled_by": "norm:ley:1974:-"
   },
   "sheet:Manual_de_procedimientos_parte_II:7:0": {
    "kind": "sheet",
@@ -3889,7 +4244,8 @@
    "if_exceeded": "o.",
    "supported_by": "Constancia del Gobierno que certifique la misión encomendada al esposo Solicitud de licencia Form. N* 002",
    "paid": "Sin sueldo",
-   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legal"
+   "notes": "Esta licencia no podrá usufructuarse hasta tanto el Establecimiento no reciba la comunicación de la Norma Legal",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:8:0": {
    "kind": "sheet",
@@ -3909,7 +4265,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Certificación militar donde conste la fecha de incorporación. Al reintegrarse deberá certificar la Baja con DNI u otro comprobante extendido por ta autoridad militar",
    "paid": "50% sueldo",
-   "notes": "“.--"
+   "notes": "“.--",
+   "ruled_by": "norm:decreto:1429:1973"
   },
   "sheet:Manual_de_procedimientos_parte_II:9:0": {
    "kind": "sheet",
@@ -3929,7 +4286,8 @@
    "if_exceeded": "---",
    "supported_by": "Solicitud de licencia Form. N* 002 Certificación militar donde conste la fecha de convocatoria Al reintegrarse deberá presentar el comprobante | extendido por la autoridad militar con la fecha de desafectación",
    "paid": "Sin sueldo en caso de ser Oficial o Suboficial de reserva Cuando el sueldo del cargo civil sea mayor que dicha remuneración se debe liquidar la diferencia",
-   "notes": null
+   "notes": null,
+   "ruled_by": "norm:decreto:1429:1973"
   }
  },
  "edges": [
@@ -3998,6 +4356,957 @@
    "start": "provision:ANEXO_II:6:k",
    "end": "provision:ANEXO_II:7:k",
    "source": "regimen.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:38:0",
+   "end": "norm:ley:1878:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:39:0",
+   "end": "norm:decreto:1291:1992",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:39:0",
+   "end": "norm:ley:1913:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:40:0",
+   "end": "norm:decreto:1291:1992",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:40:0",
+   "end": "norm:ley:1913:-",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:41:0",
+   "end": "norm:decreto:1291:1992",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:42:0",
+   "end": "norm:decreto:340:1992",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:43:0",
+   "end": "norm:res:1405:1988",
+   "source": "licencias.json"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:53:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:54:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:55:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:0",
+   "end": "norm:decreto:2299:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:0",
+   "end": "norm:decreto:4587:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:0",
+   "end": "norm:decreto:728:1981",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:1",
+   "end": "norm:ley:14473:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:56:1",
+   "end": "norm:res:511:1986",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "norm:decreto:2299:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "norm:decreto:4587:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:0",
+   "end": "norm:decreto:728:1981",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:1",
+   "end": "norm:ley:14473:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:57:1",
+   "end": "norm:res:511:1986",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:58:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "norm:decreto:2299:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "norm:decreto:4587:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:58:1",
+   "end": "norm:decreto:728:1981",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "norm:decreto:1429173:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "norm:decreto:2299:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "norm:decreto:4587:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:59:0",
+   "end": "norm:decreto:728:1981",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:60:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:61:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:64:0",
+   "end": "norm:decreto:2907:1983",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:64:0",
+   "end": "norm:ley:1492:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:65:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:66:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:67:0",
+   "end": "norm:decreto:2907:1983",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:67:0",
+   "end": "norm:ley:1492:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:69:0",
+   "end": "norm:decreto:2907:1983",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:69:0",
+   "end": "norm:ley:1492:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:70:0",
+   "end": "norm:decreto:2907:1983",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:70:0",
+   "end": "norm:ley:1492:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:71:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:71:0",
+   "end": "norm:ley:14473:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos:72:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:10:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:11:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:12:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:13:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:14:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "norm:decreto:389:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:15:0",
+   "end": "norm:ley:1429:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:16:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:17:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:18:0",
+   "end": "norm:decreto:3174:1986",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:18:0",
+   "end": "norm:ley:1661:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:19:0",
+   "end": "norm:decreto:675:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:1:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:20:0",
+   "end": "norm:decreto:675:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:21:0",
+   "end": "norm:decreto:679:1987",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:22:0",
+   "end": "norm:decreto:395:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:23:0",
+   "end": "norm:decreto:395:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:24:0",
+   "end": "norm:decreto:395:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:25:0",
+   "end": "norm:decreto:399:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:26:0",
+   "end": "norm:decreto:395:1988",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:27:0",
+   "end": "norm:res:1019:1992",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:28:0",
+   "end": "norm:res:39:1993",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:29:0",
+   "end": "norm:ley:1811:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:2:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:30:0",
+   "end": "norm:ley:1597:-",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:30:0",
+   "end": "norm:res:1607:1984",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:31:0",
+   "end": "norm:decreto:3493:1990",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:32:0",
+   "end": "norm:decreto:1016:1991",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:32:0",
+   "end": "norm:decreto:1812:1992",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:33:0",
+   "end": "norm:decreto:1237:1991",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:34:0",
+   "end": "norm:decreto:552:1993",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:35:0",
+   "end": "norm:decreto:1039:1993",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:3:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:49:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:49:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:4:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:50:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:50:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:51:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:51:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:52:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:52:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:53:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:53:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:54:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:54:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:55:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:55:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:58:0",
+   "end": "norm:ley:1159:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:58:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:59:0",
+   "end": "norm:decreto:1026:1984",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:59:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:5:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:60:0",
+   "end": "norm:decreto:155:1965",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:60:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:60:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:61:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:61:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:62:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:62:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:63:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:63:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:64:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:64:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:65:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:65:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:66:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:67:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:67:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:68:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:68:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:69:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:69:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:6:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:70:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:70:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:71:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:71:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:72:0",
+   "end": "norm:decreto:1853:1953",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:72:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:74:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:75:0",
+   "end": "norm:ley:1974:-",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:7:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:8:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:9:0",
+   "end": "norm:decreto:1429:1973",
+   "source": "licencias.json",
+   "escalafon": "Docente"
   },
   {
    "kind": "grounded_in",

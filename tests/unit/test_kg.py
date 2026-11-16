@@ -75,8 +75,12 @@ def test_a_node_name_refuses_a_missing_part():
 
 
 def test_the_kinds_nobody_could_build_are_reported_with_their_reason():
-    """A graph that comes back quiet reads as complete."""
-    assert set(UNPOPULATED) == {"expires_in", "governs_for"}
+    """A graph that comes back quiet reads as complete.
+
+    `governs_for` left this set when #60 built it. What stays is only
+    what the corpus genuinely cannot support yet.
+    """
+    assert set(UNPOPULATED) == {"expires_in"}
     assert "7 of 77" in UNPOPULATED["expires_in"]
 
 

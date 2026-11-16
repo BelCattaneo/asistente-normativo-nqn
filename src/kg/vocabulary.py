@@ -76,14 +76,6 @@ UNPOPULATED: dict[EdgeKind, str] = {
         "transcribed — measured, 1 deadline across 37 steps, against 2 mentions "
         "in `notes` and 4 in `days` on the sheets themselves"
     ),
-    "governs_for": (
-        "which norm *rules* a case is a decision and not a reading — #60. What "
-        "a sheet cites is a fact and is built as `grounded_in`; choosing between "
-        "two that compete is not, and the sheets do not settle it: of the 86, "
-        "31 cite the Regimen, 24 cite the EPCAPP and 31 cite some other norm "
-        "— the deportiva among them, naming a `Res. 1405/88` the corpus does "
-        "not hold"
-    ),
 }
 
 

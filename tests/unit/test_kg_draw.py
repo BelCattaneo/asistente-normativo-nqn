@@ -64,7 +64,7 @@ def test_the_shape_shows_what_was_declared_and_never_built():
     assert "provision<br/>2" in drawn
     assert "sheet -->|grounded_in 2| provision" in drawn
     assert "expires_in<br/>not built" in drawn
-    assert "governs_for<br/>not built" in drawn
+    assert "governs_for" not in drawn, "it is built now, and a stale gap misleads"
 
 
 def test_a_label_cannot_break_the_diagram():

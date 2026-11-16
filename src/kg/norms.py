@@ -1,0 +1,134 @@
+"""Which norm rules, among the ones a sheet names.
+
+The naive rule — the newest wins — is wrong here, and the ticket says
+why. A resolution does not overwrite a law or a provincial decree;
+there is a hierarchy. A resolution can amend one article rather than a
+whole regime. And the sports licence does not turn on date at all: the
+`Res. 1405/88` rules for the council's own staff against the general
+decree because it is **more specific**, not because it is later.
+
+So the order is escalafón, matter, hierarchy, date — and the first two
+are already settled before this module is asked anything. The escalafón
+is a property of the sheet, read from the section of the Manual it sits
+in. The matter is the sheet itself: one sheet documents one licence, and
+the `REGLAMENTACION VIGENTE` column is **the council's own answer** to
+which norms govern that one. Re-deriving specificity from scratch would
+be second-guessing the body that wrote the rules.
+
+What is left to decide is which of the norms **one sheet names** carries
+the current text, and there hierarchy and then date do settle it.
+
+The catch, measured: of the 38 norms the sheets name, **28 are not in
+the corpus**, and 36 of the 86 sheets rest entirely on norms nobody can
+read. That is not a defect of this module — it is the vigencia risk,
+and the only honest thing to do with it is carry it in the answer.
+"""
+
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+
+#: What outranks what. From the ticket, and no further: a resolution
+#: does not overwrite a law or a provincial decree. Anything the scan
+#: leaves unrecognised sorts below all of them rather than above.
+RANK = {"ley": 3, "decreto": 2, "res": 1, "disp": 1, "circular": 0}
+
+#: How the Manual writes a norm in running text, with what the 1995 scan
+#: does to it: `Dto.`, `Dec.`, `Res. N*`, `Ley N°`, and the year after a
+#: slash when there is one — a law is identified by number alone.
+NORM_RE = re.compile(
+    r"\b(Ley|Decreto|Dto|Dec|Resoluci[oó]n|Res|Disp\w*|Circular)\b\.?,?\s*"
+    r"N?[°º*?o]?\s*([\d.]*\d)\s*(?:/\s*(\d{2,4}))?",
+    re.IGNORECASE,
+)
+
+_KINDS = {
+    "ley": "ley", "decreto": "decreto", "dto": "decreto", "dec": "decreto",
+    "resolución": "res", "resolucion": "res", "res": "res",
+    "disp": "disp", "disposición": "disp", "disposicion": "disp",
+    "circular": "circular",
+}
+
+#: Below this a number is an article, not a norm. The decree's own
+#: articles run to 17 and the Manual writes them in the same column —
+#: `Art. 4° a del Régimen … Dto. 1429/73` — so without a floor every
+#: article would become a norm of its own.
+LOWEST_NUMBER = 10
+
+
+@dataclass(frozen=True, order=True)
+class Identity:
+    """A norm as a citation names it: kind, number, and year when given.
+
+    A law carries no year in its identity — `Ley 3002` is the whole
+    name — so `year` is None there and that is not a reading failure.
+    """
+
+    kind: str
+    number: int
+    year: int | None = None
+
+    def __str__(self) -> str:
+        label = {"ley": "Ley", "decreto": "Decreto", "res": "Res.",
+                 "disp": "Disp.", "circular": "Circular"}.get(self.kind, self.kind)
+        return f"{label} {self.number}" + (f"/{self.year % 100:02d}" if self.year else "")
+
+    @property
+    def rank(self) -> int:
+        return RANK.get(self.kind, 0)
+
+
+def read(text: str) -> list[Identity]:
+    """Every norm named in a piece of text, in the order it names them.
+
+    The order matters and is kept: the Manual lists a decree and then
+    the decrees that amended it, oldest first — `Dto. 1429/73 Dto.
+    728/81 Dto. 2299/87 Dto. 4587/88` — so the sequence is itself a
+    statement about which text is current.
+    """
+    found: list[Identity] = []
+    for kind, number, year in NORM_RE.findall(text or ""):
+        name = _KINDS.get(kind.lower().rstrip("."))
+        if not name:
+            continue
+        digits = int(number.replace(".", ""))
+        if digits < LOWEST_NUMBER:
+            continue
+        stamped = None
+        if year:
+            value = int(year)
+            stamped = value if value > 100 else (1900 + value if value > 30 else 2000 + value)
+        if (found_it := Identity(name, digits, stamped)) not in found:
+            found.append(found_it)
+    return found
+
+
+def same(one: Identity, other: Identity) -> bool:
+    """Whether two citations name the same norm.
+
+    The year is part of the identity and not decoration. The corpus
+    holds a `Res. 1405/13`, of 2013, and the sports licence rests on a
+    `Res. 1405/88`, of 1988: matching on the number alone would answer
+    that the norm is in hand and quote a resolution twenty-five years
+    away from the one that rules.
+
+    One dated and one not is not a match either. The safe direction is
+    to say the norm is missing — an answer that admits it cannot check
+    is worth more than one that checks the wrong document.
+    """
+    return (one.kind, one.number, one.year) == (other.kind, other.number, other.year)
+
+
+def rules(named: list[Identity]) -> Identity | None:
+    """Which of the norms a sheet names carries the current text.
+
+    Hierarchy first and date second, as the ticket orders them. Not date
+    first: a resolution of 1992 does not displace a law of 1978, and
+    sorting by year alone would say it does.
+
+    A norm without a readable year sorts below one that has it among
+    equals of the same rank, because the one thing that can be said
+    about an undated citation is that it cannot be shown to be later.
+    """
+    return max(named, key=lambda norm: (norm.rank, norm.year or 0), default=None)
