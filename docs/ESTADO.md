@@ -549,7 +549,22 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 **Ningún brazo encuentra la respuesta por su cuenta**, y los dos traen cosas sin relación: para la pregunta deportiva el inglés devuelve «parto diferido» y «fallecimiento del agente», el multilingüe «concurso de profesor titular» y «el Bedel» — todos a ~0,59 de similitud. Es la decorrelación σ = 0,021 de §C, vista desde adentro.
 
-**Conclusión**: el modelo queda decidido —**el multilingüe, porque el otro está invertido**— y eso los cuatro casos alcanzan a establecerlo. Lo que **no** establecen es el rendimiento del sistema: cuatro preguntas son una muestra, elegidas difíciles a propósito —ninguna comparte una palabra con su respuesta— y el número que cuenta sale de las 70 a 80 del set de evaluación (#36).
+**C. Cinco modelos, y la métrica controlada los ordena al revés** `[m]` — sobre los 4 casos escritos a mano (difíciles: ninguno comparte una palabra con su respuesta) y sobre **24 derivados del grafo** (el título de cada hoja contra el artículo que la funda, que es lo que hará #36). Lo que decide es **cuántos caen dentro de los 30 que ve el reordenador**: un pasaje fuera de esa ventana no llega al cross-encoder y esa pregunta se pierde entera.
+
+| modelo | separación ES | 24 derivados ≤30 | 4 difíciles ≤30 |
+|---|---:|---:|---:|
+| `all-MiniLM-L6-v2` (control, inglés) | **−0,031** | 17/24 | 4/4 |
+| `paraphrase-multilingual-MiniLM-L12-v2` | **+0,336** | **7/24** | 2/4 |
+| `paraphrase-multilingual-mpnet-base-v2` | +0,222 | 14/24 | 2/4 |
+| `intfloat/multilingual-e5-base` | +0,055 | 23/24 | 3/4 |
+| **`intfloat/multilingual-e5-large`** | +0,047 | **24/24** | **4/4** |
+| BM25 (referencia) | — | 22/24 | 0/4 |
+
+**El hallazgo metodológico importa tanto como la elección.** La separación controlada ordena los modelos **al revés** que su calidad real: el mejor en separación (+0,336) es el peor recuperando (7/24), y el mejor recuperando está casi último en separación. La métrica vale para comparar **un modelo consigo mismo entre idiomas**, que es para lo que M4 la usó, y **no transfiere entre familias**: E5 comprime sus cosenos en una banda alta y estrecha, así que separa poco en valor absoluto y ordena mucho mejor. Elegir por la prueba controlada habría tomado el peor de los cinco.
+
+`[m]` **Las dos muestras miden cosas distintas y por eso van las dos.** Los 24 derivados son léxicamente fáciles —`LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo— y ahí BM25 llega a 22/24; sobre los 4 difíciles BM25 cae a **0/4**. `e5-large` es el único que gana en las dos.
+
+**Conclusión**: **`intfloat/multilingual-e5-large`** para el brazo denso, por ser el único con todos los casos dentro de la ventana del reordenador en ambas muestras. Cuesta 1024 dimensiones y 14 s para codificar 763 pasajes, que sobre un corpus de 1.762 registros no es nada. El número definitivo sigue saliendo del set de #36.
 
 `[v]` **Y refuerza la tesis en vez de debilitarla**: si la recuperación sola bastara, el grafo sería un lujo. Esto mide por qué no lo es.
 
@@ -565,7 +580,7 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Quedan `mmarco-mMiniLMv2-L12-H384-v1` para reordenar y `paraphrase-multilingual-MiniLM-L12-v2` para el brazo denso.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Quedan `mmarco-mMiniLMv2-L12-H384-v1` para reordenar y **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 del reordenador y no por la separación controlada, que ordena los modelos al revés.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos. `[i]` **Es un supuesto, no una medición.** Que los números se computen aparte no garantiza que el redactor los transcriba sin alterarlos, y ninguna de las siete métricas de la rúbrica lo atrapa — la más cercana, *Formato/contrato*, verifica la forma y no el contenido. La **fidelidad de la redacción** mide justamente eso, y se calcula contra la ficha sin modelo juez, igual que `label_resolution` resuelve una etiqueta contra el corpus.
 
