@@ -21,19 +21,11 @@ can work with while a confident wrong number is not.
 
 from __future__ import annotations
 
-from typing import Literal
-
 from pydantic import BaseModel, Field, model_validator
 
 from kg.build import Graph
 from kg.query import Closure
-from rag.ingestion.record import LICENCE_FIELDS
-
-#: What a director can tell us about their situation. Every one of them
-#: is optional, and that is the point: the system has to be able to come
-#: back with `pedir_dato` instead of guessing, so the contract must be
-#: able to represent a case that is not yet complete.
-Escalafon = Literal["Docente", "General"]
+from rag.ingestion.record import LICENCE_FIELDS, Escalafon
 
 
 class Case(BaseModel):

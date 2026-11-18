@@ -212,3 +212,17 @@ def test_a_sheet_two_entries_file_under_different_groups_gets_none():
 
     assert _topics([entry("ENFERMEDAD")]) == {("tomo I", 58): "ENFERMEDAD"}
     assert _topics([entry("ENFERMEDAD"), entry("MATERNIDAD")]) == {}
+
+
+def test_an_entry_that_landed_nowhere_files_no_sheet():
+    """It has no volume and no page, so it would file under `(None, None)`
+
+    — a key no sheet can match, sitting in the map pretending to be one.
+    """
+    from rag.ingestion.cli import _topics
+    from rag.ingestion.record import Catalogued
+
+    homeless = Catalogued(
+        source=MANUAL, name="Amonestación", escalafon="Ambos", topic="RÉGIMEN DISCIPLINARIO"
+    )
+    assert _topics([homeless]) == {}

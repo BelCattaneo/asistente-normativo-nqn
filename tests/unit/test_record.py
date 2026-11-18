@@ -373,3 +373,60 @@ def test_a_harvested_norm_claims_no_escalafon():
     from rag.ingestion.sources import DOCUMENT_ESCALAFON
 
     assert DOCUMENT_ESCALAFON.get("r_1405_88.pdf") is None
+
+
+def test_the_two_documents_that_settle_their_escalafon_are_the_ones_named():
+    """Renaming a document in `sources` and not here loses the escalafón
+
+    of every record it produces, and a filter would then drop them all
+    without a word. The coupling is pinned so the rename breaks loudly.
+    """
+    from rag.ingestion import sources
+
+    assert set(sources.DOCUMENT_ESCALAFON) == {
+        sources.REGIMEN.document,
+        sources.ESTATUTO.document,
+    }
+
+
+def test_a_misspelt_escalafon_is_refused():
+    """`escalafon == "Docente"` matches nothing when the record says
+
+    `docente`, and nothing in the pipeline would say so.
+    """
+    for wrong in ("docente", "DOCENTE", "Ambos", "Teacher"):
+        with pytest.raises(ValidationError):
+            Record(
+                source=REGIMEN, nature="norma", text="t",
+                regulation_status="unpaired", pdf_page=1, escalafon=wrong,
+            )
+
+
+def test_every_record_is_citable_the_same_way():
+    """Four models owed the same two lines, and they drifted once: when
+
+    the index turned out to be printed in one volume and to catalogue
+    sheets of the other, only its own copy was fixed.
+    """
+    from rag.ingestion.record import Catalogued, Cited, Licence, Procedure
+
+    assert all(issubclass(model, Cited) for model in (Record, Licence, Procedure, Catalogued))
+
+    drawn = Procedure(source=MANUAL_II, pdf_page=43, crop="x.png")
+    assert drawn.link.endswith("#page=43")
+    assert drawn.printed_page == MANUAL_II.printed_page(43)
+
+
+def test_the_index_carries_both_what_it_claims_and_what_the_sheet_prints():
+    """They agree on 28 of the 74 entries that land, and the rest are off
+
+    by a page or two — which is why the match runs on the title.
+    """
+    from rag.ingestion.record import Catalogued
+
+    entry = Catalogued(
+        source=MANUAL_II, name="Licencia", escalafon="Docente",
+        claimed_page=115, volume="tomo II", pdf_page=51,
+    )
+    assert entry.claimed_page == 115
+    assert entry.printed_page == MANUAL_II.printed_page(51)

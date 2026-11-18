@@ -29,6 +29,17 @@ from rag.ingestion.patterns import ALPHABET
 Nature = Literal["norma", "reglamentacion"]
 RegulationStatus = Literal["regulated", "unregulated", "unpaired"]
 
+#: The two parallel sets of rules, spelled once. A free string here is a
+#: filter that drops the right answer without a word: `escalafon ==
+#: "Docente"` matches nothing when the record says `docente`, and
+#: nothing in the pipeline would say so.
+Escalafon = Literal["Docente", "General"]
+
+#: The index also files a licence under both, which the records cannot:
+#: a passage belongs to one regime or to neither, and `Ambos` there
+#: would be a third value no filter asks for.
+Catalogued_Escalafon = Literal["Docente", "General", "Ambos"]
+
 
 class Source(BaseModel):
     """What is true of a whole document, so a record need not repeat it.
@@ -69,7 +80,42 @@ class Source(BaseModel):
         return pdf_page + self.printed_page_offset
 
 
-class Record(BaseModel):
+class Cited(BaseModel):
+    """Anything a director can be sent to: a document and a page in it.
+
+    Shared and not repeated on each model because the citation is the
+    one thing every record owes, and four copies of two lines is four
+    places for them to drift. They already did: when the index turned
+    out to be printed in one volume and to catalogue sheets of the
+    other, only its own copy was fixed and the rest were right by luck.
+
+    The two page numbers stay separate for the reason the module
+    docstring gives — the link needs the index inside the file and the
+    citation needs what the sheet prints on itself, and here they differ.
+    """
+
+    model_config = {"frozen": True}
+
+    source: Source
+    pdf_page: int = Field(gt=0)
+
+    @property
+    def printed_page(self) -> int | None:
+        return self.source.printed_page(self.pdf_page) if self.pdf_page else None
+
+    @property
+    def link(self) -> str | None:
+        """Where to open it, or None when it points at no page.
+
+        A page is optional only for the index, whose entries can promise
+        a sheet the Manual does not keep. Those link nowhere on purpose:
+        sending a director to the index would be sending them to the
+        page that made the promise, not to one that keeps it.
+        """
+        return f"{self.source.url}#page={self.pdf_page}" if self.pdf_page else None
+
+
+class Record(Cited):
     """One citable passage: a single text, of a single nature.
 
     The unit is the article and inciso where the document was parsed to
@@ -86,9 +132,6 @@ class Record(BaseModel):
     together.
     """
 
-    model_config = {"frozen": True}
-
-    source: Source
     norm: str | None = Field(
         default=None,
         description="when the document is a compilation and this article is not its main norm",
@@ -104,9 +147,9 @@ class Record(BaseModel):
         default=None,
         description="the thematic group the council's index files this under",
     )
-    escalafon: str | None = Field(
+    escalafon: Escalafon | None = Field(
         default=None,
-        description="Docente or General — None when it is not settled, never guessed",
+        description="None when the document does not settle it — never guessed",
     )
     article: int | None = Field(
         default=None,
@@ -117,7 +160,6 @@ class Record(BaseModel):
     nature: Nature
     text: str = Field(min_length=1)
     regulation_status: RegulationStatus
-    pdf_page: int = Field(gt=0)
     conflict: str | None = Field(
         default=None,
         description="a contradiction in the source, not an absence — see `norm_declared`",
@@ -165,10 +207,6 @@ class Record(BaseModel):
         return self
 
     @property
-    def printed_page(self) -> int | None:
-        return self.source.printed_page(self.pdf_page)
-
-    @property
     def citation(self) -> str:
         """What the director reads, with the page as the sheet numbers it.
 
@@ -195,7 +233,7 @@ class Record(BaseModel):
         return f"{self.source.url}#page={self.pdf_page}"
 
 
-class Licence(BaseModel):
+class Licence(Cited):
     """A licence as the Manual tabulates it: one row of the template.
 
     Not a passage of text but the answer itself, field by field — which
@@ -211,11 +249,7 @@ class Licence(BaseModel):
     identifies a sheet by position then moves under its own feet.
     """
 
-    model_config = {"frozen": True}
-
-    source: Source
-    pdf_page: int = Field(gt=0)
-    escalafon: str | None = Field(
+    escalafon: Escalafon | None = Field(
         default=None,
         description="which of the two parallel sets of rules this sheet documents",
     )
@@ -241,22 +275,14 @@ class Licence(BaseModel):
     notes: str | None = Field(default=None, description="OBSERVACIONES")
 
     @property
-    def printed_page(self) -> int | None:
-        return self.source.printed_page(self.pdf_page)
-
-    @property
     def citation(self) -> str:
         page = self.printed_page
         where = f", pág. {page}" if page is not None else ""
         volume = f" {self.source.volume}" if self.source.volume else ""
         return f"{self.source.norm}{volume}{where} — {self.title}"
 
-    @property
-    def link(self) -> str:
-        return f"{self.source.url}#page={self.pdf_page}"
 
-
-class Catalogued(BaseModel):
+class Catalogued(Cited):
     """One licence as the Manual's own index catalogues it, and where it landed.
 
     The index of volume II is the only inventory the corpus gives itself:
@@ -281,15 +307,13 @@ class Catalogued(BaseModel):
     the Manual documents in a section outside the scope of licences.
     """
 
-    model_config = {"frozen": True}
+    pdf_page: int | None = Field(default=None, gt=0, description="where that sheet really is")
 
-    source: Source
     name: str = Field(min_length=1, description="what the index calls this licence")
-    escalafon: str = Field(min_length=1, description="Docente, General o Ambos")
+    escalafon: Catalogued_Escalafon = Field(description="the index files under three")
     topic: str | None = Field(default=None, description="one of the eight thematic groups")
     claimed_page: int | None = Field(default=None, gt=0, description="the sheet the index claims")
     volume: str | None = Field(default=None, description="which volume the sheet is in")
-    pdf_page: int | None = Field(default=None, gt=0, description="where that sheet really is")
     disagreement: str | None = Field(default=None, description="what the two readings disputed")
 
     @model_validator(mode="after")
@@ -314,15 +338,7 @@ class Catalogued(BaseModel):
         where = f"{self.volume}, pág. {self.pdf_page}" if self.located else "sin hoja"
         return f"{self.name} ({self.escalafon}) — {where}"
 
-    @property
-    def link(self) -> str | None:
-        """The sheet, when one claims this entry.
 
-        `None` and not the index's own page: an entry that landed
-        nowhere is a promise the Manual does not keep, and linking to
-        the index would send a director to the page that made it.
-        """
-        return f"{self.source.url}#page={self.pdf_page}" if self.located else None
 
 
 #: The template's columns, in order, as the fields of `Licence`. Kept
@@ -335,7 +351,7 @@ LICENCE_FIELDS = (
 )
 
 
-class Procedure(BaseModel):
+class Procedure(Cited):
     """The swimlane below a licence table, and whether it has been read.
 
     Carried in the corpus even while `steps` is empty, so that a licence
@@ -345,20 +361,12 @@ class Procedure(BaseModel):
     failure the project exists to avoid.
     """
 
-    model_config = {"frozen": True}
-
-    source: Source
-    pdf_page: int = Field(gt=0)
     crop: str = Field(min_length=1, description="the image a person transcribes from")
     steps: tuple[dict, ...] = ()
 
     @property
     def transcribed(self) -> bool:
         return bool(self.steps)
-
-    @property
-    def printed_page(self) -> int | None:
-        return self.source.printed_page(self.pdf_page)
 
     @property
     def citation(self) -> str:
@@ -373,7 +381,3 @@ class Procedure(BaseModel):
         volume = f" {self.source.volume}" if self.source.volume else ""
         read = f"{len(self.steps)} pasos" if self.steps else "sin transcribir"
         return f"{self.source.norm}{volume}{where} — circuito ({read})"
-
-    @property
-    def link(self) -> str:
-        return f"{self.source.url}#page={self.pdf_page}"
