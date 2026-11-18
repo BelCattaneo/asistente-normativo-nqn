@@ -303,3 +303,49 @@ def test_the_manual_declares_where_each_escalafon_starts():
     assert escalafon("tomo I", 45) == "Docente"
     assert escalafon("tomo II", 45) == "Docente"
     assert escalafon("tomo II", 46) == "General"
+
+
+def test_a_procedure_can_be_cited_and_opened():
+    """The circuit is the half of the answer a director has to justify
+
+    in writing, and one without a citation is taken on faith.
+    """
+    from rag.ingestion.record import Procedure
+
+    drawn = Procedure(source=MANUAL_II, pdf_page=43, crop="x.png")
+    assert "circuito" in drawn.citation and "sin transcribir" in drawn.citation
+    assert drawn.link.endswith("#page=43")
+
+    read = Procedure(source=MANUAL_II, pdf_page=43, crop="x.png", steps=({"number": 1},))
+    assert "1 pasos" in read.citation
+
+
+def test_an_index_entry_links_to_the_volume_that_holds_its_sheet():
+    """The index is printed in tomo II and a third of what it catalogues
+
+    lives in tomo I. Linking to the index's own volume opens the wrong
+    document at the right page, which is worse than not linking.
+    """
+    from rag.ingestion.record import Catalogued
+
+    tomo_i = Source(
+        norm="Manual de Procedimientos", document="Manual_de_procedimientos.pdf",
+        url="https://example.org/Manual.pdf", harvested_on=date(2026, 11, 18),
+        volume="tomo I", printed_page_offset=0, page_count=72,
+    )
+    entry = Catalogued(
+        source=tomo_i, name="Licencia ordinaria", escalafon="Docente",
+        claimed_page=53, volume="tomo I", pdf_page=53,
+    )
+    assert entry.link == "https://example.org/Manual.pdf#page=53"
+    assert entry.source.volume == entry.volume
+
+
+def test_an_entry_that_landed_nowhere_links_nowhere():
+    """Linking to the index would send a director to the page that made
+
+    the promise, not to one that keeps it.
+    """
+    from rag.ingestion.record import Catalogued
+
+    assert Catalogued(source=MANUAL_II, name="Amonestación", escalafon="Ambos").link is None

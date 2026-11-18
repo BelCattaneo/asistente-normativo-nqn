@@ -194,9 +194,16 @@ def build_index(out_dir: Path) -> list[str]:
     entries = cross_read(sources.raw_path(sources.MANUAL_II.document), reocred)
     found = contrast(entries, titles, sources.escalafon)
 
+    # The source is the volume that holds the **sheet**, not the one that
+    # holds the index: the index is printed in tomo II and a third of
+    # what it catalogues lives in tomo I, so citing the index's own
+    # volume links a director to the wrong document at the right page —
+    # which is worse than no link, because it opens.
+    volumes = {source.volume: source for source, _ in MANUAL_VOLUMES}
+
     def record(entry: Entry, volume: str | None = None, page: int | None = None) -> Catalogued:
         return Catalogued(
-            source=sources.MANUAL_II,
+            source=volumes.get(volume) or sources.MANUAL_II,
             name=entry.name,
             escalafon=entry.escalafon,
             topic=entry.topic,

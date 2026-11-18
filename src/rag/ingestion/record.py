@@ -302,6 +302,16 @@ class Catalogued(BaseModel):
         where = f"{self.volume}, pág. {self.pdf_page}" if self.located else "sin hoja"
         return f"{self.name} ({self.escalafon}) — {where}"
 
+    @property
+    def link(self) -> str | None:
+        """The sheet, when one claims this entry.
+
+        `None` and not the index's own page: an entry that landed
+        nowhere is a promise the Manual does not keep, and linking to
+        the index would send a director to the page that made it.
+        """
+        return f"{self.source.url}#page={self.pdf_page}" if self.located else None
+
 
 #: The template's columns, in order, as the fields of `Licence`. Kept
 #: beside the model and not in whatever builds it: the mapping from the
@@ -333,3 +343,25 @@ class Procedure(BaseModel):
     @property
     def transcribed(self) -> bool:
         return bool(self.steps)
+
+    @property
+    def printed_page(self) -> int | None:
+        return self.source.printed_page(self.pdf_page)
+
+    @property
+    def citation(self) -> str:
+        """Where the circuit is drawn, so an answer can send someone to it.
+
+        A procedure without a citation is an answer a director has to
+        take on faith — and this half of the answer, who does what, is
+        the one they will be asked to justify in writing.
+        """
+        page = self.printed_page
+        where = f", pág. {page}" if page is not None else ""
+        volume = f" {self.source.volume}" if self.source.volume else ""
+        read = f"{len(self.steps)} pasos" if self.steps else "sin transcribir"
+        return f"{self.source.norm}{volume}{where} — circuito ({read})"
+
+    @property
+    def link(self) -> str:
+        return f"{self.source.url}#page={self.pdf_page}"
