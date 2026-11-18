@@ -19,11 +19,15 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 
 `make` solo lista los atajos; cada receta es la línea que habría que escribir a mano.
 
-    make setup                         # uv sync
+    make deps                          # uv sync
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
-    make corpus reocr                  # baja los PDF y les rehace la capa de texto
-    make all                           # build -> graph -> verify
+    make corpus-fetch corpus-ocr       # baja los PDF y les rehace la capa de texto
+    make pipeline                      # corpus-parse -> graph-build -> corpus-verify
     make check                         # ruff y los tests, antes de un commit
+
+Los nombres llevan el sujeto adelante y no son verbos sueltos: `build` a secas parece claro hasta
+que entra Docker y hay dos cosas que construir. Con `corpus-parse` e `image-build` conviviendo no
+hay que adivinar cuál es cuál.
 
 Y el equivalente a mano:
 
