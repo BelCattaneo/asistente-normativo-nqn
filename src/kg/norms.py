@@ -50,13 +50,6 @@ _KINDS = {
     "circular": "circular",
 }
 
-#: Below this a number is an article, not a norm. The decree's own
-#: articles run to 17 and the Manual writes them in the same column —
-#: `Art. 4° a del Régimen … Dto. 1429/73` — so without a floor every
-#: article would become a norm of its own.
-LOWEST_NUMBER = 10
-
-
 @dataclass(frozen=True, order=True)
 class Identity:
     """A norm as a citation names it: kind, number, and year when given.
@@ -93,6 +86,14 @@ class Identity:
 def read(text: str) -> list[Identity]:
     """Every norm named in a piece of text, in the order it names them.
 
+    What keeps an article number out is the kind word, not the size of
+    the number: nothing matches without `Ley`, `Decreto`, `Res.` or one
+    of their manglings in front, so `Art. 4° a del Régimen … Dto.
+    1429/73` yields the decree and not the article. A floor on the
+    number would have been the wrong guard and a harmful one — the
+    corpus holds a `Circular 2`, a `Circular 5`, a `Decreto 3/84` and a
+    `Disp. 6`.
+
     The order matters and is kept: the Manual lists a decree and then
     the decrees that amended it, oldest first — `Dto. 1429/73 Dto.
     728/81 Dto. 2299/87 Dto. 4587/88` — so the sequence is itself a
@@ -104,8 +105,6 @@ def read(text: str) -> list[Identity]:
         if not name:
             continue
         digits = int(number.replace(".", ""))
-        if digits < LOWEST_NUMBER:
-            continue
         stamped = None
         if year:
             value = int(year)

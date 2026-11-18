@@ -22,13 +22,22 @@ def test_the_scan_spells_it_six_ways_and_they_are_one_norm():
 
 
 def test_an_article_number_is_not_a_norm():
-    """The Manual writes both in the same column — `Art. 4° a del
+    """The Manual writes both in the same column.
 
-    Régimen … Dto. 1429/73` — and the decree's articles run to 17.
+    What keeps the article out is the kind word in front, not the size
+    of the number — a guard on the number would be the wrong one, and
+    harmful: the corpus holds a `Circular 2` and a `Decreto 3/84`.
     """
     assert read("Art. 4° a del Régimen de Licencias Dto. 1429/73") == [
         Identity("decreto", 1429, 1973)
     ]
+    assert read("Art. 12 inciso 2) y Art. 4°") == []
+
+
+def test_a_norm_with_a_single_digit_number_is_still_a_norm():
+    """`Circular 2`, `Decreto 3/84` and `Disp. 6` are in the corpus."""
+    assert read("Circular 2") == [Identity("circular", 2, None)]
+    assert read("Decreto 3/84") == [Identity("decreto", 3, 1984)]
 
 
 def test_the_chain_of_amendments_keeps_its_order():
@@ -75,3 +84,22 @@ def test_a_dated_citation_does_not_match_an_undated_one():
 def test_nothing_named_rules_nothing():
     assert rules([]) is None
     assert read("") == []
+
+
+def test_a_degree_sign_read_as_a_digit_is_recovered_against_the_decree():
+    """`Art 70 "k` is `Art. 7° k)`: the decree has 17 articles, so a
+
+    citation naming 70 is the degree sign read as a zero. Three of the
+    31 sheets that cite the Regimen need it, and with it all 31 resolve.
+    """
+    from kg.build import _readings
+
+    assert (7, "k") in _readings(70, "k", last=17)
+    assert (8, "e") in _readings(80, "e", last=17)
+
+
+def test_an_article_that_exists_is_not_second_guessed():
+    """`Art. 10` is article 10, not article 1."""
+    from kg.build import _readings
+
+    assert _readings(10, "a", last=17) == [(10, "a")]

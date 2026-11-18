@@ -197,3 +197,44 @@ def test_a_sheet_keeps_its_name_when_the_row_beside_it_is_held_back():
     _sheets([licence(1)], [], only_second)
     assert set(only_second) < set(both)
     assert "sheet:Manual_de_procedimientos:57:1" in only_second
+
+
+def test_a_norm_the_corpus_does_not_hold_says_so(tmp_path):
+    """`held` is what lets an answer admit it cannot check its own ground.
+
+    The corpus holds a `Res. 1405/13`, of 2013, and the sports licence
+    rests on a `Res. 1405/88`. Taking the number alone would mark it
+    held and quote a document twenty-five years away.
+    """
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "DEPORTIVA", "code": "21405", "paid": "Con sueldo",
+        "days": "30", "regulation": "Res. N? 1405/88", "supported_by": "", "citation": "p43",
+    }]))
+    (tmp_path / "cosechadas.json").write_text(json.dumps([{"norm": "Res. 1405/13"}]))
+
+    graph, _ = build(tmp_path)
+    norms = {name: node for name, node in graph.nodes.items() if node["kind"] == "norm"}
+    assert [node["held"] for node in norms.values()] == [False]
+
+    (tmp_path / "cosechadas.json").write_text(json.dumps([{"norm": "Res. 1405/88"}]))
+    graph, _ = build(tmp_path)
+    held = [node["held"] for node in graph.nodes.values() if node["kind"] == "norm"]
+    assert held == [True]
+
+
+def test_a_sheet_resting_on_a_norm_nobody_holds_is_reported(tmp_path):
+    """A clean build would read as a corpus whose vigencia was checked."""
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "DEPORTIVA", "code": "1", "paid": "x",
+        "days": "1", "regulation": "Res. N? 1405/88", "supported_by": "", "citation": "p43",
+    }]))
+    _, findings = build(tmp_path)
+    assert any("unverifiable" in f and "governs_for" in f for f in findings), findings
