@@ -1,0 +1,61 @@
+# Atajos para lo que se corre seguido. `make` solo lista lo que hay.
+#
+# No esconde nada: cada receta es la línea que habría que escribir a mano,
+# y está en el README igual. Existe porque `PYTHONPATH=src uv run python -m
+# rag.ingestion.cli` tipeado veinte veces por día se escribe mal una de
+# cada veinte, y porque el orden importa — el grafo se arma del corpus, y
+# el corpus de los PDF re-OCRizados.
+
+PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
+
+.DEFAULT_GOAL := help
+.PHONY: help setup corpus reocr build graph verify test unit lint check all clean-graph
+
+help:  ## Lista estos atajos
+	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-12s\033[0m %s\n", $$1, $$2}'
+
+# --- puesta en marcha ---------------------------------------------------
+
+setup:  ## Instala dependencias (necesita `brew install tesseract-lang` aparte)
+	uv sync
+
+corpus:  ## Baja los cuatro PDF de la base
+	./scripts/fetch_corpus.sh data/raw
+
+reocr:  ## Rehace la capa de texto del Manual y de lo cosechado que viene escaneado
+	./scripts/reocr_manual.sh
+	./scripts/reocr_harvested.sh
+
+# --- la cadena, en orden ------------------------------------------------
+
+build:  ## PDF -> registros en data/processed/
+	$(PY) build
+
+graph:  ## registros -> data/graph/normativa.json, y dice qué no pudo unir
+	$(PY) graph
+
+# Informa y no corta. `cli verify` sale distinto de cero ante cualquier
+# hallazgo, y el Régimen tiene uno permanente: la reglamentación mal
+# rotulada en el impreso de 1973. Un objetivo que nunca puede pasar
+# enseña a ignorarlo. La regresión la agarra el test de integración, que
+# fija el número esperado de hallazgos.
+verify:  ## Muestra los invariantes de cada documento (informa, no corta)
+	@for pdf in data/raw/*.pdf; do \
+		echo "=== $$(basename $$pdf)"; $(PY) verify "$$pdf" || true; \
+	done
+
+all: build graph verify  ## La cadena entera, de los PDF a los invariantes
+
+# --- comprobar ----------------------------------------------------------
+
+test:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)
+	uv run pytest -q
+
+unit:  ## Solo los que no necesitan el corpus
+	uv run pytest tests/unit -q
+
+lint:  ## ruff sobre código y tests
+	uv run ruff check src tests
+
+check: lint test  ## Lo que tiene que pasar antes de un commit

@@ -204,13 +204,13 @@ Ruteo de copias: ORIGINAL y CUADRUPLICADO → Dirección General de Recursos Hum
 
 Consecuencia: **el POC necesita los dos tomos**. Recortar el II perdería maternidad, matrimonio, nacimiento, enfermedad de familiar, corto tratamiento y vacaciones, que son las licencias de uso más frecuente.
 
-**El índice temático es el inventario maestro** `[m]` — Tomo II, páginas 78 a 82. **86 entradas catalogadas** con tres columnas: nombre de la licencia · escalafón · página de su hoja de trámite. Es la semilla del grafo normativo, ya tabulada por el CPE:
+**El índice temático es el inventario maestro** `[m]` — Tomo II, páginas 78 a 82. **76 entradas catalogadas** con tres columnas: nombre de la licencia · escalafón · página de su hoja de trámite. Es la semilla del grafo normativo, ya tabulada por el CPE:
 
 - **Dos escalafones paralelos**: `Docente` (Estatuto del Docente) y `General` (EPCAPP, Estatuto del Personal Civil de la Administración Pública Provincial), con licencias equivalentes pero **artículos y trámites distintos**; algunas figuran como `Ambos`. Las hojas de trámite docentes están en páginas 36-110 y las generales en 114-137, con numeración continua entre tomos (tomo I ≈ 1-72, tomo II ≈ 73-156).
 - **Ocho grupos temáticos**: licencia ordinaria para descanso anual · licencias por enfermedad · licencias por maternidad · licencias por designaciones en cargos directivos · otras licencias · justificaciones · franquicias · régimen disciplinario.
 - El grupo disciplinario cataloga las ocho sanciones del `Art. 54°` del Estatuto del Docente, de amonestación a exoneración (páginas 102-109), más el `Art. 109°` del EPCAPP para el escalafón general.
 
-`[i]` Las 86 entradas incluyen líneas de continuación partidas por el OCR (del tipo *"que requiera atención personal del agente"*), así que el recuento de licencias **distintas** es algo menor y requiere limpieza. No depurado todavía.
+`[m]` **Depurado.** El primer recuento dio 86 porque incluía líneas de continuación que el OCR parte y vuelve a pegar mal. Cruzando las dos lecturas del tomo II quedan **76 entradas reales**, y los fragmentos que sobreviven se **reportan** en vez de entrar callados: **6 nombres** llevan dos filas soldadas —reconocibles porque el escalafón de una queda pegado al encabezado de la siguiente— y no reclaman hoja, porque un nombre que son dos licencias no puede decir cuál se tramita dónde.
 
 **Consecuencia de alcance:** el dominio son **~80 casos catalogados sobre dos estatutos**, no ~20 tipos sobre uno. Esto redimensiona el set de evaluación y descarta poblar el grafo enteramente a mano: el camino es parsear el índice temático, que ya es una tabla.
 
@@ -495,6 +495,32 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 - **Las reglas inventadas dentro de una celda ya no tiran la maqueta.** La pág. 56 del tomo I devuelve veinte verticales: las trece del diseño, exactas, y siete más amontonadas entre 0,917 y 0,960 —el texto envuelto de una observación larga, leído como líneas—. Solo 0,65 de sus reglas quedaban explicadas, bajo el 0,80 que pedía la reparación.
 
 **Conclusión**: las once tablas no necesitaban transcripción: **diez salieron de leer mejor lo que ya estaba**, y quedaron **cinco celdas sueltas** —tres códigos o artículos que el escaneo no da, una celda que la hoja deja en blanco de verdad, y una fila entera de la pág. 67 del tomo II, cuyo borde inferior cubre 0,47 del ancho y no llega al umbral de 0,55—. Bajarlo a 0,50 la recupera pero pierde la pág. 19: es un intercambio, no una mejora, así que el umbral queda y la fila se transcribe.
+
+### M9 — Qué deja a la vista el grafo normativo
+
+**Pregunta**: unidos el decreto, el Manual y lo cosechado, ¿qué puede responder el sistema que antes no, y qué descubre que no sabía?
+**Método**: `cli graph` arma `data/graph/normativa.json` desde `data/processed/` —nada re-parsea un PDF— y `cli graph --closure <nodo>` devuelve la clausura de un nodo. Vocabulario cerrado: una arista que no está declarada no puede entrar, y una declarada que nunca se pobló lo dice.
+**Resultado** `[m]`: **408 nodos, 420 aristas.**
+
+| arista | qué une | cuántas |
+|---|---|---:|
+| `conditions` | el derecho con su condición, por la letra | **11 de 11** |
+| `regulates` | la provisión con el texto que la reglamenta | 38 |
+| `governs_for` | la hoja con cada norma que nombra | 137 |
+| `has_procedure` | la hoja con su diagrama de carriles | 78 |
+| `processed_by` | la licencia del índice con la hoja que la tramita | 65 |
+| `supported_by` | la hoja con el formulario que exige | 60 |
+| `grounded_in` | **la hoja con el artículo del Régimen que cita** | 31 |
+
+- **`conditions` cierra 11 de 11.** El `Art. 6°` tiene once incisos, el `7°` tiene once, y la diferencia simétrica es vacía. Es el join que la épica prometía.
+- **`grounded_in` era el puente que faltaba**: sin él el grafo eran dos islas —las provisiones por un lado, las hojas por otro— y la clausura del caso testigo había que caminarla en dos tramos. La cita se resuelve **contra el corpus**, no se confía al OCR: la forma canónica `Art. 4° a` aparece **cero veces** en esa columna, y la tolerante acierta 28 de 31. Las 3 restantes son el grado leído como dígito, y como el decreto **tiene 17 artículos** una cita a `70` es imposible — con esa sola salvedad, medida, resuelven **31 de 31**.
+- **La clausura no se desborda**: mediana de **1 nodo**, máximo de **14** sobre 408. `supported_by` se camina en un solo sentido, porque desde `Form. N° 002` volver atrás alcanzaría las treinta hojas que también lo piden.
+
+**Lo que el grafo descubre, y es lo que más importa** `[m]`: **46 de las 86 hojas descansan en una norma que el corpus no tiene.** De las 38 normas que nombran las fichas, faltan **29**. El sistema contesta igual desde la tabulación del Manual —para eso está—, pero **no puede comprobar que la norma siga diciendo lo que el Manual dice que dice**, y cada nodo de norma lleva `held` para que la respuesta lo declare.
+
+Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y en lo cosechado hay **33 normas posteriores**.
+
+**Conclusión**: la recuperación puede ser mediocre y la respuesta seguir siendo completa, que es la propiedad que el diseño compra. Lo que no compra es vigencia: eso quedó medido, no resuelto.
 
 ---
 

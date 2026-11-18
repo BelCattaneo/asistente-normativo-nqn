@@ -12,8 +12,20 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 - `docs/architecture/arquitectura.html` — arquitectura: diagrama, recorrido de un caso real, plan de épicas.
 - `docs/architecture/epica-1.html` — qué dejó la épica ①: el corpus, los tres planes que la medición tiró
   abajo, lo que los documentos sabían de sí mismos, y el método que quedó.
+- `docs/architecture/epica-2.html` — qué dejó la épica ②: la clausura, el puente entre el decreto y el
+  Manual, y los 46 de 86 que el grafo dejó a la vista.
 
 ## Puesta en marcha
+
+`make` solo lista los atajos; cada receta es la línea que habría que escribir a mano.
+
+    make setup                         # uv sync
+    brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
+    make corpus reocr                  # baja los PDF y les rehace la capa de texto
+    make all                           # build -> graph -> verify
+    make check                         # ruff y los tests, antes de un commit
+
+Y el equivalente a mano:
 
     uv sync
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
@@ -40,6 +52,10 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/cli.py       línea de comandos: `show` para inspeccionar, `verify` para comprobar
     src/kg/vocabulary.py           qué puede decir el grafo: tipos de nodo y arista, conjunto cerrado
     src/kg/build.py                une el corpus en relaciones y comprueba que no pierda ninguna
+    src/kg/norms.py                cuál de las normas que una hoja nombra trae el texto vigente
+    src/kg/query.py                la clausura: qué más aplica, dado un nodo
+    src/kg/ficha.py                el contrato de la respuesta: cada campo con lo que lo sostiene
+    src/kg/draw.py                 dibuja la forma del grafo y una clausura, en mermaid
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico

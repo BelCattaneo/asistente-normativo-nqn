@@ -101,7 +101,7 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <text class="bt" x="310" y="170" fill="#1d4e89">2b · GRAFO NORMATIVO</text>
   <text class="tag" x="650" y="169" fill="#1d4e89" text-anchor="end">T6</text>
   <text class="bm" x="310" y="191">networkx · ~80 casos · 2 escalafones</text>
-  <text class="bs" x="310" y="212">razona relaciones · condiciona · tramita_con</text>
+  <text class="bs" x="310" y="212">razona relaciones · conditions · processed_by</text>
 
   <path class="ln" d="M664,88 H690 V240"/>
   <path class="ln" d="M664,192 H690"/>
@@ -825,16 +825,18 @@ volumes: { qdrant_data: }</code></pre>
 </ul>
 <p class="muted"><b>El riesgo alto se retiró sin modelo de visión.</b> Queda abierto lo que no bloquea: 70 de los 77 carriles sin transcribir —mecánico, los recortes están listos— y la vigencia, que es materia de la épica ②. → <a href="epica-1.html"><b>Qué dejó la épica ①</b></a>: qué entregó, los tres planes que la medición tiró abajo, y el método que quedó.</p>
 
-<h3>② Grafo normativo </h3>
+<h3>② Grafo normativo <span class="muted">· entregada</span></h3>
+<p class="muted">→ <a href="epica-2.html"><b>Qué dejó la épica ②</b></a>: la clausura, el puente que faltaba, y los 46 de 86 que el grafo dejó a la vista.</p>
 <p class="muted"><b>Entrega:</b> el join <code>Art. 6° ↔ Art. 7° ↔ trámite</code> determinista · <b>Construye:</b> bloque 2b</p>
 <ul>
 <li>Parser del índice temático (tomo II, págs. 78-82): nombre · escalafón · página</li>
-<li>Definir tipos de nodo y arista — salen de lo ya verificado: <code>condiciona</code>, <code>reglamenta</code>, <code>rige_para</code>, <code>tramita_con</code>, <code>avala</code>, <code>vence_en</code></li>
+<li><b>408 nodos y 420 aristas</b> en <code>data/graph/normativa.json</code>, versionado. Los nombres quedaron en inglés como el resto del código, y son <b>ocho</b> y no seis: <code>conditions</code> (11) · <code>regulates</code> (38) · <code>governs_for</code> (137) · <code>processed_by</code> (65) · <code>supported_by</code> (60) · <code>expires_in</code> — más dos que el plan no previó: <code>has_procedure</code> (78), la hoja con su diagrama, y <code>grounded_in</code> (31), <b>el puente que faltaba</b> entre el decreto y el Manual, sin el cual el grafo eran dos islas</li>
 <li>Poblar desde el parser, más el pareo por inciso del Régimen</li>
 <li>Serializar a JSON y versionar en git — el grafo tiene que poder auditarse a ojo</li>
-<li><b>Contrato de la ficha</b> (Pydantic) derivado de las doce columnas del Manual</li>
-<li>Consulta de vecinos por tipo de arista</li>
-<li><b>Resolver qué norma rige cada caso</b> — ponderar escalafón, materia, jerarquía y fecha, en ese orden; el caso de prueba es <code>Res. 1405/88</code> contra el decreto general</li>
+<li><b>Contrato de la ficha</b> (Pydantic): la unidad no es el campo sino el <b>campo con su soporte</b> — un campo sin algo que lo sostenga <b>no se puede construir</b>, lo rechaza el modelo. Es «el LLM no decide, redacta» vuelto estructura en vez de convención</li>
+<li>Consulta de vecinos por tipo de arista — y la <b>clausura</b>, que entra igual desde un pasaje, una hoja o una licencia y llega al mismo conjunto. Medida: mediana de 1 nodo y máximo de 14 sobre 408, porque una clausura que arrastra el vecindario del vecindario devuelve ruido con autoridad de regla</li>
+<li><b>Resolver qué norma rige</b> — escalafón y materia ya estaban resueltos antes de preguntar: el escalafón es la sección del Manual donde está la hoja, y la materia <b>es la hoja</b>, porque su columna <code>REGLAMENTACION VIGENTE</code> es la respuesta del propio CPE. Queda jerarquía y después fecha, en ese orden: una <code>Res. 999/92</code> no desplaza a la <code>Ley 1878/78</code></li>
+<li><b>Lo que el grafo deja a la vista: 46 de 86 hojas descansan en una norma que el corpus no tiene</b> — de las 38 que nombran las fichas, faltan 29. El sistema contesta igual desde la tabulación del Manual, pero no puede comprobar que la norma siga diciendo lo mismo, y cada nodo de norma lleva <code>held</code> para que la respuesta lo diga. Es la primera medición del riesgo de vigencia de §B4</li>
 </ul>
 
 <h3>③ Recuperación </h3>

@@ -1,0 +1,108 @@
+<title>Qué dejó la épica 2 — Asistente Normativo Neuquén</title>
+<link rel="stylesheet" href="estilo.css">
+
+<div class="wrap">
+<header>
+  <h1>Qué dejó la épica ②</h1>
+  <p class="sub">Trabajo final · PLN III · FIUBA — el grafo normativo: qué une, qué deja a la vista, y qué declara que no sabe · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a></p>
+</header>
+
+<p class="lead">La épica ② entregó <b>408 nodos y 420 aristas</b>. Pero lo que más vale no es lo que el grafo une: es lo que, al unirlo, quedó a la vista — <b>46 de las 86 hojas descansan en una norma que el corpus no tiene</b>, y hasta ahora nadie podía contarlo.</p>
+
+<h2><span class="n">§1</span>La clausura, que es la razón de que exista</h2>
+
+<p>La pregunta del caso testigo es «un profesor fue convocado a un torneo, ¿qué licencia le corresponde?». El buscador encuentra el <code>Art. 6° inciso h)</code> por parecido, y ese artículo dice dos cosas: que la licencia existe, y <code>Sin reglamentación</code>. Parado ahí, la respuesta es «sí corresponde» — correcta y administrativamente falsa.</p>
+
+<div class="scroll"><table>
+<thead><tr><th>paso</th><th>por qué arista</th><th>qué agrega</th></tr></thead>
+<tbody>
+<tr><td><code>Art. 6° inc. h)</code></td><td>— (entrada)</td><td>la licencia existe. Y no tiene reglamentación propia</td></tr>
+<tr><td><code>Art. 7° inc. h)</code></td><td><code>conditions</code></td><td><b>solo para justas internacionales</b>, con constancia del Comité Olímpico</td></tr>
+<tr><td>su reglamentación</td><td><code>regulates</code></td><td>no requiere antigüedad determinada</td></tr>
+<tr><td>la hoja de trámite</td><td><code>grounded_in</code></td><td>código 21405, treinta días, con sueldo</td></tr>
+<tr><td>el formulario</td><td><code>supported_by</code></td><td><code>Form. N° 002</code></td></tr>
+<tr><td>los carriles</td><td><code>has_procedure</code></td><td>quién hace qué, en cinco pasos</td></tr>
+</tbody></table></div>
+
+<div class="why">
+<p><b>Ninguno de esos saltos es una similitud.</b> El <code>Art. 7°</code> casi no comparte palabras con el <code>6°</code>, y la hoja vive en otro documento. Son reglas, y por eso el grafo los trae <b>por construcción</b> mientras ningún buscador está obligado a hacerlo. De ahí sale la propiedad que el diseño compra: <b>el índice solo tiene que caer cerca</b>, y la clausura completa el resto.</p>
+</div>
+
+<p>Que esa propiedad se sostenga exige que la clausura entre igual desde cualquier lado — un pasaje, una hoja, una licencia catalogada — y llegue al mismo conjunto. Y exige que <b>no se desborde</b>: medida, tiene mediana de <b>1 nodo</b> y máximo de <b>14</b> sobre 408. <code>supported_by</code> se camina en un solo sentido, porque desde <code>Form. N° 002</code> volver atrás alcanzaría las treinta hojas que también lo piden y no comparten nada más.</p>
+
+<h2><span class="n">§2</span>El puente que faltaba</h2>
+
+<p>Durante un tramo el grafo fueron <b>dos islas</b>: las provisiones del decreto por un lado, las hojas del Manual por otro. La clausura del caso testigo había que caminarla en dos tramos, no por aristas — que es otra forma de decir que no funcionaba.</p>
+
+<p>El puente es que cada hoja <b>cita su artículo</b> bajo <code>REGLAMENTACION VIGENTE</code>. Pero leerlo no es trivial, y el número lo dice todo:</p>
+
+<pre><code>la forma canónica  Art. 4° a    aparece   0 de 31 veces
+la forma tolerante               acierta  28 de 31
+                      + una salvedad      31 de 31</code></pre>
+
+<p>El OCR de 1995 nunca produce un grado limpio en esa columna: hay <b>27 grafías distintas</b> del mismo <code>Art. 4° a</code> — <code>4” a</code>, <code>4% a</code>, <code>4* "a"</code>, <code>4? “a”</code>, <code>Ant. 4%e</code>. Y la tolerancia trae su propio error: <code>Art 70 "k</code> se lee como artículo 70, que no existe.</p>
+
+<div class="ok">
+<p><b>La salvedad no es un parche, es el corpus respondiendo.</b> El decreto tiene <b>17 artículos</b>, así que una cita a 70 u 80 es el grado leído como dígito. Y no hace falta adivinar cuál de las dos lecturas vale: <b>se resuelve contra el corpus</b>. <code>Art. 70°</code> no existe y se rechaza; <code>Art. 7° k)</code> existe y se acepta. Es el mismo movimiento que el invariante <code>label_resolution</code> de la épica ① — proponer, y quedarse con lo que el documento confirma.</p>
+</div>
+
+<h2><span class="n">§3</span>Lo que el grafo deja a la vista</h2>
+
+<p>Es la contribución que no estaba en el plan. Al unir las hojas con las normas que nombran, se puede contar por primera vez cuánto del corpus es verificable.</p>
+
+<div class="scroll"><table>
+<thead><tr><th></th><th>cuántas</th><th>qué significa</th></tr></thead>
+<tbody>
+<tr><td>hojas que descansan en una norma que <b>no tenemos</b></td><td><b>46 de 86</b></td><td>se puede contestar desde el Manual, pero no comprobar que la norma siga diciendo lo mismo</td></tr>
+<tr><td>normas citadas por las fichas que faltan</td><td><b>29 de 38</b></td><td>entre ellas la <code>Res. 1405/88</code>, la del caso testigo</td></tr>
+<tr><td>normas posteriores a 1995 en lo cosechado</td><td><b>33</b></td><td>el Manual dice <code>VIGENTE</code> y quiere decir <i>vigente en 1995</i></td></tr>
+</tbody></table></div>
+
+<p>Por eso cada nodo de norma lleva <code>held</code>: una respuesta que no distingue entre «la norma dice esto» y «el Manual dice que la norma dice esto, y no puedo abrirla» está afirmando más de lo que sabe. Es la primera medición del riesgo de vigencia que §B4 venía declarando sin número.</p>
+
+<h2><span class="n">§4</span>Cómo se decide qué norma rige</h2>
+
+<p>El ticket pedía ponderar <b>escalafón, materia, jerarquía y fecha, en ese orden</b>. Dos de los cuatro ya estaban resueltos antes de preguntar, y eso es la mitad del hallazgo:</p>
+
+<ul>
+<li><b>El escalafón</b> es propiedad de la hoja, leída de la sección del Manual donde está — el tomo I abre la parte docente en su pág. 45, el tomo II la general en la 46. Contrastado contra una señal independiente, qué estatuto cita cada hoja: <b>58 coinciden, 0 discrepan</b>.</li>
+<li><b>La materia es la hoja misma.</b> Una hoja documenta una licencia, y su columna <code>REGLAMENTACION VIGENTE</code> es <b>la respuesta del propio CPE</b> a qué normas la gobiernan. Eso resuelve el caso de la licencia deportiva sin inventar nada: su hoja nombra <code>Res. 1405/88</code> y solo ésa. La especificidad que el ticket describe ya la aplicó el consejo al imprimir la hoja.</li>
+</ul>
+
+<p>Queda decidir cuál de las normas que <b>una hoja nombra</b> trae el texto vigente, y ahí jerarquía y después fecha sí alcanzan:</p>
+
+<pre><code>nombra:  Decreto 1429/73 · 728/81 · 2299/87 · 4587/88
+rige:    Decreto 4587/88</code></pre>
+
+<div class="warn">
+<p><b>Y la jerarquía va antes que la fecha, no al revés.</b> Una <code>Res. 999/92</code> no desplaza a la <code>Ley 1878/78</code>: ordenar por año solamente diría que sí. Es la trampa que el ticket anticipaba — «no alcanza con que gane la más nueva».</p>
+</div>
+
+<h2><span class="n">§5</span>El contrato de la respuesta</h2>
+
+<p>La unidad de la ficha <b>no es el campo</b>: es el campo con lo que lo sostiene. Un <code>Supported</code> lleva el valor, los nodos del grafo que lo respaldan, y el supuesto bajo el que vale.</p>
+
+<p><b>Un campo sin soporte no se puede construir</b> — lo rechaza el modelo, no una convención. Es la regla «el LLM no decide, redacta» vuelta estructura. Y el soporte guarda <b>nodos, no prosa</b>: de un nodo se escribe una cita, de una cita no se recupera un nodo, y el Verificador tiene que poder comprobarlo contra el grafo en vez de leerlo.</p>
+
+<p>Cuando la clausura alcanza varias hojas que <b>discrepan</b> en una columna —la misma licencia impresa para la capital y para el interior—, la ficha <b>no elige</b>: deja la columna sin responder diciendo por qué. Elegir entre dos hojas es decidir cuál rige, y hacerlo callado mientras se llena un formulario sería exactamente la falla que el proyecto persigue.</p>
+
+<h2><span class="n">§6</span>El método, otra vez: el error silencioso</h2>
+
+<p>La épica ① aprendió a no descartar en silencio. La ② tuvo que aprender lo mismo de nuevo, porque el grafo falla distinto: un índice falla <b>ruidosamente</b> —no trae nada, o trae basura que se ve— y una arista que falta hace que la clausura devuelva de menos sin que nada lo note. El Verificador chequea contra el grafo, así que una arista ausente le resulta <b>invisible</b>.</p>
+
+<p>Tres defensas, y las tres nacieron de una falla real:</p>
+
+<ul>
+<li><b>El vocabulario es un conjunto cerrado.</b> Una arista que no está declarada no puede entrar, y una declarada que nunca se pobló lo dice. Queda una así: <code>expires_in</code>, porque los plazos viven en los carriles y hay 7 de 77 transcriptos.</li>
+<li><b>La conservación corpus ↔ grafo</b>, en identidades y no en umbrales: un nodo por registro. Existe porque la falla ya ocurrió — se versionó un grafo con 37 <code>regulates</code> donde el corpus tenía 38, construido desde un corpus que una corrida de prueba había dejado corrupto.</li>
+<li><b>El grafo se versiona en git</b>, ordenado y con una arista por línea. Es lo único que convierte una arista perdida en un diff que alguien lee.</li>
+</ul>
+
+<p>Y la cobertura se comprueba rompiendo el código a propósito, no viendo la suite en verde. Doce mutaciones sobre el módulo: tres sobrevivían. Una de ellas destapó una constante que yo mismo había inventado con una justificación que sonaba impecable —un piso al número de norma, «porque el decreto tiene 17 artículos»— y que resultó <b>dañina</b>: descartaba cuatro normas reales del corpus (<code>Circular 2</code>, <code>Circular 5</code>, <code>Decreto 3/84</code>, <code>Disp. 6</code>) sin proteger de nada, porque el patrón ya exigía la palabra de tipo delante.</p>
+
+<footer>
+<p><b>El costo:</b> 1.238 líneas en <code>src/kg/</code> sobre seis módulos, y <b>278 tests</b> en total.</p>
+<p>Mediciones en <code>docs/ESTADO.md</code> §M9. La épica anterior, en <a href="epica-1.html">epica-1.html</a>.</p>
+</footer>
+
+</div>
