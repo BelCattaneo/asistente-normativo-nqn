@@ -22,7 +22,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from kg.norms import read, rules, same
+from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
 from rag.ingestion.record import LICENCE_FIELDS
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
@@ -139,16 +139,17 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
 
     graph = Graph(nodes, tuple(edges))
     built = {edge.kind for edge in edges}
-    missing = [f"{kind}: {why}" for kind, why in UNPOPULATED.items() if kind not in built]
+    missing = [f"not built — {kind}: {why}" for kind, why in UNPOPULATED.items()
+               if kind not in built]
     missing += [
-        f"{kind}: declared but nothing was built"
+        f"not built — {kind}: declared in the vocabulary and nothing was built"
         for kind in EdgeKind.__args__
         if kind not in built and kind not in UNPOPULATED
     ]
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
-            f"processed_by: {len(fused)} index names are two rows the OCR welded "
-            "together, and claim no sheet"
+            f"incomplete — processed_by: {len(fused)} index names are two rows the OCR "
+            "welded together, and claim no sheet"
         )
     return graph, missing + _unreadable(graph) + _conserved(
         graph, regimen, licences, index, procedures
@@ -175,11 +176,13 @@ def _unreadable(graph: Graph) -> list[str]:
     found = []
     if unreadable:
         found.append(
-            f"governs_for: {len(unreadable)} of {len(sheets)} sheets rest on a norm "
-            "the corpus does not hold, so their vigencia cannot be checked"
+            f"unverifiable — governs_for: {len(unreadable)} of {len(sheets)} sheets rest "
+            "on a norm the corpus does not hold, so their vigencia cannot be checked"
         )
     if unruled:
-        found.append(f"governs_for: {len(unruled)} sheets name no norm at all")
+        found.append(
+            f"incomplete — governs_for: {len(unruled)} sheets name no norm at all"
+        )
     return found
 
 
@@ -213,7 +216,7 @@ def _conserved(
         "provision": sum(1 for record in regimen if record["article"]),
     }
     found = [
-        f"{kind}: {kinds[kind]} nodes for {count} records of the corpus"
+        f"NOT CONSERVED — {kind}: {kinds[kind]} nodes for {count} records of the corpus"
         for kind, count in expected.items()
         if kinds[kind] != count
     ]
@@ -222,7 +225,7 @@ def _conserved(
     )
     if graph.by_kind.get("regulates", 0) != regulations:
         found.append(
-            f"regulates: {graph.by_kind.get('regulates', 0)} edges for "
+            f"NOT CONSERVED — regulates: {graph.by_kind.get('regulates', 0)} edges for "
             f"{regulations} regulation records"
         )
     return found
@@ -514,9 +517,9 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
 def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) -> list[Edge]:
     """Each sheet joined to the norms it names, and which of them rules.
 
-    `held` is the field that matters. Measured, **28 of the 38 norms the
-    sheets name are not in the corpus**, and 36 of the 86 sheets rest
-    entirely on norms nobody can read. The system can still answer from
+    `held` is the field that matters. Measured, **29 of the 38 norms the
+    sheets name are not in the corpus**, and 46 of the 86 sheets have a
+    ruling norm nobody can read. The system can still answer from
     the Manual's own tabulation — that is what the Manual is for — but
     it cannot check that the norm still says what the Manual says it
     says, and an answer that does not carry that distinction is claiming
@@ -547,7 +550,9 @@ def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) 
                     "citation": str(identity),
                     "rank": identity.rank,
                     "year": identity.year,
-                    "held": any(same(identity, held) for held in corpus),
+                    # Set membership, so the year has to match too:
+                    # `Res. 1405/13` is not the `Res. 1405/88` that rules.
+                    "held": identity in corpus,
                 },
             )
             edges.append(

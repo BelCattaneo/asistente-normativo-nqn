@@ -256,11 +256,15 @@ def build_graph() -> str:
     from kg.build import build as join
     from kg.build import save
 
-    graph, missing = join()
+    graph, findings = join()
     lines = [save(graph), f"  {' '.join(f'{k}={v}' for k, v in graph.by_kind.items())}"]
     if graph.orphans:
         lines.append(f"  {len(graph.orphans)} nodes no edge touches")
-    lines += [f"  /!\\ not built — {reason}" for reason in missing]
+    # Each finding names what it is about and says its own kind. They
+    # used to share a `not built` prefix, which read as if `governs_for`
+    # had no edges when it has 137 and the shortfall is in what they can
+    # be checked against.
+    lines += [f"  /!\\ {finding}" for finding in findings]
     return "\n".join(lines)
 
 

@@ -63,6 +63,17 @@ class Identity:
 
     A law carries no year in its identity — `Ley 3002` is the whole
     name — so `year` is None there and that is not a reading failure.
+
+    Two identities are equal when all three agree, which is what the
+    frozen dataclass already gives. The year being part of it is the
+    load-bearing half: the corpus holds a `Res. 1405/13`, of 2013, and
+    the sports licence rests on a `Res. 1405/88`, of 1988. Comparing on
+    the number alone would answer that the norm is in hand and quote a
+    document twenty-five years away from the one that rules.
+
+    One dated and one not is not equal either, and that is the safe
+    direction: an answer that admits it cannot check is worth more than
+    one that checks the wrong document.
     """
 
     kind: str
@@ -102,22 +113,6 @@ def read(text: str) -> list[Identity]:
         if (found_it := Identity(name, digits, stamped)) not in found:
             found.append(found_it)
     return found
-
-
-def same(one: Identity, other: Identity) -> bool:
-    """Whether two citations name the same norm.
-
-    The year is part of the identity and not decoration. The corpus
-    holds a `Res. 1405/13`, of 2013, and the sports licence rests on a
-    `Res. 1405/88`, of 1988: matching on the number alone would answer
-    that the norm is in hand and quote a resolution twenty-five years
-    away from the one that rules.
-
-    One dated and one not is not a match either. The safe direction is
-    to say the norm is missing — an answer that admits it cannot check
-    is worth more than one that checks the wrong document.
-    """
-    return (one.kind, one.number, one.year) == (other.kind, other.number, other.year)
 
 
 def rules(named: list[Identity]) -> Identity | None:

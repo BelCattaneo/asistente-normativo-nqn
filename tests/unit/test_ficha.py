@@ -111,3 +111,62 @@ def test_every_field_names_the_nodes_it_rests_on():
     made = fill(graph, closure(graph, "sheet:M:43:0"), Case(asked="x"))
     assert made.supports == ("sheet:M:43:0",)
     assert made.fields["paid"].assumption
+
+
+def test_a_field_names_only_the_sheets_that_say_it():
+    """Support that covers every sheet the closure reached cannot be
+
+    checked against anything, which is the one job it has.
+    """
+    graph = Graph(
+        {
+            "licence:A:Docente": {"kind": "licence"},
+            "sheet:M:58:0": sheet(58, paid="Con sueldo", code="2000"),
+            "sheet:M:59:0": sheet(59, paid="Con sueldo"),
+        },
+        (
+            Edge("processed_by", "licence:A:Docente", "sheet:M:58:0", "i.json"),
+            Edge("processed_by", "licence:A:Docente", "sheet:M:59:0", "i.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "licence:A:Docente"), Case(asked="x"))
+    assert made.fields["code"].support == ("sheet:M:58:0",), "only 58 says the code"
+    assert set(made.fields["paid"].support) == {"sheet:M:58:0", "sheet:M:59:0"}
+
+
+def test_asking_about_one_sheet_answers_about_that_sheet():
+    """Its siblings document the same licence for another region, and
+
+    merging them turns a question that had an answer into a disagreement.
+    """
+    graph = Graph(
+        {
+            "sheet:M:58:0": sheet(58, days="Treinta (30)"),
+            "sheet:M:59:0": sheet(59, days="Sesenta (60)"),
+            "provision:A:4:b": {"kind": "provision"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:58:0", "provision:A:4:b", "l.json"),
+            Edge("grounded_in", "sheet:M:59:0", "provision:A:4:b", "l.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "sheet:M:58:0"), Case(asked="x"))
+    assert made.fields["days"].value == "Treinta (30)"
+    assert "provision:A:4:b" in made.fields["days"].support, "its ground still holds it up"
+
+
+def test_the_ground_of_another_licence_is_not_support():
+    """The closure reaches a neighbouring provision; it holds up nothing here."""
+    graph = Graph(
+        {
+            "sheet:M:58:0": sheet(58, paid="Con sueldo"),
+            "provision:A:4:b": {"kind": "provision"},
+            "provision:A:4:e": {"kind": "provision"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:58:0", "provision:A:4:b", "l.json"),
+            Edge("conditions", "provision:A:4:b", "provision:A:4:e", "r.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "sheet:M:58:0"), Case(asked="x"))
+    assert "provision:A:4:e" not in made.fields["paid"].support

@@ -154,7 +154,16 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
     about which one governs, and that is #60, not something to do
     quietly here.
     """
-    sheets = list(found.of("sheet"))
+    # Asked about one sheet, the answer is that sheet. Its siblings are
+    # in the closure because they document the same licence for another
+    # region or situación de revista, and merging them turns a question
+    # that had an answer into three that disagree. The most specific
+    # thing asked about wins; a licence is where the merge belongs.
+    sheets = (
+        [found.entry]
+        if found.entry_kind == "sheet"
+        else list(found.of("sheet"))
+    )
     if not sheets:
         return Ficha(
             case=case,
@@ -164,14 +173,16 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
 
     fields: dict[str, Supported] = {}
     unanswered: dict[str, str] = {}
-    grounds = tuple(found.of("provision"))
 
     for column in LICENCE_FIELDS:
-        said = {
-            graph.nodes[sheet].get(column)
-            for sheet in sheets
-            if graph.nodes[sheet].get(column)
-        }
+        # Which sheets say what, so a field names the ones that say *it*
+        # and not every sheet the closure happened to reach. Support
+        # that covers everything cannot be checked against anything.
+        said: dict[str, list[str]] = {}
+        for sheet in sheets:
+            if value := graph.nodes[sheet].get(column):
+                said.setdefault(value, []).append(sheet)
+
         if not said:
             unanswered[column] = "the sheets leave it blank"
         elif len(said) > 1:
@@ -179,9 +190,22 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
                 f"{len(said)} sheets disagree, and which governs is not settled"
             )
         else:
+            value, from_sheets = said.popitem()
             fields[column] = Supported(
-                value=said.pop(),
-                support=tuple(sheets) + grounds,
+                value=value,
+                support=tuple(from_sheets) + _grounds_of(graph, from_sheets),
                 assumption="the corpus is current for this category",
             )
     return Ficha(case=case, licence=found.entry, fields=fields, unanswered=unanswered)
+
+
+def _grounds_of(graph: Graph, sheets: list[str]) -> tuple[str, ...]:
+    """The provisions those sheets name as their own ground.
+
+    Those and not every provision the closure reached: the condition on
+    a neighbouring licence is in the closure and holds up nothing here.
+    """
+    return tuple(
+        sorted({edge.end for edge in graph.edges
+                if edge.kind == "grounded_in" and edge.start in sheets})
+    )

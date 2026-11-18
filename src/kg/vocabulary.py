@@ -44,7 +44,7 @@ EdgeKind = Literal[
     "has_procedure",  # a sheet ← the swimlane below it
     "supported_by",  # a sheet ← the form it requires
     "grounded_in",  # a sheet ← the provision it names as its own ground
-    "governs_for",  # a licence ← the norm that rules it, for an escalafón
+    "governs_for",  # a sheet ← each norm it names as governing it
     "expires_in",  # a step ← the deadline that runs on it
 ]
 

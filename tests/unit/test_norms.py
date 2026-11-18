@@ -5,7 +5,7 @@ ways are pinned: a resolution does not displace a law, and a number
 without its year is not an identity.
 """
 
-from kg.norms import Identity, read, rules, same
+from kg.norms import Identity, read, rules
 
 
 def test_a_citation_is_read_with_its_year():
@@ -59,8 +59,9 @@ def test_two_norms_sharing_a_number_are_not_the_same_norm():
     rests on a `Res. 1405/88`. Matching on the number would answer that
     the norm is in hand and quote a document twenty-five years away.
     """
-    assert not same(Identity("res", 1405, 1988), Identity("res", 1405, 2013))
-    assert same(Identity("res", 1405, 1988), Identity("res", 1405, 1988))
+    assert Identity("res", 1405, 1988) != Identity("res", 1405, 2013)
+    assert Identity("res", 1405, 1988) == Identity("res", 1405, 1988)
+    assert Identity("res", 1405, 1988) not in {Identity("res", 1405, 2013)}
 
 
 def test_a_dated_citation_does_not_match_an_undated_one():
@@ -68,7 +69,7 @@ def test_a_dated_citation_does_not_match_an_undated_one():
 
     admits it cannot check beats one that checks the wrong document.
     """
-    assert not same(Identity("res", 1405, 1988), Identity("res", 1405, None))
+    assert Identity("res", 1405, 1988) != Identity("res", 1405, None)
 
 
 def test_nothing_named_rules_nothing():

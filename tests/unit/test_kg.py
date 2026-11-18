@@ -173,7 +173,9 @@ def test_a_node_missing_for_a_record_is_reported(tmp_path):
         "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
     }] * 2))  # two records on the same page and row: one node, two records
     _, missing = build(tmp_path)
-    assert any(m.startswith("sheet:") for m in missing), missing
+    broken = [m for m in missing if "NOT CONSERVED" in m and "sheet" in m]
+    assert broken, missing
+    assert "1 nodes for 2 records" in broken[0]
 
 
 def test_a_sheet_keeps_its_name_when_the_row_beside_it_is_held_back():
