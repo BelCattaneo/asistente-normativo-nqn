@@ -560,7 +560,13 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 | **`intfloat/multilingual-e5-large`** | +0,047 | **24/24** | **4/4** |
 | BM25 (referencia, plegado + lematizado) | — | 23/24 | **0/4** |
 
-**El hallazgo metodológico importa tanto como la elección.** La separación controlada ordena los modelos **al revés** que su calidad real: el mejor en separación (+0,336) es el peor recuperando (7/24), y el mejor recuperando está casi último en separación. La métrica vale para comparar **un modelo consigo mismo entre idiomas**, que es para lo que M4 la usó, y **no transfiere entre familias**: E5 comprime sus cosenos en una banda alta y estrecha, así que separa poco en valor absoluto y ordena mucho mejor. Elegir por la prueba controlada habría tomado el peor de los cinco.
+**El hallazgo metodológico importa tanto como la elección.** La separación controlada ordena los modelos **al revés** que su calidad real: el mejor en separación (+0,336) es el peor recuperando (7/24).
+
+Y la causa no es que una métrica esté rota: **son dos tareas distintas.** Los modelos `paraphrase-*` están entrenados para **similitud simétrica** —dos oraciones comparables— y los E5 para **recuperación asimétrica**, una pregunta corta contra un texto largo, que es por lo que piden los prefijos `query:` y `passage:`. La prueba controlada de M4 enfrenta una consulta completa contra un pasaje completo: es una tarea **simétrica**, exactamente aquello para lo que los `paraphrase-*` fueron entrenados. Ganan ahí porque es su examen, y pierden recuperando porque no es su tarea.
+
+Comprobado que el modelo peor **no está roto**: sobre un par obviamente parecido y uno ajeno da **+0,861** contra **+0,069**, una discriminación excelente. E5, en el mismo par, da +0,919 contra +0,787 — mucho peor en valor absoluto y mucho mejor ordenando.
+
+La lección para el informe: **una métrica de similitud no elige un recuperador.** Elegir por la prueba controlada habría tomado el peor de los cinco.
 
 `[m]` **Las dos muestras miden cosas distintas y por eso van las dos.** Los 24 derivados son léxicamente fáciles —`LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo— y ahí BM25 llega a **23/24, con puesto 1 o 2 en la mayoría**; sobre los 4 difíciles cae a **0/4**, con mediana en el puesto 191. `e5-large` es el único que gana en las dos.
 
@@ -586,6 +592,8 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 | **Anexos ambiguos.** El `Art. 6°` existe en dos anexos en otros documentos | no aplica: el Régimen tiene **un solo anexo** | — |
 | **Las 4 difíciles las escribí yo sabiendo la respuesta** | no se puede corregir midiendo; se declara. Es la razón de que existan las 24 automáticas | — |
 | **Los 24 derivados no son preguntas, son etiquetas.** `LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo, y BM25 saca puesto 1 o 2 en casi todos | se declara, y por eso **van las dos muestras**: miden tareas distintas | sí, acota el alcance |
+| **Ventanas de contexto distintas.** Los `paraphrase-*` leen 128 tokens y truncan 208 de los 763 pasajes; los E5 leen 512 y truncan 46. La ablación mezclaba calidad del modelo con tamaño de ventana | se remidió **con todos topeados a 128** | **no.** El orden es idéntico: 24/24, 23/24, 18/24, 14/24, 7/24. La mediana de los pasajes es de 50 palabras, muy por debajo del tope |
+| **¿Determinista?** | dos codificaciones del mismo texto | sí, idénticas |
 | **28 casos no son un benchmark** | el número definitivo sale de las 70-80 de #36 | sí, acota el alcance |
 
 **Lo que la medición sí establece**: que la separación controlada **no sirve para elegir entre familias** —ordena los cinco al revés—, que el embedder de la cátedra está invertido en español, y que `e5-large` es el único que pone todos los casos dentro de la ventana del reordenador **en las dos muestras**, que miden cosas distintas.
