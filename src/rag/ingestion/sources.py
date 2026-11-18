@@ -108,6 +108,31 @@ DOCENTE_OPENS = ("tomo I", 45)
 GENERAL_OPENS = ("tomo II", 46)
 
 
+#: Which escalafón each document of the base corpus serves, where the
+#: document settles it.
+#:
+#: The Regimen takes reading. Its `Art. 1°` fixes the regime **for the
+#: national civil service** — not for teachers — and it is its own
+#: regulation of `Art. 1° inciso a)` that extends it: «El presente
+#: régimen es de aplicación al personal docente titular y alcanza a los
+#: docentes interinos y suplentes en aquellos aspectos que lo establezca
+#: el Estatuto del Docente». Stamping it `Docente` on the strength of
+#: its scope article alone would have been wrong.
+#:
+#: What settles it is how the Manual uses it, measured: of the 31 sheets
+#: that ground in the Regimen, **31 are docente and 0 are general** —
+#: the general section cites the EPCAPP, the provincial statute, which
+#: the corpus does not hold.
+#:
+#: The harvested norms are not here on purpose. They serve one escalafón
+#: or both depending on the norm, nothing in the file says which, and a
+#: guess there would be a filter quietly dropping the right answer.
+DOCUMENT_ESCALAFON = {
+    "RegimenLicenciasJustificacionesFranquicias.pdf": "Docente",
+    "Estatuto-del-Docente-Ley-14473.pdf": "Docente",
+}
+
+
 def escalafon(volume: str | None, page: int) -> str | None:
     """Which escalafón a sheet of the Manual documents, or None if both.
 

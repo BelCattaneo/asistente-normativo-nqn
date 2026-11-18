@@ -175,3 +175,40 @@ def test_a_hand_transcribed_row_is_named_by_the_key_it_was_written_under():
     assert [licence.article for licence in made] == ["78 Inc e)"]
     assert held == ["tomo I p67 row 2: nothing read under CODIGO A INFORMAR, CON O SIN SUELDO"]
     assert used == set(fixes)
+
+
+# --- la metadata que el recuperador necesita ----------------------------
+
+def test_a_sheet_in_the_common_part_claims_no_escalafon():
+    """Before either specific section opens, the Manual serves both.
+
+    `None` and not a guess: a filter would quietly drop the right answer.
+    """
+    made, _, _ = _licences(MANUAL, 43, "DEPORTIVA", table([row()]), {})
+    assert made[0].escalafon is None
+
+    made, _, _ = _licences(MANUAL, 58, "LARGO TRATAMIENTO", table([row()]), {})
+    assert made[0].escalafon == "Docente"
+
+
+def test_a_sheet_carries_the_thematic_group_it_was_given():
+    made, _, _ = _licences(MANUAL, 58, "x", table([row()]), {}, topic="LICENCIAS POR ENFERMEDAD")
+    assert made[0].topic == "LICENCIAS POR ENFERMEDAD"
+
+
+def test_a_sheet_two_entries_file_under_different_groups_gets_none():
+    """The index files a licence once, so two groups on one sheet means
+
+    two entries matched it and only one of them can be right.
+    """
+    from rag.ingestion.cli import _topics
+    from rag.ingestion.record import Catalogued
+
+    def entry(topic):
+        return Catalogued(
+            source=MANUAL, name="Licencia", escalafon="Docente",
+            topic=topic, volume="tomo I", pdf_page=58,
+        )
+
+    assert _topics([entry("ENFERMEDAD")]) == {("tomo I", 58): "ENFERMEDAD"}
+    assert _topics([entry("ENFERMEDAD"), entry("MATERNIDAD")]) == {}

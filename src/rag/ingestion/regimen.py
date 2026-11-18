@@ -27,6 +27,7 @@ from rag.ingestion.patterns import (  # noqa: I001
     squash,
 )
 from rag.ingestion.record import Record, RegulationStatus, Source
+from rag.ingestion.sources import DOCUMENT_ESCALAFON
 
 # Measured over the 60 labels of the document: the largest gap between an
 # inciso and the regulation beside it is 0.5pt, and the nearest inciso
@@ -85,6 +86,7 @@ class Provision:
         """
         common = {
             "source": source,
+            "escalafon": DOCUMENT_ESCALAFON.get(source.document),
             "annex": annex,
             "article": self.article,
             "inciso": self.inciso,

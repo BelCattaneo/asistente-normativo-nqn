@@ -150,13 +150,34 @@ def build(out_dir: Path) -> str:
     articles = parse_estatuto(sources.raw_path(sources.ESTATUTO.document))
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
     written.append(write_json(out_dir / "estatuto.json", estatuto))
-    written += build_manual(out_dir)
-    written += build_index(out_dir)
+    # The index first, because it is what knows the thematic group of
+    # each sheet, and the sheets carry it: the retriever filters on it
+    # and the evaluation samples by it, and both read the corpus and not
+    # the graph.
+    catalogued, found = build_index(out_dir)
+    written += build_manual(out_dir, _topics(catalogued))
+    written += found
     written += build_harvested(out_dir)
     return "\n".join(written)
 
 
-def build_index(out_dir: Path) -> list[str]:
+def _topics(catalogued: list[Catalogued]) -> dict[tuple[str, int], str]:
+    """Each sheet's thematic group, where exactly one entry claims it.
+
+    More than one is left out rather than picked from: the Manual prints
+    a licence on several sheets and the index files it once, so two
+    groups on one sheet means two entries matched it and only one can be
+    right. Measured: 56 of the 86 sheets get a group, 3 are ambiguous
+    and 27 are claimed by no entry at all.
+    """
+    claimed: dict[tuple[str, int], set[str]] = {}
+    for entry in catalogued:
+        if entry.located and entry.topic:
+            claimed.setdefault((entry.volume, entry.pdf_page), set()).add(entry.topic)
+    return {where: topics.pop() for where, topics in claimed.items() if len(topics) == 1}
+
+
+def build_index(out_dir: Path) -> tuple[list[Catalogued], list[str]]:
     """The Manual's own index of licences, and the sheet each one lands on.
 
     It is the only inventory the corpus gives itself — the CPE tabulated
@@ -179,7 +200,7 @@ def build_index(out_dir: Path) -> list[str]:
     # again here: a second spelling of the path is one that can drift.
     reocred = next(r[0] for source, r in MANUAL_VOLUMES if source is sources.MANUAL_II)
     if not reocred.exists():
-        return [f"  /!\\ {reocred.name} missing — run scripts/reocr_manual.sh"]
+        return [], [f"  /!\\ {reocred.name} missing — run scripts/reocr_manual.sh"]
 
     # The first reading of each volume wins, as it does when the tables
     # are read. `|=` would let the last one overwrite the title text, and
@@ -218,7 +239,7 @@ def build_index(out_dir: Path) -> list[str]:
     # each of those is an edge of its own.
     catalogued = [record(m.entry, m.volume, m.page) for m in found.matched]
     catalogued += [record(e) for e in found.missing_table + found.unreadable]
-    return [write_json(out_dir / "indice.json", catalogued)] + [
+    return catalogued, [write_json(out_dir / "indice.json", catalogued)] + [
         f"  {line}" for line in found.summary
     ]
 
@@ -385,7 +406,12 @@ def load_cell_fixes(path: Path = CELL_FIXES) -> dict[str, dict[str, str | None]]
 
 
 def _licences(
-    source: Source, page: int, title: str, table: Table, fixes: dict[str, dict[str, str | None]]
+    source: Source,
+    page: int,
+    title: str,
+    table: Table,
+    fixes: dict[str, dict[str, str | None]],
+    topic: str | None = None,
 ) -> tuple[list[Licence], list[str], set[str]]:
     """Every licence a page tabulates, what held a row back, and which
     hand-read cells were applied.
@@ -429,7 +455,15 @@ def _licences(
             held.append(f"{where}: nothing read under {', '.join(missing)}")
             continue
         made.append(
-            Licence(source=source, pdf_page=page, row=int(label), title=title, **fields)
+            Licence(
+                source=source,
+                pdf_page=page,
+                row=int(label),
+                escalafon=sources.escalafon(source.volume, page),
+                topic=topic,
+                title=title,
+                **fields,
+            )
         )
 
     # A key only counts as applied when a row of this page claimed it,
@@ -451,7 +485,7 @@ def _key(source: Source, page: int) -> str:
     return f"{source.document.removesuffix('.pdf')}:{page}"
 
 
-def build_manual(out_dir: Path) -> list[str]:
+def build_manual(out_dir: Path, topics: dict[tuple[str, int], str] | None = None) -> list[str]:
     """Turn the Manual's tables and diagrams into corpus.
 
     Until this runs they exist only inside whichever command built them,
@@ -499,7 +533,14 @@ def build_manual(out_dir: Path) -> list[str]:
                         ),
                     )
                 )
-            made, held, used = _licences(source, page, titles.get(page, "?"), table, cell_fixes)
+            made, held, used = _licences(
+                source,
+                page,
+                titles.get(page, "?"),
+                table,
+                cell_fixes,
+                (topics or {}).get((source.volume, page)),
+            )
             licences += made
             held_back += held
             applied |= used

@@ -349,3 +349,27 @@ def test_an_entry_that_landed_nowhere_links_nowhere():
     from rag.ingestion.record import Catalogued
 
     assert Catalogued(source=MANUAL_II, name="Amonestación", escalafon="Ambos").link is None
+
+
+def test_the_regimen_is_marked_docente_by_how_the_manual_uses_it():
+    """Not by its own scope article, which says something else.
+
+    `Art. 1°` fixes the regime for the national civil service; it is its
+    regulation of `Art. 1° inciso a)` that extends it to teachers. What
+    settles it is measured: of the 31 sheets that ground in the Regimen,
+    31 are docente and none are general.
+    """
+    from rag.ingestion.sources import DOCUMENT_ESCALAFON
+
+    assert DOCUMENT_ESCALAFON["RegimenLicenciasJustificacionesFranquicias.pdf"] == "Docente"
+    assert DOCUMENT_ESCALAFON["Estatuto-del-Docente-Ley-14473.pdf"] == "Docente"
+
+
+def test_a_harvested_norm_claims_no_escalafon():
+    """Nothing in the file says which it serves, and a guess there is a
+
+    filter quietly dropping the right answer.
+    """
+    from rag.ingestion.sources import DOCUMENT_ESCALAFON
+
+    assert DOCUMENT_ESCALAFON.get("r_1405_88.pdf") is None

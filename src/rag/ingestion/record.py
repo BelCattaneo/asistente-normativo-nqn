@@ -104,6 +104,10 @@ class Record(BaseModel):
         default=None,
         description="the thematic group the council's index files this under",
     )
+    escalafon: str | None = Field(
+        default=None,
+        description="Docente or General — None when it is not settled, never guessed",
+    )
     article: int | None = Field(
         default=None,
         gt=0,
@@ -211,6 +215,14 @@ class Licence(BaseModel):
 
     source: Source
     pdf_page: int = Field(gt=0)
+    escalafon: str | None = Field(
+        default=None,
+        description="which of the two parallel sets of rules this sheet documents",
+    )
+    topic: str | None = Field(
+        default=None,
+        description="the thematic group the index files this licence under",
+    )
     row: int = Field(
         default=0, ge=0, description="which row of the page's table — a page can hold two"
     )

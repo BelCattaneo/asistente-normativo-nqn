@@ -32,6 +32,7 @@ from rag.ingestion.patterns import (  # noqa: I001
     squash,
 )
 from rag.ingestion.record import Record, Source
+from rag.ingestion.sources import DOCUMENT_ESCALAFON
 
 # Some headings carry no norm marker at all. Naming that instead of
 # leaving the field empty keeps "we do not know which norm" apart from
@@ -72,6 +73,7 @@ class Article:
         declared = self.norm != UNMARKED
         common = {
             "source": source,
+            "escalafon": DOCUMENT_ESCALAFON.get(source.document),
             "norm": self.norm if declared else None,
             "norm_declared": declared,
             "titulo": self.title,
