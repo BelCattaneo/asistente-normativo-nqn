@@ -6,39 +6,40 @@
 # cada veinte, y porque el orden importa — el grafo se arma del corpus, y
 # el corpus de los PDF re-OCRizados.
 #
-# Los nombres llevan el sujeto adelante —`corpus-`, `graph-`, `test-`— y
-# no son verbos sueltos. `build` a secas parece claro hasta que entra
-# Docker y hay dos cosas que construir; con `corpus-parse` e `image-build`
-# conviviendo no hay que adivinar cuál es cuál. Y agrupan solos al listar.
+# Los nombres son **verbo y después objeto**: `parse-corpus`, `build-graph`,
+# `fetch-corpus`. Un verbo suelto no alcanza —`build` a secas parece claro
+# hasta que entra Docker y hay dos cosas que construir—, y nombrar el
+# objeto despeja eso sin tener que adivinar: `build-graph` y `build-image`
+# conviven y se leen como se dicen.
 
 PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
-.PHONY: help deps corpus-fetch corpus-ocr corpus-parse graph-build corpus-verify \
-        pipeline test test-unit lint check
+.PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
+        run-pipeline run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
 
 # --- puesta en marcha ---------------------------------------------------
 
-deps:  ## Instala dependencias de Python (tesseract-lang se instala aparte, con brew)
+install-deps:  ## Instala dependencias de Python (tesseract-lang se instala aparte, con brew)
 	uv sync
 
-corpus-fetch:  ## Baja los cuatro PDF de la base a data/raw/
+fetch-corpus:  ## Baja los cuatro PDF de la base a data/raw/
 	./scripts/fetch_corpus.sh data/raw
 
-corpus-ocr:  ## Rehace la capa de texto del Manual y de lo cosechado que viene escaneado
+ocr-corpus:  ## Rehace la capa de texto del Manual y de lo cosechado que viene escaneado
 	./scripts/reocr_manual.sh
 	./scripts/reocr_harvested.sh
 
 # --- la cadena, en orden ------------------------------------------------
 
-corpus-parse:  ## PDF -> registros citables en data/processed/
+parse-corpus:  ## PDF -> registros citables en data/processed/
 	$(PY) build
 
-graph-build:  ## registros -> data/graph/normativa.json, y dice qué no pudo unir
+build-graph:  ## registros -> data/graph/normativa.json, y dice qué no pudo unir
 	$(PY) graph
 
 # Informa y no corta. `cli verify` sale distinto de cero ante cualquier
@@ -46,22 +47,22 @@ graph-build:  ## registros -> data/graph/normativa.json, y dice qué no pudo uni
 # rotulada en el impreso de 1973. Un objetivo que nunca puede pasar
 # enseña a ignorarlo. La regresión la agarra el test de integración, que
 # fija el número esperado de hallazgos.
-corpus-verify:  ## Muestra los invariantes de cada documento (informa, no corta)
+verify-corpus:  ## Muestra los invariantes de cada documento (informa, no corta)
 	@for pdf in data/raw/*.pdf; do \
 		echo "=== $$(basename $$pdf)"; $(PY) verify "$$pdf" || true; \
 	done
 
-pipeline: corpus-parse graph-build corpus-verify  ## La cadena entera, de los PDF a los invariantes
+run-pipeline: parse-corpus build-graph verify-corpus  ## La cadena entera, de los PDF a los invariantes
 
 # --- comprobar ----------------------------------------------------------
 
-test:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)
+run-tests:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)
 	uv run pytest -q
 
-test-unit:  ## Solo los que no necesitan el corpus bajado
+run-unit-tests:  ## Solo los que no necesitan el corpus bajado
 	uv run pytest tests/unit -q
 
-lint:  ## ruff sobre código y tests
+lint-code:  ## ruff sobre código y tests
 	uv run ruff check src tests
 
-check: lint test  ## Lo que tiene que pasar antes de un commit
+check-all: lint-code run-tests  ## Lo que tiene que pasar antes de un commit
