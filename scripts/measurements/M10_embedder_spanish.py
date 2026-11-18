@@ -36,8 +36,28 @@ from pathlib import Path
 
 from sentence_transformers import SentenceTransformer
 
-CONTROL = "all-MiniLM-L6-v2"
-MULTILINGUAL = "paraphrase-multilingual-MiniLM-L12-v2"
+#: Each model with the prefixes it was trained to expect. The E5 family
+#: is asymmetric — it wants `query: ` on the question and `passage: ` on
+#: the text — and measuring it without them is not a fair reading of a
+#: weaker model, it is a misuse of a model that was never asked the
+#: question the way it understands it.
+MODELS = [
+    ("all-MiniLM-L6-v2", "", "", "la cátedra, entrenado en inglés — control"),
+    ("paraphrase-multilingual-MiniLM-L12-v2", "", "", "el mismo, multilingüe — 384 dim"),
+    ("sentence-transformers/paraphrase-multilingual-mpnet-base-v2", "", "",
+     "su hermano mayor — 768 dim"),
+    ("intfloat/multilingual-e5-base", "query: ", "passage: ", "asimétrico — 768 dim"),
+    ("intfloat/multilingual-e5-large", "query: ", "passage: ", "asimétrico — 1024 dim"),
+]
+
+#: Cuántos candidatos ve el reordenador. Es el número que decide la
+#: lectura de la tabla B: un pasaje que cae fuera de esta ventana no
+#: llega al cross-encoder, así que **el peor caso importa más que la
+#: mediana** — una mediana excelente con un caso en el puesto 261 es un
+#: modelo que pierde esa pregunta entera.
+RERANKED = 30
+
+CONTROL = MODELS[0][0]
 
 # Word for word from M4, so the two measurements can be read together.
 QUERY_ES = (
@@ -76,21 +96,23 @@ CASES = [
 ]
 
 
-def separation(model: SentenceTransformer, query: str, good: str, bad: str) -> dict:
+def separation(
+    model: SentenceTransformer, query: str, good: str, bad: str, ask: str = "", say: str = ""
+) -> dict:
     """How far the model puts the relevant passage above the irrelevant one."""
     import numpy as np
 
-    vectors = model.encode([query, good, bad], normalize_embeddings=True)
+    vectors = model.encode([ask + query, say + good, say + bad], normalize_embeddings=True)
     hit, miss = (float(np.dot(vectors[0], vectors[i])) for i in (1, 2))
     return {"relevante": hit, "irrelevante": miss, "separacion": hit - miss}
 
 
-def controlled(model: SentenceTransformer) -> None:
+def controlled(model: SentenceTransformer, ask: str = "", say: str = "") -> None:
     for language, query, good, bad in (
         ("ingles", QUERY_EN, RELEVANT_EN, IRRELEVANT_EN),
         ("espanol", QUERY_ES, RELEVANT_ES, IRRELEVANT_ES),
     ):
-        found = separation(model, query, good, bad)
+        found = separation(model, query, good, bad, ask, say)
         print(
             f"    {language:8} relevante {found['relevante']:+.3f}  "
             f"irrelevante {found['irrelevante']:+.3f}  "
@@ -98,26 +120,36 @@ def controlled(model: SentenceTransformer) -> None:
         )
 
 
-def over_the_corpus(model: SentenceTransformer, passages: list[dict]) -> None:
+def over_the_corpus(
+    model: SentenceTransformer,
+    passages: list[dict],
+    ask: str = "",
+    say: str = "",
+    cases: list | None = None,
+    quiet: bool = False,
+) -> list[int]:
     """Where the answering passage lands among the whole corpus."""
     import numpy as np
 
-    texts = [p["text"] for p in passages]
+    texts = [say + p["text"] for p in passages]
     matrix = model.encode(texts, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
 
-    for question, article, inciso in CASES:
+    found: list[int] = []
+    for question, article, inciso in cases if cases is not None else CASES:
         wanted = [
             i
             for i, p in enumerate(passages)
             if p.get("article") == article and p.get("inciso") == inciso
         ]
         if not wanted:
-            print(f"    Art. {article}° {inciso}) no esta en el corpus — se omite")
             continue
-        scores = matrix @ model.encode(question, normalize_embeddings=True)
+        scores = matrix @ model.encode(ask + question, normalize_embeddings=True)
         order = np.argsort(-scores)
         rank = min(int(np.where(order == w)[0][0]) + 1 for w in wanted)
-        print(f"    puesto {rank:5}  de {len(passages)}   «{question[:46]}»")
+        found.append(rank)
+        if not quiet:
+            print(f"    puesto {rank:5}  de {len(passages)}   «{question[:46]}»")
+    return found
 
 
 def lexical(passages: list[dict]) -> None:
@@ -149,6 +181,36 @@ def lexical(passages: list[dict]) -> None:
         print(f"    puesto {rank:5}  de {len(passages)}   «{question[:46]}»")
 
 
+def derived() -> list[tuple[str, int, str | None]]:
+    """Cases the graph already knows, so the sample is not four by hand.
+
+    Each sheet that names its article gives one: the title a director
+    would recognise against the provision that grounds it. Derived and
+    not written, which is also what #36 will do for the evaluation set.
+
+    They are **lexically easier** than the hand-written four — a title
+    like `LICENCIA POR ACCIDENTE DE TRABAJO` shares words with its
+    article, which is why BM25 does well here and badly there. The two
+    samples are kept because neither alone is the real distribution.
+    """
+    import sys
+
+    sys.path.insert(0, "src")
+    from kg.build import load
+
+    graph = load()
+    seen, found = set(), []
+    for edge in graph.edges:
+        if edge.kind != "grounded_in":
+            continue
+        sheet, provision = graph.nodes[edge.start], graph.nodes[edge.end]
+        case = (sheet.get("title"), provision.get("article"), provision.get("inciso"))
+        if case[0] and case[1] and case not in seen:
+            seen.add(case)
+            found.append(case)
+    return found
+
+
 def main() -> None:
     corpus = Path("data/processed")
     passages = [
@@ -158,13 +220,26 @@ def main() -> None:
     ]
     print(f"corpus: {len(passages)} pasajes\n")
 
-    for name in (CONTROL, MULTILINGUAL):
-        print(f"=== {name}")
+    for name, ask, say, what in MODELS:
+        print(f"=== {name}  —  {what}")
         model = SentenceTransformer(name)
         print("  A. pares controlados (los mismos textos de M4)")
-        controlled(model)
+        controlled(model, ask, say)
         print("  B. sobre el corpus real: donde cae el pasaje que contesta")
-        over_the_corpus(model, passages)
+        ranks = over_the_corpus(model, passages, ask, say)
+        print("  C. los casos que el grafo deriva solo")
+        wide = over_the_corpus(model, passages, ask, say, derived(), quiet=True)
+        if wide:
+            print(
+                f"    {len(wide)} casos · mediana {sorted(wide)[len(wide) // 2]} · "
+                f"dentro de {RERANKED}: {sum(1 for r in wide if r <= RERANKED)}/{len(wide)}"
+            )
+        if ranks:
+            inside = sum(1 for r in ranks if r <= RERANKED)
+            print(
+                f"    mediana {sorted(ranks)[len(ranks) // 2]}  peor {max(ranks)}  "
+                f"dentro de los {RERANKED} que ve el reordenador: {inside}/{len(ranks)}"
+            )
         print()
 
     print("=== BM25 (referencia: el otro brazo del hibrido)")
