@@ -558,11 +558,39 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 | `paraphrase-multilingual-mpnet-base-v2` | +0,222 | 14/24 | 2/4 |
 | `intfloat/multilingual-e5-base` | +0,055 | 23/24 | 3/4 |
 | **`intfloat/multilingual-e5-large`** | +0,047 | **24/24** | **4/4** |
-| BM25 (referencia) | — | 22/24 | 0/4 |
+| BM25 (referencia, plegado + lematizado) | — | 23/24 | **0/4** |
 
 **El hallazgo metodológico importa tanto como la elección.** La separación controlada ordena los modelos **al revés** que su calidad real: el mejor en separación (+0,336) es el peor recuperando (7/24), y el mejor recuperando está casi último en separación. La métrica vale para comparar **un modelo consigo mismo entre idiomas**, que es para lo que M4 la usó, y **no transfiere entre familias**: E5 comprime sus cosenos en una banda alta y estrecha, así que separa poco en valor absoluto y ordena mucho mejor. Elegir por la prueba controlada habría tomado el peor de los cinco.
 
-`[m]` **Las dos muestras miden cosas distintas y por eso van las dos.** Los 24 derivados son léxicamente fáciles —`LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo— y ahí BM25 llega a 22/24; sobre los 4 difíciles BM25 cae a **0/4**. `e5-large` es el único que gana en las dos.
+`[m]` **Las dos muestras miden cosas distintas y por eso van las dos.** Los 24 derivados son léxicamente fáciles —`LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo— y ahí BM25 llega a **23/24, con puesto 1 o 2 en la mayoría**; sobre los 4 difíciles cae a **0/4**, con mediana en el puesto 191. `e5-large` es el único que gana en las dos.
+
+#### Cómo se armó la medición, y qué la limita
+
+Va con este detalle porque es material del informe y porque **una medición sin sus amenazas declaradas no es una medición**.
+
+**El espacio de búsqueda** son los **763 pasajes** del Régimen (124) y el Estatuto (639). Los 24 objetivos viven todos en el Régimen, así que 639 de los 763 son distractores de otro documento.
+
+**La métrica es el puesto del pasaje que contesta, y el umbral son 30.** No la similitud: el reordenador solo ve los 30 primeros de la fusión, así que un pasaje en el puesto 31 no llega al cross-encoder y esa pregunta **se pierde entera**. Por eso el peor caso pesa más que la mediana.
+
+**Las dos muestras:**
+
+- **4 escritas a mano**, difíciles a propósito: ninguna comparte una palabra con su respuesta («evento deportivo» contra «justas internacionales»).
+- **24 derivadas del grafo**, automáticas: el título de cada hoja contra el artículo que su columna `REGLAMENTACION VIGENTE` cita — la arista `grounded_in`. Es el mismo procedimiento que usará #36.
+
+**Amenazas a la validez, auditadas una por una:**
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **BM25 estaba lisiado.** El tokenizador crudo no plegaba acentos ni lematizaba, así que `deportivo` y `deportivas` no matcheaban | se rehízo con plegado NFD y Snowball español | **no.** Mejora de 22/24 a 23/24 en los derivados y de 270 a 191 de mediana en los difíciles — y **sigue 0/4** dentro de la ventana |
+| **Dos oportunidades.** Un `(artículo, inciso)` matchea el pasaje de la norma *y* el de su reglamentación, y se tomaba el mejor | se remidió exigiendo solo la norma | **no.** 22/24 contra 22/24; la mediana pasa de 1 a 2 |
+| **Anexos ambiguos.** El `Art. 6°` existe en dos anexos en otros documentos | no aplica: el Régimen tiene **un solo anexo** | — |
+| **Las 4 difíciles las escribí yo sabiendo la respuesta** | no se puede corregir midiendo; se declara. Es la razón de que existan las 24 automáticas | — |
+| **Los 24 derivados no son preguntas, son etiquetas.** `LICENCIA POR ACCIDENTE DE TRABAJO` comparte palabras con su artículo, y BM25 saca puesto 1 o 2 en casi todos | se declara, y por eso **van las dos muestras**: miden tareas distintas | sí, acota el alcance |
+| **28 casos no son un benchmark** | el número definitivo sale de las 70-80 de #36 | sí, acota el alcance |
+
+**Lo que la medición sí establece**: que la separación controlada **no sirve para elegir entre familias** —ordena los cinco al revés—, que el embedder de la cátedra está invertido en español, y que `e5-large` es el único que pone todos los casos dentro de la ventana del reordenador **en las dos muestras**, que miden cosas distintas.
+
+**Lo que no establece**: cuánto acierta el sistema. Eso es #36.
 
 **Conclusión**: **`intfloat/multilingual-e5-large`** para el brazo denso, por ser el único con todos los casos dentro de la ventana del reordenador en ambas muestras. Cuesta 1024 dimensiones y 14 s para codificar 763 pasajes, que sobre un corpus de 1.762 registros no es nada. El número definitivo sigue saliendo del set de #36.
 

@@ -307,3 +307,8 @@ usuario y la documentación del proyecto, en español.
 degradación OCR por documento y por página, comportamiento del cross-encoder en español, y el
 embedder — que en español no degrada sino que **invierte**, poniendo el pasaje irrelevante por
 encima del relevante.
+
+`M10` compara cinco embedders sobre dos muestras: cuatro preguntas escritas a mano, difíciles a
+propósito, y veinticuatro **derivadas del grafo** sin intervención. Su protocolo y sus amenazas a
+la validez —el tokenizador que lisiaba a BM25, las dos oportunidades por pasaje, y que un título
+no es una pregunta— están auditadas una por una en `docs/ESTADO.md` §M10.

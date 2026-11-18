@@ -29,6 +29,7 @@ dev = [
     "pytest>=8.3",
     "hypothesis>=6.112",
     "ruff>=0.8",
+    "snowballstemmer>=3.1.1",
 ]
 
 [tool.ruff]

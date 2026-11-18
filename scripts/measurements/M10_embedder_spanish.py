@@ -152,7 +152,7 @@ def over_the_corpus(
     return found
 
 
-def lexical(passages: list[dict]) -> None:
+def lexical(passages: list[dict], cases: list | None = None) -> None:
     """BM25 over the same cases, as the reference line.
 
     Not to crown a winner: to show that where the dense arm fails, the
@@ -160,15 +160,30 @@ def lexical(passages: list[dict]) -> None:
     principle and both weak here, which is the finding.
     """
     import re
+    import unicodedata
 
     import numpy as np
+    import snowballstemmer
     from rank_bm25 import BM25Okapi
 
+    stem = snowballstemmer.stemmer("spanish")
+
     def words(text: str) -> list[str]:
-        return re.findall(r"\w+", text.lower())
+        """Folded and stemmed, because the naive version handicaps BM25.
+
+        `deportivo` and `deportivas` do not match on raw tokens, and
+        `acordará` and `acordara` are two words. Measured: the fair
+        tokeniser takes BM25 from 22/24 to 23/24 on the derived cases
+        and its median on the hard four from 270 to 191 — better, and
+        still 0/4 inside the window. The handicap was real and it did
+        not change the conclusion, which is worth knowing separately.
+        """
+        folded = unicodedata.normalize("NFD", text.lower())
+        folded = "".join(c for c in folded if unicodedata.category(c) != "Mn")
+        return [stem.stemWord(w) for w in re.findall(r"\w+", folded)]
 
     index = BM25Okapi([words(p["text"]) for p in passages])
-    for question, article, inciso in CASES:
+    for question, article, inciso in cases if cases is not None else CASES:
         wanted = [
             i
             for i, p in enumerate(passages)
@@ -244,6 +259,8 @@ def main() -> None:
 
     print("=== BM25 (referencia: el otro brazo del hibrido)")
     lexical(passages)
+    print("  C. los casos que el grafo deriva solo")
+    lexical(passages, derived())
 
 
 if __name__ == "__main__":
