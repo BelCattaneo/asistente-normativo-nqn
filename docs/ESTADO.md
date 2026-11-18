@@ -458,7 +458,7 @@ Pares cruzados (consulta ES / documento EN): −10,8 y −11,1.
 **Resultado**: `ms-marco-MiniLM-L-6-v2` separación **+0,446** → `mmarco-mMiniLMv2-L12-H384-v1` separación **+3,791**.
 **Conclusión**: **8,5× de recuperación** cambiando un string en `config.json`. Sigue por debajo del 9,948 de inglés sobre inglés.
 
-`[i]` **Pendiente de medir**: el embedder (`all-MiniLM-L6-v2`) sufre presumiblemente lo mismo, pero no fue testeado.
+`[m]` **Medido en M10, y es peor que lo presumido**: el embedder (`all-MiniLM-L6-v2`) no degrada en español, **invierte** — separación −0,031, el pasaje irrelevante por encima del relevante.
 
 ### M6 — Recuperación determinista de estructura
 
@@ -522,6 +522,37 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 **Conclusión**: la recuperación puede ser mediocre y la respuesta seguir siendo completa, que es la propiedad que el diseño compra. Lo que no compra es vigencia: eso quedó medido, no resuelto.
 
+### M10 — El embedder en español
+
+**Pregunta**: M4 midió el cross-encoder y encontró que su poder de separación cae 22× al cambiar de idioma. ¿Le pasa lo mismo al embedder? Era lo único del pipeline que seguía anotado como `[i]` inferido, y es la mitad más cara de dejar sin medir: el cross-encoder solo reordena treinta candidatos, el brazo denso decide **cuáles son esos treinta**.
+**Método**: dos modelos de la misma familia, mismo tamaño, mismas 384 dimensiones — solo cambia el idioma de entrenamiento. `all-MiniLM-L6-v2` (el de la cátedra, control) contra `paraphrase-multilingual-MiniLM-L12-v2`. Dos mediciones: los pares controlados de M4 palabra por palabra, y el corpus real de 763 pasajes.
+
+**A. Pares controlados** `[m]` — similitud coseno, **no comparable en valor absoluto con los logits de M4**, solo dentro de cada modelo entre idiomas:
+
+| | relevante | irrelevante | **separación** |
+|---|---|---|---|
+| `all-MiniLM-L6-v2` · inglés | +0,557 | +0,335 | **+0,222** |
+| `all-MiniLM-L6-v2` · **español** | +0,524 | +0,556 | **−0,031** |
+| `multilingual` · inglés | +0,534 | +0,307 | +0,227 |
+| `multilingual` · **español** | +0,591 | +0,255 | **+0,336** |
+
+**El modelo de la cátedra no degrada en español: invierte.** Pone el pasaje irrelevante *por encima* del relevante. Con separación negativa no hay umbral posible, ni ordenamiento que signifique algo. El multilingüe, en cambio, separa **mejor en español que en inglés**.
+
+**B. Sobre el corpus real** `[m]` — puesto del pasaje que contesta, sobre 763:
+
+| pregunta | BM25 | inglés | multilingüe |
+|---|---:|---:|---:|
+| «un profesor fue convocado a un torneo» | 270 | 25 | 210 |
+| «me caso el mes que viene, cuántos días me dan» | 637 | 27 | **1** |
+| «tengo que rendir una materia de la facultad» | 114 | 21 | 79 |
+| «mi mamá está internada y tengo que acompañarla» | 33 | 15 | 12 |
+
+**Ningún brazo encuentra la respuesta por su cuenta**, y los dos traen cosas sin relación: para la pregunta deportiva el inglés devuelve «parto diferido» y «fallecimiento del agente», el multilingüe «concurso de profesor titular» y «el Bedel» — todos a ~0,59 de similitud. Es la decorrelación σ = 0,021 de §C, vista desde adentro.
+
+**Conclusión**: el modelo queda decidido —**el multilingüe, porque el otro está invertido**— y eso los cuatro casos alcanzan a establecerlo. Lo que **no** establecen es el rendimiento del sistema: cuatro preguntas son una muestra, elegidas difíciles a propósito —ninguna comparte una palabra con su respuesta— y el número que cuenta sale de las 70 a 80 del set de evaluación (#36).
+
+`[v]` **Y refuerza la tesis en vez de debilitarla**: si la recuperación sola bastara, el grafo sería un lujo. Esto mide por qué no lo es.
+
 ---
 
 # E. Decisiones vigentes
@@ -534,7 +565,7 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio: con 0,446 de separación la abstención no es implementable.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Quedan `mmarco-mMiniLMv2-L12-H384-v1` para reordenar y `paraphrase-multilingual-MiniLM-L12-v2` para el brazo denso.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos. `[i]` **Es un supuesto, no una medición.** Que los números se computen aparte no garantiza que el redactor los transcriba sin alterarlos, y ninguna de las siete métricas de la rúbrica lo atrapa — la más cercana, *Formato/contrato*, verifica la forma y no el contenido. La **fidelidad de la redacción** mide justamente eso, y se calcula contra la ficha sin modelo juez, igual que `label_resolution` resuelve una etiqueta contra el corpus.
 

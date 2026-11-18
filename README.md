@@ -304,4 +304,6 @@ usuario y la documentación del proyecto, en español.
 ## Mediciones
 
 `scripts/measurements/` contiene los scripts que sustentan los números del documento de estado:
-degradación OCR por documento y por página, y comportamiento del cross-encoder en español.
+degradación OCR por documento y por página, comportamiento del cross-encoder en español, y el
+embedder — que en español no degrada sino que **invierte**, poniendo el pasaje irrelevante por
+encima del relevante.
