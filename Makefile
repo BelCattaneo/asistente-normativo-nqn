@@ -16,11 +16,11 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
-        run-pipeline run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
-		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-16s\033[0m %s\n", $$1, $$2}'
+		| awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-18s\033[0m %s\n", $$1, $$2}'
 
 # --- puesta en marcha ---------------------------------------------------
 
@@ -53,6 +53,14 @@ verify-corpus:  ## Muestra los invariantes de cada documento (informa, no corta)
 	done
 
 run-pipeline: parse-corpus build-graph verify-corpus  ## La cadena entera, de los PDF a los invariantes
+
+# --- medir --------------------------------------------------------------
+
+# Las dos muestras de §M10 y §M11. Va después de la cadena y no antes: las
+# 24 preguntas derivadas salen de las aristas `grounded_in` del grafo, así
+# que sin grafo la medición corre sobre 4 casos y no lo dice.
+measure-retrieval: build-graph  ## Mide qué aporta cada etapa del recuperador (§M11)
+	PYTHONPATH=src uv run python scripts/measurements/M11_hybrid_pipeline.py
 
 # --- comprobar ----------------------------------------------------------
 
