@@ -606,6 +606,79 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 ---
 
+### M11 — Qué aporta cada etapa del pipeline híbrido
+
+**Pregunta**: el pipeline tiene cuatro etapas y el proyecto las tomó de la rúbrica de Teoría 1, no de una medición sobre este corpus. ¿Cuál gana su lugar? Es el `Weighted/RRF gain` que esa rúbrica pide por nombre.
+
+**Método**: `scripts/measurements/M11_hybrid_pipeline.py` llama al módulo que se entrega, `rag/retrievers/hybrid.py`, y nunca a una copia. Es una corrección de método respecto de M10, que mantenía su propio BM25 — así fue como el tokenizador lisiado quedó escondido una semana: **una medición de una reimplementación mide la reimplementación**. Las dos muestras son las de M10 (4 escritas a mano, 24 derivadas del grafo) y el espacio de búsqueda pasa a los **1.507 pasajes retornables**: el Régimen (124), el Estatuto (639) y lo cosechado (744).
+
+**Por qué la diversidad es una etapa y no un adorno** `[m]`:
+
+| capa | registros | mediana de palabras |
+|---|---:|---:|
+| `regimen` | 124 | 50 |
+| `estatuto` | 639 | 50 |
+| `cosechadas` | 744 | **348** |
+
+Lo cosechado son páginas enteras, no provisiones. Con esa longitud **gana la fusión por tamaño** y se queda con el 63% de la ventana.
+
+**A. Cada etapa, sobre las dos muestras** `[m]` — puesto del pasaje que contesta; `cosech.` es qué fracción de la ventana ocupa lo cosechado:
+
+| | top-10 | top-30 | mediana | cosech. |
+|---|---:|---:|---:|---:|
+| **4 escritas a mano** | | | | |
+| bm25 | 0/4 | 0/4 | — | 82% |
+| denso | 2/4 | 3/4 | 16 | 19% |
+| fusión | 1/4 | 2/4 | 32 | 50% |
+| fusión + `per_doc_cap` que descarta | 2/4 | 2/4 | **9** | 10% |
+| fusión + `per_doc_cap` que promueve | 2/4 | 3/4 | 14 | 49% |
+| **fusión + tejido** | **2/4** | **4/4** | 12 | 35% |
+| fusión + tejido + reordenador | 1/4 | 4/4 | 14 | 35% |
+| **24 derivadas** | | | | |
+| bm25 | 18/24 | 19/24 | 3 | 75% |
+| denso | 18/24 | 22/24 | 2 | 51% |
+| fusión | 19/24 | 20/24 | 2 | 63% |
+| fusión + `per_doc_cap` que descarta | 20/24 | 20/24 | **1** | 10% |
+| fusión + `per_doc_cap` que promueve | 20/24 | 21/24 | 2 | 61% |
+| **fusión + tejido** | **20/24** | **21/24** | 2 | 38% |
+| fusión + tejido + reordenador | 18/24 | 21/24 | 2 | 38% |
+
+**B. El `Weighted/RRF gain`, que es lo que pide la rúbrica** `[m]`: sobre las 24 derivadas, BM25 solo acierta 18 en el top-10, el denso solo 18, y los dos fusionados y tejidos **20**. Son **+2 casos sobre cada brazo por separado** — dos casos, no un porcentaje: con 24 preguntas un porcentaje sugiere una precisión que la muestra no tiene.
+
+Y los brazos son complementarios de la forma que el diseño supone: sobre las 4 difíciles BM25 saca **0/4 y ni siquiera entra en la ventana**, mientras el denso saca 2/4; sobre las derivadas, léxicamente fáciles, BM25 iguala al denso. Ninguno domina, que es el argumento entero para fusionarlos.
+
+**C. El tope de la rúbrica no sirve en este corpus, y las dos formas de arreglarlo fallan distinto** `[m]`. La rúbrica prescribe *«Diversidad por documento: `per_doc_cap` y deduplicación de `doc_id` para evitar que un doc monopolice el top-k»*. Se midieron las dos lecturas posibles:
+
+- **Descartando** el excedente —como se escribe habitualmente— se pierde la respuesta cuando la respuesta es el cuarto pasaje de su capa: **2/4 de ventana contra 4/4**. Tiene la mejor mediana de la tabla (9 y 1) justamente porque cuando acierta, acierta arriba; el costo es el caso que tiró. Es el error silencioso que este proyecto ya pagó dos veces.
+- **Promoviendo** el excedente al frente en vez de tirarlo no pierde nada y por eso **casi no cambia nada**: solo se mueven los 3 primeros de cada capa y lo cosechado sigue en el **61%** de la ventana.
+
+**Lo que se eligió es que las capas se turnen** (`weave`): una de cada una por ronda, el orden interno de cada capa intacto, y la capa que se agota no frena a las otras. Es mejor o empata en **todos** los conteos de aciertos de **las dos** muestras, acota la composición cerca de un tercio **por construcción**, no descarta nada — y **no tiene constante que ajustar**, que es el argumento más fuerte a su favor con muestras de este tamaño.
+
+**D. El reordenador resta, y es la tercera vez que el cross-encoder aparece como el eslabón flojo** `[m]`. Medido tres veces en esta sesión —sobre la fusión cruda, sobre la fusión con tope y sobre la fusión tejida— **pierde casos del top-10 en las dos muestras y no gana ninguno**:
+
+| | 4 a mano | 24 derivadas |
+|---|---:|---:|
+| fusión + tejido | **2/4** | **20/24** |
+| + reordenador | 1/4 | 18/24 |
+
+En la ventana de 30 queda igual (4/4 y 21/24), que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español, el cross-encoder no tiene con qué ordenar. **Pasa a estar apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito, pero un valor por omisión que mide peor no se sostiene porque una rúbrica nombre la etapa.
+
+#### Lo que la medición no establece, y una amenaza nueva
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **28 casos, y los movimientos son de 1 o 2 casos** | se declara, y por eso se decide por **dirección repetida en las dos muestras** y no por magnitud. El tejido se eligió por sus propiedades —no descarta, acota por construcción, sin constante— y no por su conteo | sí, acota el alcance |
+| **El barrido del tope dio 1,1,2,1,1,1,1,1 sobre las 4 a mano** | es un caso que se da vuelta justo en 3 y se vuelve a dar vuelta en 4: **ruido, no una curva**. Presentar «tope 3» como óptimo habría sido inventar una justificación | sí — es la razón de que no haya tope |
+| **El plegado de acentos estaba justificado con un ejemplo que no lo necesita** | `acordará`/`acordara` caen en `acord` con plegado o sin él, porque Snowball ya saca la tilde del sufijo que corta. Lo que el plegado agrega es la **diéresis**: contado sobre el corpus, `antigüedad` aparece **505 veces** y `antiguedad` **15**, y sin plegar son dos palabras. La antigüedad es una columna de toda ficha | no, pero la razón escrita era la equivocada |
+| **Ni el plegado ni el lematizado rescatan el OCR roto** | contadas: 36 apariciones de `antigúedad`, `antigiedad`, `antigliedad`, `antigiiedad`, `antiglledad`. Ninguna normalización de esta capa las une | sí, acota el alcance |
+| **El denso solo llega a la ventana más seguido que el híbrido** (22/24 contra 21/24 en las derivadas) | se declara: el híbrido cambia **un caso de ventana por dos de top-10**. Con el tejido no hay configuración que gane las dos cosas | sí, acota el alcance |
+| **La medición llama al módulo que se entrega** | corrección de método sobre M10, que medía su propia copia de BM25 | — |
+
+**Lo que sí establece**: que la fusión suma +2 casos sobre cada brazo por separado, que la etapa de diversidad hace falta y que la forma que prescribe la rúbrica es la peor de las tres en este corpus, y que el reordenador resta en las dos muestras.
+
+**Lo que no establece**: cuánto acierta el sistema. Eso sigue siendo #36. Y queda a la vista un modo de falla que ninguna de estas etapas toca: sobre el caso testigo el recuperador trae el `Art. 7° j)` —servicio militar— cuando la respuesta es el `Art. 7° h)`. **Acierta el artículo y falla el inciso**, porque los incisos de un mismo artículo son casi idénticos como texto. Es exactamente el hueco que la expansión por grafo de #27 tiene que cubrir, y la segunda medición independiente de que la recuperación sola no alcanza.
+
+
 # E. Decisiones vigentes
 
 **El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.
@@ -616,7 +689,7 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Quedan `mmarco-mMiniLMv2-L12-H384-v1` para reordenar y **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 del reordenador y no por la separación controlada, que ordena los modelos al revés.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, pero pierde casos del top-10 en las dos muestras y no gana ninguno, que es la separación de 0,446 de M4 llegando río abajo. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos. `[i]` **Es un supuesto, no una medición.** Que los números se computen aparte no garantiza que el redactor los transcriba sin alterarlos, y ninguna de las siete métricas de la rúbrica lo atrapa — la más cercana, *Formato/contrato*, verifica la forma y no el contenido. La **fidelidad de la redacción** mide justamente eso. La rúbrica ya la pide —*Faithfulness/Attribution* y *Hallucination rate*, lámina 43— y lo que agregamos es **calcularla contra la ficha tipada, sin modelo juez**, igual que `label_resolution` resuelve una etiqueta contra el corpus.
 

@@ -23,6 +23,7 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
     make fetch-corpus ocr-corpus       # baja los PDF y les rehace la capa de texto
     make run-pipeline                  # parse-corpus -> build-graph -> verify-corpus
+    make measure-retrieval             # qué aporta cada etapa del recuperador (§M11)
     make check-all                     # ruff y los tests, antes de un commit
 
 Los nombres son **verbo y después objeto**. Un verbo suelto no alcanza: `build` a secas parece
@@ -312,3 +313,11 @@ encima del relevante.
 propósito, y veinticuatro **derivadas del grafo** sin intervención. Su protocolo y sus amenazas a
 la validez —el tokenizador que lisiaba a BM25, las dos oportunidades por pasaje, y que un título
 no es una pregunta— están auditadas una por una en `docs/ESTADO.md` §M10.
+
+`M11` mide qué aporta cada etapa del pipeline híbrido sobre esas mismas dos muestras, y es el
+`Weighted/RRF gain` que pide la rúbrica de Teoría 1: fusionar los dos brazos suma **+2 casos de
+24** sobre cada uno por separado. Deja dos resultados incómodos anotados en `docs/ESTADO.md` §M11
+— el reordenador **resta** en las dos muestras y quedó apagado por omisión, y la *diversidad por
+documento* que prescribe la rúbrica, implementada como tope, es la peor de las tres variantes en
+este corpus. A diferencia de M10, llama al módulo que se entrega y no a una copia: una medición de
+una reimplementación mide la reimplementación.

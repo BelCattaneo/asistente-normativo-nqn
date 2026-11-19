@@ -191,8 +191,8 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <rect x="420" y="442" width="286" height="68" rx="9" fill="#eaf0f7" stroke="#1d4e89" stroke-width="1.4"/>
   <text class="bt" x="434" y="464" fill="#1d4e89">3 · RECUPERACIÓN</text>
   <text class="tag" x="692" y="463" fill="#1d4e89" text-anchor="end">T1</text>
-  <text class="bm" x="434" y="484">BM25 + denso → RRF → cross-encoder</text>
-  <text class="bs" x="434" y="502">30 candidatos → 5 pasajes</text>
+  <text class="bm" x="434" y="484">BM25 + denso → RRF → tejido por capa</text>
+  <text class="bs" x="434" y="502">30 candidatos → 5 pasajes · reordenador medido y apagado</text>
   <path class="ln" d="M366,476 H416" marker-end="url(#a)" marker-start="url(#a)"/>
 
   <rect x="420" y="524" width="286" height="68" rx="9" fill="#f8f0e6" stroke="#b5651d" stroke-width="1.4"/>
@@ -494,7 +494,8 @@ autoridad tramitar la misma con la anticipación  [ ... ]  Con sueldo</code></pr
 <tr><td><b>BM25</b></td><td><code>rank_bm25</code></td><td>Coincidencia léxica. Encuentra «justas internacionales» porque las palabras <em>están</em>. No es un modelo: es una fórmula estadística calculada al vuelo.</td></tr>
 <tr><td><b>Denso</b></td><td><code>sentence-transformers</code></td><td>Coincidencia semántica. Encuentra el pasaje aunque el usuario escriba «torneo» donde la norma dice «justas».</td></tr>
 <tr><td><b>Fusión RRF</b></td><td>— (propio)</td><td>Combina ambas listas usando solo las posiciones, no los puntajes. Doce líneas en <code>raglib/fusion.py</code>: <code>1/(k+rank+1)</code> con k=60.</td></tr>
-<tr><td><b>Reranker</b></td><td><code>sentence-transformers</code> · CrossEncoder</td><td>Mira la consulta y el pasaje <em>juntos</em> y puntúa qué tan bien se responden. Es lento, por eso corre sobre los 30 candidatos que entrega la fusión y no sobre el corpus entero.</td></tr>
+<tr><td><b>Tejido por capa</b></td><td>— (propio)</td><td>Hace que las tres capas se turnen, una por ronda. Existe porque lo cosechado son <b>páginas enteras</b> (mediana 348 palabras contra 50 del decreto) y gana la fusión por tamaño: se queda con el 63% de la ventana. Es la <i>diversidad por documento</i> de la rúbrica, pero sin tope — un tope o descarta la respuesta cuando es el cuarto pasaje de su capa, o no cambia nada (§M11).</td></tr>
+<tr><td><b>Reranker</b> <span class="muted">(apagado)</span></td><td><code>sentence-transformers</code> · CrossEncoder</td><td>Mira la consulta y el pasaje <em>juntos</em> y puntúa qué tan bien se responden. Lento, así que correría sobre los 30 de la fusión y no sobre el corpus. <b>Medido, pierde</b>: en las dos muestras de §M11 saca casos del top-10 y no mete ninguno. Queda disponible y lo vuelve a medir #36.</td></tr>
 <tr><td><b>Expansión por grafo</b></td><td><code>networkx</code></td><td>Del pasaje a su artículo, y del artículo a los que lo <em>condicionan</em> y a su trámite. Es lo que trae el <code>Art. 7°</code> cuando el retriever solo encontró el <code>Art. 6°</code>. Determinista: es un lookup, no una similitud.</td></tr>
 </tbody></table></div>
 
@@ -504,7 +505,7 @@ autoridad tramitar la misma con la anticipación  [ ... ]  Con sueldo</code></pr
 
 <div class="warn">
 <b>Los modelos que trae la cátedra están entrenados en inglés y nuestro corpus es en español.</b> Medimos el cross-encoder <code>ms-marco-MiniLM-L-6-v2</code> con el mismo contenido en los dos idiomas: en inglés separa un pasaje relevante de uno irrelevante por <b>9,948</b> puntos; en español, por <b>0,446</b>. El poder de discriminación cae 22 veces. Al cambiarlo por <code>mmarco-mMiniLMv2-L12-H384-v1</code>, multilingüe, la separación sube a <b>3,791</b> — 8,5 veces mejor, cambiando un string de configuración.<br><br>
-Esto no es cosmético: <b>toda la política de abstención depende de poner un umbral sobre ese puntaje</b>, y con 0,446 de separación no hay umbral posible. El paper argentino de Bossero (UNLaM, 55 JAIIO 2026) llega a lo mismo por otro lado: su similitud coseno se mantiene entre 0,71 y 0,77 mientras la precisión varía entre 0,00 y 0,40 — desvío estándar de 0,021. El puntaje no contiene información sobre relevancia.
+Esto no es cosmético, y tuvo dos consecuencias. <b>Toda la política de abstención depende de poner un umbral sobre ese puntaje</b>, y con 0,446 de separación no hay umbral posible. Y medido ya dentro del pipeline, el reordenador multilingüe <b>tampoco ordena</b>: resta casos del top-10 en las dos muestras de §M11, así que la etapa quedó apagada por omisión. La rúbrica la nombra, pero su valor por omisión lo fija la medición. El paper argentino de Bossero (UNLaM, 55 JAIIO 2026) llega a lo mismo por otro lado: su similitud coseno se mantiene entre 0,71 y 0,77 mientras la precisión varía entre 0,00 y 0,40 — desvío estándar de 0,021. El puntaje no contiene información sobre relevancia.
 </div>
 
 <p class="muted"><code>torch</code> aparece como dependencia de <code>sentence-transformers</code>, no porque lo uses directo. En tu M4 Pro corre sobre Metal (backend MPS), lo cual importa para la decisión de despliegue de §11.</p>
@@ -956,6 +957,6 @@ Los números comparativos de embeddings en español (jina 52,12 · bge-m3 47,75 
 </div>
 
 <footer>
-Documento de trabajo. Las mediciones citadas (degradación OCR, separación del cross-encoder, cosecha del corpus, límites de Docker) están en <code>docs/ESTADO.md</code> §D, con sus scripts en <code>scripts/measurements/</code> —M1 a M5; M6 y M7 todavía no están scripteadas—. Las referencias externas están en <code>docs/ESTADO.md</code> §C.
+Documento de trabajo. Las mediciones citadas (degradación OCR, separación del cross-encoder, cosecha del corpus, límites de Docker) están en <code>docs/ESTADO.md</code> §D, con sus scripts en <code>scripts/measurements/</code> —M1 a M5, M10 y M11; M6 a M9 salieron de la cadena de ingesta y del grafo, no de un script aparte—. Las referencias externas están en <code>docs/ESTADO.md</code> §C.
 </footer>
 </div>
