@@ -315,9 +315,15 @@ la validez —el tokenizador que lisiaba a BM25, las dos oportunidades por pasaj
 no es una pregunta— están auditadas una por una en `docs/ESTADO.md` §M10.
 
 `M11` mide qué aporta cada etapa del pipeline híbrido sobre esas mismas dos muestras, y es el
-`Weighted/RRF gain` que pide la rúbrica de Teoría 1: fusionar los dos brazos suma **+2 casos de
-24** sobre cada uno por separado. Deja dos resultados incómodos anotados en `docs/ESTADO.md` §M11
-— el reordenador **resta** en las dos muestras y quedó apagado por omisión, y la *diversidad por
+`Weighted/RRF gain` que pide la rúbrica de Teoría 1: fusionar los dos brazos suma **+2 casos sobre
+BM25 y +5 sobre el denso**, de 24. Deja tres resultados incómodos anotados en `docs/ESTADO.md`
+§M11 — el reordenador **no gana un caso en tres corridas** y quedó apagado por omisión; el
+lematizado español **costaba** un caso por dilución de IDF y se retiró; y la *diversidad por
 documento* que prescribe la rúbrica, implementada como tope, es la peor de las tres variantes en
 este corpus. A diferencia de M10, llama al módulo que se entrega y no a una copia: una medición de
 una reimplementación mide la reimplementación.
+
+La sección se reescribió una vez: la primera versión definía el objetivo de cada caso por
+`(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos — hasta 17
+pasajes ajenos contaban como acierto. Sobreestimaba todas las variantes. La corrección y lo que
+movió están en la tabla de amenazas de §M11.

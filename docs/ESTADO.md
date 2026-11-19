@@ -558,7 +558,7 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 | `paraphrase-multilingual-mpnet-base-v2` | +0,222 | 14/24 | 2/4 |
 | `intfloat/multilingual-e5-base` | +0,055 | 23/24 | 3/4 |
 | **`intfloat/multilingual-e5-large`** | +0,047 | **24/24** | **4/4** |
-| BM25 (referencia, plegado + lematizado) | — | 23/24 | **0/4** |
+| BM25 (referencia, plegado + lematizado) `[!]` | — | 23/24 | **0/4** |
 
 **El hallazgo metodológico importa tanto como la elección.** La separación controlada ordena los modelos **al revés** que su calidad real: el mejor en separación (+0,336) es el peor recuperando (7/24).
 
@@ -587,7 +587,7 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 | amenaza | qué se hizo | ¿cambia la conclusión? |
 |---|---|---|
-| **BM25 estaba lisiado.** El tokenizador crudo no plegaba acentos ni lematizaba, así que `deportivo` y `deportivas` no matcheaban | se rehízo con plegado NFD y Snowball español | **no.** Mejora de 22/24 a 23/24 en los derivados y de 270 a 191 de mediana en los difíciles — y **sigue 0/4** dentro de la ventana |
+| **BM25 estaba lisiado.** El tokenizador crudo no plegaba acentos ni lematizaba, así que `deportivo` y `deportivas` no matcheaban | se rehízo con plegado NFD y Snowball español | **no.** Mejora de 22/24 a 23/24 en los derivados y de 270 a 191 de mediana en los difíciles — y **sigue 0/4** dentro de la ventana. `[!]` **Esta fila quedó desmentida en §M11**: comparaba crudo contra plegado *y* lematizado juntos, así que no vio que plegar solo conseguía el mismo caso. Sobre los 1.507 pasajes el lematizado **cuesta** un caso y se retiró del código |
 | **Dos oportunidades.** Un `(artículo, inciso)` matchea el pasaje de la norma *y* el de su reglamentación, y se tomaba el mejor | se remidió exigiendo solo la norma | **no.** 22/24 contra 22/24; la mediana pasa de 1 a 2 |
 | **Anexos ambiguos.** El `Art. 6°` existe en dos anexos en otros documentos | no aplica: el Régimen tiene **un solo anexo** | — |
 | **Las 4 difíciles las escribí yo sabiendo la respuesta** | no se puede corregir midiendo; se declara. Es la razón de que existan las 24 automáticas | — |
@@ -610,7 +610,9 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 **Pregunta**: el pipeline tiene cuatro etapas y el proyecto las tomó de la rúbrica de Teoría 1, no de una medición sobre este corpus. ¿Cuál gana su lugar? Es el `Weighted/RRF gain` que esa rúbrica pide por nombre.
 
-**Método**: `scripts/measurements/M11_hybrid_pipeline.py` llama al módulo que se entrega, `rag/retrievers/hybrid.py`, y nunca a una copia. Es una corrección de método respecto de M10, que mantenía su propio BM25 — así fue como el tokenizador lisiado quedó escondido una semana: **una medición de una reimplementación mide la reimplementación**. Las dos muestras son las de M10 (4 escritas a mano, 24 derivadas del grafo) y el espacio de búsqueda pasa a los **1.507 pasajes retornables**: el Régimen (124), el Estatuto (639) y lo cosechado (744).
+**Método**: `scripts/measurements/M11_hybrid_pipeline.py` llama al módulo que se entrega, `rag/retrievers/hybrid.py`, y nunca a una copia. Es una corrección de método respecto de M10, que mantenía su propio BM25 — así fue como el tokenizador quedó sin auditar. Las dos muestras son las de M10 (4 escritas a mano, 24 derivadas del grafo) y el espacio de búsqueda pasa a los **1.507 pasajes retornables**: el Régimen (124), el Estatuto (639) y lo cosechado (744).
+
+> **Esta sección se reescribió una vez.** La primera versión definía el objetivo de cada caso por `(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos con sus propios incisos: para `LICENCIA PARA AUSENTARSE DEL PAIS` contaban **17 pasajes del Estatuto** como objetivo, 16 para `SERVICIO MILITAR` y 16 para `LICENCIA ORDINARIA`. Pegarle a cualquiera puntuaba como acierto. Volvía además la «doble oportunidad» —norma y reglamentación— que §M10 había controlado. **Sobreestimaba todas las variantes**, y la que más caía al corregirlo era el brazo denso (18→15), porque lo semánticamente cercano del Estatuto es justo lo que encuentra. El objetivo correcto no es una restricción inventada: es `corpus == regimen` y `nature == norma`, que es la etiqueta que llevan los 31 nodos provisión a los que apunta una arista `grounded_in`.
 
 **Por qué la diversidad es una etapa y no un adorno** `[m]`:
 
@@ -620,64 +622,90 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 | `estatuto` | 639 | 50 |
 | `cosechadas` | 744 | **348** |
 
-Lo cosechado son páginas enteras, no provisiones. Con esa longitud **gana la fusión por tamaño** y se queda con el 63% de la ventana.
+Lo cosechado son páginas enteras, no provisiones. Con esa longitud **gana la fusión por tamaño** y se queda con el 62% de la ventana.
 
-**A. Cada etapa, sobre las dos muestras** `[m]` — puesto del pasaje que contesta; `cosech.` es qué fracción de la ventana ocupa lo cosechado:
+**A. Cada etapa, sobre las dos muestras** `[m]` — `fuera` es cuántos casos la variante no encontró en ninguna posición de lo que devuelve, y `cosech.` qué fracción de lo ofrecido es cosechado:
 
-| | top-10 | top-30 | mediana | cosech. |
-|---|---:|---:|---:|---:|
-| **4 escritas a mano** | | | | |
-| bm25 | 0/4 | 0/4 | — | 82% |
-| denso | 2/4 | 3/4 | 16 | 19% |
-| fusión | 1/4 | 2/4 | 32 | 50% |
-| fusión + `per_doc_cap` que descarta | 2/4 | 2/4 | **9** | 10% |
-| fusión + `per_doc_cap` que promueve | 2/4 | 3/4 | 14 | 49% |
-| **fusión + tejido** | **2/4** | **4/4** | 12 | 35% |
-| fusión + tejido + reordenador | 1/4 | 4/4 | 14 | 35% |
-| **24 derivadas** | | | | |
-| bm25 | 18/24 | 19/24 | 3 | 75% |
-| denso | 18/24 | 22/24 | 2 | 51% |
-| fusión | 19/24 | 20/24 | 2 | 63% |
-| fusión + `per_doc_cap` que descarta | 20/24 | 20/24 | **1** | 10% |
-| fusión + `per_doc_cap` que promueve | 20/24 | 21/24 | 2 | 61% |
-| **fusión + tejido** | **20/24** | **21/24** | 2 | 38% |
-| fusión + tejido + reordenador | 18/24 | 21/24 | 2 | 38% |
+| | top-10 | top-30 | mediana | fuera | cosech. |
+|---|---:|---:|---:|---:|---:|
+| **4 escritas a mano** | | | | | |
+| bm25 | 0/4 | 0/4 | — | 4 | 80% |
+| denso | 2/4 | 3/4 | 16 | 0 | 19% |
+| fusión | 1/4 | 2/4 | 32 | 0 | 50% |
+| fusión + `per_doc_cap` que descarta | 2/4 | 2/4 | — | 2 | 33% |
+| fusión + `per_doc_cap` que promueve | 2/4 | 3/4 | 16 | 0 | 49% |
+| **fusión + tejido** | **2/4** | **4/4** | **11** | 0 | 35% |
+| fusión + tejido + reordenador | 2/4 | 4/4 | 15 | 0 | 35% |
+| **24 derivadas** | | | | | |
+| bm25 | 18/24 | 20/24 | 2 | 2 | 72% |
+| denso | 15/24 | 19/24 | 2 | 3 | 51% |
+| fusión | 19/24 | 20/24 | 2 | 0 | 62% |
+| fusión + `per_doc_cap` que descarta | 19/24 | 19/24 | 1 | 5 | 34% |
+| fusión + `per_doc_cap` que promueve | 19/24 | 20/24 | 2 | 0 | 60% |
+| **fusión + tejido** | **20/24** | **21/24** | 2 | 0 | 37% |
+| fusión + tejido + reordenador | 18/24 | 21/24 | 2 | 3 | 37% |
 
-**B. El `Weighted/RRF gain`, que es lo que pide la rúbrica** `[m]`: sobre las 24 derivadas, BM25 solo acierta 18 en el top-10, el denso solo 18, y los dos fusionados y tejidos **20**. Son **+2 casos sobre cada brazo por separado** — dos casos, no un porcentaje: con 24 preguntas un porcentaje sugiere una precisión que la muestra no tiene.
+**B. El `Weighted/RRF gain`, que es lo que pide la rúbrica** `[m]`: sobre las 24 derivadas y en el top-10, BM25 solo acierta 18, el denso solo 15, y los dos fusionados y tejidos **20**. Son **+2 casos sobre BM25 y +5 sobre el denso** — casos, no porcentajes: con 24 preguntas un porcentaje sugiere una precisión que la muestra no tiene.
 
-Y los brazos son complementarios de la forma que el diseño supone: sobre las 4 difíciles BM25 saca **0/4 y ni siquiera entra en la ventana**, mientras el denso saca 2/4; sobre las derivadas, léxicamente fáciles, BM25 iguala al denso. Ninguno domina, que es el argumento entero para fusionarlos.
+Y los brazos son complementarios de la forma que el diseño supone, **cada uno gana en una muestra distinta**: sobre las 4 difíciles BM25 saca 0/4 y no entra ni en la ventana, mientras el denso saca 2/4; sobre las derivadas, léxicamente fáciles, es al revés y BM25 le saca tres casos al denso. Ninguno domina, que es el argumento entero para fusionarlos.
+
+Un detalle que conviene no suavizar: **sobre las 4 a mano la fusión sola es peor que el denso solo** (1/4 contra 2/4, y la mediana 32 contra 16). Fusionar con un brazo que aporta ruido empuja la respuesta hacia abajo. Lo que lo recupera es el tejido, no la fusión.
 
 **C. El tope de la rúbrica no sirve en este corpus, y las dos formas de arreglarlo fallan distinto** `[m]`. La rúbrica prescribe *«Diversidad por documento: `per_doc_cap` y deduplicación de `doc_id` para evitar que un doc monopolice el top-k»*. Se midieron las dos lecturas posibles:
 
-- **Descartando** el excedente —como se escribe habitualmente— se pierde la respuesta cuando la respuesta es el cuarto pasaje de su capa: **2/4 de ventana contra 4/4**. Tiene la mejor mediana de la tabla (9 y 1) justamente porque cuando acierta, acierta arriba; el costo es el caso que tiró. Es el error silencioso que este proyecto ya pagó dos veces.
-- **Promoviendo** el excedente al frente en vez de tirarlo no pierde nada y por eso **casi no cambia nada**: solo se mueven los 3 primeros de cada capa y lo cosechado sigue en el **61%** de la ventana.
+- **Descartando** el excedente —como se escribe habitualmente— se pierde la respuesta cuando es el cuarto pasaje de su capa: la columna `fuera` pasa de 0 a **5 de 24 y 2 de 4**, y la ventana cae a 19/24. Tiene la mejor mediana de la tabla (1) justamente porque **los casos que perdió son los que la habrían subido**: esa mediana es sesgo de supervivencia, no calidad. Es el error silencioso que este proyecto ya pagó dos veces.
+- **Promoviendo** el excedente al frente en vez de tirarlo no pierde nada y por eso **casi no cambia nada**: solo se mueven los 3 primeros de cada capa y lo cosechado sigue en el **60%** de la ventana.
 
-**Lo que se eligió es que las capas se turnen** (`weave`): una de cada una por ronda, el orden interno de cada capa intacto, y la capa que se agota no frena a las otras. Es mejor o empata en **todos** los conteos de aciertos de **las dos** muestras, acota la composición cerca de un tercio **por construcción**, no descarta nada — y **no tiene constante que ajustar**, que es el argumento más fuerte a su favor con muestras de este tamaño.
+**Lo que se eligió es que las capas se turnen** (`weave`): una de cada una por ronda, el orden interno de cada capa intacto, y la capa que se agota no frena a las otras. Es mejor o empata en **todos** los conteos de aciertos de **las dos** muestras, acota la composición cerca de un tercio **por construcción**, no descarta nada — y **no tiene constante que ajustar**, que es el argumento más fuerte con muestras de este tamaño. Qué capa abre cada ronda no se configura: sale del orden de la fusión.
 
-**D. El reordenador resta, y es la tercera vez que el cross-encoder aparece como el eslabón flojo** `[m]`. Medido tres veces en esta sesión —sobre la fusión cruda, sobre la fusión con tope y sobre la fusión tejida— **pierde casos del top-10 en las dos muestras y no gana ninguno**:
+**D. El lematizado estaba de más, y lo estaba desde el principio** `[m]`. El brazo léxico lematizaba en español con Snowball, y el argumento sonaba impecable: el decreto dice `actividades deportivas` y un directivo escribe `un torneo deportivo`. Separados los dos pasos sobre el corpus completo:
 
-| | 4 a mano | 24 derivadas |
-|---|---:|---:|
-| fusión + tejido | **2/4** | **20/24** |
-| + reordenador | 1/4 | 18/24 |
+| tokenizador | 24 derivadas top-10 | top-30 | mediana | 4 a mano · mediana |
+|---|---:|---:|---:|---:|
+| crudo (la cátedra) | 18/24 | 20/24 | 2 | 966 |
+| **solo plegado (el nuestro)** | **18/24** | **20/24** | **2** | **964** |
+| solo lematizado | 17/24 | 19/24 | 3 | 1044 |
+| plegado + lematizado | 17/24 | 19/24 | 3 | 1030 |
 
-En la ventana de 30 queda igual (4/4 y 21/24), que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español, el cross-encoder no tiene con qué ordenar. **Pasa a estar apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito, pero un valor por omisión que mide peor no se sostiene porque una rúbrica nombre la etapa.
+**El lematizado cuesta un caso en el top-10 y uno en la ventana**, y empeora las dos medianas. La causa es IDF: colapsar palabras distintas en un mismo tallo sube la frecuencia documental de ese tallo y **baja el peso de los términos que discriminan** — y lo cosechado agregó 744 páginas largas para que cada tallo aparezca en más documentos. Medido caso por caso, de los 13 que cambian el lematizado es peor en **10**, así que es mecanismo y no ruido.
 
-#### Lo que la medición no establece, y una amenaza nueva
+`[m]` **Y §M10 había medido lo contrario, correctamente, sobre otro corpus.** Sobre 763 pasajes el paso valía un caso (22/24 → 23/24). Pero esa medición comparaba crudo contra plegado **y** lematizado *juntos*, y nunca vio que **plegar solo conseguía el mismo caso**: los dos pasos eran redundantes, no aditivos. Al triplicarse el corpus la dirección se dio vuelta. La fila correspondiente de §M10 queda corregida.
+
+El plegado se queda, y la tabla es la razón de **no** reclamarlo como mejora: es neutro en las dos muestras. Se queda porque `antigüedad` aparece **505 veces** en el corpus y `antiguedad` **15**, y sin plegar son dos palabras — y la antigüedad es una columna de toda ficha. Ninguna de las 28 preguntas pregunta por antigüedad, que es exactamente por qué estas muestras no pueden opinar. No rescata las 36 apariciones que el OCR rompió en `antigúedad`, `antigiedad`, `antigliedad`, `antigiiedad`, `antiglledad`.
+
+**E. El reordenador no gana un caso, medido tres veces** `[m]`. Es el resultado que más se movió y el que más cuesta leer con honestidad, así que van las tres corridas:
+
+| | 4 a mano top-10 | 24 derivadas top-10 |
+|---|---|---|
+| objetivos con error, con lematizado | 2/4 → **1/4** | 20/24 → **18/24** |
+| objetivos corregidos, con lematizado | 2/4 → **1/4** | 18/24 → 18/24 *(neutro)* |
+| objetivos corregidos, sin lematizado | 2/4 → 2/4 *(neutro)* | 20/24 → **18/24** |
+
+**Los números cambian en cada corrida; la dirección nunca.** En ninguna de las tres gana un caso, y en todas pierde entre uno y dos de 28. En la ventana es neutro siempre, que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español el cross-encoder no tiene con qué ordenar, y 3,791 del multilingüe sigue por debajo de los 9,948 del inglés en dominio.
+
+Queda **apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito. Dos casos de 28 son evidencia fina y lo que la sostiene es la consistencia de la dirección, no la magnitud; **#36 vuelve a decidir** con el set grande.
+
+#### Amenazas a la validez, auditadas una por una
 
 | amenaza | qué se hizo | ¿cambia la conclusión? |
 |---|---|---|
-| **28 casos, y los movimientos son de 1 o 2 casos** | se declara, y por eso se decide por **dirección repetida en las dos muestras** y no por magnitud. El tejido se eligió por sus propiedades —no descarta, acota por construcción, sin constante— y no por su conteo | sí, acota el alcance |
-| **El barrido del tope dio 1,1,2,1,1,1,1,1 sobre las 4 a mano** | es un caso que se da vuelta justo en 3 y se vuelve a dar vuelta en 4: **ruido, no una curva**. Presentar «tope 3» como óptimo habría sido inventar una justificación | sí — es la razón de que no haya tope |
-| **El plegado de acentos estaba justificado con un ejemplo que no lo necesita** | `acordará`/`acordara` caen en `acord` con plegado o sin él, porque Snowball ya saca la tilde del sufijo que corta. Lo que el plegado agrega es la **diéresis**: contado sobre el corpus, `antigüedad` aparece **505 veces** y `antiguedad` **15**, y sin plegar son dos palabras. La antigüedad es una columna de toda ficha | no, pero la razón escrita era la equivocada |
-| **Ni el plegado ni el lematizado rescatan el OCR roto** | contadas: 36 apariciones de `antigúedad`, `antigiedad`, `antigliedad`, `antigiiedad`, `antiglledad`. Ninguna normalización de esta capa las une | sí, acota el alcance |
-| **El denso solo llega a la ventana más seguido que el híbrido** (22/24 contra 21/24 en las derivadas) | se declara: el híbrido cambia **un caso de ventana por dos de top-10**. Con el tejido no hay configuración que gane las dos cosas | sí, acota el alcance |
+| **El objetivo de cada caso estaba mal definido.** `(artículo, inciso)` sobre todo el corpus hacía contar hasta 17 pasajes ajenos del Estatuto, y la norma y su reglamentación daban dos oportunidades | se exige `corpus == regimen` y `nature == norma`, que es la etiqueta de los nodos a los que apunta `grounded_in` | **sí, cambió todos los números.** El denso cayó de 18/24 a 15/24 |
+| **La mediana premia a la variante que descarta.** Se calcula sobre los casos que la variante encontró, y los que tiró son los que la habrían subido | se agregó la columna `fuera` al lado, y la mediana se retiene cuando falta más de la mitad de la muestra | **sí** — es por qué `descarta 3` no gana pese a tener mediana 1 |
+| **`fuera` y `mediana` no son comparables entre variantes que devuelven largos distintos.** El reordenador devuelve 30 y el tejido ~100, así que el reordenador «pierde» los que caen fuera de 30 | se declara. Los conteos que **sí** son comparables son top-10 y top-30, que es sobre lo que se decide | sí, acota la lectura |
+| **La composición se dividía por 30.** Un brazo que ofrece 12 candidatos no tiene 30 de los que ser un tercio | se divide por lo que la variante ofreció | no, pero la columna decía menos de lo real |
+| **La fusión no es simétrica.** Un pasaje que un solo brazo encontró en la posición *p* empata exacto con el del otro brazo en *p*, y gana el que se pasó primero | medido: `fuse(lex,den)` y `fuse(den,lex)` difieren en **28 de 28** casos y **no cambian ningún conteo** (solo la mediana de las difíciles, 12 contra 11). Se mantiene porque es exactamente lo que hace `raglib/fusion.py:11` —`sorted(..., reverse=True)` es estable— y divergir en silencio de la referencia sería peor | no |
+| **28 casos, y los movimientos son de 1 o 2 casos** | se declara, y por eso se decide por **dirección repetida** y no por magnitud. El tejido se eligió por sus propiedades —no descarta, acota por construcción, sin constante— y no por su conteo | sí, acota el alcance |
+| **El barrido del tope dio 1,1,2,1,1,1,1,1 sobre las 4 a mano** | un caso que se da vuelta justo en 3 y se vuelve a dar vuelta en 4: **ruido, no una curva**. Presentar «tope 3» como óptimo habría sido inventar una justificación | sí — es la razón de que no haya tope |
+| **El plegado se justificaba con un ejemplo que no lo necesita.** `acordará`/`acordara` caen en `acord` con plegado o sin él | se buscó el caso que sí lo necesita y se contó: la diéresis, `antigüedad` 505 contra `antiguedad` 15 | no, pero la razón escrita era la equivocada |
+| **Las 4 difíciles las escribí yo sabiendo la respuesta** | no se corrige midiendo; se declara. Es la razón de que existan las 24 automáticas | — |
+| **Los 24 derivados no son preguntas, son etiquetas** | se declara, y por eso van las dos muestras | sí, acota el alcance |
 | **La medición llama al módulo que se entrega** | corrección de método sobre M10, que medía su propia copia de BM25 | — |
 
-**Lo que sí establece**: que la fusión suma +2 casos sobre cada brazo por separado, que la etapa de diversidad hace falta y que la forma que prescribe la rúbrica es la peor de las tres en este corpus, y que el reordenador resta en las dos muestras.
+**Lo que sí establece**: que la fusión suma +2 casos sobre BM25 y +5 sobre el denso, que la etapa de diversidad hace falta y que la forma que prescribe la rúbrica es la peor de las tres en este corpus, que el lematizado cuesta un caso por dilución de IDF, y que el reordenador no gana ninguno en tres corridas.
 
 **Lo que no establece**: cuánto acierta el sistema. Eso sigue siendo #36. Y queda a la vista un modo de falla que ninguna de estas etapas toca: sobre el caso testigo el recuperador trae el `Art. 7° j)` —servicio militar— cuando la respuesta es el `Art. 7° h)`. **Acierta el artículo y falla el inciso**, porque los incisos de un mismo artículo son casi idénticos como texto. Es exactamente el hueco que la expansión por grafo de #27 tiene que cubrir, y la segunda medición independiente de que la recuperación sola no alcanza.
 
+---
 
 # E. Decisiones vigentes
 
@@ -689,7 +717,7 @@ En la ventana de 30 queda igual (4/4 y 21/24), que es lo esperable: reordenar no
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, pero pierde casos del top-10 en las dos muestras y no gana ninguno, que es la separación de 0,446 de M4 llegando río abajo. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, y en **tres corridas sucesivas no ganó un solo caso** — pierde entre uno y dos de 28 y en la ventana es neutro, que es la separación de 0,446 de M4 llegando río abajo. Los números cambiaron en cada corrida y la dirección no, que es lo único que sostiene una diferencia de dos casos. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos. `[i]` **Es un supuesto, no una medición.** Que los números se computen aparte no garantiza que el redactor los transcriba sin alterarlos, y ninguna de las siete métricas de la rúbrica lo atrapa — la más cercana, *Formato/contrato*, verifica la forma y no el contenido. La **fidelidad de la redacción** mide justamente eso. La rúbrica ya la pide —*Faithfulness/Attribution* y *Hallucination rate*, lámina 43— y lo que agregamos es **calcularla contra la ficha tipada, sin modelo juez**, igual que `label_resolution` resuelve una etiqueta contra el corpus.
 

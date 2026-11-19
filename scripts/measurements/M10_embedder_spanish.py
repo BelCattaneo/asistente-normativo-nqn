@@ -169,7 +169,7 @@ def lexical(passages: list[dict], cases: list | None = None) -> None:
     stem = snowballstemmer.stemmer("spanish")
 
     def words(text: str) -> list[str]:
-        """Folded and stemmed, because the naive version handicaps BM25.
+        """Folded and stemmed — and §M11 later retired the stemming.
 
         `deportivo` and `deportivas` do not match on raw tokens, and
         `acordará` and `acordara` are two words. Measured: the fair
@@ -177,6 +177,14 @@ def lexical(passages: list[dict], cases: list | None = None) -> None:
         and its median on the hard four from 270 to 191 — better, and
         still 0/4 inside the window. The handicap was real and it did
         not change the conclusion, which is worth knowing separately.
+
+        Kept as it was run, so this script still reproduces the table of
+        §M10. It is **not** what the retriever does now: this comparison
+        never separated folding from stemming, and §M11 separated them
+        over the full 1.507-passage corpus — folding alone got that same
+        case and stemming cost one, by IDF dilution over the 744
+        harvested pages this corpus does not contain.
+        `rag.retrievers.hybrid.tokenize` folds and does not stem.
         """
         folded = unicodedata.normalize("NFD", text.lower())
         folded = "".join(c for c in folded if unicodedata.category(c) != "Mn")
