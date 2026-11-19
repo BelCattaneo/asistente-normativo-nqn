@@ -1,38 +1,39 @@
 """The hybrid retriever: lexical and dense, fused, then woven.
 
 Each stage is here because it was measured over this corpus, in
-`docs/ESTADO.md` §M10 and §M11 — including the one that was measured and
-then **turned off**:
+`docs/ESTADO.md` §M10 and §M11:
 
   BM25        finds «justas internacionales» when the words are there.
               On the 24 cases whose query repeats the sheet's own title
-              it reaches 23 of 24. On four questions written the way a
-              director writes them, sharing no word with the answer, it
-              reaches **0 of 4**.
+              it reaches 18 of 24 in the top ten. On four questions
+              written the way a director writes them, sharing no word
+              with the answer, it reaches **0 of 4** — and does not even
+              enter the window.
   denso       finds the passage when the words differ. The other way
-              round: it carries the four hard ones and is beaten by
-              BM25 on the literal ones.
+              round: it carries the four hard ones, and on the literal
+              ones it is **beaten** by BM25 — 15 of 24 against 18.
   RRF         fuses by position and not by score, which is what lets
               two scales that mean nothing to each other be combined.
   tejido      makes the three layers take turns, because the harvested
               one is whole pages and wins the fusion on length alone.
-  reordenador reads query and passage together. **Off by default**: on
-              both samples of §M11 it loses cases in the top ten and
-              gains none, which is M4's finding arriving downstream.
+  reordenador reads query and passage together. **Off by default**: it
+              has never gained a case in three measurement setups.
 
 Neither arm dominates, which is the whole argument for fusing them —
 and it is `Weighted/RRF gain` of the Teoría 1 rubric, the improvement of
 the hybrid over each signal on its own. Measured on the 24 derived
-cases: BM25 18, denso 18, the two fused and woven **20**.
+cases, in the top ten: BM25 18, denso 15, the two fused and woven
+**20**. On the four by hand the fusion alone is *worse* than the dense
+arm (1 of 4 against 2) and the weave is what recovers it.
 
-Three things here are ours rather than the cátedra's, and all three were
-measured before being chosen. The tokeniser folds and stems in Spanish:
-`raglib.simple_tokenize` lowercases and splits, which leaves `deportivo`
-and `deportivas` as different words and cost BM25 a point of 24. The
-weave replaces the rubric's `per_doc_cap`, for the reason written where
-it is defined. And the dense arm carries the `query:`/`passage:` prefixes
-that E5 was trained to expect — forgetting them is not a worse reading
-of the model, it is asking it a question in a form it was never taught.
+Two things here are ours rather than the cátedra's. The tokeniser folds
+accents, for the reason written at `tokenize` — and it does **not** stem,
+which is a step this module carried until §M11 measured it costing a
+case of 24. The weave replaces the rubric's `per_doc_cap`, for the reason
+written where it is defined. The dense arm's `query:`/`passage:` prefixes
+are not ours: they are E5's own convention, and forgetting them is not a
+worse reading of the model but asking it a question in a form it was
+never taught.
 """
 
 from __future__ import annotations
@@ -50,9 +51,14 @@ from pathlib import Path
 DENSE = "intfloat/multilingual-e5-large"
 ASK, SAY = "query: ", "passage: "
 #: The multilingual cross-encoder M5 chose over the cátedra's English one.
-#: Available and **not the default**: measured over both samples of M11 it
-#: costs a case of 4 and two of 24 in the top ten and never gains one.
-#: `Hybrid(reranker=RERANKER)` turns it on, which is how M11 measures it.
+#: Available and **not the default**. It has now been measured in three
+#: setups — the first with the target of each case defined wrongly, then
+#: corrected, then with the stemming gone — and in none of them did it
+#: gain a case: it costs two of the 24 derived in the top ten and is
+#: neutral on the 4 by hand. Two cases of 28 is thin evidence, which is
+#: why the direction being the same in all three is what carries it, and
+#: #36 re-decides with the large set.
+#: `Hybrid(reranker=RERANKER)` turns it on, which is how §M11 measures it.
 RERANKER = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 
 #: How many candidates each arm offers, and how wide the window is that
@@ -71,39 +77,41 @@ _WORD = re.compile(r"\w+")
 
 
 def tokenize(text: str) -> list[str]:
-    """Words, folded and stemmed, for the lexical arm.
+    """Words, accent-folded, for the lexical arm. **No stemming.**
 
-    Spanish inflects, and a legal text and a director's question inflect
-    differently: the decree says `actividades deportivas` and the
-    director writes `un torneo deportivo`. Without stemming those share
-    nothing. Measured in §M10: folding and stemming moves BM25 from 22
-    of 24 to 23, and its median on the hard questions from 270 to 191.
+    Stemming was here and was measured out, which is worth keeping in
+    the open because the argument for it sounded right: Spanish inflects,
+    the decree says `actividades deportivas` and a director writes `un
+    torneo deportivo`, and without a stemmer those share nothing.
+    Measured over the 1.507-passage corpus (§M11) it **costs** a case of
+    24 in the top ten and in the window, takes the median from 2 to 3,
+    and on the four hard questions takes it from 964 to 1030:
 
-    The two steps are not redundant, but less overlapping than it looks:
-    Snowball's Spanish stemmer already drops the accent of the suffixes
-    it cuts, so `acordará` and `acordara` meet at `acord` either way.
-    What folding adds is the diaeresis, which the stemmer keeps —
-    counted over the corpus, `antigüedad` appears 505 times and
-    `antiguedad` 15, and seniority is a column of every ficha. It does
-    not rescue the 36 occurrences the OCR broke into `antigiedad` or
-    `antiglledad`: nothing at this layer does.
+      crudo (la cátedra)   18/24 · mediana 2
+      solo plegado         18/24 · mediana 2
+      solo lematizado      17/24 · mediana 3
+      plegado + lematizado 17/24 · mediana 3
+
+    The mechanism is IDF: collapsing distinct words onto one stem raises
+    that stem's document frequency, which lowers the weight of exactly
+    the terms that discriminate — and the harvested layer added 744 long
+    pages for every stem to appear in. §M10 had measured the opposite
+    over 763 passages, where the step was worth a case; it compared raw
+    against folded **and** stemmed together, so it never saw that
+    folding alone got that same case.
+
+    Folding stays, and the table above is why it is not claimed as a
+    gain: it is **neutral** on both samples. It is kept because
+    `antigüedad` appears 505 times in the corpus and `antiguedad` 15,
+    and unfolded those are two words. Seniority is a column of every
+    ficha, and no query in these 28 cases asks about it — which is
+    precisely why the samples cannot speak to it. It does not rescue the
+    36 occurrences the OCR broke into `antigiedad` or `antiglledad`:
+    nothing at this layer does.
     """
-    stemmer = _stemmer()
     folded = unicodedata.normalize("NFD", (text or "").lower())
     folded = "".join(c for c in folded if unicodedata.category(c) != "Mn")
-    return [stemmer.stemWord(word) for word in _WORD.findall(folded)]
-
-
-def _stemmer() -> object:
-    global _CACHED_STEMMER
-    if _CACHED_STEMMER is None:
-        import snowballstemmer
-
-        _CACHED_STEMMER = snowballstemmer.stemmer("spanish")
-    return _CACHED_STEMMER
-
-
-_CACHED_STEMMER = None
+    return _WORD.findall(folded)
 
 
 def fuse(*ranked: list[int], k: float = RRF_K) -> list[int]:
@@ -114,6 +122,18 @@ def fuse(*ranked: list[int], k: float = RRF_K) -> list[int]:
     no honest way to add those, and every way of normalising them
     smuggles in an assumption about their distributions. Positions have
     no units.
+
+    **It is not symmetric in its arguments.** A passage found only by the
+    first list at position p scores exactly what a passage found only by
+    the second at the same p does, and that tie is broken by insertion
+    order — so the first list wins it. Measured, `fuse(lexical, dense)`
+    and `fuse(dense, lexical)` differ on all 28 cases of §M11, and
+    change no hit count on either sample (only the median of the hard
+    four, 12 against 11). It is kept because it is exactly what
+    `raglib/fusion.py:11` does — `sorted(..., reverse=True)` is stable,
+    so the cátedra's version breaks ties the same way — and a silent
+    divergence from the reference implementation would be worse than a
+    declared asymmetry that costs nothing.
     """
     scores: dict[int, float] = {}
     for order in ranked:
@@ -129,21 +149,25 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
     `per_doc_cap`. A cap is the wrong instrument for *this* corpus: the
     harvested layer is 744 whole pages of median 348 words against the
     decree's 124 provisions of median 50, so it wins the fusion on length
-    and takes 63% of the window. Capping it either discards the answer when
+    and takes 62% of the window. Capping it either discards the answer when
     the answer is the fourth of its layer, or — pushing the overflow back
     instead of dropping it — barely changes the composition at all.
     Measured over the 28 cases of M11:
 
-      sin nada      a mano 2/4 en la ventana · derivadas 20/24 · 63% cosechadas
-      descarta 3    a mano 2/4              · derivadas 20/24 · 34%
-      promueve 3    a mano 3/4              · derivadas 21/24 · 61%
-      round robin   a mano 4/4              · derivadas 21/24 · 38%
+      sin nada      a mano 2/4 en la ventana · derivadas 20/24 · 62% cosechadas
+      descarta 3    a mano 2/4              · derivadas 19/24 · 34%
+      promueve 3    a mano 3/4              · derivadas 20/24 · 60%
+      round robin   a mano 4/4              · derivadas 21/24 · 37%
 
     Taking turns is best or tied-best on every hit count of both samples,
     bounds the composition near a third per layer **by construction**, and
     discards nothing — so there is no cap to tune and no number here that
     had to be chosen. A layer with fewer candidates simply runs out and the
     others go on.
+
+    Which layer opens each round is not arbitrary and is not configured:
+    `queues` is filled in fused order, so the layer whose best candidate
+    ranked highest goes first and keeps that first turn throughout.
     """
     queues: dict[str, list[int]] = {}
     for i in order:
@@ -204,12 +228,20 @@ def load_corpus(corpus: Path = CORPUS) -> list[dict]:
     Stable because the vector cache is keyed by position: a corpus that
     comes back in a different order would silently pair each passage
     with another's vector, and nothing downstream could tell.
+
+    A layer whose file is missing **raises**. Skipping it would run the
+    retriever over 763 passages instead of 1.507 and answer every
+    question without ever mentioning that half the corpus was not there:
+    the same silent loss the ingestion chain is built to refuse.
     """
     found: list[dict] = []
     for name in RETRIEVABLE:
         path = corpus / f"{name}.json"
         if not path.exists():
-            continue
+            raise FileNotFoundError(
+                f"{path} is missing, so the `{name}` layer would answer nothing — "
+                "run `make parse-corpus`"
+            )
         for record in json.loads(path.read_text(encoding="utf-8")):
             if record.get("text"):
                 found.append({**record, "corpus": name})
@@ -277,7 +309,11 @@ class Hybrid:
 
         import numpy as np
 
-        stamp = f"{self.dense_name.replace('/', '_')}.{len(self.records)}.npy"
+        # `SAY` is in the stamp because it is part of how the vectors were
+        # made: the same model with and without its prefix produces two
+        # different spaces, and a file named only after the model would
+        # serve one as the other.
+        stamp = f"{self.dense_name.replace('/', '_')}.{SAY.strip(': ')}.{len(self.records)}.npy"
         path = (self.cache / stamp) if self.cache else None
         if path and path.exists():
             self._vectors = np.load(path)
@@ -342,7 +378,7 @@ class Hybrid:
         window: int = WINDOW,
         keep: Callable[[dict], bool] | None = None,
     ) -> list[Retrieved]:
-        """Both arms, fused, reordered, and cut to `top`.
+        """Both arms, fused, woven, reordered, and cut to `top`.
 
         `keep` is a predicate on a record, and each arm takes its top
         `PER_ARM` **from inside** what the predicate allows — it is not a
@@ -352,8 +388,23 @@ class Hybrid:
         would throw away about half of every arm, and on a narrow
         predicate, nearly all of it. The escalafón filter of #26 is
         exactly that kind of predicate.
+
+        Both guards below are there because the failure they catch is
+        silent — fewer passages than asked for, with nothing in the
+        result saying so.
         """
+        if top > window:
+            raise ValueError(
+                f"asked for {top} passages out of a window of {window}: the window "
+                "is the cut, so the extra would never be returned"
+            )
         allowed = {i for i, r in enumerate(self.records) if keep(r)} if keep else None
+        if allowed is not None and not allowed:
+            # The project has already shipped this bug once, as `escalafon`
+            # accepting any string: `'docente'` against a corpus that
+            # stores `'Docente'` matches nothing, and a silent empty
+            # result reads exactly like a question with no answer.
+            raise ValueError("the `keep` predicate allows no record in the corpus")
         lexical = self.lexically(question, PER_ARM, allowed)
         dense = self.densely(question, PER_ARM, allowed)
 
@@ -362,7 +413,7 @@ class Hybrid:
         if not order:
             return []
 
-        if self.reranker:
+        if self.reranker is not None:
             pairs = [(question, self.records[i]["text"]) for i in order]
             scores = self.reranker.predict(pairs)
             ranked = sorted(zip(order, scores, strict=True), key=lambda s: -s[1])

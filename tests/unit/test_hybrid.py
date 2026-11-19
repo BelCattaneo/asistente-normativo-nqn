@@ -22,15 +22,29 @@ def layered(*layers: str) -> list[dict]:
     return [{"corpus": name, "text": name} for name in layers]
 
 
-def test_the_tokeniser_stems():
-    """`deportivo` and `deportivas` have to be one word for BM25.
+def test_the_tokeniser_does_not_stem():
+    """Which is the opposite of what this module did at first.
 
-    The cátedra's `simple_tokenize` lowercases and splits, which leaves
-    them as two. Measured in §M10: that costs BM25 a case of 24 and 79
-    places of median on the hard questions.
+    Stemming `deportivas` to meet `deportivo` is the obvious move and it
+    was measured out: over the 1.507-passage corpus it costs a case of
+    24 in the top ten and in the window, because collapsing words onto
+    one stem lowers the IDF of the terms that discriminate. The test is
+    here so the step is not reintroduced on the strength of the argument
+    that sounds right (§M11).
     """
-    assert tokenize("deportivo") == tokenize("deportivas")
-    assert tokenize("Licencias") == tokenize("licencia")
+    assert tokenize("deportivas") != tokenize("deportivo")
+    assert tokenize("Licencias") == ["licencias"]
+
+
+def test_the_tokeniser_drops_punctuation():
+    """Which splitting on whitespace would not, and the corpus is made of
+
+    `Art. 6°-`, `inciso h)` and `Decreto 1.429/73`. With the punctuation
+    glued on, a query saying `art 7` never matches a passage saying
+    `Art. 7°-`.
+    """
+    assert tokenize("Art. 6°- inciso h)") == ["art", "6", "inciso", "h"]
+    assert tokenize("Decreto 1.429/73") == ["decreto", "1", "429", "73"]
 
 
 def test_the_tokeniser_folds_the_diaeresis():
@@ -88,21 +102,40 @@ def test_the_flat_layer_and_the_forms_are_not_retrievable():
     assert "indice" not in RETRIEVABLE
 
 
+def written(tmp_path, **layers) -> None:
+    """Write one json file per layer, so `load_corpus` finds all three."""
+    import json
+
+    for name in RETRIEVABLE:
+        (tmp_path / f"{name}.json").write_text(json.dumps(layers.get(name, [])))
+
+
 def test_only_records_with_text_enter_the_index(tmp_path):
     """One without it would take a position in the vector matrix and
 
     pair every later passage with another's vector.
     """
-    import json
-
-    (tmp_path / "regimen.json").write_text(json.dumps([
+    written(tmp_path, regimen=[
         {"text": "con texto", "article": 1},
         {"article": 2},
         {"text": "", "article": 3},
-    ]))
+    ])
     found = load_corpus(tmp_path)
     assert [r["article"] for r in found] == [1]
     assert found[0]["corpus"] == "regimen"
+
+
+def test_a_missing_layer_is_reported_and_not_skipped(tmp_path):
+    """Skipping it would retrieve over 763 passages instead of 1.507 and
+
+    answer every question without saying half the corpus was absent.
+    """
+    import pytest
+
+    written(tmp_path, regimen=[{"text": "algo"}])
+    (tmp_path / "cosechadas.json").unlink()
+    with pytest.raises(FileNotFoundError, match="cosechadas"):
+        load_corpus(tmp_path)
 
 
 def test_a_result_says_which_arm_found_it():
@@ -166,12 +199,14 @@ def test_the_weave_does_not_care_how_many_layers_there_are():
 
 
 def test_the_reranker_is_off_by_default():
-    """It was measured and it lost: on both samples of §M11 it costs cases
+    """Measured in three setups and never once gaining a case.
 
-    in the top ten (2/4 to 1/4, 20/24 to 18/24) and gains none. The model
-    stays available under `RERANKER`, which is what M11 passes to measure
-    it, but a default that measures worse is not defensible because a
-    rubric names the stage.
+    The first of the three defined each case's target by `(article,
+    inciso)` over the whole corpus, so hitting any of 17 unrelated
+    Estatuto passages counted; the second corrected that; the third
+    dropped the stemming. The numbers moved every time — neutral on the
+    derived sample in one of them — and the **direction never did**.
+    That consistency is what carries two cases of 28; #36 re-decides.
     """
     import inspect
 
@@ -247,3 +282,42 @@ def test_an_empty_corpus_says_so_instead_of_failing_later():
 
     with pytest.raises(ValueError, match="parse-corpus"):
         Hybrid(records=[])
+
+
+def test_asking_for_more_than_the_window_is_refused():
+    """The window is the cut, so the extra would never arrive — and the
+
+    caller would get fewer passages than it asked for with nothing in
+    the result saying why.
+    """
+    import pytest
+
+    retriever = indexed("licencia", "matrimonio", "antigüedad", "estudio", "torneo")
+    with pytest.raises(ValueError, match="window"):
+        retriever.search("licencia", top=40, window=30)
+
+
+def test_a_predicate_that_allows_nothing_is_refused():
+    """This project has already shipped the bug it catches: `escalafon`
+
+    accepting any string, so `'docente'` against a corpus storing
+    `'Docente'` matched nothing. An empty result reads exactly like a
+    question that has no answer.
+    """
+    import pytest
+
+    retriever = indexed("licencia", "matrimonio", "antigüedad", "estudio", "torneo")
+    with pytest.raises(ValueError, match="keep"):
+        retriever.search("licencia", keep=lambda r: r["corpus"] == "no existe")
+
+
+def test_the_fusion_is_asymmetric_and_that_is_on_purpose():
+    """A passage found only by the first list at position p ties exactly
+
+    with one found only by the second at the same p, and insertion order
+    breaks it. Kept because `raglib/fusion.py:11` does the same —
+    `sorted(..., reverse=True)` is stable — and measured in §M11 to
+    change no hit count on either sample.
+    """
+    assert fuse([10, 11], [20, 21]) == [10, 20, 11, 21]
+    assert fuse([20, 21], [10, 11]) == [20, 10, 21, 11]
