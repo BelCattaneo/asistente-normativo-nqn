@@ -9,6 +9,9 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 ## Documentación
 
 - `docs/ESTADO.md` — estado del proyecto: corpus, mediciones, decisiones vigentes y riesgos abiertos.
+- `docs/INFORME.md` — guion de armado del informe técnico que pide la consigna: las siete secciones,
+  de dónde sale cada una, y qué falta construir antes de poder escribirla. Guarda punteros y no
+  números, para que no haya un segundo lugar donde queden viejos.
 - `docs/architecture/arquitectura.html` — arquitectura: diagrama, recorrido de un caso real, plan de épicas.
 - `docs/architecture/epica-1.html` — qué dejó la épica ①: el corpus, los tres planes que la medición tiró
   abajo, lo que los documentos sabían de sí mismos, y el método que quedó.

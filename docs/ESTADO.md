@@ -791,6 +791,22 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 3. **Abandono en las aclaraciones.** 53,33% en Tlaxcala. Para directivos apurados, el sistema epistémicamente correcto que pregunta antes de responder pierde la mitad de los usuarios.
 4. **La recuperación geométrica puede no alcanzar en los diagramas de carriles.** `[m]` Sobre tablas está medido y funciona (7 columnas con clustering ingenuo). `[i]` Sobre los carriles —donde la estructura son flechas entre cajas, no una grilla— **no está medido**, y al soltar el VLM **no queda fallback generativo**. Mitigación si falla: transcribir a mano los circuitos de las licencias del POC, que son acotados, y declararlo en el informe.
 
+**Mediciones pendientes, con lo que ya se sabe de cada una**
+
+1. **HyDE, y las estrategias de consulta de la lámina 28** `[i]` — no medido. La materia las nombra y atacan exactamente el agujero que §M11 dejó a la vista: sobre las 4 preguntas escritas como las escribe un directivo, BM25 saca **0/4** y no entra ni en la ventana, y el denso **2/4**, porque la pregunta no comparte una palabra con la respuesta («me caso el mes que viene» contra «matrimonio del agente»). Lámina 28 lista **query rewriting**, **query decomposition**, **HyDE** y **multi-query diversificado**; lámina 27 agrega recuperación **iterativa, recursiva y adaptativa**.
+
+   **Factibilidad comprobada, resultado no** `[m]`. Se probó el generador —`qwen2.5-coder:14b` local— con un prompt genérico que solo pide *«nombrá la situación con el término formal que usaría la norma»*, sin filtrar ninguna respuesta. Para «me caso el mes que viene, cuántos días me dan» devolvió un párrafo que contiene **`licencia por matrimonio`**, `días corridos` y `goce de haberes`: justo el vocabulario del `Art. 6° inciso g)` que la pregunta original no tiene. Eso es la condición que HyDE necesita para funcionar y se cumple. **Lo que falta es medirlo** sobre las dos muestras de §M11 con los objetivos corregidos.
+
+   **Por qué quedó pendiente**: 28 generaciones con un modelo de 9 GB en una máquina que ya está con el swap al 96%. El plan es `qwen2.5:3b` (~2 GB), cacheando las generaciones en un JSON para que el modelo se cargue una vez. Si funciona con 3B el hallazgo es **más** fuerte, no más débil.
+
+   **Amenaza a declarar cuando se mida**: el prompt lo escribí yo conociendo el dominio. Está escrito una sola vez y en genérico —no hay una variante por caso— pero no es ciego, y eso va dicho. Las 24 derivadas del grafo son la contramuestra, porque esas etiquetas no las elegí.
+
+2. **La expansión por grafo** `[i]` — no medida, es #27. Ninguna medición importa `kg.query.closure`: el grafo aparece en §M11 **solo como anotador**, derivando los 24 casos de las aristas `grounded_in`, no como componente bajo prueba. La pregunta que falta: entrando por el pasaje que el recuperador trajo, ¿la clausura alcanza la provisión correcta y las condiciones del `Art. 7°`? Es la medición que decide si el grafo compra lo que §M9 dice que compra.
+
+   Hay un número viejo que **no vale**: una «prueba de vecindario» que daba 1/4 se calculó con la definición de objetivo que §M11 corrigió (contaba hasta 17 pasajes ajenos del Estatuto). Queda anulada.
+
+3. **Métricas de agentes** — no existen porque los agentes no existen (épica ④). La lámina 5 pide «coherencia de decisiones, calidad del diálogo entre agentes, redundancia evitada, latencia», y la lámina 44 agrega **Abstención correcta** y **Faithfulness/Attribution**. Es la mitad de la sección «Evaluación» del informe que hoy está vacía.
+
 **Preguntas sin responder**
 
 - ¿El acceso a los directivos es directo o a través del equipo de capacitación? Condiciona qué se promete sobre el set de evaluación.
