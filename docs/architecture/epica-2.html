@@ -7,7 +7,7 @@
   <p class="sub">Trabajo final · PLN III · FIUBA — el grafo normativo: qué une, qué deja a la vista, y qué declara que no sabe · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a></p>
 </header>
 
-<p class="lead">La épica ② entregó <b>408 nodos y 420 aristas</b>. Pero lo que más vale no es lo que el grafo une: es lo que, al unirlo, quedó a la vista — <b>46 de las 86 hojas descansan en una norma que el corpus no tiene</b>, y hasta ahora nadie podía contarlo.</p>
+<p class="lead">La épica ② entregó <b>408 nodos y 420 aristas</b> — hoy <b>568 y 437</b>, después de que §M15 leyera el estatuto del escalafón general. Pero lo que más vale no es lo que el grafo une: es lo que, al unirlo, quedó a la vista — <b>46 de las 86 hojas descansan en una norma que el corpus no tiene</b>, y hasta ahora nadie podía contarlo.</p>
 
 <div class="warn">
 <p><b>Esta página se corrigió.</b> Su primera versión medía el grafo <b>estructuralmente</b> —nodos, aristas, conservación contra el corpus— y de ahí concluía que la clausura entregaba la propiedad que el diseño pedía. La medición <b>funcional</b> —qué alcanza una clausura desde donde el índice deja al sistema— no se había hecho, y al hacerla dio dos resultados que contradicen lo que esta página afirmaba: el caso testigo <b>no camina entero</b>, y <b>140 de 408</b> clausuras alcanzan cero nodos. Las dos correcciones están marcadas abajo. Los conteos estructurales de §3 a §6 se mantienen: eran correctos y siguen siéndolo.</p>
@@ -49,7 +49,7 @@ B:  sheet 43 «LICENCIA ESPECIAL DEPORTIVA»
 <p>Lo que esto <b>no</b> dice es que el grafo no sirva: las once condiciones que une no las trae ningún buscador, y son la diferencia entre una respuesta correcta y una administrativamente falsa. Lo que dice es que <b>la cobertura de la clausura es una medición que faltaba</b>, y que hacerla cambia qué significan los números del recuperador.</p>
 </div>
 
-<p>Que esa propiedad se sostenga exige que la clausura entre igual desde cualquier lado — un pasaje, una hoja, una licencia catalogada — y llegue al mismo conjunto. Y exige que <b>no se desborde</b>, que se cumple: remedida sobre los 408 nodos tiene <b>mediana 4</b> y <b>máximo 16</b>. <code>supported_by</code> se camina en un solo sentido, porque desde <code>Form. N° 002</code> volver atrás alcanzaría las treinta hojas que también lo piden y no comparten nada más.</p>
+<p>Que esa propiedad se sostenga exige que la clausura entre igual desde cualquier lado — un pasaje, una hoja, una licencia catalogada — y llegue al mismo conjunto. Y exige que <b>no se desborde</b>, que se cumple: remedida sobre los 408 nodos de entonces tenía <b>mediana 4</b> y <b>máximo 16</b>, y sobre los 568 de hoy <b>mediana 0</b> y <b>máximo 22</b> — las 160 provisiones que el EPCAPP agregó son casi todas sin arista, y eso baja la mediana sin desbordar nada. <code>supported_by</code> se camina en un solo sentido, porque desde <code>Form. N° 002</code> volver atrás alcanzaría las treinta hojas que también lo piden y no comparten nada más.</p>
 
 <div class="warn">
 <p><b>Pero el problema no era el desborde, era lo contrario, y nadie lo había contado:</b> <b>140 de las 408</b> clausuras alcanzan <b>cero</b> nodos. Y el desglose por tipo de entrada muestra que el peor es justo el que importa, porque es donde el índice deja al sistema:</p>
@@ -64,7 +64,7 @@ B:  sheet 43 «LICENCIA ESPECIAL DEPORTIVA»
 <tr><td><code>form</code></td><td>6</td><td>0 / 6</td><td>0</td></tr>
 <tr><td><b>total</b></td><td><b>408</b></td><td><b>109 / 408 — 27%</b></td><td></td></tr>
 </tbody></table></div>
-<p>Y hay un segundo embudo, estructural: de los <b>1.507 pasajes que el recuperador puede devolver</b>, solo <b>124 tienen nodo en el grafo</b> — el 8%. El Estatuto (639) y lo cosechado (744) no tienen ninguno. Eso no es un defecto, es un <b>alcance que no estaba escrito</b>: el grafo cubre el decreto, y el decreto son 124 pasajes. Pero sí acota la propiedad de §4 de la arquitectura, porque <b>el recuperador no sabe en qué capa está la respuesta</b>: en el caso testigo, de los cinco primeros pasajes que devuelve, uno solo es punto de entrada al grafo — y es el inciso equivocado.</p>
+<p>Y hay un segundo embudo, estructural: de los <b>1.667 pasajes que el recuperador puede devolver</b>, <b>284 tienen nodo en el grafo</b> — el 17%, y eran el 8% hasta que §M15 leyó el EPCAPP. Lo cosechado (744) no tiene ninguno, y el Estatuto del Docente (639) <b>tampoco</b>: sus pasajes tienen artículo y naturaleza, así que un <code>provision_id</code> les da nombre, y no hay nodo detrás. Medido sobre lo que el recuperador devuelve: de cada 10 pasajes, <b>5 están en el grafo y 2 tienen nombre y no nodo</b>. Eso no es un defecto, es un <b>alcance que no estaba escrito</b>. Pero sí acota la propiedad de §4 de la arquitectura, porque <b>el recuperador no sabe en qué capa está la respuesta</b>: en el caso testigo, de los cinco primeros pasajes que devuelve, uno solo es punto de entrada al grafo — y es el inciso equivocado.</p>
 </div>
 
 <h2><span class="n">§2</span>El puente que faltaba</h2>
@@ -91,6 +91,7 @@ la forma tolerante               acierta  28 de 31
 <thead><tr><th></th><th>cuántas</th><th>qué significa</th></tr></thead>
 <tbody>
 <tr><td>hojas que descansan en una norma que <b>no tenemos</b></td><td><b>46 de 86</b></td><td>se puede contestar desde el Manual, pero no comprobar que la norma siga diciendo lo mismo</td></tr>
+<tr><td>hojas <b>fundadas</b> en una norma que sí tenemos</td><td><b>48 de 86</b></td><td>31 docentes y 17 generales. Eran 31 y 0 hasta §M15: el escalafón general no tenía norma, y su estatuto estaba cosechado sin parsear</td></tr>
 <tr><td>normas citadas por las fichas que faltan</td><td><b>29 de 38</b></td><td>entre ellas la <code>Res. 1405/88</code>, la del caso testigo</td></tr>
 <tr><td>normas posteriores a 1995 en lo cosechado</td><td><b>33</b></td><td>el Manual dice <code>VIGENTE</code> y quiere decir <i>vigente en 1995</i></td></tr>
 </tbody></table></div>
@@ -138,7 +139,7 @@ rige:    Decreto 4587/88</code></pre>
 <p>Y la cobertura se comprueba rompiendo el código a propósito, no viendo la suite en verde. Doce mutaciones sobre el módulo: tres sobrevivían. Una de ellas destapó una constante que yo mismo había inventado con una justificación que sonaba impecable —un piso al número de norma, «porque el decreto tiene 17 artículos»— y que resultó <b>dañina</b>: descartaba cuatro normas reales del corpus (<code>Circular 2</code>, <code>Circular 5</code>, <code>Decreto 3/84</code>, <code>Disp. 6</code>) sin proteger de nada, porque el patrón ya exigía la palabra de tipo delante.</p>
 
 <footer>
-<p><b>El costo:</b> 1.238 líneas en <code>src/kg/</code> sobre seis módulos. El proyecto está hoy en <b>315 tests</b>.</p>
+<p><b>El costo:</b> 1.238 líneas en <code>src/kg/</code> sobre seis módulos. El proyecto está hoy en <b>349 tests</b>.</p>
 <p><b>Lo que queda abierto, y sale de corregir esta página:</b> la cobertura funcional de la clausura es una medición propia (§M14) y todavía no está hecha del todo — falta componer el recuperador con el grafo y medir, contra el criterio de vecindario que el diseño declara, cuántos de los 28 casos quedan completos. Eso condiciona la forma de #27, que no conviene construir antes.</p>
 <p>Mediciones en <code>docs/ESTADO.md</code> §M9. La épica anterior, en <a href="epica-1.html">epica-1.html</a>.</p>
 </footer>

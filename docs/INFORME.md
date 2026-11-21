@@ -52,7 +52,7 @@ La sección más fuerte y la más incompleta a la vez.
 
 | | |
 |---|---|
-| **RAG** | `ESTADO.md` §D, mediciones M1 a M14. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. §M14 es la única que compone las dos mitades |
+| **RAG** | `ESTADO.md` §D, mediciones M1 a M15. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. §M14 es la única que compone las dos mitades; §M15 es la que descubrió que el escalafón general no tenía norma |
 | **modelos** | §M3, §M4, §M5 (los dos cross-encoders) y §M10 (los cinco embedders) |
 | **lo que la rúbrica pide por nombre** | lámina 43: `per_doc_cap`, citas `[source, p. X]`, Precision@k, Recall@k, nDCG, MRR. Lámina 44: la lista completa en seis familias, incluido `Weighted/RRF gain`, que §M11 reporta |
 | **agentes** | **vacío. No existen todavía** (épica ④) |
@@ -92,6 +92,7 @@ Pide otra cosa que el informe: *«los resultados más relevantes»* y *«cómo l
 2. **La vigencia como hecho verificado y no como riesgo** — el Manual de 1995 manda un formulario en papel por cuadruplicado para lo que hoy se tramita por SISO en 72 horas hábiles (§F riesgo 1). Es el argumento de aplicabilidad real que pide la consigna, y es medible.
 3. **Que la métrica controlada ordena los modelos al revés** (§M10) — elegir por la prueba controlada habría tomado el peor de los cinco. Es el hallazgo metodológico transferible.
 4. **Las tres cosas que se midieron y no se quedaron, y la que casi se descartó por error** (§M11, §M12) — el lematizado, el tope de la rúbrica y el reordenador se retiraron con el número que lo justifica. HyDE **también se había descartado**, con un generador de 3B, y remedido con el modelo que la literatura señala para español resultó que **cierra el agujero de las preguntas difíciles**. Es la diapositiva más honesta del mazo: muestra el método funcionando *y* fallando, y qué lo corrigió.
+5. **El documento que estuvo en el corpus sin leerse** (§M15) — `sources.py` decía que el corpus no tenía el estatuto del escalafón general; la cosecha de las cien normas lo había traído y nadie reconcilió las dos cosas. El costo medido: **0 de 24 hojas generales fundadas** y un filtro por escalafón que vaciaba el corpus. Es el argumento de por qué las mediciones van con su fecha y su corpus escritos al lado.
 
 ## Lo que hay que haber hecho antes de escribirlo
 

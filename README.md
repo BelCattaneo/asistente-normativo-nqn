@@ -16,7 +16,8 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 - `docs/architecture/epica-1.html` — qué dejó la épica ①: el corpus, los tres planes que la medición tiró
   abajo, lo que los documentos sabían de sí mismos, y el método que quedó.
 - `docs/architecture/epica-2.html` — qué dejó la épica ②: la clausura, el puente entre el decreto y el
-  Manual, y los 46 de 86 que el grafo dejó a la vista.
+  Manual, los 46 de 86 que el grafo dejó a la vista, y las dos correcciones que §M14 y §M15 le
+  hicieron a esa página.
 
 ## Puesta en marcha
 
@@ -50,6 +51,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/rag/ingestion/patterns.py  las formas con que el decreto nombra sus propias partes
     src/rag/ingestion/regimen.py   un registro por inciso, con su reglamentación pareada
     src/rag/ingestion/estatuto.py  un registro por artículo, con la norma que le da su texto
+    src/rag/ingestion/epcapp.py    el estatuto del escalafón general, y el límite de su compilación
     src/rag/ingestion/record.py    el contrato de cita: qué lleva un pasaje recuperado
     src/rag/ingestion/sources.py   de dónde salió cada documento y cómo numera sus páginas
     src/rag/ingestion/tables.py    reconstruye las tablas desde las líneas dibujadas
@@ -134,7 +136,7 @@ dentro de un proceso — es el artefacto que consumen el índice, el grafo y la 
 
 | archivo | qué es |
 |---|---|
-| `regimen.json` · `estatuto.json` | pasajes citables: norma y reglamentación |
+| `regimen.json` · `estatuto.json` · `epcapp.json` | pasajes citables: norma y reglamentación |
 | `licencias.json` | **la ficha misma**, campo por campo — las 12 columnas que el CPE tabuló |
 | `procedimientos.json` | los carriles, con su recorte y si ya fueron transcriptos |
 | `indice.json` | el índice temático: qué licencia existe, bajo qué escalafón y **en qué hoja** |
@@ -247,7 +249,7 @@ El comando hace todo lo demás: los encuentra, los recorta con sus notas al pie,
     PYTHONPATH=src python -m rag.ingestion.cli harvest   # ~100 normas -> data/raw/rrhh
     PYTHONPATH=src python -m rag.ingestion.cli watch     # qué se publicó desde la última vez
 
-Los cuatro documentos de la base responden **qué** es una licencia; no dicen qué la modificó
+Los cinco documentos de la base responden **qué** es una licencia; no dicen qué la modificó
 desde 1973. El índice de Normativa RRHH del CPE lista **100 archivos más** repartidos en 14
 subpáginas temáticas, y traerlos es lo que convierte un corpus congelado en 1995 en uno que
 puede declarar su propia fecha de corte. El `robots.txt` del sitio **lo permite**: solo bloquea
@@ -328,11 +330,18 @@ una reimplementación mide la reimplementación.
 
 `M14` es la única que ejercita **las dos mitades**: compone el índice con el grafo y mide el criterio
 que la arquitectura declara — *«el índice solo tiene que caer cerca»*. **Esa propiedad no está**:
-pasar del criterio exacto al de vecindario gana **un caso de 28**, porque solo **124 de los 1.507**
-pasajes recuperables tienen nodo en el grafo y porque los incisos hermanos de un artículo no están
-conectados. Lo que el grafo sí compra es **completitud** —3 de 4 casos no seleccionados dan una
-clausura que llega a la hoja, el formulario y los carriles—, así que la precisión del recuperador
-importa **más** de lo que la arquitectura decía, no menos.
+pasar del criterio exacto al de vecindario gana **un caso**, porque la mitad de lo que el recuperador
+devuelve no está en el grafo y porque los incisos hermanos de un artículo no están conectados. Lo
+que el grafo sí compra es **completitud** —3 de 4 casos no seleccionados dan una clausura que llega
+a la hoja, el formulario y los carriles—, así que la precisión del recuperador importa **más** de lo
+que la arquitectura decía, no menos.
+
+`M15` sale de ahí: midiendo la composición apareció que **el escalafón general no tenía norma** —0 de
+24 hojas fundadas, 0 pasajes recuperables, y un filtro por escalafón que vaciaba el corpus—. Su
+estatuto, el **EPCAPP**, estaba en `data/raw/rrhh/` desde la cosecha de las cien normas mientras
+`sources.py` seguía diciendo que el corpus no lo tenía. Leído: **17 de 24 hojas fundadas, 160
+pasajes recuperables**, y la lección de que ampliar el grafo **compra recuperación y no clausura** —
+152 de sus 160 provisiones quedaron sin arista.
 
 La sección de M12 se reescribió una vez: la primera versión definía el objetivo de cada caso por
 `(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos — hasta 17

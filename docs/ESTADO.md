@@ -610,7 +610,9 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 **Pregunta**: el pipeline tiene cuatro etapas y el proyecto las tomó de la rúbrica de Teoría 1, no de una medición sobre este corpus. ¿Cuál gana su lugar? Es el `Weighted/RRF gain` que esa rúbrica pide por nombre.
 
-**Método**: `scripts/measurements/M11_hybrid_pipeline.py` llama al módulo que se entrega, `rag/retrievers/hybrid.py`, y nunca a una copia. Es una corrección de método respecto de M10, que mantenía su propio BM25 — así fue como el tokenizador quedó sin auditar. Las dos muestras son las de M10 (4 escritas a mano, 24 derivadas del grafo) y el espacio de búsqueda pasa a los **1.507 pasajes retornables**: el Régimen (124), el Estatuto (639) y lo cosechado (744).
+**Método**: `scripts/measurements/M11_hybrid_pipeline.py` (`make measure-retrieval`) llama al módulo que se entrega, `rag/retrievers/hybrid.py`, y nunca a una copia. Es una corrección de método respecto de M10, que mantenía su propio BM25 — así fue como el tokenizador quedó sin auditar. Las dos muestras son las de M10, y el espacio de búsqueda son los **1.667 pasajes retornables**: el Régimen (124), el Estatuto del Docente (639), el **EPCAPP (160)** y lo cosechado (744).
+
+> **Los números de esta sección se re-midieron dos veces.** Sobre 763 pasajes primero, sobre 1.507 después, y sobre 1.667 ahora, cuando §M15 leyó el EPCAPP. Las **conclusiones sobrevivieron las tres** —el lematizado cuesta, el tope de la rúbrica es el peor de los tres instrumentos, el reordenador no gana— y una no: el tejido ya **no** es el mejor en todos los conteos, lo que está dicho en §C. La muestra derivada pasó de 24 a **38 casos**, porque sale de las aristas `grounded_in` y ésas pasaron de 31 a 48.
 
 > **Esta sección se reescribió una vez.** La primera versión definía el objetivo de cada caso por `(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos con sus propios incisos: para `LICENCIA PARA AUSENTARSE DEL PAIS` contaban **17 pasajes del Estatuto** como objetivo, 16 para `SERVICIO MILITAR` y 16 para `LICENCIA ORDINARIA`. Pegarle a cualquiera puntuaba como acierto. Volvía además la «doble oportunidad» —norma y reglamentación— que §M10 había controlado. **Sobreestimaba todas las variantes**, y la que más caía al corregirlo era el brazo denso (18→15), porque lo semánticamente cercano del Estatuto es justo lo que encuentra. El objetivo correcto no es una restricción inventada: es `corpus == regimen` y `nature == norma`, que es la etiqueta que llevan los 31 nodos provisión a los que apunta una arista `grounded_in`.
 
@@ -620,54 +622,57 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 |---|---:|---:|
 | `regimen` | 124 | 50 |
 | `estatuto` | 639 | 50 |
+| `epcapp` | 160 | 58 |
 | `cosechadas` | 744 | **348** |
 
-Lo cosechado son páginas enteras, no provisiones. Con esa longitud **gana la fusión por tamaño** y se queda con el 62% de la ventana.
+Lo cosechado son páginas enteras, no provisiones. Con esa longitud **gana la fusión por tamaño** y se queda con el 56% de la ventana.
 
 **A. Cada etapa, sobre las dos muestras** `[m]` — `fuera` es cuántos casos la variante no encontró en ninguna posición de lo que devuelve, y `cosech.` qué fracción de lo ofrecido es cosechado:
 
 | | top-10 | top-30 | mediana | fuera | cosech. |
 |---|---:|---:|---:|---:|---:|
 | **4 escritas a mano** | | | | | |
-| bm25 | 0/4 | 0/4 | — | 4 | 80% |
-| denso | 2/4 | 3/4 | 16 | 0 | 19% |
-| fusión | 1/4 | 2/4 | 32 | 0 | 50% |
-| fusión + `per_doc_cap` que descarta | 2/4 | 2/4 | — | 2 | 33% |
-| fusión + `per_doc_cap` que promueve | 2/4 | 3/4 | 16 | 0 | 49% |
-| **fusión + tejido** | **2/4** | **4/4** | **11** | 0 | 35% |
-| fusión + tejido + reordenador | 2/4 | 4/4 | 15 | 0 | 35% |
-| **24 derivadas** | | | | | |
-| bm25 | 18/24 | 20/24 | 2 | 2 | 72% |
-| denso | 15/24 | 19/24 | 2 | 3 | 51% |
-| fusión | 19/24 | 20/24 | 2 | 0 | 62% |
-| fusión + `per_doc_cap` que descarta | 19/24 | 19/24 | 1 | 5 | 34% |
-| fusión + `per_doc_cap` que promueve | 19/24 | 20/24 | 2 | 0 | 60% |
-| **fusión + tejido** | **20/24** | **21/24** | 2 | 0 | 37% |
-| fusión + tejido + reordenador | 18/24 | 21/24 | 2 | 3 | 37% |
+| bm25 | 0/4 | 0/4 | — | 4 | 74% |
+| denso | **2/4** | 3/4 | 16 | 0 | 16% |
+| fusión | 1/4 | 2/4 | 32 | 0 | 47% |
+| fusión + `per_doc_cap` que descarta | **2/4** | 2/4 | — | 2 | 25% |
+| fusión + `per_doc_cap` que promueve | **2/4** | 3/4 | 22 | 0 | 42% |
+| **fusión + tejido** | 1/4 | **4/4** | 15 | 0 | 28% |
+| fusión + tejido + reordenador | 1/4 | **4/4** | 16 | 0 | 28% |
+| **38 derivadas** | | | | | |
+| bm25 | 30/38 | 33/38 | 2 | 3 | 65% |
+| denso | 26/38 | 31/38 | 4 | 4 | 46% |
+| fusión | 31/38 | 33/38 | 3 | 1 | 56% |
+| fusión + `per_doc_cap` que descarta | **32/38** | 32/38 | 2 | 6 | 26% |
+| fusión + `per_doc_cap` que promueve | **32/38** | 33/38 | 3 | 1 | 52% |
+| **fusión + tejido** | **32/38** | **34/38** | 3 | 1 | 29% |
+| fusión + tejido + reordenador | 31/38 | **34/38** | 2 | 4 | 29% |
 
-**B. El `Weighted/RRF gain`, que es lo que pide la rúbrica** `[m]`: sobre las 24 derivadas y en el top-10, BM25 solo acierta 18, el denso solo 15, y los dos fusionados y tejidos **20**. Son **+2 casos sobre BM25 y +5 sobre el denso** — casos, no porcentajes: con 24 preguntas un porcentaje sugiere una precisión que la muestra no tiene.
+**B. El `Weighted/RRF gain`, que es lo que pide la rúbrica** `[m]`: sobre las 38 derivadas y en el top-10, BM25 solo acierta 30, el denso solo 26, y los dos fusionados y tejidos **32**. Son **+2 casos sobre BM25 y +6 sobre el denso** — casos, no porcentajes: con 38 preguntas un porcentaje sugiere una precisión que la muestra no tiene.
 
-Y los brazos son complementarios de la forma que el diseño supone, **cada uno gana en una muestra distinta**: sobre las 4 difíciles BM25 saca 0/4 y no entra ni en la ventana, mientras el denso saca 2/4; sobre las derivadas, léxicamente fáciles, es al revés y BM25 le saca tres casos al denso. Ninguno domina, que es el argumento entero para fusionarlos.
+Y los brazos son complementarios de la forma que el diseño supone, **cada uno gana en una muestra distinta**: sobre las 4 difíciles BM25 saca 0/4 y no entra ni en la ventana, mientras el denso saca 2/4; sobre las derivadas, léxicamente fáciles, es al revés y BM25 le saca cuatro casos al denso. Ninguno domina, que es el argumento entero para fusionarlos.
 
-Un detalle que conviene no suavizar: **sobre las 4 a mano la fusión sola es peor que el denso solo** (1/4 contra 2/4, y la mediana 32 contra 16). Fusionar con un brazo que aporta ruido empuja la respuesta hacia abajo. Lo que lo recupera es el tejido, no la fusión.
+Un detalle que conviene no suavizar: **sobre las 4 a mano la fusión sola es peor que el denso solo** (1/4 contra 2/4, y la mediana 32 contra 16). Fusionar con un brazo que aporta ruido empuja la respuesta hacia abajo, y el tejido recupera la **ventana** (4/4) pero no el top-10.
 
 **C. El tope de la rúbrica no sirve en este corpus, y las dos formas de arreglarlo fallan distinto** `[m]`. La rúbrica prescribe *«Diversidad por documento: `per_doc_cap` y deduplicación de `doc_id` para evitar que un doc monopolice el top-k»*. Se midieron las dos lecturas posibles:
 
-- **Descartando** el excedente —como se escribe habitualmente— se pierde la respuesta cuando es el cuarto pasaje de su capa: la columna `fuera` pasa de 0 a **5 de 24 y 2 de 4**, y la ventana cae a 19/24. Tiene la mejor mediana de la tabla (1) justamente porque **los casos que perdió son los que la habrían subido**: esa mediana es sesgo de supervivencia, no calidad. Es el error silencioso que este proyecto ya pagó dos veces.
-- **Promoviendo** el excedente al frente en vez de tirarlo no pierde nada y por eso **casi no cambia nada**: solo se mueven los 3 primeros de cada capa y lo cosechado sigue en el **60%** de la ventana.
+- **Descartando** el excedente —como se escribe habitualmente— se pierde la respuesta cuando es el cuarto pasaje de su capa: la columna `fuera` pasa de 1 a **6 de 38 y de 0 a 2 de 4**, y la ventana cae a 32/38. Es el error silencioso que este proyecto ya pagó dos veces.
+- **Promoviendo** el excedente al frente en vez de tirarlo no pierde nada y por eso **casi no cambia nada**: solo se mueven los 3 primeros de cada capa y lo cosechado sigue en el **52%** de la ventana.
 
-**Lo que se eligió es que las capas se turnen** (`weave`): una de cada una por ronda, el orden interno de cada capa intacto, y la capa que se agota no frena a las otras. Es mejor o empata en **todos** los conteos de aciertos de **las dos** muestras, acota la composición cerca de un tercio **por construcción**, no descarta nada — y **no tiene constante que ajustar**, que es el argumento más fuerte con muestras de este tamaño. Qué capa abre cada ronda no se configura: sale del orden de la fusión.
+**Lo que se eligió es que las capas se turnen** (`weave`): una de cada una por ronda, el orden interno de cada capa intacto, y la capa que se agota no frena a las otras. Tiene **la mejor ventana en las dos muestras** —4/4 y 34/38, que es lo que llega al reordenador y al grafo—, acota la composición cerca de un cuarto **por construcción**, no descarta nada, y **no tiene constante que ajustar**, que es el argumento más fuerte con muestras de este tamaño. Qué capa abre cada ronda no se configura: sale del orden de la fusión.
+
+`[!]` **Y acá hay una afirmación propia que los datos desmintieron.** Mientras el corpus tuvo 1.507 pasajes, el tejido era «mejor o empataba en todos los conteos de las dos muestras», y así estaba escrito acá y en el docstring de `weave`. Al leer el EPCAPP (§M15) el corpus creció a 1.667 y las 4 a mano cayeron de 2/4 a **1/4**, donde los dos topes siguen en 2/4. O sea el tejido **cambia un caso del top-10 de la muestra difícil por dos de la ventana**. Se mantiene —la ventana es lo que el grafo necesita, y §M14 muestra que el grafo da completitud y no rescate— pero la afirmación anterior era más fuerte que la evidencia y queda corregida en los dos lugares.
 
 **D. El lematizado estaba de más, y lo estaba desde el principio** `[m]`. El brazo léxico lematizaba en español con Snowball, y el argumento sonaba impecable: el decreto dice `actividades deportivas` y un directivo escribe `un torneo deportivo`. Separados los dos pasos sobre el corpus completo:
 
-| tokenizador | 24 derivadas top-10 | top-30 | mediana | 4 a mano · mediana |
+| tokenizador | 38 derivadas top-10 | top-30 | mediana | 4 a mano · mediana |
 |---|---:|---:|---:|---:|
-| crudo (la cátedra) | 18/24 | 20/24 | 2 | 966 |
-| **solo plegado (el nuestro)** | **18/24** | **20/24** | **2** | **964** |
-| solo lematizado | 17/24 | 19/24 | 3 | 1044 |
-| plegado + lematizado | 17/24 | 19/24 | 3 | 1030 |
+| crudo (la cátedra) | 30/38 | 32/38 | 3 | 1067 |
+| **solo plegado (el nuestro)** | **30/38** | **33/38** | 3 | **1062** |
+| solo lematizado | 29/38 | 32/38 | 3 | 1155 |
+| plegado + lematizado | 29/38 | 32/38 | 3 | 1140 |
 
-**El lematizado cuesta un caso en el top-10 y uno en la ventana**, y empeora las dos medianas. La causa es IDF: colapsar palabras distintas en un mismo tallo sube la frecuencia documental de ese tallo y **baja el peso de los términos que discriminan** — y lo cosechado agregó 744 páginas largas para que cada tallo aparezca en más documentos. Medido caso por caso, de los 13 que cambian el lematizado es peor en **10**, así que es mecanismo y no ruido.
+**El lematizado cuesta un caso en el top-10 y uno en la ventana**, y empeora la mediana de las difíciles. Re-medido sobre los 1.667 pasajes, el plegado además **gana** un caso de ventana sobre el crudo (33 contra 32), donde antes era exactamente neutro. La causa es IDF: colapsar palabras distintas en un mismo tallo sube la frecuencia documental de ese tallo y **baja el peso de los términos que discriminan** — y lo cosechado agregó 744 páginas largas para que cada tallo aparezca en más documentos. Medido caso por caso, de los 13 que cambian el lematizado es peor en **10**, así que es mecanismo y no ruido.
 
 `[m]` **Y §M10 había medido lo contrario, correctamente, sobre otro corpus.** Sobre 763 pasajes el paso valía un caso (22/24 → 23/24). Pero esa medición comparaba crudo contra plegado **y** lematizado *juntos*, y nunca vio que **plegar solo conseguía el mismo caso**: los dos pasos eran redundantes, no aditivos. Al triplicarse el corpus la dirección se dio vuelta. La fila correspondiente de §M10 queda corregida.
 
@@ -675,15 +680,16 @@ El plegado se queda, y la tabla es la razón de **no** reclamarlo como mejora: e
 
 **E. El reordenador no gana un caso, medido tres veces** `[m]`. Es el resultado que más se movió y el que más cuesta leer con honestidad, así que van las tres corridas:
 
-| | 4 a mano top-10 | 24 derivadas top-10 |
+| corrida | 4 a mano top-10 | derivadas top-10 |
 |---|---|---|
 | objetivos con error, con lematizado | 2/4 → **1/4** | 20/24 → **18/24** |
 | objetivos corregidos, con lematizado | 2/4 → **1/4** | 18/24 → 18/24 *(neutro)* |
 | objetivos corregidos, sin lematizado | 2/4 → 2/4 *(neutro)* | 20/24 → **18/24** |
+| con el EPCAPP, 1.667 pasajes | 1/4 → 1/4 *(neutro)* | 32/38 → **31/38** |
 
-**Los números cambian en cada corrida; la dirección nunca.** En ninguna de las tres gana un caso, y en todas pierde entre uno y dos de 28. En la ventana es neutro siempre, que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español el cross-encoder no tiene con qué ordenar, y 3,791 del multilingüe sigue por debajo de los 9,948 del inglés en dominio.
+**Los números cambian en cada corrida; la dirección nunca.** En ninguna de las cuatro gana un caso, y en todas pierde entre uno y dos de 28. En la ventana es neutro siempre, que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español el cross-encoder no tiene con qué ordenar, y 3,791 del multilingüe sigue por debajo de los 9,948 del inglés en dominio.
 
-Queda **apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito. Dos casos de 28 son evidencia fina y lo que la sostiene es la consistencia de la dirección, no la magnitud; **#36 vuelve a decidir** con el set grande.
+Queda **apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito. Uno o dos casos de 42 son evidencia fina y lo que la sostiene es la consistencia de la dirección, no la magnitud; **#36 vuelve a decidir** con el set grande.
 
 #### Amenazas a la validez, auditadas una por una
 
@@ -721,14 +727,18 @@ La materia la nombra. `Clase1_PLN3.pdf` lámina 28, «RAG - Estrategias de Recup
 
 **A. Pegando el término corto a la pregunta, por generador** `[m]` — `pipeline · pregunta+corto`:
 
-| generador | tamaño | 4 a mano top-10 | ventana | 24 derivadas top-10 | ventana |
+| generador | tamaño | 4 a mano top-10 | ventana | derivadas top-10 | ventana |
 |---|---:|---:|---:|---:|---:|
-| *(base, sin HyDE)* | — | 2/4 | 4/4 | **20/24** | 21/24 |
-| `qwen2.5:3b` | 1,9 GB | 1/4 | 2/4 | 17/24 | 19/24 |
-| `gemma3:4b` | 2,5 GB | 2/4 | 4/4 | 17/24 | **22/24** |
-| **`gemma2:9b`** | 5,4 GB | **4/4** | **4/4** | 19/24 | 21/24 |
+| *(base, sin HyDE)* | — | 1/4 | 4/4 | **31/38** | **33/38** |
+| `qwen2.5:3b` | 1,9 GB | 1/4 | 2/4 | 17/24 ᵃ | 19/24 ᵃ |
+| `gemma3:4b` | 2,5 GB | 2/4 ᵃ | 4/4 ᵃ | 17/24 ᵃ | 22/24 ᵃ |
+| **`gemma2:9b`** | 5,4 GB | **2/4** | **4/4** | 29/38 | **33/38** |
 
-**Y el brazo denso solo, con el término corto de `gemma2:9b`, resuelve las cuatro: 4/4 en el top-10 con mediana 1.** BM25, que nunca había encontrado ninguna, llega a 3/4.
+ᵃ medido sobre los 1.507 pasajes previos a §M15 y no re-medido: el modelo chico ya quedó descartado por la tabla B y volver a generar 56 pasajes con dos modelos para confirmar un descarte no cambia la decisión. Las filas comparables entre sí son la base y `gemma2:9b`.
+
+**Y el brazo denso solo, con el término corto de `gemma2:9b`, resuelve las cuatro: 4/4 en el top-10 con mediana 1.** BM25, que nunca había encontrado ninguna, llega a 2/4. Con el pipeline completo el término corto solo da **3/4** contra 1/4 de la base.
+
+**El balance se mantuvo al crecer el corpus, en la misma forma.** Sobre 1.507 pasajes pegar el término corto daba +2 en las difíciles y −1 en las derivadas; sobre 1.667 da **+1 en las difíciles** (1/4 a 2/4) **y −2 en las derivadas** (31/38 a 29/38), con la ventana intacta (33/38 en las dos). Sigue siendo la única palanca que mueve la muestra difícil, y sigue costando donde la pregunta ya trae el vocabulario.
 
 **B. Lo que decide es si el generador sabe el término formal** `[m]`. Mismo prompt, tres modelos:
 
@@ -806,7 +816,9 @@ Lo que **sí** queda sin confundidor: **pegar siempre el término corto** da 4/4
 | **Determinismo del generador** | `temperature 0,2` y `seed 7` fijos; generaciones versionadas | — |
 | **El prompt corto rinde distinto según el modelo de una forma que invierte el orden** | con `gemma2:9b` corto ≫ párrafo; con `qwen2.5:3b` corto ≪ párrafo. El párrafo **tolera** un generador malo porque el relleno correcto compensa el término errado; el corto no tiene con qué | no, pero explica por qué la primera versión se equivocó |
 
-**Lo que sí establece**: que HyDE cierra el agujero de las preguntas en registro coloquial —2/4 a **4/4**, y el brazo denso solo a 4/4 con mediana 1—; que lo hace **solo con el prompt corto**, porque el párrafo diluye; que **lo decide una capacidad del generador que aparece entre 4B y 9B**, y que por debajo es **activamente dañino** porque inyecta un término adyacente y equivocado; y que cuesta un caso donde la pregunta ya trae el vocabulario (79%).
+**Lo que sí establece**: que HyDE cierra el agujero de las preguntas en registro coloquial —1/4 a **4/4** con el brazo denso solo, 3/4 con el pipeline—; que lo hace **solo con el prompt corto**, porque el párrafo diluye; que **lo decide una capacidad del generador que aparece entre 4B y 9B**, y que por debajo es **activamente dañino** porque inyecta un término adyacente y equivocado; y que cuesta dos casos donde la pregunta ya trae el vocabulario (79%).
+
+`[m]` Los tres números del mecanismo —8 tokens al 16% de precisión para la pregunta difícil, 48 al 23% para el párrafo, 4 al 55% para el término corto— se midieron sobre los 1.507 pasajes previos a §M15 y **no dependen del corpus**: son propiedades de la consulta contra su pasaje objetivo, y ni la consulta ni el objetivo cambiaron.
 
 **Lo que no establece**: si la regla adaptativa generaliza (hace falta #36), ni si query rewriting y query decomposition —las otras dos de la lámina 28— aportan algo más.
 
@@ -874,33 +886,50 @@ La dirección del mecanismo se verificó: con `b=1.0` el top-50 léxico baja de 
 
 **Método**: `scripts/measurements/M14_index_and_graph.py`, sobre los mismos 28 casos y los mismos objetivos corregidos de §M11. Tres criterios de más estricto a más laxo, más el techo del grafo aislado del error del recuperador.
 
-**A. El criterio de vecindario suma un caso de 28** `[m]`:
+**A. El criterio de vecindario suma un caso** `[m]`:
 
-| | 4 a mano | 24 derivadas |
+| | 4 a mano | 38 derivadas |
 |---|---:|---:|
-| **exacto** — el objetivo en el top-10 *(lo de §M11)* | 2/4 | 20/24 |
-| **vecindario** — alcanzable desde algo del top-10 | **2/4** | **21/24** |
-| de los 10 devueltos, cuántos tienen nodo en el grafo | mediana **3** | mediana **4** |
+| **exacto** — el objetivo en el top-10 *(lo de §M11)* | 1/4 | 32/38 |
+| **vecindario** — alcanzable desde algo del top-10 | **1/4** | **33/38** |
+| de los 10 devueltos, cuántos **están** en el grafo | mediana **5** | mediana **5** |
+| y cuántos tienen **nombre de nodo y no nodo** | mediana 2 | mediana 2 |
 
 **La propiedad que el diseño vendía no está.** Pasar del criterio exacto al de vecindario gana **cero casos** en las difíciles y **uno** en las derivadas. Y la causa es doble, las dos partes medidas:
 
-- **El índice entrega mayormente callejones.** De los 10 pasajes que devuelve, mediana **3 o 4** tienen nodo en el grafo. Estructuralmente: de los **1.507 pasajes recuperables solo 124 tienen nodo** — el 8%. El Estatuto (639) y lo cosechado (744) no están en el grafo.
+- **El índice entrega callejones la mitad de las veces.** De los 10 pasajes que devuelve, mediana **5** están en el grafo. Estructuralmente, después de leer el EPCAPP (§M15): de los **1.667 pasajes recuperables, 284 tienen nodo** — el 17%, contra el 8% de antes. Lo cosechado (744) no está, y el Estatuto del Docente (639) **tampoco**, lo que lleva a la fila siguiente.
+
+`[!]` **La cuarta fila es una corrección de esta misma sección.** Su primera versión contaba «cuántos tienen nodo» con una función que devolvía el **nombre** que el nodo tendría, y los 639 pasajes del Estatuto del Docente tienen artículo y naturaleza, así que todos obtienen nombre — y ninguno tiene nodo, porque nadie los construyó. Contarlos como alcanzables sobreestimaba el alcance del grafo: la cifra publicada era mediana 7 de 10 y la real es **5**. Los 2 de diferencia son el Estatuto, y son la medida de lo que ganaría meterlo al grafo: **2 de cada 10 pasajes devueltos pasarían de callejón a punto de entrada**.
 - **Y «cerca» es más chico de lo que se suponía.** Los incisos hermanos de un artículo **no** están conectados: `7° j)` —servicio militar— no alcanza `7° h)` —deportivas—, y **está bien que no lo estén**, porque condicionan licencias distintas y unirlos sería inventar una relación. Así que **acertar el artículo y fallar el inciso es un error, no un casi-acierto**, que es exactamente la falla del caso testigo en §M11.
 
 **B. Pero el techo del grafo, entrando por el objetivo correcto, es alto** `[m]`:
 
-| | 4 a mano | 24 derivadas |
+| | 4 a mano | 38 derivadas |
 |---|---:|---:|
-| clausura **completa** (cruza las dos mitades) | **3/4** | 24/24 `[!]` |
-| alcanza alguna **hoja** | **3/4** | 24/24 `[!]` |
+| clausura **completa** (cruza las dos mitades) | **3/4** | 38/38 `[!]` |
+| alcanza alguna **hoja** | **3/4** | 38/38 `[!]` |
 
-`[!]` **El 24/24 no vale como techo: es circular.** Las 24 derivadas se obtienen leyendo las aristas `grounded_in`, así que por construcción cada provisión objetivo **tiene** una hoja apuntándole. El número honesto es el **3/4** de las escritas a mano, que es la única muestra no seleccionada por tener aristas. (El caso que falla es el deportivo, por la razón de §M9: su hoja cita la `Res. 1405/88`, que el corpus no tiene.)
+`[!]` **El 38/38 no vale como techo: es circular.** Las derivadas se obtienen leyendo las aristas `grounded_in`, así que por construcción cada provisión objetivo **tiene** una hoja apuntándole. El número honesto es el **3/4** de las escritas a mano, que es la única muestra no seleccionada por tener aristas. (El caso que falla es el deportivo, por la razón de §M9: su hoja cita la `Res. 1405/88`, que el corpus no tiene.)
+
+**Y el panorama completo de las clausuras, que el EPCAPP empeoró en un sentido y mejoró en otro** `[m]`:
+
+| tipo de entrada | nodos | clausuras completas | alcance mediano |
+|---|---:|---:|---:|
+| `provision` · Docente | 124 | 28 | 0 — **71 vacías** |
+| `provision` · **General** | **160** | **8** | 0 — **152 vacías** |
+| `sheet` | 86 | 51 | 6 |
+| `procedure` | 77 | 42 | 6 |
+| `licence` | 76 | 32 | 5 |
+| `norm` · `form` | 45 | 0 | 0 |
+| **total** | **568** | **161 — 28%** | |
+
+Las 17 aristas que el EPCAPP ganó caen en solo **8 artículos distintos**, porque varias hojas citan el mismo —las dos de corto tratamiento, las dos de largo—. Así que 152 de sus 160 nodos quedan sin arista y la mediana global de alcance cayó de 4 a **0**. El grafo creció de 408 a 568 nodos y el porcentaje de clausuras completas se mantuvo en 28%: **lo que el EPCAPP compró es recuperación del escalafón general, no clausura.**
 
 **C. La corrección conceptual, que es el resultado** `[m]`. El proyecto venía afirmando que el grafo compra **tolerancia al error** del recuperador. Medido, compra otra cosa:
 
 | propiedad | ¿la tiene? | evidencia |
 |---|---|---|
-| **tolerancia al error** — rescatar un casi-acierto | **no** | +0 y +1 caso de 28 al pasar al criterio de vecindario |
+| **tolerancia al error** — rescatar un casi-acierto | **no** | +0 y +1 caso de 42 al pasar al criterio de vecindario |
 | **completitud** — volver un acierto en respuesta completa | **sí** | 3/4 de las no seleccionadas: provisión + condiciones + hoja + formulario + carriles |
 
 Son dos propiedades distintas y el proyecto reclamaba la que no tiene. La consecuencia es la inversa de lo que la arquitectura sugería: **la precisión del recuperador importa más, no menos.** El grafo no es una red de contención; es lo que transforma un acierto en una ficha con soporte. §4 de `arquitectura.html` y §1 de `epica-2.html` quedan corregidas.
@@ -911,17 +940,98 @@ Y lo que el grafo sí aporta no se mide en aciertos: las **11 de 11** condicione
 
 | amenaza | qué se hizo | ¿cambia la conclusión? |
 |---|---|---|
-| **El techo de 24/24 es circular** | se declara y **no se usa**: el número reportado es el 3/4 de la muestra no seleccionada | sí — es la razón de reportar 3/4 |
+| **«Cuántos tienen nodo» contaba nombres y no nodos** | los 639 pasajes del Estatuto obtienen un nombre de nodo y no tienen nodo. Se separan en dos columnas | **sí**: la cifra publicada era 7 de 10 y la real es 5 |
+| **El techo de 38/38 es circular** | se declara y **no se usa**: el número reportado es el 3/4 de la muestra no seleccionada | sí — es la razón de reportar 3/4 |
 | **El criterio de vecindario se implementó como «alcanzable desde cualquiera de los 10»**, que es generoso | a propósito: si el criterio más generoso posible suma un caso, uno más estricto suma menos. La conclusión es robusta al criterio | no, la refuerza |
 | **La cobertura del 8% no es un defecto sino un alcance** | el grafo cubre el decreto, y el decreto *son* 124 pasajes. Pero el recuperador **no sabe en qué capa está la respuesta**, así que el alcance limita la propiedad igual | acota: es alcance, no falla |
 | **28 casos** | igual que §M11 a §M13 | sí |
 | **La clausura se midió desde el top-10, no desde el top-30** | el top-10 es lo que llega al redactor. Con la ventana entera el vecindario sumaría más, pero esos pasajes no llegan a la respuesta | acota la lectura |
 
-**Lo que sí establece**: que la composición índice+grafo rinde **2/4 y 21/24** —una ganancia de un caso sobre el índice solo—, que el 8% de cobertura y la ausencia de aristas entre incisos hermanos son las dos causas, y que **el valor del grafo es completitud y no tolerancia al error**.
+**Lo que sí establece**: que la composición índice+grafo rinde **1/4 y 33/38** —una ganancia de un caso sobre el índice solo—, que el 17% de cobertura y la ausencia de aristas entre incisos hermanos son las dos causas, y que **el valor del grafo es completitud y no tolerancia al error**.
 
 **Lo que no establece**: cuánto de la ficha se llena bien. Eso necesita el `fill()` de `kg/ficha.py` corrido sobre estas clausuras y comparado contra una ficha de referencia, que es #27 más #36.
 
-**Y lo que cambia de los planes**: #27 no puede ser solamente «pegar la clausura a la salida del recuperador». Con mediana 3 de 10 pasajes con nodo, hay dos decisiones de diseño que esta medición pone sobre la mesa — darle nodos al Estatuto, y/o sesgar el recuperador hacia la capa del decreto cuando la pregunta es contestable ahí.
+**Y lo que cambia de los planes**: #27 no puede ser solamente «pegar la clausura a la salida del recuperador». Con mediana 5 de 10 pasajes en el grafo y 2 más con nombre y sin nodo, la decisión que esta medición pone sobre la mesa tiene un número: **darle nodos al Estatuto del Docente convertiría esos 2 de cada 10 en puntos de entrada**. Es la misma obra que §M15 hizo con el EPCAPP, y el EPCAPP enseñó a esperar poco de la clausura y mucho de la recuperación.
+
+---
+
+### M15 — El escalafón general no existía, y su estatuto estaba en el corpus
+
+**Pregunta**: no era una pregunta, fue un hallazgo de §M14. Midiendo la composición índice+grafo apareció que el **escalafón general no tenía nada**:
+
+```
+hojas General con grounded_in       0 de 24      (Docente: 31 de 56)
+pasajes recuperables etiquetados    0            (Docente: 763)
+```
+
+Un `keep(escalafon == "General")` **vaciaba el corpus**, y la guarda que §M11 había agregado para atrapar un `'docente'` en minúscula disparaba en toda consulta general. El proyecto documentaba dos escalafones en la arquitectura, en la ficha y en el filtro de #26, y para uno de los dos **no tenía con qué fundar una respuesta**.
+
+**Y la causa no era que faltara la norma.** `sources.py` llevaba esta nota: *«the general section cites the EPCAPP, the provincial statute, **which the corpus does not hold**»*. Era verdad cuando se escribió y **falsa desde que corrió `cli harvest`** (#58): el **Estatuto del Personal Civil de la Administración Pública de la Provincia del Neuquén** entró con las cien normas del índice de RRHH como `EPCAPP-1.pdf`, y nada reconcilió la nota con la cosecha. El documento estuvo en disco, sin parsear, mientras la medición contaba su ausencia.
+
+La confirmación de identidad **la da el Manual y no una inferencia**: las **24 de 24** hojas generales imprimen `EPCAPP` en su columna `REGLAMENTACION VIGENTE`, junto a `Ley 1974` y `Decreto 1853/58`. Y los artículos que citan —52, 53, 54, 58, 60, 62, 65, 73, 76, 77, 78, 80— caen todos en el **capítulo VI del EPCAPP**, que es el de licencias y va del 51 al 108; el `Art. 52` es literalmente *«La licencia por vacaciones se concederá obligatoriamente con goce de haberes»*.
+
+**A. El documento, y los tres defectos que se le encontraron** `[m]`. Es el más fácil de los tres estatutos — una columna, texto embebido, sin daño de OCR, así que no necesita `columns.py` ni re-OCR. Lo que necesita es el **límite**:
+
+```
+páginas  1-24   el EPCAPP, artículos 1 a 160
+página  25      DECRETO N° 1945 · 31 de marzo de 1958
+página  26      DECRETO N° 1656 · 31 de diciembre de 1959
+páginas 27-28   DECRETO N° 0565 · 09 de mayo de 1960
+```
+
+Es una **compilación**: cada decreto anexado reinicia su numeración en 1, y por eso una lectura ingenua encuentra **173 encabezados para 160 números**. Sin el límite, el `Artículo 2°` del estatuto y el de un decreto de 1960 quedan bajo un mismo nombre — la falla que `estatuto.py` evita con marcadores de norma inline, que acá no hay. Lo marca el encabezado del propio decreto: medido, una línea que empieza con `DECRETO N` aparece en las páginas 25 a 28 y **en ninguna otra**, mientras el cuerpo menciona un decreto once veces y nunca al principio de una línea.
+
+Y el documento **se contradice tres veces**, las tres informadas en cada corrida de `cli build`:
+
+| página | qué dice el documento | qué se usó |
+|---|---|---|
+| 2 | el cuerpo titula `CAPITULO III` como `INGRESO`, el índice como `EGRESO` | **el cuerpo** — ingreso va antes que egreso, y el capítulo VIII es el de salida |
+| 4 | imprime `CAPITULO IV` por segunda vez | **el índice**, que declara `V (DERECHOS)` |
+| 21 | imprime `CAPITULO VII` por segunda vez | **el índice**, que declara `VIII (EGRESO)` |
+
+Sin alinear contra el índice, **40 artículos de `DERECHOS` quedaban bajo `DEBERES`**. Y el índice es el único lugar donde el `CAPITULO VI` se llama `LICENCIAS`: el cuerpo salta del encabezado al `Artículo 51°`. De ahí la regla — **el índice manda en los números, el cuerpo en los títulos que imprime**, y una discrepancia se devuelve en vez de resolverse por preferencia.
+
+`[m]` **Las variantes no son contradicciones.** La primera versión informaba cuatro discrepancias de título; dos eran `APLICACION` contra `APLICACIÓN` (un acento) y `DISCIPLINARIO` contra `REGIMEN DISCIPLINARIO` (el índice abreviando). Reportarlas junto a `INGRESO`/`EGRESO` entierra la única que importa, que es la imagen espejo de la lección de que fijar una sola grafía pierde contenido: tratar toda variante como contradicción pierde la señal.
+
+**B. Qué compró, medido** `[m]`:
+
+| | antes | después |
+|---|---:|---:|
+| hojas fundadas · **General** | **0 / 24** | **17 / 24** |
+| hojas fundadas · total | 31 / 86 | **48 / 86** |
+| pasajes recuperables · **General** | **0** | **160** |
+| corpus recuperable | 1.507 | **1.667** |
+| pasajes con nodo en el grafo | 124 — 8% | **284 — 17%** |
+| nodos · aristas del grafo | 408 · 420 | **568 · 437** |
+
+**#26 pasó de inimplementable a implementable**: un filtro por escalafón general devuelve 160 pasajes en vez de vaciar el corpus.
+
+**C. Y qué no compró, que importa igual** `[m]`. Las 17 aristas nuevas caen en solo **8 artículos distintos**, porque varias hojas citan el mismo —las dos de corto tratamiento, las dos de largo—. Así que **152 de los 160 nodos del EPCAPP quedan sin arista**, la mediana global de alcance de las clausuras cayó de 4 a **0**, y el porcentaje de clausuras completas se mantuvo en 28%. Dicho de una vez: **lo que el EPCAPP compró es recuperación, no clausura.** Es la misma lección de §M14 llegando desde el otro lado — el grafo da completitud a un acierto y no rescata un error, así que ampliarlo rinde donde amplía lo recuperable.
+
+Y las **7 hojas restantes** nombran el EPCAPP y **ningún artículo de él** (`EPCAPP Ley 1974 Decreto 1853/58` y nada más). Eso es una ausencia distinta de la que `governs_for` reporta: ahí falta la norma, acá la tenemos y el Manual no dijo cuál artículo. Se informa aparte, porque de otro modo el grafo se ve simplemente corto.
+
+**D. Dos arreglos que salieron de revisar esto** `[m]`:
+
+- **La forma plural de la cita.** `CITATION_RE` pedía `A[rn][tl]?` seguido del número, y dos hojas citan `Artículos: 62-63-64` — entre `Art` y el dígito hay `ículos:`. Ensanchada **midiendo antes de tocar**, porque el patrón es compartido con el lado docente: **Docente 31/31 → 31/31 con cero citas cambiadas, General 15/24 → 17/24.**
+- **La colisión de nombres de nodo.** `provision_id` usaba `annex or "-"`, y el EPCAPP y el Estatuto del Docente numeran los dos desde 1 sin anexo y sin inciso: `provision:-:52:-` habría sido **un solo nodo en dos estatutos** que gobiernan gente con reglas distintas. Resuelto dándole el nombre de la norma como espacio cuando no hay anexo; los identificadores del Régimen no se movieron porque tiene anexo.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El EPCAPP no declara su número de ley** | el documento menciona solo la `Ley 16767` (la que excluye). Que sea la `Ley 1974` queda **sin verificar** — pero no hace falta: las 24 hojas nombran `EPCAPP` literalmente y sus artículos caen en el capítulo de licencias | no |
+| **El `Art. 42` de otra ley es también un artículo válido del EPCAPP.** `... Art. 73 y 74 Ley 1159 Art. 42` | se prefiere la lectura que cae en el capítulo VI y se reporta cualquier excepción. Medido: una hoja mezcla `(73, VI)` con `(42, V)` y elige 73; cero hojas resuelven solo fuera del capítulo | no |
+| **Una sola arista por hoja**, como del lado docente | se declara. Una hoja que cita `Art. 52 53 54 58 60` se funda en 52 solo, así que caer en el `Art. 53` es un callejón aunque una hoja lo nombre: 4 de los 11 artículos citados están en esa posición | sí, acota |
+| **El parser deja 232 palabras afuera** de los 160 artículos | contadas y revisadas una por una: el índice de la página 1, los títulos de capítulo —que se leen aparte— y seis encabezados de licencia **en minúscula** que el detector no ve, por lo que esos artículos quedan bajo el grupo en mayúsculas anterior: correcto pero **grueso** | no corrompe; limita el recupero por nombre de licencia |
+| **El desajuste entre la cantidad de capítulos del cuerpo y la del índice era silencioso** en los dos sentidos | se reporta. Un cuerpo con menos encabezados que el índice corre la alineación y los numerales discrepan ruidosamente; un cuerpo con más cae al numeral impreso sin decir nada, y un índice vacío tampoco decía nada | — |
+| **Los tres decretos anexados no se leen** | son la reglamentación del estatuto, con numeración propia, y `cli build` informa desde qué página quedan afuera. Trabajo futuro | sí, acota |
+| **Ampliar el corpus bajó la precisión de la muestra difícil** | las 4 preguntas a mano son todas docentes, así que los 160 pasajes generales son distractores puros para ellas: el tejido cayó de 2/4 a 1/4. Es el costo real de cubrir el otro escalafón y va dicho | sí — ver §M11 §C |
+
+**Lo que sí establece**: que el escalafón general tiene norma, 160 provisiones recuperables y 17 de 24 hojas fundadas; que el documento que lo gobierna estuvo en el corpus sin leer porque la nota que decía lo contrario no se revisó al cosechar; y que ampliar el grafo **compra recuperación y no clausura**.
+
+**Lo que no establece**: cuánto acierta sobre preguntas generales. Las dos muestras son docentes — las 4 a mano las escribí yo sobre licencias del decreto, y de las 38 derivadas 17 son generales pero su etiqueta sale del grafo. **El set de #36 tiene que muestrear los dos escalafones**, que es lo que §F ya dice y ahora tiene con qué.
+
+`[v]` **Y el alcance del POC queda confirmado con evidencia en vez de por decisión.** §E decía «los dos tomos, las licencias están repartidas». Lo que faltaba era que el escalafón general tuviera norma: un equipo directivo gestiona licencias de porteros, administrativos y preceptores igual que de docentes, y sus 24 hojas son las de uso diario — vacaciones, corto tratamiento, largo tratamiento.
 
 ---
 
@@ -936,6 +1046,8 @@ Y lo que el grafo sí aporta no se mide en aciertos: las **11 de 11** condicione
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
 **Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, y en **tres corridas sucesivas no ganó un solo caso** — pierde entre uno y dos de 28 y en la ventana es neutro, que es la separación de 0,446 de M4 llegando río abajo. Los números cambiaron en cada corrida y la dirección no, que es lo único que sostiene una diferencia de dos casos. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
+
+**El corpus base pasa de cuatro documentos a cinco** (M15). El quinto es el **EPCAPP**, el estatuto del escalafón general, que estuvo en `data/raw/rrhh/` desde la cosecha de #58 mientras `sources.py` seguía diciendo que el corpus no lo tenía. Se lee por artículo —160, capítulo VI el de licencias— y es lo que le da al escalafón general provisiones recuperables y 17 de sus 24 hojas fundadas. Los tres decretos de 1958-1960 anexados a su archivo son su reglamentación y **no se leen**, declarado en cada corrida.
 
 **HyDE queda disponible y sin adoptar todavía** (M12). Medido, cierra las 4 preguntas en registro coloquial —2/4 a 4/4— y cuesta un caso de las 24 derivadas, con el prompt corto y `gemma2:9b`. No se adopta por omisión **porque arrastra una dependencia que el proyecto hoy no tiene**: un LLM de 5,4 GB corriendo antes de cada recuperación, y la medición muestra que por debajo de 9B la etapa **daña** en vez de ayudar. La decisión se toma junto con la del redactor final (épica ④), porque si ese modelo ya va a estar cargado el costo marginal de HyDE es una llamada corta y no un modelo más.
 
@@ -1013,15 +1125,15 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
 **Mediciones pendientes, con lo que ya se sabe de cada una**
 
-1. ~~**HyDE y las estrategias de consulta de la lámina 28**~~ — **medido en §M12, y funciona.** `[m]` Cierra el agujero de las preguntas en registro coloquial: 2/4 a **4/4** en el top-10, y el brazo denso solo llega a 4/4 con mediana 1. Pero con tres condiciones duras: **solo con el prompt corto** (el párrafo diluye, 48 tokens al 23% de precisión léxica), **solo con un generador que sepa el término formal** —la capacidad aparece entre 4B y 9B, y por debajo es activamente dañina porque inyecta un término adyacente equivocado (`maternidad` por `matrimonio`)—, y **cuesta un caso** donde la pregunta ya trae el vocabulario. **Queda pendiente** query rewriting y query decomposition, las otras dos de la lámina 28.
+1. ~~**HyDE y las estrategias de consulta de la lámina 28**~~ — **medido en §M12, y funciona.** `[m]` Cierra el agujero de las preguntas en registro coloquial: 1/4 a **4/4** en el top-10 con el brazo denso solo, 3/4 con el pipeline completo. Pero con tres condiciones duras: **solo con el prompt corto** (el párrafo diluye, 48 tokens al 23% de precisión léxica), **solo con un generador que sepa el término formal** —la capacidad aparece entre 4B y 9B, y por debajo es activamente dañina porque inyecta un término adyacente equivocado (`maternidad` por `matrimonio`)—, y **cuesta un caso** donde la pregunta ya trae el vocabulario. **Queda pendiente** query rewriting y query decomposition, las otras dos de la lámina 28.
 
-   **Y queda una hipótesis con hueco medido**: el desacuerdo entre los dos brazos separa las 28 preguntas sin un error (0-2 contra 8-28), es gratis porque `search()` ya lo calcula, y daría 4/4 y 20/24 usando HyDE en 4 de 28 consultas. No se puede validar con estas muestras porque difieren por construcción — va contra las 70-80 de #36.
+   **Y queda una hipótesis con hueco medido**: el desacuerdo entre los dos brazos separaba las 28 preguntas sin un error (0-2 contra 8-28), es gratis porque `search()` ya lo calcula, y daría lo mejor de las dos muestras usando HyDE en 1 de cada 7 consultas. No se puede validar con estas muestras porque **difieren por construcción**, y el hueco no se volvió a medir con el corpus de 1.667 — va contra las 70-80 de #36.
 
-2. **La expansión por grafo** `[i]` — no medida, es #27. Ninguna medición importa `kg.query.closure`: el grafo aparece en §M11 **solo como anotador**, derivando los 24 casos de las aristas `grounded_in`, no como componente bajo prueba. La pregunta que falta: entrando por el pasaje que el recuperador trajo, ¿la clausura alcanza la provisión correcta y las condiciones del `Art. 7°`? Es la medición que decide si el grafo compra lo que §M9 dice que compra.
+2. ~~**La expansión por grafo**~~ — **medida en §M14.** `[m]` Compone el índice con el grafo y rinde **1/4 y 33/38**: una ganancia de **un caso** sobre el índice solo. La propiedad que la arquitectura vendía —«el índice solo tiene que caer cerca»— **no está**; lo que el grafo compra es **completitud y no tolerancia al error**. Queda por medir cuánto de la ficha se llena bien, que es `fill()` corrido sobre estas clausuras contra una ficha de referencia: eso sí es #27 más #36.
 
-   Hay un número viejo que **no vale**: una «prueba de vecindario» que daba 1/4 se calculó con la definición de objetivo que §M11 corrigió (contaba hasta 17 pasajes ajenos del Estatuto). Queda anulada.
+3. **Darle nodos al Estatuto del Docente** `[m]` — la obra que §M14 cuantificó y §M15 ya hizo para el otro estatuto. De los 10 pasajes que el recuperador devuelve, **2 tienen nombre de nodo y no nodo**, y los 639 son todos del Estatuto. Pero §M15 enseña a esperar poco: sus 160 provisiones nuevas rindieron 17 aristas sobre 8 artículos distintos, así que **152 quedaron sin arista**. Lo que ampliar el grafo compra es recuperación, no clausura — y el Estatuto **ya es recuperable**, así que la ganancia sería menor que la del EPCAPP.
 
-3. **Métricas de agentes** — no existen porque los agentes no existen (épica ④). La lámina 5 pide «coherencia de decisiones, calidad del diálogo entre agentes, redundancia evitada, latencia», y la lámina 44 agrega **Abstención correcta** y **Faithfulness/Attribution**. Es la mitad de la sección «Evaluación» del informe que hoy está vacía.
+4. **Métricas de agentes** — no existen porque los agentes no existen (épica ④). La lámina 5 pide «coherencia de decisiones, calidad del diálogo entre agentes, redundancia evitada, latencia», y la lámina 44 agrega **Abstención correcta** y **Faithfulness/Attribution**. Es la mitad de la sección «Evaluación» del informe que hoy está vacía.
 
 **Preguntas sin responder**
 
@@ -1037,7 +1149,7 @@ Las siete **están decididas** y son las que rigen; donde §E describa algo más
 |---|---|
 | Ablación de embedders | **DECIDIDO: dos modelos.** `all-MiniLM-L6-v2` como control negativo —es el que mide 0,446 de separación en M4— y **un** multilingüe. El barrido de cinco pasa a trabajo futuro. Razón: con dos ya se contesta la pregunta que importa (¿cuánto del fracaso es del idioma?), y M5 muestra que el salto grande está en el cambio de familia, no entre multilingües |
 | Cantidad de agentes | **DECIDIDO: dos comprometidos y un tercero condicional.** Normativo (resuelve el caso) y Verificador (abstención y completitud) son el POC. El **Tramitador** —entrevista los campos faltantes y redacta— es **épica ⑧, se construye solo si sobra tiempo** y si no se declara como mejora futura. Es separable porque el ítem 2 pide «≥ 2 agentes» (§A1) y porque el opcional de acción automática cuelga de la derivación por abstención, no del acta. Cuando se construya va como agente aparte y no como rama del Normativo: es otro flujo de control —el Normativo responde una vez, el Tramitador itera hasta que el esquema valida— con estado propio, mecanizable con `state_schema` de `create_react_agent` (`Teoria3/Codigo/src/agent/agent.py:105`), y los prompts se pelean si se fusionan («respondé y terminá» contra «no respondas, seguí preguntando»). **No decide nada**: formulario, días, circuito y artículo salen del grafo y de las tools. **No se justifica por HITL** — en `Teoria2/.../hitl.py:18-24` el `interrupt_on` se declara por herramienta, no por agente |
-| Manual de Procedimientos | **DECIDIDO: los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas |
+| Manual de Procedimientos | **DECIDIDO: los dos tomos** — ver abajo: no son duplicados, las licencias están repartidas. `[m]` Y el alcance de **dos escalafones** quedó con evidencia en §M15: el general no tenía norma —0 de 24 hojas fundadas, 0 pasajes recuperables— hasta que se leyó el EPCAPP, que estaba cosechado y sin parsear. Ahora 17 de 24 y 160 pasajes. Un equipo directivo gestiona licencias de porteros y administrativos igual que de docentes |
 | Vigencia | **DECIDIDO: se cosecha y se declara.** El índice de Normativa RRHH del CPE tiene **100 PDF** y su `robots.txt` permite la cosecha `[m]`, así que el corpus pasa de 4 a ~100 documentos e incorpora modificatorias que no teníamos (Decreto 4477/90, Res. Ministerial 100/07, Res. 2101/07). La detección de novedades va por `sitemap.xml`, que trae fecha de modificación por URL — el índice temático está congelado desde octubre de 2022. **Igual se mantiene la limitación declarada**: tener 100 documentos no prueba tenerlos todos. El sello pasa a decir *"corpus cosechado de neuquen.edu.ar al \<fecha\>, N normas"*, y la continuidad del trabajo es el chequeo mensual por `sitemap.xml` |
 | CEDIE | **DECIDIDO:** se pide, no se depende |
 | Grafo normativo | **DECIDIDO:** poblado parseando el índice temático (tomo II, p.78-82), no a mano ni con extractor general sobre todo el corpus |
