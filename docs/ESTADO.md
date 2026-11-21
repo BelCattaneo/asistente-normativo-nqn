@@ -814,6 +814,58 @@ Lo que **sí** queda sin confundidor: **pegar siempre el término corto** da 4/4
 
 ---
 
+### M13 — El brazo léxico: por qué BM25Okapi, y qué pasa al tocarlo
+
+**Pregunta**: el proyecto probó 5 embedders, 2 cross-encoders, 4 tokenizadores y 3 generadores, y **un solo scorer léxico** — `BM25Okapi` con `k1=1.5, b=0.75`, heredado de `raglib/bm25_index.py:19` sin comparar. Un default heredado y nunca medido es exactamente lo que este proyecto le objeta a los demás.
+
+**Método**: `rank_bm25` trae tres variantes y los dos parámetros clásicos. Se midieron las tres y se barrieron `b` (normalización por largo) y `k1` (saturación de frecuencia), sobre las dos muestras de §M11 y **el brazo solo y dentro del pipeline**, que es donde está el hallazgo.
+
+**A. Las tres variantes, con los defaults** `[m]`:
+
+| | 4 a mano · solo | 24 derivadas · solo | ventana |
+|---|---:|---:|---:|
+| **`BM25Okapi`** *(el nuestro)* | 0/4 | 18/24 | 20/24 |
+| `BM25L` | 0/4 | **1/24** | 6/24 |
+| `BM25Plus` | **1/4** | 18/24 | **22/24** |
+
+`BM25L` se desploma y no se investigó por qué: no es candidato. `BM25Plus` saca el primer acierto difícil que BM25 logró sin ayuda, y 22/24 de ventana.
+
+**B. `b` mejora de forma monótona hasta el borde del rango** `[m]` — Okapi, brazo solo, 24 derivadas:
+
+```
+b = 0.0   10/24      b = 0.75  18/24   <- el default
+b = 0.3   12/24      b = 0.9   19/24
+b = 0.5   16/24      b = 1.0   20/24
+```
+
+**Seis puntos en gradiente, no un caso que se da vuelta.** Y tiene mecanismo: `b=1.0` es normalización **completa** por largo, y este corpus tiene capas de **50 y 348 palabras** de mediana. Es el mismo problema que el tejido resuelve afuera, resuelto adentro de BM25. `k1` es plano entre 1,0 y 3,0: no aporta.
+
+**C. Y acá está el hallazgo: afinar el brazo solo empeora el pipeline** `[m]`:
+
+| | a mano · solo | a mano · pipeline | derivadas · solo | derivadas · pipeline |
+|---|---:|---:|---:|---:|
+| **Okapi `b=0.75`** *(vigente)* | 0/4 | **2/4** (v 4/4) | 18/24 | 20/24 |
+| Okapi `b=1.0` | 0/4 | 1/4 (v 3/4) | **20/24** | **21/24** |
+| Plus `b=0.75` | **1/4** | 2/4 (v 4/4) | 18/24 (v **22**) | 18/24 |
+| Plus `b=1.0` | 1/4 | 2/4 (v 3/4) | 18/24 | 19/24 |
+
+`b=1.0` gana **+2 casos como brazo solo** y **pierde uno en el pipeline** de las difíciles, top-10 y ventana. `BM25Plus` empata las difíciles y pierde dos en las derivadas. **Ninguna alternativa domina a la configuración vigente en las dos muestras**, así que el default heredado se queda — ahora medido y no supuesto.
+
+La dirección del mecanismo se verificó: con `b=1.0` el top-50 léxico baja de **77% a 60%** de pasajes cosechados y el acuerdo con el brazo denso **sube** (mediana 0,5 → 1,5 sobre las difíciles). Las dos cosas en el sentido de que los brazos se parezcan más, que es perder la complementariedad de la que vive la fusión. **Pero son 1 documento de 50 y 1 caso de 4**: la dirección es consistente, la magnitud no alcanza para llamarlo demostrado.
+
+**La lección transferible al informe** es más general que BM25: **optimizar una etapa en aislamiento puede degradar el conjunto**, y solo se ve midiendo el pipeline. Si hubiéramos afinado `b` contra el brazo solo —que es lo natural— habríamos adoptado `b=1.0` y perdido un caso de las cuatro que importan.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El barrido de `b` se hizo contra las muestras de prueba** | se declara. `b=1.0` es el **borde** del rango y no un óptimo interior, lo que lo hace menos sospechoso que un pico; y el gradiente es monótono sobre seis puntos. Igual quedaría por confirmar en #36 | la conclusión es «no se cambia», así que el riesgo de sobreajuste no se materializa |
+| **`BM25L` se descartó sin diagnosticar** | se declara. Con 1/24 no vale el tiempo de averiguar por qué antes de #36 | no |
+| **No se probó SPLADE** ni ningún sparse aprendido | fuera de alcance: la consigna prohíbe ajuste fino, y SPLADE requiere un modelo entrenado. Queda como trabajo futuro, y la literatura lo señala para este caso — ver §C2 | acota el alcance |
+| **28 casos** | igual que §M11 y §M12 | sí |
+
+---
+
 # E. Decisiones vigentes
 
 **El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.
