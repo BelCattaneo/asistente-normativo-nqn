@@ -289,6 +289,22 @@ def show_closure(node: str, as_diagram: bool = False) -> str:
     return "\n".join(lines)
 
 
+def build_eval_set() -> str:
+    """The evaluation set of épica ⑤, derived from the graph.
+
+    Here rather than in a script of its own because it is part of the chain:
+    it reads the graph, so it has to run after `graph`, and the Makefile
+    enforces that.
+    """
+    from evaluation.cases import both_escalafones, build, save
+    from kg.build import load
+
+    graph = load()
+    if not graph.nodes:
+        return "graph missing — run `cli graph` first"
+    return save(build(graph, ask_escalafon=both_escalafones(graph)))
+
+
 def build_graph() -> str:
     """Join the corpus into the graph, and say what it could not join.
 
@@ -693,6 +709,8 @@ def main(argv: list[str] | None = None) -> int:
     joined.add_argument(
         "--mermaid", action="store_true", help="draw it: the shape of the graph, or a closure"
     )
+    sub.add_parser("eval-set", help="derive the evaluation set of épica 5 from the graph")
+
     cut = sub.add_parser("crops", help="export the swimlane diagrams as images")
     cut.add_argument("pdf", type=Path)
     cut.add_argument("--out", type=Path, default=Path("data/interim/swimlanes"))
@@ -704,6 +722,10 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
     if args.command == "build":
         print(build(args.out))
+        return 0
+
+    if args.command == "eval-set":
+        print(build_eval_set())
         return 0
 
     if args.command == "graph":

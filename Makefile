@@ -15,7 +15,7 @@
 PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
-.PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
+.PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
         run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
@@ -42,6 +42,11 @@ parse-corpus:  ## PDF -> registros citables en data/processed/
 build-graph:  ## registros -> data/graph/normativa.json, y dice qué no pudo unir
 	$(PY) graph
 
+# Después del grafo y no antes: las etiquetas del set salen de las aristas
+# `grounded_in`, así que un grafo viejo da un set viejo sin avisar.
+build-eval-set: build-graph  ## grafo -> data/evaluation/cases.jsonl, el set de la épica 5
+	$(PY) eval-set
+
 # Informa y no corta. `cli verify` sale distinto de cero ante cualquier
 # hallazgo, y el Régimen tiene uno permanente: la reglamentación mal
 # rotulada en el impreso de 1973. Un objetivo que nunca puede pasar
@@ -52,7 +57,7 @@ verify-corpus:  ## Muestra los invariantes de cada documento (informa, no corta)
 		echo "=== $$(basename $$pdf)"; $(PY) verify "$$pdf" || true; \
 	done
 
-run-pipeline: parse-corpus build-graph verify-corpus  ## La cadena entera, de los PDF a los invariantes
+run-pipeline: parse-corpus build-graph build-eval-set verify-corpus  ## La cadena entera, de los PDF a los invariantes
 
 # --- medir --------------------------------------------------------------
 

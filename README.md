@@ -8,6 +8,8 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 
 ## Documentación
 
+- `docs/architecture/mapa.html` — **el mapa: qué hace cada archivo, en qué orden corren y qué
+  escribe cada uno.** Por acá conviene empezar si hace rato que no se mira el proyecto.
 - `docs/ESTADO.md` — estado del proyecto: corpus, mediciones, decisiones vigentes y riesgos abiertos.
 - `docs/INFORME.md` — guion de armado del informe técnico que pide la consigna: las siete secciones,
   de dónde sale cada una, y qué falta construir antes de poder escribirla. Guarda punteros y no

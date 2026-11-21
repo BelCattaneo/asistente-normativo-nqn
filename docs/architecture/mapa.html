@@ -1,0 +1,150 @@
+<title>Mapa del proyecto — qué hace cada archivo</title>
+<link rel="stylesheet" href="estilo.css">
+
+<div class="wrap">
+<header>
+  <h1>Mapa del proyecto</h1>
+  <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
+</header>
+
+<p class="lead"><b>22 archivos de código, 6.956 líneas, 369 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+
+<h2><span class="n">§1</span>La cadena, de punta a punta</h2>
+
+<p>Todo el sistema es <b>una línea recta</b>. Cada paso lee lo que escribió el anterior, en disco, y se puede correr solo.</p>
+
+<pre><code>  PDF              →  data/processed/*.json  →  data/graph/        →  respuesta
+  (104 archivos)      (6 archivos, 1.730        normativa.json        Ficha
+                       registros citables)       568 nodos
+
+  make parse-corpus   make build-graph          make build-eval-set
+       ↓                    ↓                        ↓
+  src/rag/ingestion/   src/kg/build.py          src/evaluation/
+                                                 cases.py</code></pre>
+
+<div class="why">
+<p><b>Por qué pasa por disco y no por memoria.</b> Cada etapa es auditable sola: se puede abrir <code>regimen.json</code> y ver los 124 pasajes, o <code>normativa.json</code> y leer las 437 aristas una por línea en un diff de git. Un pipeline en memoria se cree lo que dice; éste se puede revisar a ojo.</p>
+</div>
+
+<h2><span class="n">§2</span>Los cuatro bloques</h2>
+
+<div class="scroll"><table>
+<thead><tr><th>bloque</th><th>archivos</th><th>qué hace</th></tr></thead>
+<tbody>
+<tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>12 archivos · 3.487 líneas</td><td>Convierte 104 PDF en <b>1.730 registros citables</b>. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
+<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.476 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
+<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>491 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
+<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>158 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>Es la pieza más chica y la que más decide.</b></td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§3</span>Archivo por archivo</h2>
+
+<p>Ordenados por el camino que recorre un dato, no por carpeta.</p>
+
+<h3>① Ingesta — <code>src/rag/ingestion/</code></h3>
+
+<div class="scroll"><table>
+<thead><tr><th>archivo</th><th>líneas</th><th>qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>sources.py</code></td><td>207</td><td><b>De dónde salió cada documento.</b> La URL, la fecha de cosecha, cómo numera sus páginas, y a qué escalafón sirve. Es lo único que ningún algoritmo puede descubrir.</td></tr>
+<tr><td><code>columns.py</code></td><td>371</td><td>Encuentra el <b>canal entre las dos columnas</b> de los PDF escaneados y reparte el texto a cada lado. Sin esto, las dos columnas se leen entreveradas.</td></tr>
+<tr><td><code>patterns.py</code></td><td>103</td><td>Las <b>formas con que el decreto se nombra a sí mismo</b>: <code>Artículo 7°-</code>, <code>inciso h)</code>, <code>CAPITULO VI</code>. Compartidas por todos los parsers.</td></tr>
+<tr><td><code>regimen.py</code></td><td>268</td><td>Parser del <b>Decreto 1429/73</b> → 124 pasajes, cada inciso con su reglamentación pareada.</td></tr>
+<tr><td><code>estatuto.py</code></td><td>247</td><td>Parser del <b>Estatuto del Docente</b> → 639 pasajes. Es una compilación: cada artículo dice de qué ley es.</td></tr>
+<tr><td><code>epcapp.py</code> <span class="muted">nuevo</span></td><td>323</td><td>Parser del <b>EPCAPP</b>, el estatuto del escalafón general → 160 artículos. Estaba en el corpus sin leer.</td></tr>
+<tr><td><code>tables.py</code></td><td>669</td><td>Reconstruye las <b>86 hojas de trámite</b> del Manual desde las líneas dibujadas en la imagen. El archivo más grande de la ingesta y el que más medición tiene detrás.</td></tr>
+<tr><td><code>index_tematico.py</code></td><td>361</td><td>El <b>índice temático</b> del Manual: qué licencia, qué escalafón, qué página. Es lo que le da grupo temático a cada hoja.</td></tr>
+<tr><td><code>swimlanes.py</code></td><td>179</td><td>Ubica y recorta los <b>diagramas de carriles</b> (quién hace qué, en pasos).</td></tr>
+<tr><td><code>harvest.py</code></td><td>314</td><td>Baja las <b>~100 normas</b> del índice de RRHH del CPE y vigila por <code>sitemap.xml</code> lo que se publica nuevo.</td></tr>
+<tr><td><code>record.py</code></td><td>383</td><td><b>El contrato de cita.</b> Qué lleva obligatoriamente un pasaje: fuente, página, enlace. Un registro que no valida se rechaza, no se arregla.</td></tr>
+<tr><td><code>verify.py</code></td><td>429</td><td><b>Los invariantes.</b> Que no falte ningún artículo, que los incisos vayan en orden, que las etiquetas resuelvan. Un chequeo que no pudo correr lo dice.</td></tr>
+<tr><td><code>cli.py</code></td><td>776</td><td>La puerta de entrada: <code>build</code>, <code>graph</code>, <code>verify</code>, <code>harvest</code>, <code>eval-set</code>. Orquesta y <b>reporta todo lo que no pudo hacer</b>.</td></tr>
+</tbody></table></div>
+
+<h3>② Grafo — <code>src/kg/</code></h3>
+
+<div class="scroll"><table>
+<thead><tr><th>archivo</th><th>líneas</th><th>qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>vocabulary.py</code></td><td>92</td><td><b>Los tipos de nodo y de arista, cerrados.</b> Una arista que no está declarada no puede entrar; una declarada que nunca se pobló lo dice.</td></tr>
+<tr><td><code>build.py</code></td><td>748</td><td>Arma el grafo desde los JSON. Incluye la <b>conservación</b>: un nodo por registro, y si falta uno avisa.</td></tr>
+<tr><td><code>query.py</code></td><td>135</td><td><b>La clausura</b>: dado un nodo, qué más aplica necesariamente. Es el corazón del diseño.</td></tr>
+<tr><td><code>ficha.py</code></td><td>253</td><td><b>El contrato de la respuesta.</b> Doce columnas, cada una con lo que la sostiene. Un campo sin soporte <b>no se puede construir</b>.</td></tr>
+<tr><td><code>norms.py</code></td><td>128</td><td>Cuál de las normas que una hoja nombra trae el <b>texto vigente</b>: jerarquía primero, fecha después.</td></tr>
+<tr><td><code>draw.py</code></td><td>120</td><td>Dibuja el grafo o una clausura en <b>mermaid</b>, para poder mirarlos.</td></tr>
+</tbody></table></div>
+
+<h3>③ y ④ — recuperar y responder</h3>
+
+<div class="scroll"><table>
+<thead><tr><th>archivo</th><th>líneas</th><th>qué hace</th></tr></thead>
+<tbody>
+<tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>491</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
+<tr><td><code>src/answer.py</code> <span class="muted">nuevo</span></td><td>158</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
+<tr><td><code>src/evaluation/cases.py</code> <span class="muted">nuevo</span></td><td>201</td><td><b>Genera el set de evaluación</b> desde el grafo: 99 preguntas derivadas, con su respuesta esperada, sin que nadie las escriba a mano.</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§4</span>Qué escribe cada paso</h2>
+
+<div class="scroll"><table>
+<thead><tr><th>archivo que se crea</th><th>qué hay adentro</th></tr></thead>
+<tbody>
+<tr><td><code>data/processed/regimen.json</code></td><td>124 pasajes del Decreto 1429/73</td></tr>
+<tr><td><code>data/processed/estatuto.json</code></td><td>639 pasajes del Estatuto del Docente</td></tr>
+<tr><td><code>data/processed/epcapp.json</code></td><td>160 artículos del EPCAPP <span class="muted">(escalafón general)</span></td></tr>
+<tr><td><code>data/processed/licencias.json</code></td><td>86 hojas de trámite, columna por columna</td></tr>
+<tr><td><code>data/processed/procedimientos.json</code></td><td>77 diagramas de carriles</td></tr>
+<tr><td><code>data/processed/indice.json</code></td><td>92 entradas del índice temático</td></tr>
+<tr><td><code>data/processed/cosechadas.json</code></td><td>744 páginas de las ~100 normas bajadas</td></tr>
+<tr><td><code>data/graph/normativa.json</code></td><td>568 nodos y 437 aristas, <b>versionado en git</b> para poder leer un diff</td></tr>
+<tr><td><code>data/evaluation/cases.jsonl</code></td><td>99 casos de evaluación, uno por línea</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§5</span>Lo que no es código</h2>
+
+<div class="scroll"><table>
+<thead><tr><th></th><th>qué es</th></tr></thead>
+<tbody>
+<tr><td><code>docs/ESTADO.md</code></td><td><b>El cuaderno de laboratorio.</b> 17 mediciones (§M1 a §M17), cada una con su método, su resultado y <b>su tabla de amenazas a la validez</b>. Es de donde sale el informe.</td></tr>
+<tr><td><code>docs/INFORME.md</code></td><td>El <b>guion de armado</b> del informe que pide la consigna: las siete secciones y de dónde sale cada una.</td></tr>
+<tr><td><code>docs/architecture/arquitectura.html</code></td><td>El diagrama y las siete capas, con el por qué de cada decisión técnica.</td></tr>
+<tr><td><code>docs/architecture/epica-1.html</code> · <code>epica-2.html</code></td><td>Qué dejó cada épica cerrada.</td></tr>
+<tr><td><code>scripts/measurements/M*.py</code></td><td>Los scripts que sustentan los números. <code>M11</code> el recuperador, <code>M12</code> HyDE, <code>M14</code> índice+grafo, <code>M16</code> el escalafón, <code>M17</code> punta a punta.</td></tr>
+<tr><td><code>tests/unit/</code> · <code>tests/integration/</code></td><td>369 tests. Los de <code>integration</code> necesitan los PDF bajados y <b>se saltean solos</b> si no están.</td></tr>
+<tr><td><code>Makefile</code></td><td>Los atajos, en orden. <b>Verbo y después objeto</b>: <code>parse-corpus</code>, <code>build-graph</code>, <code>measure-answer</code>.</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§6</span>Cómo correrlo</h2>
+
+<pre><code>make install-deps        # dependencias
+make fetch-corpus        # baja los PDF
+make run-pipeline        # PDF → registros → grafo → invariantes
+make build-eval-set      # el set de evaluación
+make measure-answer      # qué contesta el sistema, de punta a punta
+make check-all           # lint + los 369 tests</code></pre>
+
+<p><code>make</code> solo, sin argumentos, lista todo lo que hay.</p>
+
+<h2><span class="n">§7</span>En qué estado está cada épica</h2>
+
+<div class="scroll"><table>
+<thead><tr><th>épica</th><th>estado</th><th>qué falta</th></tr></thead>
+<tbody>
+<tr><td><b>① Corpus</b></td><td><b>cerrada</b></td><td>70 de 77 carriles sin transcribir — mecánico, los recortes están listos</td></tr>
+<tr><td><b>② Grafo</b></td><td><b>cerrada</b></td><td>—</td></tr>
+<tr><td><b>③ Recuperación</b></td><td><b>cerrada</b></td><td>—</td></tr>
+<tr><td><b>④ Resolución del caso</b></td><td>sin empezar</td><td>las tools deterministas, los dos agentes y el motor de política. 8 tareas</td></tr>
+<tr><td><b>⑤ Evaluación</b></td><td><b>arrancada hoy</b></td><td>el set está (99 casos); faltan el <code>sweep.py</code>, los 4 brazos de comparación y las métricas</td></tr>
+<tr><td><b>⑥ Borde y seguridad</b></td><td>sin empezar</td><td>FastAPI, HITL, derivación</td></tr>
+<tr><td><b>⑦ Informe</b></td><td>en paralelo</td><td>se cosecha de <code>ESTADO.md</code>; el guion está en <code>INFORME.md</code></td></tr>
+</tbody></table></div>
+
+<div class="warn">
+<p><b>Lo que hoy contesta el sistema, para que el número no se pierda:</b> de 42 casos de prueba, <b>33 devuelven la ficha de la licencia correcta</b>, <b>4 devuelven una ficha completa de la licencia equivocada</b> y 5 dicen que no pueden. Las 4 equivocadas son el problema que queda, y la épica ④ es donde se ataca: ningún componente las detecta porque cada uno hizo bien su trabajo — <b>lo único que está mal es cuál</b>.</p>
+</div>
+
+<footer>
+<p>Las mediciones y el por qué de cada decisión, en <code>docs/ESTADO.md</code> §D. La arquitectura, en <a href="arquitectura.html">arquitectura.html</a>.</p>
+</footer>
+
+</div>
