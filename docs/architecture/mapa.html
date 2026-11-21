@@ -182,6 +182,8 @@
 <tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>491</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
 <tr><td><code>src/answer.py</code> <span class="muted">nuevo</span></td><td>158</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
 <tr><td><code>src/evaluation/cases.py</code> <span class="muted">nuevo</span></td><td>201</td><td><b>Genera el set de evaluación</b> desde el grafo: 99 preguntas derivadas, con su respuesta esperada, sin que nadie las escriba a mano.</td></tr>
+<tr><td><code>src/evaluation/metrics.py</code> <span class="muted">nuevo</span></td><td>48</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
+<tr><td><code>scripts/sweep.py</code> <span class="muted">nuevo</span></td><td>230</td><td><b>Corre el set entero</b> por cada brazo y saca las métricas por forma de pregunta. De acá salen los números del informe.</td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§4</span>Qué escribe cada paso</h2>
@@ -302,13 +304,14 @@ make check-all           # lint + los 369 tests</code></pre>
 <tr><td><b>② Grafo</b></td><td><b>cerrada</b></td><td>—</td></tr>
 <tr><td><b>③ Recuperación</b></td><td><b>cerrada</b></td><td>—</td></tr>
 <tr><td><b>④ Resolución del caso</b></td><td>sin empezar</td><td>las tools deterministas, los dos agentes y el motor de política. 8 tareas</td></tr>
-<tr><td><b>⑤ Evaluación</b></td><td><b>arrancada hoy</b></td><td>el set está (99 casos); faltan el <code>sweep.py</code>, los 4 brazos de comparación y las métricas</td></tr>
+<tr><td><b>⑤ Evaluación</b></td><td><b>en curso</b></td><td>el set está (99 casos), el <code>sweep.py</code> y las métricas de la rúbrica también. Faltan los <b>brazos A y B</b> — NotebookLM y el RAG sobre los PDF sin parsear, que es la comparación central de la tesis</td></tr>
 <tr><td><b>⑥ Borde y seguridad</b></td><td>sin empezar</td><td>FastAPI, HITL, derivación</td></tr>
 <tr><td><b>⑦ Informe</b></td><td>en paralelo</td><td>se cosecha de <code>ESTADO.md</code>; el guion está en <code>INFORME.md</code></td></tr>
 </tbody></table></div>
 
 <div class="warn">
-<p><b>Lo que hoy contesta el sistema, para que el número no se pierda:</b> de 42 casos de prueba, <b>33 devuelven la ficha de la licencia correcta</b>, <b>4 devuelven una ficha completa de la licencia equivocada</b> y 5 dicen que no pueden. Las 4 equivocadas son el problema que queda, y la épica ④ es donde se ataca: ningún componente las detecta porque cada uno hizo bien su trabajo — <b>lo único que está mal es cuál</b>.</p>
+<p><b>Lo que hoy contesta el sistema, sobre el set real de 99 casos:</b> <b>49 devuelven la ficha correcta</b>, <b>25 devuelven una ficha completa de la licencia equivocada</b> y 25 dicen que no pueden. Y depende muchísimo de cómo se pregunte: si la pregunta repite el título de la hoja acierta 39 de 48, y si viene por el documento requerido —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— acierta 7 de 33.</p>
+<p>Un andamio anterior de 42 casos decía 33 ✓ y 4 ✗, y <b>no estaba mal medido sino mal muestreado</b>: 38 de sus 42 preguntas eran de la forma más fácil. Las 25 equivocadas son el trabajo de la épica ④, y ningún componente las detecta porque cada uno hizo bien lo suyo — <b>lo único que está mal es cuál</b>. Todo en <code>ESTADO.md</code> §M18.</p>
 </div>
 
 <footer>
