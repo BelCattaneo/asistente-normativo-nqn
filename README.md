@@ -331,8 +331,14 @@ La sección se reescribió una vez: la primera versión definía el objetivo de 
 pasajes ajenos contaban como acierto. Sobreestimaba todas las variantes. La corrección y lo que
 movió están en la tabla de amenazas de §M11.
 
-`M12` mide **HyDE**, que es la técnica que la materia propone (lámina 28) para el agujero que §M11
-dejó a la vista. **No funciona en este corpus**, en cinco variantes, y la causa está medida: la
-pregunta ya trae el **79%** del vocabulario del pasaje que la contesta y HyDE lo baja al **21%**,
-así que BM25 se desploma de 18/24 a 3/24. Los 28 pasajes hipotéticos están versionados en
-`data/interim/hyde/`, así que `make measure-hyde` corre sin ollama.
+`M12` mide **HyDE**, la técnica que la materia propone (lámina 28) para el agujero que §M11 dejó a
+la vista. **Funciona** — las 4 preguntas en registro coloquial pasan de 2/4 a **4/4**, y el brazo
+denso solo llega a 4/4 con mediana 1 — pero lo decide **una capacidad del generador que aparece
+entre 4B y 9B**: con `gemma2:9b` acierta el término formal (`licencia por matrimonio`), con
+`gemma3:4b` contesta `maternidad` y con `qwen2.5:3b` contesta `Vacaciones`. Por debajo del umbral
+la etapa **daña**, porque un término adyacente equivocado es peor que ruido.
+
+La sección se escribió dos veces: la primera concluyó lo contrario midiendo con un solo generador
+de 3B. El error no fue de cálculo — fue medir una técnica con el componente del que depende puesto
+en su peor valor, y la corrección es el hallazgo. Las 168 generaciones de los tres modelos están
+versionadas en `data/interim/hyde/`, así que `make measure-hyde` corre sin ollama.

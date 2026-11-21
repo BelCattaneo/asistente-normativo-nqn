@@ -52,10 +52,27 @@ from rag.retrievers.hybrid import (  # noqa: E402
 sys.path.insert(0, "scripts/measurements")
 from M11_hybrid_pipeline import BY_HAND, TOP, derived, place, targets  # noqa: E402
 
-#: Small on purpose. If a 3B model is enough to supply the vocabulary, the
-#: finding is **stronger**, not weaker: the stage costs little and does not
-#: depend on the generator being good at the domain.
-GENERATOR = "qwen2.5:3b"
+#: Which generator writes the hypothetical passages. Pass another as argv[1]
+#: to re-measure with it; the cache is keyed by model, so each one keeps its
+#: own generations and nothing is silently reused.
+#:
+#: `qwen2.5:3b` was first, small on purpose: if a 3B is enough to supply the
+#: vocabulary, the finding is stronger, because the stage would not depend on
+#: having a good model of the domain. It was not enough, so the obvious
+#: objection — «you used a small model» — had to be closed with a number.
+#:
+#: `gemma2:9b` is the answer to it, and it is not an arbitrary bigger model.
+#: Couto Seller et al., *Evaluating Compact LLMs for Zero-Shot Iberian
+#: Language Tasks on End-User Devices* (arXiv 2504.03312) measures ten
+#: compact models on five Iberian languages, and Gemma 2-9B leads Spanish
+#: generation: ChrF 0.532 and BLEU 0.233 on Flores, above Llama-3.1-8B
+#: (0.510), Qwen2.5-7B (0.473) and even Mistral Small 3-24B. The same paper
+#: shows the 3B class collapsing on generation — Ministral-3B-it scores ChrF
+#: 0.080 and BLEU 0.001 in Spanish — and, against intuition, Salamandra, the
+#: Spanish-trained model of the Barcelona Supercomputing Center, landing
+#: below the general multilingual ones (ChrF 0.479).
+GENERATOR = "gemma2:9b"
+BASELINE = "qwen2.5:3b"
 OLLAMA = "http://localhost:11434/api/generate"
 
 #: Written **once**, generic, and frozen before any case was generated. It
@@ -101,7 +118,7 @@ TERSE = "\n".join([
 def imagined(
     question: str,
     cache: Path = CACHE,
-    model: str = GENERATOR,
+    model: str | None = None,
     prompt: str | None = None,
 ) -> str:
     """The hypothetical passage, generated once and kept.
@@ -114,7 +131,7 @@ def imagined(
     import hashlib
     import urllib.request
 
-    prompt = prompt or PROMPT
+    model, prompt = model or GENERATOR, prompt or PROMPT
     stamp = hashlib.sha256((model + prompt).encode()).hexdigest()[:12]
     path = cache / f"{model.replace(':', '_')}.{stamp}.json"
     held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
@@ -226,6 +243,9 @@ def show(cases: list, how_many: int = 2) -> None:
 
 
 def main() -> None:
+    global GENERATOR
+    if len(sys.argv) > 1:
+        GENERATOR = sys.argv[1]
     hybrid = Hybrid()
     print(f"corpus: {len(hybrid.records)} pasajes · generador: {GENERATOR}\n")
     by_hand, from_graph = BY_HAND, derived()

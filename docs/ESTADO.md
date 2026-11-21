@@ -707,85 +707,110 @@ Queda **apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 l
 
 ---
 
-### M12 — HyDE: la técnica que la materia propone para nuestro agujero, y no funciona
+### M12 — HyDE: funciona, y lo decide una capacidad del generador que aparece entre 4B y 9B
 
 **Pregunta**: §M11 dejó un agujero que ninguna de sus etapas toca — sobre las 4 preguntas escritas como las escribe un directivo, BM25 saca **0/4** y no entra ni en la ventana, y el denso 2/4, porque la pregunta no comparte una palabra con la respuesta. ¿Lo cierra HyDE?
 
 La materia la nombra. `Clase1_PLN3.pdf` lámina 28, «RAG - Estrategias de Recuperación»: *«HyDE embeddings hipotéticos — Embeddings hipotéticos mejoran recuperación y QA»*, junto a **query rewriting**, **query decomposition** y **multi-query diversificado**. El mecanismo: en vez de buscar con la pregunta, un LLM **escribe el pasaje que la contestaría** y se busca con ése. El pasaje puede ser fácticamente falso y servir igual, porque lo único que aporta es el **vocabulario** del documento buscado.
 
-**Método**: `scripts/measurements/M12_hyde.py`, sobre las mismas dos muestras de §M11 y los mismos objetivos corregidos. Generador `qwen2.5:3b` **local**, 1,9 GB — chico a propósito: si alcanza, el hallazgo es más fuerte, porque la etapa no dependería de tener un buen modelo del dominio. Las 28 generaciones quedan **cacheadas** en `data/interim/hyde/`, con la clave hecha del modelo **y** del prompt, así que la medición reproduce sin el modelo cargado y cambiar el prompt no reutiliza generaciones viejas en silencio.
+**Método**: `scripts/measurements/M12_hyde.py` (`make measure-hyde`), sobre las mismas dos muestras de §M11 y los mismos objetivos corregidos. **Tres generadores locales** y **dos prompts**, los dos escritos una sola vez y en genérico, sin nombrar ninguna licencia, artículo ni número: uno pide **un párrafo** en estilo de decreto, el otro **el término formal en diez palabras**. Las 168 generaciones quedan **versionadas** en `data/interim/hyde/`, con la clave hecha del modelo **y** del prompt, así que la medición reproduce sin ollama y cambiar el prompt no reutiliza generaciones viejas en silencio.
 
-Dos prompts, los dos escritos **una sola vez y en genérico**, sin nombrar ninguna licencia, artículo ni número: uno pide **un párrafo** en estilo de decreto, el otro pide **el término formal en diez palabras**.
+> **Esta sección se escribió dos veces.** La primera concluyó que **HyDE no funciona**, midiendo con un solo generador de 3B. Era falso, y el error no fue de cálculo: fue medir una técnica con el componente del que depende puesto en su peor valor. Se deja asentado porque la corrección **es** el hallazgo.
 
-**A. Ninguna variante le gana a la pregunta sola** `[m]`:
+**La elección de los generadores no es arbitraria** `[v]`. Couto Seller et al., *Evaluating Compact LLMs for Zero-Shot Iberian Language Tasks on End-User Devices* (arXiv 2504.03312, copia en `docs/papers/`), mide diez modelos compactos sobre cinco lenguas ibéricas. **Gemma 2-9B lidera generación en español** — ChrF 0,532 y BLEU 0,233 en Flores, por encima de Llama-3.1-8B (0,510), Qwen2.5-7B (0,473) y del propio Mistral Small 3-24B. El mismo paper muestra la clase 3B desplomándose en generación (Ministral-3B-it: ChrF 0,080, BLEU 0,001) y, contra la intuición, **Salamandra —el modelo entrenado en español del Barcelona Supercomputing Center— por debajo de los multilingües generales** (0,479). `gemma3:4b` se agregó para probar el claim de que un 4B de generación nueva igualaría al Gemma2-27B.
 
-| | 4 a mano top-10 | ventana | 24 derivadas top-10 | ventana |
-|---|---:|---:|---:|---:|
-| **bm25 · pregunta** | 0/4 | 0/4 | **18/24** | **20/24** |
-| bm25 · hyde párrafo | 0/4 | 0/4 | **3/24** | 7/24 |
-| bm25 · pregunta+párrafo | 0/4 | 0/4 | 8/24 | 10/24 |
-| bm25 · hyde corto | 0/4 | 0/4 | **0/24** | 0/24 |
-| bm25 · pregunta+corto | 0/4 | 0/4 | 17/24 | 19/24 |
-| **denso · pregunta** | **2/4** | **3/4** | 15/24 | **19/24** |
-| denso · hyde (`passage:`) | 0/4 | 2/4 | 15/24 | 16/24 |
-| denso · hyde (`query:`) | 1/4 | 3/4 | 15/24 | 15/24 |
-| denso · hyde corto | 0/4 | 2/4 | 4/24 | 5/24 |
-| **pipeline · pregunta** | **2/4** | **4/4** | **20/24** | 21/24 |
-| pipeline · hyde párrafo | 0/4 | 0/4 | 14/24 | 17/24 |
-| pipeline · hyde corto | 0/24 | 0/4 | 1/24 | 4/24 |
-| pipeline · las dos consultas | 1/4 | 3/4 | 19/24 | **22/24** |
+**A. Pegando el término corto a la pregunta, por generador** `[m]` — `pipeline · pregunta+corto`:
 
-**B. La causa, medida y no inferida** `[m]`. Solapamiento léxico entre la consulta y el pasaje objetivo, mediana sobre las 24 derivadas:
+| generador | tamaño | 4 a mano top-10 | ventana | 24 derivadas top-10 | ventana |
+|---|---:|---:|---:|---:|---:|
+| *(base, sin HyDE)* | — | 2/4 | 4/4 | **20/24** | 21/24 |
+| `qwen2.5:3b` | 1,9 GB | 1/4 | 2/4 | 17/24 | 19/24 |
+| `gemma3:4b` | 2,5 GB | 2/4 | 4/4 | 17/24 | **22/24** |
+| **`gemma2:9b`** | 5,4 GB | **4/4** | **4/4** | 19/24 | 21/24 |
 
-```
-pregunta   79%
-hyde       21%
-```
+**Y el brazo denso solo, con el término corto de `gemma2:9b`, resuelve las cuatro: 4/4 en el top-10 con mediana 1.** BM25, que nunca había encontrado ninguna, llega a 3/4.
 
-**HyDE destruye el solapamiento.** Reemplaza las palabras literales por la paráfrasis del modelo, y eso es exactamente lo que BM25 necesitaba: de **18/24 a 3/24**, con 15 casos que ya no encuentra en ninguna posición.
+**B. Lo que decide es si el generador sabe el término formal** `[m]`. Mismo prompt, tres modelos:
 
-Y de ahí sale la forma fuerte del hallazgo: **sobre las 24 derivadas HyDE no puede ganar, porque no hay nada que arreglar.** La pregunta ya trae el 79% del vocabulario de la respuesta — son títulos de hoja contra su artículo, `LICENCIA POR ACCIDENTE DE TRABAJO` contra el texto que la funda. HyDE ataca el desajuste de vocabulario; esos casos no lo tienen. Ningún generador, de ningún tamaño, le gana a 79%.
+| pregunta | `gemma2:9b` | `gemma3:4b` | `qwen2.5:3b` |
+|---|---|---|---|
+| «me caso el mes que viene» | **Licencia por matrimonio** ✓ | Licencia de **maternidad** ✗ | **Vacaciones** ✗ |
+| «un profesor convocado a un torneo» | **Licencia por evento deportivo** ✓ | Permiso extraordinario; beneficio laboral ✗ | Licencia de viaje ✗ |
+| «mi mamá está internada» | **Licencia por asistencia familiar** ✓ | Permiso por cuidado de familiar, productividad laboral ~ | Licencias **Maternidad** ✗ |
 
-**C. Y falla también donde sí hay desajuste, por una razón distinta** `[m]`. Las 4 a mano, caso por caso:
+Dos modos de falla distintos, y los dos peores que no hacer nada:
 
-| pregunta | el objetivo dice | puesto con pregunta | con hyde |
-|---|---|---:|---:|
-| «un profesor fue convocado a un torneo» | `actividades deportivas no rentadas… justas internacionales` | 25 | **19** |
-| «me caso el mes que viene» | `g) Matrimonio: - Del agente: diez (10) días laborables.` | **2** | 32 |
-| «tengo que rendir una materia de la facultad» | `c) Para rendir exámenes: hasta veintiocho (28) días…` | **9** | — |
-| «mi mamá está internada» | `e) Para atención de un miembro del grupo familiar…` | **11** | 19 |
+- **El 3B contesta mal y con seguridad.** `«Vacaciones»` para una pregunta de matrimonio: precisión léxica **0%** contra el pasaje objetivo.
+- **El 4B contesta vago o adyacente.** `«beneficio laboral»` y `«productividad laboral»` no son términos jurídicos de nada. Y `«maternidad»` por `«matrimonio»` es **peor que ruido**: es un término real del corpus que matchea fuerte los pasajes equivocados.
 
-Dos mecanismos distintos, y el segundo es el interesante:
+**La capacidad aparece entre 4B y 9B**, y el claim de que un 4B de generación nueva iguala a un 27B de la anterior **no se sostiene para esta tarea**: `gemma3:4b` no mejora las 4 difíciles (2/4, igual que la base) y cuesta 3 casos en las derivadas.
 
-- **El vocabulario del decreto es idiosincrásico.** Para la deportiva la norma dice `actividades deportivas no rentadas` y `justas internacionales`. Ningún modelo adivina «justas». HyDE solo puede aportar el término formal cuando es un sinónimo que el modelo ya conoce.
-- **Y cuando lo acierta, igual empeora.** En «me caso» el generador **sí** produjo `licencia por matrimonio` —el término exacto— y el puesto cayó de **2 a 32**. El objetivo es un renglón; el pasaje hipotético son ~150 palabras llenas de `goce de haberes`, `agente educativo` y `días corridos` que matchean mejor **otros** pasajes. El premiso de HyDE es que el documento buscado sea prosa de largo comparable, y **el inciso de un decreto es un ítem de lista**: la mediana de la capa es de 50 palabras.
+**C. El mecanismo, medido** `[m]` — tokens de la consulta, qué fracción de ellos aparece en el pasaje objetivo, y en cuántos documentos vive el token mediano (más documentos = menos discriminante):
 
-**D. La hipótesis de dilución, probada y refutada** `[m]`. Si el problema fuera el largo, pedir el término en diez palabras debería recuperarlo. Se midió y es **mucho peor**: `bm25 · hyde corto` da **0/24**, con 23 casos no encontrados. La razón está en las generaciones:
+| | tokens | precisión | df mediana |
+|---|---:|---:|---:|
+| **4 a mano** | | | |
+| pregunta | 8 | 16% | 106 / 1507 |
+| párrafo `9b` | 48 | 23% | 179 |
+| **corto `9b`** | **4** | **55%** | 262 |
+| corto `3b` | 2 | **0%** | 112 |
+| **24 derivadas** | | | |
+| **pregunta** | 8 | **79%** | 132 |
+| párrafo `9b` | 54 | 25% | 162 |
+| corto `9b` | 5 | 50% | 239 |
 
-```
-«un profesor fue convocado a un torneo» -> «Licencia de viaje»
-«me caso el mes que viene»              -> «Vacaciones»
-```
+Tres lecturas y las tres importan:
 
-Sin lugar para hedging, el modelo chico produce una **etiqueta equivocada y sola**. El párrafo al menos traía vocabulario jurídico útil alrededor del error. El largo no era el problema: era que el acierto depende de que el generador sepa el término, y cuando no lo sabe, la versión corta no tiene con qué compensar.
+- **El párrafo falla por cantidad.** 48 tokens al 23% de precisión: tres cuartos de lo que dice es relleno jurídico —`goce de haberes`, `agente`, `días corridos`— que vive en medio corpus y sube a los competidores más que al objetivo. Es la misma dilución de IDF que retiró al lematizado en §M11, por otra puerta. **Ningún generador lo arregla, porque un modelo mejor escribe un párrafo mejor, no más corto.**
+- **El corto gana donde hay desajuste.** 4 tokens al **55%**, más del triple que la pregunta (16%).
+- **Sobre las derivadas la pregunta ya está en 79% y nada le gana.** Son títulos de hoja contra su artículo: HyDE ataca el desajuste de vocabulario y esos casos no lo tienen. Por eso el mejor generador igual cuesta un caso ahí.
 
-**E. Un dato lateral que valió controlar** `[m]`: el pasaje hipotético anda **mejor con `query:` que con `passage:`** (1/4 contra 0/4 en las difíciles, ventana 3/4 contra 2/4), al revés de lo que la asimetría de E5 haría esperar. Era el confundidor de §M10 reapareciendo, y esta vez se midió antes de suponerlo.
+**D. La métrica de solapamiento, con sus variantes** `[m]`, porque su conclusión depende de cómo se defina y eso hay que mostrarlo:
+
+| definición | 24 derivadas (preg./hyde) | 4 a mano (preg./hyde) |
+|---|---|---|
+| precisión de la consulta *(la reportada)* | **79% / 21%** | 16% / 18% |
+| precisión sin palabras vacías | 69% / 15% | 17% / 11% |
+| Jaccard | 14% / 15% | 5% / 11% |
+| Jaccard sin palabras vacías | 10% / 8% | 4% / 7% |
+
+Se reporta **precisión de la consulta** y no Jaccard porque es la que corresponde al mecanismo: BM25 puntúa un documento por los términos **de la consulta** que contiene, así que lo que decide es qué fracción de la consulta es encontrable; el largo del documento lo maneja la normalización interna de BM25. Jaccard castiga al pasaje hipotético solo por ser largo, que no es lo que ordena el ranking. La brecha del 79% **aguanta** sin palabras vacías (69% contra 15%).
+
+**E. Una regla adaptativa con separación perfecta, y por qué no se puede validar acá** `[m]`. Lámina 27 nombra la **recuperación adaptativa** — que el sistema decida solo si recupera y cuándo. Si HyDE sirve solo cuando hay desajuste, habría que detectarlo por consulta. Se probaron cuatro señales:
+
+| señal | 4 a mano (HyDE sirve) | 24 derivadas (HyDE resta) | ¿separa? |
+|---|---|---|---|
+| **candidatos que comparten los dos brazos** | **0 a 2** | **8 a 28** | **sí, sin un error** |
+| puntaje máximo de BM25 | 16,1 – 23,7 | 14,2 – 48,9 | no, solapan |
+| coseno máximo del denso | 0,830 – 0,864 | 0,843 – 0,892 | no, solapan |
+| tokens de la pregunta | 8 – 11 | 4 – 12 | no |
+
+El **desacuerdo entre brazos** separa las 28 preguntas con un hueco de 2 a 8, tiene mecanismo —cuando la pregunta trae el vocabulario del documento los dos brazos encuentran lo mismo; cuando no, no se cruzan— y es **gratis**: `search()` ya construye los dos conjuntos. Aplicada con umbral 3, 5 o 7 —idéntico en los tres, que es mejor que un filo— daría **4/4 y 20/24 usando HyDE en 4 de 28 consultas**, una llamada al LLM cada siete.
+
+**Pero no se puede validar con estas dos muestras, y el motivo es dirimente:** difieren **por construcción**. Las 4 difíciles las escribí yo en registro coloquial; las 24 son títulos leídos del grafo. Cualquier rasgo que correlacione con de qué muestra viene la pregunta separa perfecto, así que el detector puede estar midiendo «de qué muestra es esto» y no «hay desajuste de vocabulario». Va como **hipótesis con hueco medido y confundidor declarado**, a probar contra las 70-80 de #36, que son de procedencia mixta.
+
+Lo que **sí** queda sin confundidor: **pegar siempre el término corto** da 4/4 en las difíciles (desde 2/4) y 19/24 en las derivadas (desde 20/24). **+2 y −1 sobre 28**, sin umbral, sin detector y sin constante.
+
+**F. Un dato lateral que valió controlar** `[m]`: el pasaje hipotético anda **mejor con `query:` que con `passage:`** (con `gemma2:9b`, 3/4 contra 2/4 en las difíciles), al revés de lo que la asimetría de E5 haría esperar. Era el confundidor de §M10 reapareciendo, y esta vez se midió antes de suponerlo.
 
 #### Amenazas a la validez
 
 | amenaza | qué se hizo | ¿cambia la conclusión? |
 |---|---|---|
-| **El generador es un 3B.** Un modelo mejor escribiría pasajes mejores | se declara, y **la conclusión no depende de eso en la muestra grande**: sobre las 24 derivadas la pregunta ya tiene 79% de solapamiento y no hay margen que un generador pueda ganar. En las 4 difíciles sí podría mejorar, y ahí el techo lo pone que el decreto diga «justas internacionales» | acota el alcance a las 4 a mano |
-| **Los dos prompts los escribí yo conociendo el dominio** | escritos una sola vez, en genérico, sin nombrar licencia ni artículo ni número, y congelados antes de generar. No hay variante por caso. Pero no es ciego, y va dicho. Las 24 derivadas son la contramuestra: esas etiquetas salen del grafo | — |
-| **28 casos** | igual que §M11: se decide por dirección repetida, y acá la dirección es la misma en las dos muestras y en los dos prompts — cuatro combinaciones, ninguna mejora | no |
-| **La única celda que mejora** es la ventana de las derivadas con las dos consultas fusionadas: 22/24 contra 21/24 | un caso, y pierde uno en el top-10 (19 contra 20). No alcanza para pagar una llamada al LLM por consulta | no |
-| **Determinismo del generador** | `temperature 0.2` y `seed 7` fijos, y las generaciones cacheadas con la clave del prompt | — |
+| **La primera versión midió con un 3B y concluyó que HyDE no sirve** | se remidió con tres generadores elegidos por una medición independiente de español (arXiv 2504.03312) | **sí, la invirtió.** Es la amenaza que más caro salió |
+| **Los dos prompts los escribí yo conociendo el dominio** | escritos una sola vez, en genérico, sin nombrar licencia ni artículo ni número, congelados antes de generar, iguales para los tres modelos. Pero no es ciego, y va dicho. Las 24 derivadas son la contramuestra: esas etiquetas salen del grafo | — |
+| **La regla adaptativa separa perfecto, y las muestras difieren por construcción** | se declara y no se adopta. El número de «siempre» se reporta aparte, porque ése no depende de ningún detector | sí: la regla queda como hipótesis |
+| **La métrica de solapamiento depende de su definición** | se reportan las cuatro variantes y se justifica la elegida por el mecanismo de BM25, no por conveniencia | no: la brecha aguanta sin palabras vacías |
+| **28 casos** | se decide por dirección repetida. Acá la dirección es consistente en los tres generadores y los dos prompts — seis combinaciones | sí, acota la magnitud |
+| **`gemma2:9b` es el techo probado, no el techo** | un modelo mayor podría saber más términos. Pero el costo sube, y el hallazgo es el umbral de capacidad, no el máximo alcanzable | acota el alcance |
+| **Determinismo del generador** | `temperature 0,2` y `seed 7` fijos; generaciones versionadas | — |
+| **El prompt corto rinde distinto según el modelo de una forma que invierte el orden** | con `gemma2:9b` corto ≫ párrafo; con `qwen2.5:3b` corto ≪ párrafo. El párrafo **tolera** un generador malo porque el relleno correcto compensa el término errado; el corto no tiene con qué | no, pero explica por qué la primera versión se equivocó |
 
-**Lo que sí establece**: que HyDE no sirve en este corpus, en cinco variantes y con los dos prompts, y **por qué** — las preguntas derivadas no tienen desajuste de vocabulario que arreglar (79%), y los pasajes del decreto son ítems de lista contra los que un párrafo hipotético compite mal. El agujero de las 4 difíciles **sigue abierto** y no lo cierra la capa de consulta.
+**Lo que sí establece**: que HyDE cierra el agujero de las preguntas en registro coloquial —2/4 a **4/4**, y el brazo denso solo a 4/4 con mediana 1—; que lo hace **solo con el prompt corto**, porque el párrafo diluye; que **lo decide una capacidad del generador que aparece entre 4B y 9B**, y que por debajo es **activamente dañino** porque inyecta un término adyacente y equivocado; y que cuesta un caso donde la pregunta ya trae el vocabulario (79%).
 
-**Lo que no establece**: que query rewriting y query decomposition fallen igual. Son otras técnicas de la lámina 28 y no se midieron. Pero la causa medida acá —que el objetivo es terso y el vocabulario de la norma es idiosincrásico— las afecta a las dos, así que la expectativa es baja.
+**Lo que no establece**: si la regla adaptativa generaliza (hace falta #36), ni si query rewriting y query decomposition —las otras dos de la lámina 28— aportan algo más.
 
-`[v]` **Y refuerza la tesis**, por tercera vez y desde un lado nuevo: si la recuperación sola bastara con mejor ingeniería de consulta, el grafo sería un lujo. Esto mide que la mejor técnica de consulta que la materia propone no mueve el agujero. Lo que queda para cerrarlo es la clausura de #27.
+`[v]` **Y matiza la tesis en vez de confirmarla, lo cual vale más.** Las tres mediciones anteriores apuntaban a que la recuperación sola no alcanza. Ésta muestra que **una capa de consulta bien configurada sí cierra parte del agujero** — y al mismo tiempo que el precio es un LLM de 5,4 GB por consulta y un término equivocado cuando el modelo no sabe. El grafo sigue siendo lo que trae el `Art. 7°` cuando el recuperador encontró el `6°`, que es otro problema; pero ya no se puede decir que la recuperación estaba agotada.
 
 ---
 
@@ -800,6 +825,8 @@ Sin lugar para hedging, el modelo chico produce una **etiqueta equivocada y sola
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
 **Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, y en **tres corridas sucesivas no ganó un solo caso** — pierde entre uno y dos de 28 y en la ventana es neutro, que es la separación de 0,446 de M4 llegando río abajo. Los números cambiaron en cada corrida y la dirección no, que es lo único que sostiene una diferencia de dos casos. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
+
+**HyDE queda disponible y sin adoptar todavía** (M12). Medido, cierra las 4 preguntas en registro coloquial —2/4 a 4/4— y cuesta un caso de las 24 derivadas, con el prompt corto y `gemma2:9b`. No se adopta por omisión **porque arrastra una dependencia que el proyecto hoy no tiene**: un LLM de 5,4 GB corriendo antes de cada recuperación, y la medición muestra que por debajo de 9B la etapa **daña** en vez de ayudar. La decisión se toma junto con la del redactor final (épica ④), porque si ese modelo ya va a estar cargado el costo marginal de HyDE es una llamada corta y no un modelo más.
 
 **Los números no los calcula el LLM.** La tabla de antigüedad del `Art. 3°` y las otras 57 cantidades se computan en código; el LLM redacta alrededor del número ya calculado. Es el *deterministic numeric verifier* de Tlaxcala, al que atribuyen cero alucinaciones en montos. `[i]` **Es un supuesto, no una medición.** Que los números se computen aparte no garantiza que el redactor los transcriba sin alterarlos, y ninguna de las siete métricas de la rúbrica lo atrapa — la más cercana, *Formato/contrato*, verifica la forma y no el contenido. La **fidelidad de la redacción** mide justamente eso. La rúbrica ya la pide —*Faithfulness/Attribution* y *Hallucination rate*, lámina 43— y lo que agregamos es **calcularla contra la ficha tipada, sin modelo juez**, igual que `label_resolution` resuelve una etiqueta contra el corpus.
 
@@ -875,9 +902,9 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
 **Mediciones pendientes, con lo que ya se sabe de cada una**
 
-1. ~~**HyDE, y las estrategias de consulta de la lámina 28**~~ — **medido en §M12, y no funciona.** `[m]` Ninguna de cinco variantes le gana a la pregunta sola, y la causa está medida: sobre las 24 derivadas la pregunta ya trae el **79%** del vocabulario del pasaje objetivo y HyDE lo baja al **21%**, así que BM25 cae de 18/24 a 3/24. Donde sí hay desajuste —las 4 a mano— el techo lo pone que el decreto diga `justas internacionales`, que ningún modelo adivina; y en el único caso donde el generador acertó el término formal (`licencia por matrimonio`) el puesto igual empeoró de 2 a 32, porque el objetivo es un renglón y el pasaje hipotético son 150 palabras. **Queda pendiente** query rewriting y query decomposition, las otras dos de la lámina 28, con expectativa baja por la misma causa.
+1. ~~**HyDE y las estrategias de consulta de la lámina 28**~~ — **medido en §M12, y funciona.** `[m]` Cierra el agujero de las preguntas en registro coloquial: 2/4 a **4/4** en el top-10, y el brazo denso solo llega a 4/4 con mediana 1. Pero con tres condiciones duras: **solo con el prompt corto** (el párrafo diluye, 48 tokens al 23% de precisión léxica), **solo con un generador que sepa el término formal** —la capacidad aparece entre 4B y 9B, y por debajo es activamente dañina porque inyecta un término adyacente equivocado (`maternidad` por `matrimonio`)—, y **cuesta un caso** donde la pregunta ya trae el vocabulario. **Queda pendiente** query rewriting y query decomposition, las otras dos de la lámina 28.
 
-   **El agujero de las 4 difíciles sigue abierto**, y §M12 lo cierra como pregunta para la capa de consulta: lo que falta probar es la clausura de #27.
+   **Y queda una hipótesis con hueco medido**: el desacuerdo entre los dos brazos separa las 28 preguntas sin un error (0-2 contra 8-28), es gratis porque `search()` ya lo calcula, y daría 4/4 y 20/24 usando HyDE en 4 de 28 consultas. No se puede validar con estas muestras porque difieren por construcción — va contra las 70-80 de #36.
 
 2. **La expansión por grafo** `[i]` — no medida, es #27. Ninguna medición importa `kg.query.closure`: el grafo aparece en §M11 **solo como anotador**, derivando los 24 casos de las aristas `grounded_in`, no como componente bajo prueba. La pregunta que falta: entrando por el pasaje que el recuperador trajo, ¿la clausura alcanza la provisión correcta y las condiciones del `Art. 7°`? Es la medición que decide si el grafo compra lo que §M9 dice que compra.
 
