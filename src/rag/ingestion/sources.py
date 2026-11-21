@@ -25,16 +25,26 @@ HARVESTED_DIR = RAW / "rrhh"
 UNKNOWN_HARVEST = date(1970, 1, 1)
 
 
-def raw_path(document: str) -> Path:
-    """Where the file is, whether it was fetched by name or harvested.
+#: The documents that live in the harvest rather than in `data/raw`,
+#: named one by one and **not** found by falling back when the direct
+#: path is absent. A fallback looked right and is a trap: the harvest
+#: also holds a file called `RegimenLicenciasJustificacionesFranquicias
+#: .pdf`, and it is **a different edition** — 71 pages against the 66
+#: that `REGIMEN.page_count` records, with different text on page 25. If
+#: the fetched copy were ever missing, a fallback would parse the other
+#: one and every citation would name a page the director cannot find.
+IN_HARVEST = frozenset({"EPCAPP-1.pdf"})
 
-    The four base documents land in `data/raw`; the hundred norms of the
-    RRHH index land in `data/raw/rrhh`. The EPCAPP is both — a base
-    document that arrived with the harvest — so looking in one place
-    only is what made it invisible.
+
+def raw_path(document: str) -> Path:
+    """Where the file is, by declaration and not by guessing.
+
+    The four documents of `fetch_corpus.sh` land in `data/raw`; the
+    hundred norms of the RRHH index land in `data/raw/rrhh`. The EPCAPP
+    is both — a base document that arrived with the harvest — which is
+    how it stayed unread, so it is listed rather than discovered.
     """
-    direct = RAW / document
-    return direct if direct.exists() else HARVESTED_DIR / document
+    return (HARVESTED_DIR if document in IN_HARVEST else RAW) / document
 
 
 def harvested(document: str) -> date:

@@ -441,3 +441,20 @@ def test_the_index_carries_both_what_it_claims_and_what_the_sheet_prints():
     )
     assert entry.claimed_page == 115
     assert entry.printed_page == MANUAL_II.printed_page(51)
+
+
+def test_a_document_is_looked_for_where_it_is_declared_to_be():
+    """And not wherever a file of that name happens to turn up.
+
+    The harvest holds a file called `RegimenLicenciasJustificaciones
+    Franquicias.pdf` that is **a different edition** — 71 pages against
+    the 66 `REGIMEN.page_count` records. A `raw_path` that fell back to
+    the harvest when the fetched copy was missing would parse that one
+    and cite pages the director cannot find.
+    """
+    from rag.ingestion import sources
+
+    assert sources.raw_path(sources.REGIMEN.document).parent == sources.RAW
+    assert sources.raw_path(sources.EPCAPP.document).parent == sources.HARVESTED_DIR
+    assert sources.EPCAPP.document in sources.IN_HARVEST
+    assert sources.REGIMEN.document not in sources.IN_HARVEST
