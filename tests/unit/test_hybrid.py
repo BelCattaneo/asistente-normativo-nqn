@@ -321,3 +321,19 @@ def test_the_fusion_is_asymmetric_and_that_is_on_purpose():
     """
     assert fuse([10, 11], [20, 21]) == [10, 20, 11, 21]
     assert fuse([20, 21], [10, 11]) == [20, 10, 21, 11]
+
+
+def test_the_vector_cache_is_keyed_by_the_layers_and_not_just_the_count():
+    """Adding `epcapp` in the middle of `RETRIEVABLE` moved every position
+
+    after it, and only the changed total caught that. Two layers of the
+    same size swapped would keep the total and pair every passage with
+    another's vector, with nothing downstream able to tell.
+    """
+    from rag.retrievers.hybrid import RETRIEVABLE
+
+    stamp = "-".join(name[:3] for name in RETRIEVABLE)
+    assert stamp == "reg-est-epc-cos"
+    assert len(set(name[:3] for name in RETRIEVABLE)) == len(RETRIEVABLE), (
+        "two layers sharing a three-letter prefix would share a cache file"
+    )

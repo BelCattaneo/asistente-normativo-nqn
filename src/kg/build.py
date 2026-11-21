@@ -144,7 +144,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     # The escalafón general, which had no normative half at all until the
     # EPCAPP was parsed: §M14 measured 0 of its 24 sheets grounded.
     epcapp = _load("epcapp", corpus)
-    edges += _epcapp_provisions(epcapp, nodes)
+    _epcapp_provisions(epcapp, nodes)
     general, outside = _general_grounds(epcapp, licences, nodes)
     edges += general
     edges += _norms(licences, _load("cosechadas", corpus), nodes)
@@ -297,12 +297,29 @@ def _provisions(regimen: list[dict], nodes: dict[str, dict]) -> list[Edge]:
 
 
 def _passage(record: dict, article: int, inciso: str | None) -> dict:
+    """One provision as a node.
+
+    `escalafon` is carried and not left to the reader. The architecture
+    claims the graph supplies the filter's metadata — «el escalafón es un
+    atributo de nodo y no algo a inferir del texto» — and that was true of
+    sheets and **false of provisions**, which came out `None` for all 124.
+    It mattered little while the graph held one statute; with the EPCAPP
+    in it there are two, governing people who answer to different rules,
+    and a node that does not say which is a filter waiting to mix them.
+
+    `topic` comes with it for the same reason it exists in the record: the
+    EPCAPP's `Artículo 53°` says «El término de la licencia anual será»
+    and never «vacaciones», so without its heading the node is as hard to
+    recognise as the passage was to retrieve.
+    """
     return {
         "kind": "provision",
         "nature": record["nature"],
         "article": article,
         "inciso": inciso,
         "annex": record.get("annex"),
+        "escalafon": record.get("escalafon"),
+        "topic": record.get("topic"),
         "citation": record.get("citation"),
         "regulation_status": record["regulation_status"],
     }
@@ -555,13 +572,17 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
     return edges
 
 
-def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> list[Edge]:
+def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> None:
     """Each article of the EPCAPP as a node. No edges of its own.
 
-    The statute interleaves no regulation — its own lives in the three
-    decrees of 1958-1960 appended after page 24, which `epcapp.py` leaves
-    unread and says so — and it runs no `6° ↔ 7°` pairing to condition
-    one article with another. So these nodes exist to be **landed on**:
+    It returns nothing because there is nothing to return, and saying so
+    in the signature is clearer than an empty list the caller adds to.
+    The statute interleaves no regulation — measured: its nine mentions
+    of «reglamentación» are all prose, and its own regulation lives in the
+    three decrees of 1958-1960 appended after page 24, which `epcapp.py`
+    leaves unread and says so — and it runs no `6° ↔ 7°` pairing to
+    condition one article with another. So these nodes exist to be
+    **landed on**:
     they are what gives the escalafón general a provision for a sheet to
     ground in, and a passage for the retriever to return that the graph
     can then walk from.
@@ -571,7 +592,6 @@ def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> list[Edge]
             nodes.setdefault(
                 provision_id(record), _passage(record, record["article"], record.get("inciso"))
             )
-    return []
 
 
 def _general_grounds(

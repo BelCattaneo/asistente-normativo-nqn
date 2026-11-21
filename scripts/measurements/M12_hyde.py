@@ -210,8 +210,8 @@ def arms(
 
 def run(hybrid: Hybrid, cases: list, name: str) -> None:
     found: dict[str, list[int | None]] = {}
-    for question, article, inciso in cases:
-        wanted = targets(hybrid, article, inciso)
+    for question, node in cases:
+        wanted = targets(hybrid, node)
         if not wanted:
             continue
         written, terse = imagined(question), imagined(question, prompt=TERSE)
@@ -236,7 +236,7 @@ def run(hybrid: Hybrid, cases: list, name: str) -> None:
 def show(cases: list, how_many: int = 2) -> None:
     """A couple of generations in full, because the table cannot show them."""
     print("=== qué escribe el generador (muestra)")
-    for question, _, _ in cases[:how_many]:
+    for question, _ in cases[:how_many]:
         print(f"    «{question}»")
         print(f"    párrafo -> {imagined(question)[:220]}")
         print(f"    corto   -> {imagined(question, prompt=TERSE)[:120]}\n")

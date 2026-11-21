@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import load  # noqa: E402
+from kg.build import load, provision_id  # noqa: E402
 from rag.retrievers.hybrid import (  # noqa: E402
     PER_ARM,
     RERANKER,
@@ -42,11 +42,18 @@ from rag.retrievers.hybrid import (  # noqa: E402
 
 #: Written as a director writes them: «me caso el mes que viene» against
 #: «matrimonio del agente». The point is that no word is shared.
+#:
+#: The target is the **node** the answer lives in and not an `(article,
+#: inciso)` pair, which was the first version and assumed one statute.
+#: With the EPCAPP in the corpus there are two that number from 1, so a
+#: pair names a passage in each and the resolver had to pick a layer by
+#: hand — which it did, silently, by requiring `regimen`.
 BY_HAND = [
-    ("un profesor fue convocado a un torneo, que licencia le corresponde", 7, "h"),
-    ("me caso el mes que viene, cuantos dias me dan", 6, "g"),
-    ("tengo que rendir una materia de la facultad", 6, "c"),
-    ("mi mama esta internada y tengo que acompanarla", 4, "e"),
+    ("un profesor fue convocado a un torneo, que licencia le corresponde",
+     "provision:ANEXO_II:7:h"),
+    ("me caso el mes que viene, cuantos dias me dan", "provision:ANEXO_II:6:g"),
+    ("tengo que rendir una materia de la facultad", "provision:ANEXO_II:6:c"),
+    ("mi mama esta internada y tengo que acompanarla", "provision:ANEXO_II:4:e"),
 ]
 
 #: What reaches the drafter. Read together with `WINDOW`, which is what
@@ -60,49 +67,64 @@ TOP = 10
 CAP = 3
 
 
-def derived() -> list[tuple[str, int, str | None]]:
-    """The cases the graph already knows, so the sample is not four by hand."""
+def derived() -> list[tuple[str, str]]:
+    """The cases the graph already knows, so the sample is not four by hand.
+
+    One per `grounded_in` edge, deduplicated by (title, target). Reading
+    the **edge's target node** rather than its article and inciso is what
+    keeps the two statutes apart: 15 of the 46 edges now point into the
+    EPCAPP, and the first version of this function turned them into
+    `(article, inciso)` pairs that the resolver then dropped for not
+    being in the Regimen — **13 cases discarded without a word**, while
+    the sample still reported 24.
+    """
     graph = load()
     seen, found = set(), []
     for edge in graph.edges:
         if edge.kind != "grounded_in":
             continue
-        sheet, provision = graph.nodes[edge.start], graph.nodes[edge.end]
-        case = (sheet.get("title"), provision.get("article"), provision.get("inciso"))
-        if case[0] and case[1] and case not in seen:
+        case = (graph.nodes[edge.start].get("title"), edge.end)
+        if case[0] and case not in seen:
             seen.add(case)
             found.append(case)
     return found
 
 
-def targets(hybrid: Hybrid, article: int, inciso: str | None) -> set[int]:
-    """Which corpus positions answer this case — and only those.
+def node_of(record: dict) -> str | None:
+    """The graph node a retrievable passage is, if it is one.
 
-    Three conditions, and the first two were missing from the first
-    version of this measurement, which overstated every variant:
-
-    `corpus == "regimen"` because the Estatuto has **its own** `Art. 6°`
-    with its own incisos. Matching on `(article, inciso)` alone made 17
-    unrelated Estatuto passages count as the target for `LICENCIA PARA
-    AUSENTARSE DEL PAIS`, 16 for `SERVICIO MILITAR` and 16 for `LICENCIA
-    ORDINARIA` — reaching any one of them scored as a hit.
-
-    `nature == "norma"` because a provision appears twice, as the norm and
-    as its reglamentación, so without this every case had two chances at
-    being found. It is also what the graph actually points at: all 31
-    provisions reached by a `grounded_in` edge carry `nature: norma`.
-
-    Still a set and not one index: the same `(article, inciso)` can be
-    split over more than one record, and reaching any is reaching it.
+    Only the two statutes have provision nodes: the harvested layer is
+    whole pages and the Estatuto del Docente is not in the graph. A
+    passage with no node is a dead end for the closure, and **how often
+    the retriever returns one is itself a result** (§M14), so this says
+    `None` rather than raising.
     """
-    return {
-        i
-        for i, r in enumerate(hybrid.records)
-        if r["corpus"] == "regimen"
-        and r.get("nature") == "norma"
-        and r.get("article") == article
-        and r.get("inciso") == inciso
-    }
+    if not record.get("article") or not record.get("nature"):
+        return None
+    try:
+        return provision_id(record)
+    except (KeyError, TypeError):
+        return None
+
+
+def targets(hybrid: Hybrid, node: str) -> set[int]:
+    """Which corpus positions **are** that node — and only those.
+
+    Keyed by the node's name, which is what the first version of this
+    measurement got wrong twice. It matched on `(article, inciso)` over
+    the whole corpus, so the Estatuto's own `Art. 6°` counted: 17
+    unrelated passages were targets for `LICENCIA PARA AUSENTARSE DEL
+    PAIS`, 16 for `SERVICIO MILITAR` and 16 for `LICENCIA ORDINARIA`, and
+    reaching any one scored as a hit. Narrowing it to `regimen` fixed
+    that and created the next error: the EPCAPP arrived and its 15 cases
+    were dropped for not being in the Regimen.
+
+    `provision_id` settles both, because it is the name the graph itself
+    uses — annex or statute, article, inciso, and nature. Still a set:
+    one provision can be split over more than one record, and reaching
+    any of them is reaching it.
+    """
+    return {i for i, r in enumerate(hybrid.records) if node_of(r) == node}
 
 
 def dropped(order: list[int], records: list[dict], cap: int = CAP) -> list[int]:
@@ -167,8 +189,8 @@ def run(hybrid: Hybrid, cases: list, name: str) -> None:
     variants: dict[str, list[int | None]] = {}
     harvested: dict[str, int] = {}
     offered: dict[str, int] = {}
-    for question, article, inciso in cases:
-        wanted = targets(hybrid, article, inciso)
+    for question, node in cases:
+        wanted = targets(hybrid, node)
         if not wanted:
             continue
         lexical = hybrid.lexically(question, PER_ARM)
@@ -259,8 +281,8 @@ def tokenisers(hybrid: Hybrid, cases: list, name: str) -> None:
     for label, tokenise in ways.items():
         index = BM25Okapi([tokenise(r["text"]) for r in hybrid.records])
         places = []
-        for question, article, inciso in cases:
-            wanted = targets(hybrid, article, inciso)
+        for question, node in cases:
+            wanted = targets(hybrid, node)
             if not wanted:
                 continue
             scores = np.asarray(index.get_scores(tokenise(question)))
@@ -282,8 +304,8 @@ def main() -> None:
     by_hand, from_graph = BY_HAND, derived()
     run(hybrid, by_hand, "escritas a mano (ninguna comparte palabra con su respuesta)")
     run(hybrid, from_graph, "derivadas del grafo (el título de la hoja vs. su artículo)")
-    tokenisers(hybrid, from_graph, "24 derivadas")
-    tokenisers(hybrid, by_hand, "4 escritas a mano")
+    tokenisers(hybrid, from_graph, "derivadas del grafo")
+    tokenisers(hybrid, by_hand, "escritas a mano")
 
 
 if __name__ == "__main__":

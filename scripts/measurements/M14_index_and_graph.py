@@ -28,28 +28,12 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import Graph, load, provision_id  # noqa: E402
+from kg.build import Graph, load  # noqa: E402
 from kg.query import closure  # noqa: E402
 from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave  # noqa: E402
 
 sys.path.insert(0, "scripts/measurements")
-from M11_hybrid_pipeline import BY_HAND, TOP, derived, targets  # noqa: E402
-
-
-def node_of(record: dict) -> str | None:
-    """El nodo del grafo que le corresponde a un pasaje, si existe.
-
-    Solo los 124 del Régimen tienen uno: el Estatuto y lo cosechado no están
-    en el grafo. Devolver `None` y no lanzar es parte de la medición — cuántas
-    veces el índice entrega algo por donde no se puede caminar **es** uno de
-    los resultados.
-    """
-    if record.get("corpus") != "regimen":
-        return None
-    try:
-        return provision_id(record)
-    except (KeyError, TypeError):
-        return None
+from M11_hybrid_pipeline import BY_HAND, TOP, derived, node_of, targets  # noqa: E402
 
 
 def reachable(graph: Graph, nodes: list[str]) -> set[str]:
@@ -68,12 +52,12 @@ def main() -> None:
     graph, hybrid = load(), Hybrid()
     print(f"corpus: {len(hybrid.records)} pasajes · grafo: {len(graph.nodes)} nodos\n")
 
-    for label, cases in (("4 escritas a mano", BY_HAND), ("24 derivadas", derived())):
+    for label, cases in (("escritas a mano", BY_HAND), ("derivadas del grafo", derived())):
         exact = neighbourhood = complete = reaches_sheet = 0
         entries: list[int] = []
         total = 0
-        for question, article, inciso in cases:
-            wanted = targets(hybrid, article, inciso)
+        for question, node in cases:
+            wanted = targets(hybrid, node)
             if not wanted:
                 continue
             total += 1

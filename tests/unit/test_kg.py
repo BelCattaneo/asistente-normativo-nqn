@@ -238,3 +238,121 @@ def test_a_sheet_resting_on_a_norm_nobody_holds_is_reported(tmp_path):
     }]))
     _, findings = build(tmp_path)
     assert any("unverifiable" in f and "governs_for" in f for f in findings), findings
+
+
+# --- the escalafón general ------------------------------------------------
+#
+# Added with the EPCAPP, and the reason these are here rather than in the
+# integration suite is that the real corpus does not force the case that
+# matters: one sheet cites `Art. 73 y 74 Ley 1159 Art. 42`, where 73 happens
+# to come first. Reverse the order and only the chapter tells them apart.
+
+
+def general(regulation, row=0):
+    return {
+        "source": {"document": "Manual_de_procedimientos_parte_II.pdf", "volume": "tomo II"},
+        "pdf_page": 50, "row": row, "title": "LICENCIA POR VACACIONES", "code": "1",
+        "paid": "Con sueldo", "days": "Diez (10)", "regulation": regulation,
+        "supported_by": "Form. N* 001", "citation": "pág. 50", "escalafon": "General",
+    }
+
+
+def article(number, capitulo):
+    return {
+        "article": number, "inciso": None, "nature": "norma", "annex": None,
+        "source": {"norm": "EPCAPP"}, "capitulo": capitulo,
+        "citation": f"EPCAPP Cap. {capitulo} · Art. {number}°",
+        "regulation_status": "unpaired",
+    }
+
+
+def test_a_general_sheet_grounds_in_the_epcapp_article_it_names():
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(52, "VI"), article(42, "V")]
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([general("EPCAPP Ley 1974 Decreto 1853/58 Art. 52*")], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general("EPCAPP Ley 1974 Art. 52*")], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:52:-"]
+    assert notes == []
+
+
+def test_the_chapter_on_licences_beats_an_article_of_another_law():
+    """`... Art. 73 y 74 Ley 1159 Art. 42` — the 42 belongs to the Ley 1159
+
+    and is also, by coincidence, an EPCAPP article. The Regimen never
+    needs this because it has 17 articles and a stray number does not
+    resolve; the EPCAPP has 160, so almost any number does.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(42, "V"), article(73, "VI")]
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    # the foreign article first, which is the order the real corpus does
+    # not happen to produce
+    cited = "EPCAPP Ley 1974 Ley 1159 Art. 42 Art. 73"
+    _sheets([general(cited)], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general(cited)], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:73:-"], "the licences chapter wins"
+    assert notes == []
+
+
+def test_grounding_outside_the_licences_chapter_is_reported():
+    """Accepted, because an edge is better than none, but never in silence."""
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(42, "V")]
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([general("EPCAPP Art. 42")], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general("EPCAPP Art. 42")], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:42:-"]
+    assert len(notes) == 1 and "CAPITULO VI" in notes[0]
+
+
+def test_a_sheet_that_names_no_statute_is_left_alone():
+    """The gate is the statute's name, which all 24 general sheets print.
+
+    The sheet is registered first on purpose: with an empty `nodes` the
+    earlier guard stops it anyway and this passes for the wrong reason —
+    which is what mutating the gate away revealed.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(52, "VI")]
+    docente = general("Art. 52 del Régimen de Licencias Dto. 1429/73")
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([docente], [], nodes)
+    assert any(n.startswith("sheet:") for n in nodes), "the sheet is there to be joined"
+    edges, notes = _general_grounds(epcapp, [docente], nodes)
+    assert edges == [] and notes == []
+
+
+def test_the_two_statutes_do_not_share_a_node_name():
+    """Both number from 1 with no annex and no inciso, so `provision:-:52:-`
+
+    would be one node in two statutes — one governing the escalafón
+    general and the other the docente.
+    """
+    from kg.build import provision_id
+
+    docente = {"annex": None, "article": 52, "inciso": None, "nature": "norma",
+               "source": {"norm": "Ley 14.473"}}
+    assert provision_id(article(52, "VI")) != provision_id(docente)
+
+
+def test_a_provision_node_says_which_escalafon_it_serves():
+    """The architecture claims the graph supplies the filter's metadata.
+
+    It was true of sheets and false of provisions, which all came out
+    `None` — harmless with one statute in the graph, a filter waiting to
+    mix two regimes with both.
+    """
+    from kg.build import _epcapp_provisions
+
+    nodes = {}
+    _epcapp_provisions([{**article(52, "VI"), "escalafon": "General"}], nodes)
+    assert nodes["provision:EPCAPP:52:-"]["escalafon"] == "General"

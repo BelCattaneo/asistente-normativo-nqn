@@ -319,7 +319,18 @@ class Hybrid:
         # made: the same model with and without its prefix produces two
         # different spaces, and a file named only after the model would
         # serve one as the other.
-        stamp = f"{self.dense_name.replace('/', '_')}.{SAY.strip(': ')}.{len(self.records)}.npy"
+        #
+        # The layers are in it because the count alone is not enough. The
+        # cache is keyed by **position**, and adding `epcapp` in the
+        # middle of `RETRIEVABLE` moved every position after it — caught
+        # only because the total moved too. Reordering two layers of the
+        # same size would not move the total, and every passage would then
+        # be paired with another's vector with nothing to show it.
+        layers = "-".join(name[:3] for name in RETRIEVABLE)
+        stamp = (
+            f"{self.dense_name.replace('/', '_')}.{SAY.strip(': ')}"
+            f".{layers}.{len(self.records)}.npy"
+        )
         path = (self.cache / stamp) if self.cache else None
         if path and path.exists():
             self._vectors = np.load(path)
