@@ -13,14 +13,108 @@
 
 <p>Todo el sistema es <b>una línea recta</b>. Cada paso lee lo que escribió el anterior, en disco, y se puede correr solo.</p>
 
-<pre><code>  PDF              →  data/processed/*.json  →  data/graph/        →  respuesta
-  (104 archivos)      (6 archivos, 1.730        normativa.json        Ficha
-                       registros citables)       568 nodos
+<div class="scroll" style="border:none">
+<svg viewBox="0 0 1000 470" role="img"
+     aria-label="La cadena: PDF a registros, los registros a dos almacenes, y answer.py que los junta en una ficha"
+     style="width:100%;height:auto;min-width:880px;display:block;margin:10px 0 4px">
+  <defs>
+    <marker id="f" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#8c8780"/>
+    </marker>
+  </defs>
+  <style>
+    .t{font:700 13.5px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    .s{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; fill:#5f5f5f}
+    .m{font:10px ui-monospace,SFMono-Regular,Menlo,monospace; fill:#7a756e}
+    .n{font:700 9.5px ui-monospace,Menlo,monospace}
+    .z{font:600 10px -apple-system,sans-serif; fill:#9b958c; letter-spacing:1.1px}
+    .l{stroke:#8c8780; stroke-width:1.6; fill:none}
+    .d{stroke:#c9c3ba; stroke-width:1.3; fill:none; stroke-dasharray:4 4}
+  </style>
 
-  make parse-corpus   make build-graph          make build-eval-set
-       ↓                    ↓                        ↓
-  src/rag/ingestion/   src/kg/build.py          src/evaluation/
-                                                 cases.py</code></pre>
+  <!-- entrada -->
+  <text class="z" x="20" y="36">LO QUE ENTRA</text>
+  <rect x="20" y="186" width="118" height="78" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
+  <text class="t" x="34" y="212">104 PDF</text>
+  <text class="s" x="34" y="231">escaneados,</text>
+  <text class="s" x="34" y="247">de 1973 a 2026</text>
+  <path class="l" d="M138,225 H168" marker-end="url(#f)"/>
+
+  <!-- 1 ingesta -->
+  <text class="z" x="178" y="36">1 · LEER</text>
+  <rect x="178" y="150" width="186" height="150" rx="10" fill="#eef3ec" stroke="#4a7c4e" stroke-width="1.5"/>
+  <text class="t" x="194" y="176" fill="#4a7c4e">INGESTA</text>
+  <text class="n" x="348" y="176" fill="#4a7c4e" text-anchor="end">12 arch.</text>
+  <text class="m" x="194" y="198">columns · tables</text>
+  <text class="m" x="194" y="214">regimen · estatuto</text>
+  <text class="m" x="194" y="230">epcapp · index</text>
+  <text class="s" x="194" y="254">reconstruye lo que</text>
+  <text class="s" x="194" y="270">el escaneo destruyó</text>
+  <text class="m" x="194" y="291" fill="#4a7c4e">make parse-corpus</text>
+  <path class="l" d="M364,225 H396" marker-end="url(#f)"/>
+
+  <!-- registros -->
+  <rect x="396" y="180" width="128" height="90" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
+  <text class="t" x="410" y="206">1.730</text>
+  <text class="s" x="410" y="224">registros</text>
+  <text class="s" x="410" y="240">citables</text>
+  <text class="m" x="410" y="260">7 JSON</text>
+
+  <!-- bifurcacion -->
+  <path class="l" d="M524,210 H546 V140 H568" marker-end="url(#f)"/>
+  <path class="l" d="M524,240 H546 V330 H568" marker-end="url(#f)"/>
+
+  <!-- 2a grafo -->
+  <text class="z" x="578" y="36">2 · LOS DOS ALMACENES</text>
+  <rect x="568" y="76" width="200" height="128" rx="10" fill="#f8f0e6" stroke="#b5651d" stroke-width="1.5"/>
+  <text class="t" x="584" y="102" fill="#b5651d">GRAFO</text>
+  <text class="n" x="752" y="102" fill="#b5651d" text-anchor="end">6 arch.</text>
+  <text class="s" x="584" y="123">qué más aplica</text>
+  <text class="m" x="584" y="144">568 nodos · 437 aristas</text>
+  <text class="s" x="584" y="166">Art. 6° h) → Art. 7° h)</text>
+  <text class="s" x="584" y="182">→ hoja → formulario</text>
+  <text class="m" x="584" y="198" fill="#b5651d">make build-graph</text>
+
+  <!-- 2b indice -->
+  <rect x="568" y="266" width="200" height="128" rx="10" fill="#eaf0f7" stroke="#1d4e89" stroke-width="1.5"/>
+  <text class="t" x="584" y="292" fill="#1d4e89">ÍNDICE HÍBRIDO</text>
+  <text class="n" x="752" y="292" fill="#1d4e89" text-anchor="end">1 arch.</text>
+  <text class="s" x="584" y="313">dónde lo dice</text>
+  <text class="m" x="584" y="334">1.667 pasajes buscables</text>
+  <text class="s" x="584" y="356">BM25 + denso → RRF</text>
+  <text class="s" x="584" y="372">→ las capas se turnan</text>
+  <text class="m" x="584" y="388" fill="#1d4e89">hybrid.py</text>
+
+  <!-- 4 respuesta -->
+  <text class="z" x="800" y="36">3 · RESPONDER</text>
+  <path class="l" d="M768,140 H790 V200 H812" marker-end="url(#f)"/>
+  <path class="l" d="M768,330 H790 V252 H812" marker-end="url(#f)"/>
+  <rect x="812" y="166" width="168" height="120" rx="10" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.5"/>
+  <text class="t" x="826" y="192" fill="#6b4a7c">answer.py</text>
+  <text class="n" x="966" y="192" fill="#6b4a7c" text-anchor="end">158 ln</text>
+  <text class="s" x="826" y="213">busca · camina</text>
+  <text class="s" x="826" y="229">el grafo · llena</text>
+  <text class="m" x="826" y="250">la pieza más chica</text>
+  <text class="m" x="826" y="265">y la que más decide</text>
+  <path class="l" d="M896,286 V320" marker-end="url(#f)"/>
+
+  <!-- la ficha -->
+  <rect x="770" y="326" width="210" height="96" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
+  <text class="t" x="786" y="352">FICHA</text>
+  <text class="s" x="786" y="372">12 columnas, cada una</text>
+  <text class="s" x="786" y="388">con lo que la sostiene</text>
+  <text class="m" x="786" y="410">un campo sin soporte no existe</text>
+
+  <!-- el set, aparte -->
+  <path class="d" d="M668,204 V236 H540 V266" />
+  <rect x="300" y="340" width="238" height="76" rx="9" fill="#fbfaf8" stroke="#c9c3ba" stroke-width="1.3" stroke-dasharray="4 4"/>
+  <text class="t" x="316" y="366">SET DE EVALUACIÓN</text>
+  <text class="s" x="316" y="386">99 casos derivados del grafo</text>
+  <text class="m" x="316" y="406">make build-eval-set</text>
+  <path class="d" d="M568,330 H546 V378 H542"/>
+</svg>
+</div>
 
 <div class="why">
 <p><b>Por qué pasa por disco y no por memoria.</b> Cada etapa es auditable sola: se puede abrir <code>regimen.json</code> y ver los 124 pasajes, o <code>normativa.json</code> y leer las 437 aristas una por línea en un diff de git. Un pipeline en memoria se cree lo que dice; éste se puede revisar a ojo.</p>
@@ -125,7 +219,75 @@ make check-all           # lint + los 369 tests</code></pre>
 
 <p><code>make</code> solo, sin argumentos, lista todo lo que hay.</p>
 
-<h2><span class="n">§7</span>En qué estado está cada épica</h2>
+<h2><span class="n">§7</span>El árbol, solo lo que tiene algo adentro</h2>
+
+<pre><code>asistente-normativo-nqn/
+├── <b>src/</b>
+│   ├── rag/ingestion/          <span class="muted">① leer los PDF → registros citables</span>
+│   │   ├── sources.py              de dónde salió cada documento
+│   │   ├── columns.py              parte las dos columnas del escaneo
+│   │   ├── patterns.py             las formas con que el decreto se nombra
+│   │   ├── regimen.py              Decreto 1429/73 → 124 pasajes
+│   │   ├── estatuto.py             Estatuto del Docente → 639
+│   │   ├── epcapp.py               EPCAPP → 160 <span class="muted">(escalafón general)</span>
+│   │   ├── tables.py               las 86 hojas, desde las líneas dibujadas
+│   │   ├── index_tematico.py       el índice: licencia · escalafón · página
+│   │   ├── swimlanes.py            recorta los diagramas de carriles
+│   │   ├── harvest.py              baja las ~100 normas y vigila el sitemap
+│   │   ├── record.py               el contrato de cita
+│   │   ├── verify.py               los invariantes
+│   │   └── cli.py                  la puerta: build · graph · verify · eval-set
+│   ├── kg/                     <span class="muted">② el grafo: qué más aplica</span>
+│   │   ├── vocabulary.py           los tipos de nodo y arista, cerrados
+│   │   ├── build.py                arma el grafo y comprueba conservación
+│   │   ├── query.py                la clausura
+│   │   ├── ficha.py                el contrato de la respuesta
+│   │   ├── norms.py                cuál norma trae el texto vigente
+│   │   └── draw.py                 lo dibuja en mermaid
+│   ├── rag/retrievers/
+│   │   └── hybrid.py           <span class="muted">③ el índice híbrido: dónde lo dice</span>
+│   ├── evaluation/
+│   │   └── cases.py                genera los 99 casos del set
+│   └── <b>answer.py</b>            <span class="muted">④ junta las dos mitades → Ficha</span>
+│
+├── <b>data/</b>
+│   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
+│   ├── processed/                  7 JSON · 1.730 registros citables
+│   ├── graph/normativa.json        568 nodos · <b>versionado en git</b>
+│   ├── evaluation/cases.jsonl      99 casos de evaluación
+│   └── interim/                    caché de vectores y de HyDE
+│
+├── <b>docs/</b>
+│   ├── ESTADO.md                   el cuaderno: 17 mediciones con sus amenazas
+│   ├── INFORME.md                  el guion del informe que pide la consigna
+│   ├── architecture/               arquitectura · épica ① · épica ② · <b>este mapa</b>
+│   └── papers/                     el paper que fundó la elección de generador
+│
+├── <b>scripts/</b>
+│   ├── measurements/M1..M17        los scripts que sustentan los números
+│   ├── fetch_corpus.sh             baja los cuatro PDF de la base
+│   └── reocr_*.sh                  rehace la capa de texto
+│
+├── <b>tests/</b>
+│   ├── unit/        18 archivos    no necesitan el corpus bajado
+│   └── integration/  7 archivos    se saltean solos si faltan los PDF
+│
+├── Makefile                        los atajos, en orden
+├── README.md
+└── pyproject.toml</code></pre>
+
+<div class="why">
+<p><b>Y hay 23 carpetas vacías que no son basura: son el plan.</b> El andamio del proyecto las creó de entrada y cada una espera una épica. Verlas vacías es ver qué falta:</p>
+<ul>
+<li><code>src/agents/</code> · <code>src/graphs/</code> · <code>src/policies/</code> · <code>src/mcp/</code> · <code>src/tools/</code> — <b>épica ④</b>: los dos agentes, el motor de política y las tools deterministas</li>
+<li><code>src/interfaces/fastapi_app/</code> · <code>src/security/</code> · <code>src/audit/</code> — <b>épica ⑥</b>: el borde que un directivo usa, y el ítem de seguridad de la consigna</li>
+<li><code>src/vectorstore/chroma/</code> — hoy los vectores viven en un <code>.npy</code> cacheado; la base vectorial entra cuando el corpus crezca</li>
+<li><code>infra/</code> · <code>configs/</code> · <code>.github/</code> — despliegue y CI, que §11 de la arquitectura ya tiene decidido y nadie escribió</li>
+<li><code>notebooks/</code> · <code>tests/e2e/</code> · <code>docs/decisions/</code> — nunca se usaron, y conviene decirlo en vez de dejarlas sugiriendo que hay algo</li>
+</ul>
+</div>
+
+<h2><span class="n">§8</span>En qué estado está cada épica</h2>
 
 <div class="scroll"><table>
 <thead><tr><th>épica</th><th>estado</th><th>qué falta</th></tr></thead>
