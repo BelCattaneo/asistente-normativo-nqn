@@ -1157,7 +1157,9 @@ Y por qué tres no tienen arista es §M9 llegando hasta acá: **la hoja existe**
 | contesta **directo** — la ficha es del nodo encontrado | **29** | 1 |
 | contesta **por descarte** — es de un sustituto | 4 | **3** |
 
-**29 de 30 contra 4 de 7.** `Answer.by_elimination` lo expone y `notes` lo dice con los dos nodos nombrados, así que una respuesta por descarte llega al agente marcada como lo que es. Son 30 y 7 casos, así que la magnitud es fina — pero la dirección tiene mecanismo: caer por descarte significa que lo que mejor matcheó la pregunta no tiene hoja, y el proyecto ya midió por qué eso pasa tanto (§M9: 46 de 86 hojas descansan en normas ausentes).
+**29 de 30 contra 4 de 7.** `Answer.by_elimination` lo expone y `notes` lo dice con los dos nodos nombrados, así que una respuesta por descarte llega al agente marcada como lo que es.
+
+`[!]` **Y sobre el set real de §M18 esta señal se cae a la mitad**: 41 de 55 contra 8 de 19 — 75% contra 58%, y marca solo 11 de las 25 fichas equivocadas. El 29 contra 30 de acá era un artefacto del andamio, que era 90% de la forma de pregunta más fácil. Sigue valiendo como **gradiente de confianza** y no como detector.
 
 `[m]` **Y arreglando esto apareció un hueco en la clausura.** El `found` del caso testigo es un nodo de **reglamentación**, y `WALK["regulates"]` era `back`: una provisión alcanzaba su reglamentación y una reglamentación **no alcanzaba nada**. Cero de 38 podían llegar a una hoja. Las dos direcciones son verdad —«no requiere antigüedad determinada» no se lee sin el artículo que modifica— y a diferencia de `supported_by` no hay fan-out: cada reglamentación regula **exactamente una** provisión, contado. Medido al cambiarlo, y el máximo es lo que dice que no desborda:
 
@@ -1169,7 +1171,7 @@ Y por qué tres no tienen arista es §M9 llegando hasta acá: **la hoja existe**
   alcance máximo                 22      22
 ```
 
-**C. Lo que esto le pide a la épica ④** `[v]`. Cuatro de 42 es 10%, y es exactamente el `misgrounded` de la taxonomía de Stanford (§C2): describe bien una norma y cita algo que no la sostiene. Es el error peligroso porque parece correcto. Las defensas que el diseño ya tiene y esta medición pone a prueba:
+**C. Lo que esto le pide a la épica ④** `[v]`. Cuatro de 42 es 10% —y **25 de 99 es el 25%** sobre el set real de §M18—, y es exactamente el `misgrounded` de la taxonomía de Stanford (§C2): describe bien una norma y cita algo que no la sostiene. Es el error peligroso porque parece correcto. Las defensas que el diseño ya tiene y esta medición pone a prueba:
 
 - **El Verificador chequea completitud contra el grafo**, no contra el texto — y acá no sirve: la clausura *es* completa, solo que de otra licencia.
 - **El `answered_for` de la ficha** (§M16 §D) atrapa el escalafón equivocado pero no el inciso equivocado.
@@ -1189,6 +1191,72 @@ Y por qué tres no tienen arista es §M9 llegando hasta acá: **la hoja existe**
 **Lo que sí establece**: que el pipeline completo existe y rinde **33 de 42**; que la estrategia de entrada importa más que ninguna otra decisión del recuperador — cambia las fichas equivocadas de 11 a 3 sobre 38; y que el modo de falla que queda es **lleno y silencioso**, que es el que la literatura llama *misgrounded*.
 
 **Lo que no establece**: nada sobre la redacción. La ficha es el contrato, y qué hace el LLM con ella es la épica ④.
+
+---
+
+### M18 — El set de 99 casos, y lo que el andamio de 42 estaba tapando
+
+**Pregunta**: las mediciones §M11 a §M17 se hicieron sobre 42 casos que eran lo que había. El set de la épica ⑤ existe ahora — 99 casos derivados del grafo, tres formas de pregunta, los dos escalafones. ¿Qué dicen los mismos números sobre el set real?
+
+**Método**: `src/evaluation/cases.py` genera el set (`make build-eval-set`) y `scripts/sweep.py` lo corre (`make sweep`). Las métricas son las cuatro de la rúbrica de Teoría 1, **copiadas** de `raglib/metrics.py` y no reimplementadas, porque son las que la rúbrica pide por nombre y tienen que ser su aritmética y no la nuestra. Más `hit_rate@k`, que la lámina 44 nombra aparte.
+
+**A. Las métricas, por forma de pregunta** `[m]` — brazo C, el índice híbrido sobre la estructura recuperada:
+
+| forma | solapamiento | R@5 | R@10 | R@20 | nDCG@10 | MRR |
+|---|---|---:|---:|---:|---:|---:|
+| **título** | 88% | 0,77 | **0,90** | 0,92 | 0,68 | 0,61 |
+| nota | 39% | 0,17 | 0,22 | 0,50 | 0,13 | 0,12 |
+| **documento** | 24% | 0,09 | **0,18** | 0,21 | 0,08 | 0,04 |
+| **total** | | 0,43 | **0,54** | **0,61** | 0,38 | 0,33 |
+
+**La meta de la rúbrica es Recall ≥ 0,85 @20** (lámina 44). Se alcanza **solo en la forma fácil** — 0,92 — y el total queda en **0,61**.
+
+**B. Y la ficha, que es lo que el directivo recibe** `[m]`:
+
+| forma | acierta | **ERRADA** | sin ficha |
+|---|---:|---:|---:|
+| título | 39 | **4** | 5 |
+| nota | 3 | **8** | 7 |
+| documento | 7 | **13** | 13 |
+| **total de 99** | **49** | **25** | **25** |
+
+**Un cuarto de las respuestas es una ficha completa de la licencia equivocada.**
+
+**C. Por qué el andamio decía otra cosa, que es el hallazgo** `[!]`. §M17 reportó 33 de 42 aciertos y 4 fichas equivocadas — el 10%. Sobre el set real son 25 de 99, el **25%**. La diferencia no es ruido: **38 de los 42 casos del andamio eran de la forma más fácil**, porque se derivaban usando el título de la hoja literal.
+
+```
+el andamio:  38 de 42 casos (90%) con el título literal
+el set:      48 de 99 casos (48%) con el título literal
+```
+
+Y sobre la forma fácil el sistema sigue dando lo mismo que el andamio decía — 39 de 48, el 81%. **El andamio no estaba mal medido: estaba mal muestreado.** Es la misma lección que §M11 y §M12 ya habían aprendido declarando sus dos muestras aparte, llevada al límite: una muestra que es 90% de una tarea mide esa tarea y la reporta como si fuera el sistema.
+
+`[!]` **Y la señal de §M17 §D también se cae.** `by_elimination` medía 29 de 30 contra 4 de 7 sobre el andamio. Sobre los 99:
+
+| | aciertan | erradas | precisión |
+|---|---:|---:|---:|
+| **no** marcadas por `by_elimination` | 41 | 14 | 75% |
+| marcadas | 8 | 11 | 58% |
+
+Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos de la mitad. Como gradiente de confianza vale; como detector de la falla, no alcanza. §M17 §D queda corregido.
+
+**D. El grafo, brazo D contra brazo C** `[m]`: sobre la forma fácil baja el Recall@10 de 0,90 a 0,85 y sube el MRR de 0,61 a **0,70**. Insertar los nodos de la clausura en el ranking empuja algunos pasajes relevantes hacia abajo y pone el correcto más arriba cuando funciona. Es coherente con §M14 —el grafo da completitud, no tolerancia al error— pero **los dos rankings no son estrictamente comparables**, porque el de D está construido de otra forma, y eso va declarado.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El set solo cubre las 48 de 86 hojas fundadas** | se declara en el docstring del generador. Las otras 38 descansan en normas que el corpus no tiene (§M9), y son la mitad difícil: **el set favorece al sistema por una cantidad conocida** | sí, y hacia arriba |
+| **Los rankings de C y D no se construyen igual** | el de D inyecta los nodos de la clausura, que es la forma estándar de comparar recuperación contra recuperación+expansión. Se declara en vez de presentarlos como equivalentes | sí, acota la comparación C↔D |
+| **La forma «por documento» puede ser dura por ser incontestable** y no por ser difícil | medido: el documento identifica **una sola hoja** en 37 de 49 casos, y el set solo usa esos. Así que la respuesta existe y es única | no |
+| **Las tres formas salen todas del mismo corpus** | así que ninguna tiene el registro de un directivo real. Las 4 preguntas a mano siguen siendo la única muestra de ese registro, y siguen siendo 4 | sí, acota |
+| **Faltan los brazos A y B** | A es manual (NotebookLM) y B necesita un corpus sin parsear, que es la comparación central de la tesis. Hasta que existan, **no hay medición de cuánto vale recuperar la estructura** | sí: lo medido es el sistema contra sí mismo |
+
+**Lo que sí establece**: que el sistema alcanza la meta de la rúbrica **solo sobre la forma de pregunta que repite el título de la hoja**, que sobre las otras dos cae a 0,18-0,22 de Recall@10, y que **un cuarto de las fichas que emite son de la licencia equivocada**. Y que dos de los números que este proyecto reportó —el 10% de fichas equivocadas y la señal de 97% contra 57%— eran artefactos de un muestreo 90% sesgado hacia lo fácil.
+
+**Lo que no establece**: cuánto de eso arregla la épica ④. Las 25 equivocadas son el trabajo del Verificador, y ahora se sabe su tamaño.
+
+`[v]` **Y es la primera medición que le pone número a la tesis desde el lado incómodo.** El proyecto viene diciendo que el cuello de botella es el corpus y no el recuperador. Esto muestra que, con el corpus que hay, **el recuperador también es un cuello**: la forma «por documento requerido» es una pregunta que un directivo haría —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— y el sistema la contesta bien 7 veces de 33.
 
 ---
 

@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -83,6 +83,11 @@ measure-escalafon: build-graph  ## Mide el filtro por escalafón de #26 (§M16)
 
 measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la ficha (§M17)
 	PYTHONPATH=src uv run python scripts/measurements/M17_end_to_end.py
+
+# Corre el set entero por los brazos que existen. Es el arnés de la épica ⑤:
+# los números del informe salen de acá y no de los andamios de §M11 a §M17.
+sweep: build-eval-set  ## Corre el set de 99 casos y saca las métricas (§M18)
+	PYTHONPATH=src uv run python scripts/sweep.py
 
 # --- comprobar ----------------------------------------------------------
 

@@ -1,0 +1,217 @@
+"""Corre el set de evaluación sin pasar por la interfaz.
+
+Tercera tarea de la épica ⑤, y el arnés del que cuelgan los cuatro brazos. Lo
+que hace es trivial —leer `cases.jsonl`, correr un brazo por caso, escribir
+los resultados— y la razón de que exista aparte de la interfaz es que la
+interfaz todavía no existe y los números no pueden esperarla.
+
+Los cuatro brazos que el plan compromete, y en qué estado está cada uno:
+
+  A  NotebookLM sobre los PDF crudos       manual, con transcripciones fechadas
+  B  RAG híbrido sobre los crudos          falta: necesita un corpus sin parsear
+  C  sobre la estructura recuperada        el índice híbrido, §M11
+  D  C + grafo                             `answer.resolve`, §M17
+
+**Lo que la comparación mide es la tesis del proyecto**: C contra B es cuánto
+vale recuperar la estructura que el escaneo destruyó, y D contra C cuánto vale
+el grafo. Las dos están medidas por separado (§M11, §M14) y lo que falta es
+correrlas sobre el mismo set, con las mismas métricas, de una.
+
+Para que los brazos sean comparables, **todos devuelven un ranking de
+pasajes**. El brazo D no es un recuperador —entrega un conjunto, no un
+orden— así que su ranking se arma insertando, después de cada pasaje, los
+pasajes que su clausura alcanza. Es la forma estándar de comparar un
+recuperador contra recuperador+expansión, y deja nDCG y MRR legibles.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import statistics
+import sys
+from collections import Counter
+from collections.abc import Callable
+from pathlib import Path
+
+sys.path.insert(0, "src")
+
+from answer import resolve  # noqa: E402
+from evaluation.cases import OUT as CASES  # noqa: E402
+from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
+from kg.build import Graph, load, node_of  # noqa: E402
+from kg.ficha import Case  # noqa: E402
+from kg.query import closure  # noqa: E402
+from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, serves, weave  # noqa: E402
+
+RUNS = Path("data/evaluation/runs")
+
+#: Los cortes que la rúbrica pide. `@10` es lo que llega al redactor y `@20`
+#: es la meta que la lámina 44 fija para Recall — «≥ 0.85 @20».
+CUTS = (5, 10, 20)
+
+
+def passage_ids(hybrid: Hybrid) -> list[str]:
+    """Un nombre estable por pasaje, para que los rankings se puedan comparar.
+
+    El nodo del grafo cuando existe, y `capa:posición` cuando no: de los
+    1.667 pasajes recuperables, 284 son nodos y el resto no, y un ranking que
+    solo nombrara los nodos no podría decir en qué puesto cayó el objetivo.
+    """
+    out = []
+    for position, record in enumerate(hybrid.records):
+        node = node_of(record)
+        out.append(node if node else f"{record['corpus']}:{position}")
+    return out
+
+
+def relevant_for(case: dict, names: list[str], hybrid: Hybrid) -> set[str]:
+    """Los pasajes que **son** la provisión que el caso espera."""
+    wanted = case["expects"]["provision"]
+    return {
+        names[i] for i, record in enumerate(hybrid.records) if node_of(record) == wanted
+    }
+
+
+def arm_structure(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+    """Brazo C: el índice híbrido sobre la estructura recuperada."""
+    keep = serves(case.get("escalafon"))
+    allowed = {i for i, r in enumerate(hybrid.records) if keep(r)} if keep else None
+    order = weave(
+        fuse(
+            hybrid.lexically(case["asked"], PER_ARM, allowed),
+            hybrid.densely(case["asked"], PER_ARM, allowed),
+        ),
+        hybrid.records,
+    )
+    return {"ranked": [names[i] for i in order[:max(CUTS)]]}
+
+
+def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+    """Brazo D: lo mismo, más lo que la clausura alcanza desde cada pasaje.
+
+    Y además el resultado de la ficha, que es lo que mide §M17 y ninguna
+    métrica de IR captura: una ficha completa de la licencia equivocada
+    puntúa igual que una correcta en Recall@k.
+    """
+    answer = resolve(Case(asked=case["asked"], escalafon=case.get("escalafon")), graph, hybrid)
+    ranked: list[str] = []
+    for found in answer.passages:
+        name = node_of(found.record)
+        here = name if name else None
+        if here and here not in ranked:
+            ranked.append(here)
+        if here and here in graph.nodes:
+            for kind_nodes in closure(graph, here).reached.values():
+                for reached in kind_nodes:
+                    if reached not in ranked:
+                        ranked.append(reached)
+
+    sheets = {
+        graph.nodes[s].get("title")
+        for s in (answer.ficha.supports if answer.ficha else ())
+        if graph.nodes.get(s, {}).get("kind") == "sheet"
+    }
+    expected = case["expects"]["title"]
+    verdict = (
+        "sin ficha"
+        if not sheets
+        else "acierta"
+        if any(t and t.startswith(expected) for t in sheets)
+        else "ERRADA"
+    )
+    return {
+        "ranked": ranked[: max(CUTS)],
+        "ficha": verdict,
+        "by_elimination": answer.by_elimination,
+        "notes": list(answer.notes),
+    }
+
+
+ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str]], dict]] = {
+    "C-estructura": arm_structure,
+    "D-estructura+grafo": arm_graph,
+}
+
+
+def report(rows: list[dict], arm: str) -> str:
+    """Las métricas de la rúbrica, por forma de pregunta y en total.
+
+    Separadas por forma porque §M11 ya midió que las muestras fáciles y las
+    difíciles miden tareas distintas, y el set lo heredó: la forma «por
+    título» comparte el 88% de sus palabras con la respuesta y la forma «por
+    documento» el 24%. Un promedio las taparía.
+    """
+    lines = [f"=== {arm}: {len(rows)} casos"]
+    forms = sorted({r["form"] for r in rows}) + ["TOTAL"]
+    header = "  ".join(f"R@{k}  nDCG@{k}" for k in CUTS)
+    lines.append(f"    {'forma':16} {'n':>3}   {header}   MRR")
+    for form in forms:
+        group = rows if form == "TOTAL" else [r for r in rows if r["form"] == form]
+        if not group:
+            continue
+        cells = []
+        for k in CUTS:
+            cells.append(f"{statistics.mean(r[f'recall@{k}'] for r in group):.2f}")
+            cells.append(f"{statistics.mean(r[f'ndcg@{k}'] for r in group):.2f}")
+        mean_mrr = statistics.mean(r["mrr"] for r in group)
+        lines.append(
+            f"    {form:16} {len(group):>3}   "
+            + "  ".join(f"{c:>5}" for c in cells)
+            + f"   {mean_mrr:.2f}"
+        )
+    if any("ficha" in r for r in rows):
+        tally = Counter(r["ficha"] for r in rows if "ficha" in r)
+        lines.append("    ficha: " + " · ".join(f"{k} {v}" for k, v in sorted(tally.items())))
+    missing = sum(1 for r in rows if not r["relevant"])
+    if missing:
+        lines.append(
+            f"    {missing} casos cuyo objetivo no está en el corpus — cuentan aparte, "
+            "no como cero"
+        )
+    return "\n".join(lines)
+
+
+def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
+    graph, hybrid = load(), Hybrid()
+    names = passage_ids(hybrid)
+    run = ARMS[arm]
+    rows: list[dict] = []
+    with cases_path.open(encoding="utf-8") as handle:
+        cases = [json.loads(line) for line in handle if line.strip()]
+
+    for case in cases:
+        relevant = relevant_for(case, names, hybrid)
+        found = run(case, graph, hybrid, names)
+        row = {
+            "id": case["id"],
+            "form": case["form"],
+            "relevant": sorted(relevant),
+            "mrr": mrr(found["ranked"], relevant),
+            **{f"recall@{k}": recall_at_k(found["ranked"], relevant, k) for k in CUTS},
+            **{f"precision@{k}": precision_at_k(found["ranked"], relevant, k) for k in CUTS},
+            **{f"ndcg@{k}": ndcg_at_k(found["ranked"], relevant, k) for k in CUTS},
+            **{f"hit@{k}": hit_rate_at_k(found["ranked"], relevant, k) for k in CUTS},
+            **{k: v for k, v in found.items() if k != "ranked"},
+        }
+        rows.append(row)
+
+    out_dir.mkdir(parents=True, exist_ok=True)
+    path = out_dir / f"{arm}.jsonl"
+    with path.open("w", encoding="utf-8") as out:
+        for row in rows:
+            out.write(json.dumps(row, ensure_ascii=False) + "\n")
+    return f"{path}\n{report(rows, arm)}"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("arm", choices=sorted(ARMS), nargs="?", default=None)
+    args = parser.parse_args()
+    for arm in [args.arm] if args.arm else sorted(ARMS):
+        print(sweep(arm))
+        print()
+
+
+if __name__ == "__main__":
+    main()

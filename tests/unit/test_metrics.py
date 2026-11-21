@@ -1,0 +1,63 @@
+"""Tests for the IR metrics.
+
+They are copied from the cátedra's `raglib/metrics.py`, so what these pin is
+that the copy behaves like the original — and the edge cases, which is where
+a metric silently returns zero and a report reads it as a bad result instead
+of a missing one.
+"""
+
+from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k
+
+RANKED = ["a", "b", "c", "d"]
+ONE = {"c"}
+TWO = {"a", "c"}
+
+
+def test_precision_counts_over_k_and_not_over_what_came_back():
+    """Dividing by the length of the list would reward returning less."""
+    assert precision_at_k(RANKED, ONE, 4) == 0.25
+    assert precision_at_k(RANKED[:1], ONE, 4) == 0.0, "k is k even if the list is shorter"
+
+
+def test_recall_counts_over_how_much_was_relevant():
+    assert recall_at_k(RANKED, ONE, 4) == 1.0
+    assert recall_at_k(RANKED, TWO, 4) == 1.0
+    assert recall_at_k(RANKED, TWO, 1) == 0.5, "found one of the two"
+
+
+def test_ndcg_rewards_the_relevant_one_being_higher():
+    assert ndcg_at_k(["c", "a"], ONE, 2) > ndcg_at_k(["a", "c"], ONE, 2)
+
+
+def test_ndcg_is_one_when_the_order_is_ideal():
+    assert ndcg_at_k(["a", "c", "b"], TWO, 3) == 1.0
+
+
+def test_mrr_is_the_position_of_the_first_hit():
+    assert mrr(RANKED, ONE) == 1 / 3
+    assert mrr(RANKED, TWO) == 1.0
+
+
+def test_hit_rate_is_whether_any_arrived():
+    """Which differs from recall as soon as a case has more than one relevant
+
+    passage: lámina 44 names them apart, so both are reported.
+    """
+    assert hit_rate_at_k(RANKED, TWO, 1) == 1.0, "one of two is a hit"
+    assert recall_at_k(RANKED, TWO, 1) == 0.5, "and half the recall"
+
+
+def test_nothing_relevant_gives_zero_and_not_a_crash():
+    """A case whose target is not in the corpus must not take the run down,
+
+    and must not be read as a bad result either — the sweep counts those
+    apart.
+    """
+    for metric in (precision_at_k, recall_at_k, ndcg_at_k, hit_rate_at_k):
+        assert metric(RANKED, set(), 4) == 0.0
+    assert mrr(RANKED, set()) == 0.0
+
+
+def test_an_empty_ranking_gives_zero():
+    assert recall_at_k([], ONE, 4) == 0.0
+    assert mrr([], ONE) == 0.0
