@@ -34,9 +34,41 @@ from rag.retrievers.hybrid import Hybrid  # noqa: E402
 sys.path.insert(0, "scripts/measurements")
 from M11_hybrid_pipeline import BY_HAND, derived  # noqa: E402
 
+#: Which sheet of the Manual each hand-written question should come back
+#: with. **Written by hand, and that is the point of writing it down.**
+#:
+#: The first version of this measurement took the expected sheet from the
+#: `grounded_in` edges, as the derived cases do — and **three of these
+#: four provisions have no such edge**, so `expected.get(node)` was
+#: `None` and the scoring accepted *any* sheet as correct. The «3 of 4»
+#: it reported meant «3 of 4 produced some ficha», and the witness case,
+#: which comes back with the form for scientific research, counted as a
+#: hit.
+#:
+#: Why the three have no edge is §M9's finding arriving here: the sheet
+#: exists — `LICENCIA ESPECIAL DEPORTIVA` is page 43 of the first volume
+#: — and its `REGLAMENTACION VIGENTE` column cites `Res. 1405/88`, one of
+#: the 29 of 38 norms the corpus does not hold. So for these three
+#: **the right ficha cannot be built**, and the honest outcome is a
+#: licence with its conditions and no procedure, not a neighbour's form.
+#:
+#: Matched as a prefix because two of them are printed on more than one
+#: sheet, one per situación de revista.
+BY_HAND_EXPECTS = {
+    "provision:ANEXO_II:7:h": "LICENCIA ESPECIAL DEPORTIVA",
+    "provision:ANEXO_II:6:g": "LICENCIA POR MATRIMONIO DEL AGENTE",
+    "provision:ANEXO_II:6:c": "LICENCIA PARA RENDIR EXAMEN",
+    "provision:ANEXO_II:4:e": "LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO",
+}
+
+
+def matches(expected: str, titles: set[str | None]) -> bool:
+    """Whether any sheet the ficha cites is the one expected, by prefix."""
+    return any(title and title.startswith(expected) for title in titles)
+
 
 def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], name: str) -> None:
-    tally: collections.Counter[str] = collections.Counter()
+    tally: collections.Counter[tuple[str, str]] = collections.Counter()
     fields, unanswered = [], []
     for asked, node in cases:
         # El escalafón se toma del grafo y no se adivina: es lo que el
@@ -44,8 +76,9 @@ def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], nam
         escalafon = graph.nodes[node].get("escalafon")
         answer = resolve(Case(asked=asked, escalafon=escalafon), graph, hybrid)
 
+        how = "por descarte" if answer.by_elimination else "directo"
         if answer.ficha is None:
-            tally["sin entrada en el grafo"] += 1
+            tally[("sin entrada en el grafo", how)] += 1
             continue
         titles = {
             graph.nodes[sheet].get("title")
@@ -54,20 +87,26 @@ def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], nam
         }
         want = expected.get(node)
         if not titles:
-            tally["sin ficha — ninguna hoja"] += 1
-        elif (want in titles) if want else True:
-            tally["acierta"] += 1
+            tally[("sin hoja — contesta desde la ley", how)] += 1
+        elif want is None:
+            # Nothing to compare against is not a pass. The first version
+            # of this scored it as one and that is how «3 of 4» came out.
+            tally[("SIN ETIQUETA — no puntuable", how)] += 1
+        elif matches(want, titles):
+            tally[("acierta", how)] += 1
             fields.append(len(answer.ficha.fields))
             unanswered.append(len(answer.ficha.unanswered))
         else:
-            tally["FICHA EQUIVOCADA"] += 1
+            tally[("FICHA EQUIVOCADA", how)] += 1
 
     total = len(cases)
     print(f"=== {name}: {total} casos, entrando por {CONSIDERED} pasajes")
-    for key in ("acierta", "FICHA EQUIVOCADA", "sin ficha — ninguna hoja",
-                "sin entrada en el grafo"):
-        if tally[key]:
-            print(f"    {key:26} {tally[key]:3}/{total}")
+    print(f"    {'':34} {'directo':>9} {'por descarte':>14}")
+    for key in ("acierta", "FICHA EQUIVOCADA", "sin hoja — contesta desde la ley",
+                "SIN ETIQUETA — no puntuable", "sin entrada en el grafo"):
+        if tally[(key, "directo")] or tally[(key, "por descarte")]:
+            print(f"    {key:34} {tally[(key, 'directo')]:9} "
+                  f"{tally[(key, 'por descarte')]:14}")
     if fields:
         print(f"    de las que aciertan: {sum(fields) / len(fields):.1f} columnas contestadas "
               f"y {sum(unanswered) / len(unanswered):.1f} sin contestar, de 12")
@@ -79,7 +118,7 @@ def main() -> None:
     from_graph = derived()
     expected = {node: title for title, node in from_graph}
     print(f"corpus: {len(hybrid.records)} pasajes · grafo: {len(graph.nodes)} nodos\n")
-    run(graph, hybrid, list(BY_HAND), expected, "escritas a mano (todas docentes)")
+    run(graph, hybrid, list(BY_HAND), BY_HAND_EXPECTS, "escritas a mano (todas docentes)")
     run(graph, hybrid, from_graph, expected, "derivadas del grafo")
 
 

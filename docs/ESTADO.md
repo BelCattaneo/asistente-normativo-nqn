@@ -1132,24 +1132,48 @@ Lo que se hizo es que **la ficha declare su escalafón**: `Ficha.answered_for` s
 
 **La opción obvia es la peor.** Entrar por el primer pasaje que resulta ser un nodo contesta desde la hoja equivocada **11 veces de 38**, con la confianza entera de una ficha llena. Entrar por el primero cuya clausura alcanza una hoja lo hace 3 veces. «La primera completa» mide idéntico, y tiene sentido: una clausura que desde una provisión alcanza una hoja ya cruzó las dos mitades del corpus por definición.
 
-**B. El sistema entero** `[m]`:
+**B. El sistema entero** `[m]` — cruzado contra la señal de §D:
 
-| | acierta | **ficha equivocada** | sin ficha |
+| | acierta | **ficha equivocada** | sin hoja |
 |---|---:|---:|---:|
-| 4 escritas a mano (docentes) | 3/4 | **0** | 1/4 |
-| 38 derivadas (24 doc · 14 gen) | 30/38 | **3/38** | 5/38 |
-| **total** | **33/42** | **3/42** | **6/42** |
+| 4 escritas a mano (docentes) | 2/4 | **1/4** | 1/4 |
+| 38 derivadas (24 doc · 14 gen) | 31/38 | **3/38** | 4/38 |
+| **total** | **33/42** | **4/42** | **5/42** |
 
-De las que aciertan, la ficha llena **9,7 de 12 columnas** en las escritas a mano y **7,6 de 12** en las derivadas; el resto queda sin contestar diciendo por qué — la hoja lo deja en blanco, o dos hojas discrepan.
+De las que aciertan, la ficha llena **8,5 de 12 columnas** en las escritas a mano y **7,7 de 12** en las derivadas; el resto queda sin contestar diciendo por qué — la hoja lo deja en blanco, o dos hojas discrepan.
 
-**Las 6 sin ficha no son un fracaso silencioso**: cuando ninguna clausura alcanza una hoja, `resolve` contesta **desde la ley sola** y lo dice en `notes` — la ficha vuelve con cada columna diciendo «no sheet of the Manual documents this», que es una cosa distinta de una licencia sin condiciones.
+`[!]` **El 2/4 de las escritas a mano era 3/4 en la primera versión, y ese 3/4 no medía nada.** La hoja esperada se tomaba de las aristas `grounded_in`, igual que en las derivadas — y **tres de esas cuatro provisiones no tienen ninguna**, así que no había con qué comparar y el código aceptaba **cualquier** hoja. El caso testigo, que vuelve con el formulario de investigaciones científicas, contaba como acierto. Las cuatro esperadas quedaron escritas a mano en `BY_HAND_EXPECTS`, y un caso sin etiqueta ahora se reporta como **no puntuable** en vez de como acierto.
 
-**Las 3 equivocadas sí son el número que importa**, y son el modo de falla de §M11 llegando hasta el final: **acierta el artículo y falla el inciso**. El caso testigo es uno — el recuperador trae el `Art. 7° f)` donde va el `7° h)`, y la ficha sale completa con el código `2406 f`. Ningún componente de los medidos lo detecta, porque cada uno hace bien su trabajo: el pasaje existe, el nodo existe, la clausura alcanza su hoja y la ficha se llena con soporte verificable. **Lo único que está mal es cuál.**
+Y por qué tres no tienen arista es §M9 llegando hasta acá: **la hoja existe** —`LICENCIA ESPECIAL DEPORTIVA` es la página 43 del tomo I— y su columna `REGLAMENTACION VIGENTE` cita la `Res. 1405/88`, una de las 29 de 38 que el corpus no tiene. Para esas tres **la ficha correcta no se puede construir**, y la respuesta honesta es la licencia con sus condiciones y sin procedimiento, no el formulario del vecino.
 
-**C. Lo que esto le pide a la épica ④** `[v]`. Tres de 42 es 7%, y es exactamente el `misgrounded` de la taxonomía de Stanford (§C2): describe bien una norma y cita algo que no la sostiene. Es el error peligroso porque parece correcto. Las defensas que el diseño ya tiene y esta medición pone a prueba:
+**Las 5 sin hoja no son un fracaso silencioso**: cuando ninguna clausura alcanza una hoja, `resolve` contesta **desde la ley sola** y lo dice en `notes`.
+
+**Las 4 equivocadas sí son el número que importa**, y son el modo de falla de §M11 llegando hasta el final: **acierta el artículo y falla el inciso**. El caso testigo es una — el recuperador trae el `Art. 7° f)` donde va el `7° h)`, y la ficha sale completa con el código `2406 f` contra el `21405` que correspondía. Ningún componente de los medidos lo detecta, porque cada uno hace bien su trabajo: el pasaje existe, el nodo existe, la clausura alcanza su hoja y la ficha se llena con soporte verificable. **Lo único que está mal es cuál.**
+
+**D. Y una señal que separa «funda este artículo» de «es lo más cerca que llegué»** `[m]`. `resolve` entra por el primer nodo cuya clausura alcanza una hoja, y eso puede ser el nodo que la pregunta matcheó o **otro**: cuando lo encontrado no tiene hoja, se camina hasta uno que la tenga y entonces la ficha **no es sobre el pasaje que la pregunta matcheó**. La distinción no necesita umbral:
+
+| | acierta | errada |
+|---|---:|---:|
+| contesta **directo** — la ficha es del nodo encontrado | **29** | 1 |
+| contesta **por descarte** — es de un sustituto | 4 | **3** |
+
+**29 de 30 contra 4 de 7.** `Answer.by_elimination` lo expone y `notes` lo dice con los dos nodos nombrados, así que una respuesta por descarte llega al agente marcada como lo que es. Son 30 y 7 casos, así que la magnitud es fina — pero la dirección tiene mecanismo: caer por descarte significa que lo que mejor matcheó la pregunta no tiene hoja, y el proyecto ya midió por qué eso pasa tanto (§M9: 46 de 86 hojas descansan en normas ausentes).
+
+`[m]` **Y arreglando esto apareció un hueco en la clausura.** El `found` del caso testigo es un nodo de **reglamentación**, y `WALK["regulates"]` era `back`: una provisión alcanzaba su reglamentación y una reglamentación **no alcanzaba nada**. Cero de 38 podían llegar a una hoja. Las dos direcciones son verdad —«no requiere antigüedad determinada» no se lee sin el artículo que modifica— y a diferencia de `supported_by` no hay fan-out: cada reglamentación regula **exactamente una** provisión, contado. Medido al cambiarlo, y el máximo es lo que dice que no desborda:
+
+```
+                              back    both
+  reglamentaciones con hoja    0/38   17/38
+  clausuras completas           161     178
+  clausuras vacías              292     254
+  alcance máximo                 22      22
+```
+
+**C. Lo que esto le pide a la épica ④** `[v]`. Cuatro de 42 es 10%, y es exactamente el `misgrounded` de la taxonomía de Stanford (§C2): describe bien una norma y cita algo que no la sostiene. Es el error peligroso porque parece correcto. Las defensas que el diseño ya tiene y esta medición pone a prueba:
 
 - **El Verificador chequea completitud contra el grafo**, no contra el texto — y acá no sirve: la clausura *es* completa, solo que de otra licencia.
 - **El `answered_for` de la ficha** (§M16 §D) atrapa el escalafón equivocado pero no el inciso equivocado.
+- **`by_elimination`** marca 3 de las 4 equivocadas, y a cambio marca 4 aciertos: sirve para graduar la confianza, no para abstenerse.
 - **Lo que falta es comparar el título de la hoja con lo que se preguntó**, que es un chequeo de superficie y no de grafo — y es el primer lugar donde el proyecto necesitaría al LLM para *verificar* y no solo para redactar.
 
 #### Amenazas a la validez

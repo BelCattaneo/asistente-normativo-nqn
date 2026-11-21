@@ -121,3 +121,31 @@ def test_a_long_name_is_not_a_weld_on_its_own():
         "Licencia por enfermedad de un miembro del grupo familiar que requiera "
         "atención personal del agente debidamente acreditada por el servicio médico"
     )
+
+
+def test_a_regulation_reaches_the_provision_it_regulates():
+    """`regulates` was walked backwards only, and that was a gap: a
+
+    provision reached its regulation and a regulation reached **nothing
+    at all** — 0 of the 38 could reach a sheet. Both directions are true
+    here: «no requiere antigüedad determinada» cannot be read without the
+    article it modifies. And unlike `supported_by` there is no fan-out —
+    each regulation regulates exactly one provision — so measured, the
+    maximum closure did not move (22) while 17 regulations gained a sheet.
+    """
+    graph = Graph(
+        {
+            "provision:A:4:e": {"kind": "provision", "nature": "norma"},
+            "provision:A:4:e:reglamentacion": {"kind": "provision", "nature": "reglamentacion"},
+            "sheet:M:1:0": {"kind": "sheet", "title": "LICENCIA"},
+        },
+        (
+            Edge("regulates", "provision:A:4:e:reglamentacion", "provision:A:4:e", "t"),
+            Edge("grounded_in", "sheet:M:1:0", "provision:A:4:e", "t"),
+        ),
+    )
+    from_regulation = closure(graph, "provision:A:4:e:reglamentacion")
+    assert "provision:A:4:e" in from_regulation.of("provision")
+    assert from_regulation.of("sheet") == ("sheet:M:1:0",), "and on to the sheet"
+    # and the other direction still works
+    assert "provision:A:4:e:reglamentacion" in closure(graph, "provision:A:4:e").of("provision")

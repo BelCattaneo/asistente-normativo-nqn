@@ -144,3 +144,46 @@ def test_the_same_node_is_considered_once():
     hybrid = Returning([passage(7, "h"), passage(7, "h")])
     answer = resolve(Case(asked="x"), graph, hybrid)
     assert answer.considered == ("provision:ANEXO_II:7:h",)
+
+
+# --- «funda este artículo» contra «es lo más cerca que llegué» -----------
+#
+# Medido en §M17 y es la señal más nítida del pipeline, sin constante que
+# ajustar: contestando desde la provisión que el recuperador encontró acierta
+# **29 de 30**, y desde una sustituta **4 de 7**.
+
+
+def test_it_says_when_the_ficha_is_about_another_provision():
+    """The thing the question matched had no sheet, so the ficha is about a
+
+    neighbour — which is how «un profesor convocado a un torneo» came back
+    with the form for scientific research, complete and wrong.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    answer = resolve(Case(asked="x"), graph, hybrid)
+    assert answer.found == "provision:ANEXO_II:3:-", "what the question matched"
+    assert answer.entry == "provision:ANEXO_II:7:h", "what the ficha is about"
+    assert answer.by_elimination
+    assert answer.notes and "may be the wrong licence" in answer.notes[0]
+
+
+def test_it_is_not_by_elimination_when_the_match_has_its_own_sheet():
+    graph = grafo(with_sheet_on="provision:ANEXO_II:3:-")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    answer = resolve(Case(asked="x"), graph, hybrid)
+    assert answer.found == answer.entry == "provision:ANEXO_II:3:-"
+    assert not answer.by_elimination
+    assert answer.notes == ()
+
+
+def test_answering_from_the_law_alone_is_not_by_elimination():
+    """There is no substitute: nothing had a sheet, and the note says that
+
+    instead. Conflating the two would report a wrong licence where the
+    answer is a licence with no documented procedure.
+    """
+    graph = Graph({"provision:ANEXO_II:3:-": {"kind": "provision"}}, ())
+    answer = resolve(Case(asked="x"), graph, Returning([passage(3)]))
+    assert not answer.by_elimination
+    assert "reaches a sheet" in answer.notes[0]

@@ -24,15 +24,32 @@ from kg.vocabulary import Edge, EdgeKind
 
 #: Which way each relation carries necessity, which is not the way the
 #: edge points. A sheet's form is required *by* the sheet, so that is
-#: followed forward; the regulation of a provision is reached by walking
-#: `regulates` backwards. Both directions only where both are true.
+#: followed forward. Both directions only where both are true.
 #:
 #: `supported_by` is forward only on purpose: from a form, walking back
 #: would reach the thirty sheets that also ask for `Form. N° 002`, none
 #: of which has anything to do with the case.
+#:
+#: `regulates` was `back` and that was a gap, not a design: a provision
+#: reached its regulation and a regulation reached **nothing at all**.
+#: Both directions are true here — «no requiere antigüedad determinada»
+#: cannot be read without the article it modifies, exactly as the article
+#: cannot be applied without it — and unlike `supported_by` there is no
+#: fan-out to fear: counted, each of the 38 regulations regulates exactly
+#: one provision. Measured on changing it, and the maximum is what says
+#: it does not overflow:
+#:
+#:                              back    both
+#:   reglamentaciones con hoja   0/38   17/38
+#:   clausuras completas          161     178
+#:   clausuras vacías             292     254
+#:   alcance máximo                22      22
+#:
+#: It mattered because the retriever returns regulation passages — the
+#: witness case's best graph hit was one — and they were dead ends.
 WALK: dict[EdgeKind, str] = {
     "conditions": "forward",
-    "regulates": "back",
+    "regulates": "both",
     "grounded_in": "both",
     "processed_by": "both",
     # Both ways: a swimlane reaches the one or two sheets it belongs to,

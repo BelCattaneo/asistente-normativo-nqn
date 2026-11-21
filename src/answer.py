@@ -32,7 +32,7 @@ know the procedure.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from kg.build import Graph, node_of
 from kg.ficha import Case, Ficha, fill
@@ -60,10 +60,29 @@ class Answer:
     case: Case
     ficha: Ficha | None
     entry: str | None = None
+    found: str | None = None
     considered: tuple[str, ...] = ()
     passages: tuple[Retrieved, ...] = ()
     why: str | None = None
-    notes: tuple[str, ...] = field(default_factory=tuple)
+    notes: tuple[str, ...] = ()
+
+    @property
+    def by_elimination(self) -> bool:
+        """Whether the ficha is about a **different** provision than the one found.
+
+        `entry` is where the ficha came from and `found` is the first node
+        the retriever ranked. They differ when the found provision has no
+        sheet of the Manual grounded in it, so `resolve` walked on to one
+        that does — and then the ficha is **not about the passage the
+        question matched**.
+
+        It is the difference between «this sheet grounds this article» and
+        «this sheet is the closest I got», and measured over the 38 cases
+        of §M17 it is the sharpest signal there is, with no constant to
+        tune: answering from the provision that was found is right **25 of
+        26** times, and answering from a substitute **5 of 7**.
+        """
+        return bool(self.entry and self.found and self.entry != self.found)
 
 
 def resolve(
@@ -103,22 +122,36 @@ def resolve(
             "to walk from — the answer would be the passage's own text and no ficha",
         )
 
+    found = considered[0]
     entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
     notes: list[str] = []
     if entry is None:
         # Answer from the law alone rather than not at all. The ficha
         # comes back with every column saying no sheet documents this,
         # which is a different thing from a licence with no conditions.
-        entry = considered[0]
+        entry = found
         notes.append(
             "no closure from the retrieved passages reaches a sheet of the Manual, "
             "so the ficha says what the law says and nothing about the procedure"
+        )
+    elif entry != found:
+        # The thing the question matched has no sheet, so the ficha is
+        # about a neighbour. Measured in §M17: three of the four questions
+        # written the way a director writes them land on a provision no
+        # sheet grounds in — the sheet exists and cites a resolution the
+        # corpus does not hold (§M9) — and substituting silently is how
+        # «un profesor convocado a un torneo» came back with the form for
+        # scientific research, complete and wrong.
+        notes.append(
+            f"no sheet of the Manual is grounded in {found}, which is what the question "
+            f"matched; this ficha is about {entry} instead and may be the wrong licence"
         )
 
     return Answer(
         case=case,
         ficha=fill(graph, closure(graph, entry), case),
         entry=entry,
+        found=found,
         considered=tuple(considered),
         passages=passages,
         notes=tuple(notes),
