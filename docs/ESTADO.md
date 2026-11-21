@@ -1093,7 +1093,23 @@ Eso es una validación con la forma que §M9 ya había usado: **dos señales que
 
 **Lo que sí establece**: que el filtro gana un caso en cada muestra y mejora las dos medianas sin costar nada; que es implementable y correcto en su forma inclusiva; y que **ninguna de las 437 aristas cruza los dos escalafones**, verificado con dos señales que no comparten su punto ciego.
 
-**Lo que no establece**: que el agente sepa qué escalafón preguntar. `Case` lo deja en `None` cuando no se sabe y el retriever entonces no filtra — pero **quién pregunta y cuándo** es la política de aclaración de la épica ④, y el 53,33% de abandono de Tlaxcala (§F riesgo 3) dice que preguntar tiene su costo.
+**Lo que no establece**: que el agente sepa qué escalafón preguntar. Pero la pregunta de diseño —*¿preguntar siempre, o contestar ambiguo y ofrecer precisión?*— sí se midió, y la respuesta está en §D.
+
+**D. ¿Se puede contestar sin saber el escalafón? Medido: no, y hace falta preguntar poco** `[m]`. De los **61 títulos de hoja, 4 existen en los dos escalafones**. Para esos cuatro:
+
+| licencia | docente | general |
+|---|---|---|
+| `LICENCIA POR ADOPCION` | 45 días, sin requisito | **60 días, 10 meses** de antigüedad |
+| `LICENCIA POR MATERNIDAD` | sin requisito | **10 meses continuos** |
+| `SERVICIO MILITAR` | código 2406 j | código **2276**, otro régimen de días |
+| `LARGO TRATAMIENTO` | **4 años** de antigüedad | sin requisito |
+
+**Los días y la antigüedad difieren en 4 de 4**, y también el código y la documentación que avala. Una respuesta ambigua tendría que decir «entre 45 y 60 días, con diez meses de antigüedad o ninguno», que para quien llena un formulario no es una respuesta. **Hay que preguntar** — pero solo para 4 de 61 licencias: para las otras 57 la licencia por la que preguntan ya determina el escalafón.
+
+`[!]` **Y el riesgo real no es la ambigüedad, es lo contrario.** Medido: **cero de las 568 clausuras alcanzan hojas de los dos escalafones**, porque ninguna arista cruza y las dos mitades de una licencia que existe en ambos viven en **componentes separados**. Así que el sistema no se quedaría ambiguo: contestaría **«45 días» con total confianza** desde la mitad en la que el recuperador cayó, sin mencionar que la otra dice 60. La ambigüedad no llega nunca a la superficie, y por eso no alcanza con que `fill()` abstenga cuando las hojas discrepan — eso no puede pasar.
+
+Lo que se hizo es que **la ficha declare su escalafón**: `Ficha.answered_for` se lee de las hojas que usó, y un validador **rechaza** una ficha que contesta un escalafón para un caso sobre el otro. El escalafón pasa a ser el *supuesto* bajo el que vale cada campo, que es la misma forma de «hecho, soporte, supuesto» que el resto de la ficha. Qué hace el agente con eso —preguntar, o contestar declarando el supuesto— es política de la épica ④, y el 53,33% de abandono de Tlaxcala (§F riesgo 3) dice que preguntar tiene su costo.
+
 
 ---
 

@@ -105,10 +105,41 @@ class Ficha(BaseModel):
 
     case: Case
     licence: str = Field(min_length=1, description="the node the answer is about")
+    answered_for: Escalafon | None = Field(
+        default=None,
+        description="the escalafón of the sheets the fields came from — the assumption "
+        "under which every one of them holds",
+    )
     fields: dict[str, Supported] = Field(default_factory=dict)
     unanswered: dict[str, str] = Field(
         default_factory=dict, description="column → why nothing could be said"
     )
+
+    @model_validator(mode="after")
+    def _answers_the_escalafon_it_was_asked_about(self) -> Ficha:
+        """A ficha may not answer one escalafón for a case about the other.
+
+        It is the failure the Manual's own thematic index exists to
+        prevent, and measured over the four licences that both escalafones
+        document, **the days and the seniority differ in all four** —
+        `LICENCIA POR ADOPCION` is 45 days for a teacher and 60 for an
+        administrative agent, with no seniority against ten months. So an
+        answer from the wrong half is not approximately right.
+
+        Nothing in the graph produces this today: no edge crosses the two
+        escalafones, so no closure reaches sheets of both, and the two
+        halves of a licence that exists in each live in separate
+        components. That is exactly why this is here — the ficha is the
+        boundary where a retriever handing over the wrong half would
+        otherwise be answered with confidence and no mention of the other.
+        """
+        asked = self.case.escalafon
+        if asked and self.answered_for and asked != self.answered_for:
+            raise ValueError(
+                f"asked about the escalafón {asked} and answered from {self.answered_for} "
+                "sheets: the two carry different days and different seniority"
+            )
+        return self
 
     @model_validator(mode="after")
     def _fields_are_the_template(self) -> Ficha:
@@ -188,7 +219,26 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
                 support=tuple(from_sheets) + _grounds_of(graph, from_sheets),
                 assumption="the corpus is current for this category",
             )
-    return Ficha(case=case, licence=found.entry, fields=fields, unanswered=unanswered)
+    return Ficha(
+        case=case,
+        licence=found.entry,
+        answered_for=_escalafon_of(graph, sheets),
+        fields=fields,
+        unanswered=unanswered,
+    )
+
+
+def _escalafon_of(graph: Graph, sheets: list[str]) -> str | None:
+    """Which escalafón the answer is for, read off the sheets it used.
+
+    `None` when the sheets do not agree — which the graph cannot produce
+    today and which must not be resolved by picking one: the four
+    licences both escalafones document disagree on the days in all four,
+    so choosing would be inventing an answer for half the staff.
+    """
+    found = {graph.nodes[sheet].get("escalafon") for sheet in sheets}
+    found.discard(None)
+    return found.pop() if len(found) == 1 else None
 
 
 def _grounds_of(graph: Graph, sheets: list[str]) -> tuple[str, ...]:

@@ -170,3 +170,65 @@ def test_the_ground_of_another_licence_is_not_support():
     )
     made = fill(graph, closure(graph, "sheet:M:58:0"), Case(asked="x"))
     assert "provision:A:4:e" not in made.fields["paid"].support
+
+
+# --- el escalafón, que es el supuesto bajo el que vale cada campo --------
+#
+# Medido: de los 61 títulos de hoja, **4 existen en los dos escalafones**, y
+# en los cuatro difieren los días y la antigüedad. `LICENCIA POR ADOPCION` son
+# 45 días sin requisito para un docente y 60 con diez meses para un agente
+# del escalafón general. Una respuesta de la mitad equivocada no es
+# aproximadamente correcta.
+
+
+def test_the_ficha_says_which_escalafon_it_answered_for():
+    """Without it, a ficha built from docente sheets for a case that never
+
+    said its escalafón looks identical to one built for a known docente —
+    and nothing in it says which half of the staff it applies to.
+    """
+    graph = Graph(
+        {"sheet:M:43:0": {"kind": "sheet", "escalafon": "Docente", "days": "Diez (10)"}}, ()
+    )
+    made = fill(graph, closure(graph, "sheet:M:43:0"), Case(asked="x"))
+    assert made.answered_for == "Docente"
+
+
+def test_answering_the_other_escalafon_is_refused():
+    """The failure the Manual's thematic index exists to prevent."""
+    graph = Graph(
+        {"sheet:M:43:0": {"kind": "sheet", "escalafon": "Docente", "days": "Diez (10)"}}, ()
+    )
+    with pytest.raises(ValidationError, match="escalafón General and answered from Docente"):
+        fill(graph, closure(graph, "sheet:M:43:0"), Case(asked="x", escalafon="General"))
+
+
+def test_sheets_that_disagree_on_the_escalafon_answer_for_neither():
+    """Not resolvable by picking one: the four licences both escalafones
+
+    document disagree on the days in all four, so choosing would invent
+    an answer for half the staff. The graph cannot produce this today —
+    no edge crosses the escalafones — which is why the ficha is where it
+    is caught rather than assumed away.
+    """
+    from kg.ficha import _escalafon_of
+
+    graph = Graph(
+        {
+            "sheet:M:1:0": {"kind": "sheet", "escalafon": "Docente"},
+            "sheet:M:2:0": {"kind": "sheet", "escalafon": "General"},
+        },
+        (),
+    )
+    assert _escalafon_of(graph, ["sheet:M:1:0", "sheet:M:2:0"]) is None
+
+
+def test_a_sheet_with_no_escalafon_answers_for_none():
+    """Six of the 86 sheets sit before the Manual splits into its two
+
+    parts, so they are common to both and the section cannot say.
+    """
+    from kg.ficha import _escalafon_of
+
+    graph = Graph({"sheet:M:1:0": {"kind": "sheet"}}, ())
+    assert _escalafon_of(graph, ["sheet:M:1:0"]) is None
