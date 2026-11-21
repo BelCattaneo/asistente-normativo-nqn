@@ -330,3 +330,9 @@ La sección se reescribió una vez: la primera versión definía el objetivo de 
 `(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos — hasta 17
 pasajes ajenos contaban como acierto. Sobreestimaba todas las variantes. La corrección y lo que
 movió están en la tabla de amenazas de §M11.
+
+`M12` mide **HyDE**, que es la técnica que la materia propone (lámina 28) para el agujero que §M11
+dejó a la vista. **No funciona en este corpus**, en cinco variantes, y la causa está medida: la
+pregunta ya trae el **79%** del vocabulario del pasaje que la contesta y HyDE lo baja al **21%**,
+así que BM25 se desploma de 18/24 a 3/24. Los 28 pasajes hipotéticos están versionados en
+`data/interim/hyde/`, así que `make measure-hyde` corre sin ollama.

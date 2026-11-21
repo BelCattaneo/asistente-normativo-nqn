@@ -11,6 +11,11 @@ venv/
 data/raw/*.pdf
 data/raw/*.txt
 data/interim/*
+# Excepción: los pasajes hipotéticos de §M12 van versionados. No son un
+# artefacto reproducible —el modelo puede cambiar o no estar— sino la
+# evidencia de la medición: que el generador conteste «Vacaciones» a una
+# pregunta sobre matrimonio ES el hallazgo, y son 20 KB.
+!data/interim/hyde/
 data/processed/*
 !**/.gitkeep
 

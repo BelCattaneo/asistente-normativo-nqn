@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
-        run-pipeline measure-retrieval run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -61,6 +61,12 @@ run-pipeline: parse-corpus build-graph verify-corpus  ## La cadena entera, de lo
 # que sin grafo la medición corre sobre 4 casos y no lo dice.
 measure-retrieval: build-graph  ## Mide qué aporta cada etapa del recuperador (§M11)
 	PYTHONPATH=src uv run python scripts/measurements/M11_hybrid_pipeline.py
+
+# Los 28 pasajes hipotéticos están versionados en data/interim/hyde/, así que
+# esto corre sin ollama. Solo hace falta el generador si se cambia el prompt:
+# la clave del caché lo incluye, y un prompt nuevo no reusa generaciones viejas.
+measure-hyde: build-graph  ## Mide HyDE y las consultas hipotéticas (§M12)
+	PYTHONPATH=src uv run python scripts/measurements/M12_hyde.py
 
 # --- comprobar ----------------------------------------------------------
 
