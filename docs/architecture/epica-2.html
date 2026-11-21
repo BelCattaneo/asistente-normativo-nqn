@@ -9,26 +9,63 @@
 
 <p class="lead">La épica ② entregó <b>408 nodos y 420 aristas</b>. Pero lo que más vale no es lo que el grafo une: es lo que, al unirlo, quedó a la vista — <b>46 de las 86 hojas descansan en una norma que el corpus no tiene</b>, y hasta ahora nadie podía contarlo.</p>
 
+<div class="warn">
+<p><b>Esta página se corrigió.</b> Su primera versión medía el grafo <b>estructuralmente</b> —nodos, aristas, conservación contra el corpus— y de ahí concluía que la clausura entregaba la propiedad que el diseño pedía. La medición <b>funcional</b> —qué alcanza una clausura desde donde el índice deja al sistema— no se había hecho, y al hacerla dio dos resultados que contradicen lo que esta página afirmaba: el caso testigo <b>no camina entero</b>, y <b>140 de 408</b> clausuras alcanzan cero nodos. Las dos correcciones están marcadas abajo. Los conteos estructurales de §3 a §6 se mantienen: eran correctos y siguen siéndolo.</p>
+</div>
+
 <h2><span class="n">§1</span>La clausura, que es la razón de que exista</h2>
 
 <p>La pregunta del caso testigo es «un profesor fue convocado a un torneo, ¿qué licencia le corresponde?». El buscador encuentra el <code>Art. 6° inciso h)</code> por parecido, y ese artículo dice dos cosas: que la licencia existe, y <code>Sin reglamentación</code>. Parado ahí, la respuesta es «sí corresponde» — correcta y administrativamente falsa.</p>
 
 <div class="scroll"><table>
-<thead><tr><th>paso</th><th>por qué arista</th><th>qué agrega</th></tr></thead>
+<thead><tr><th>paso</th><th>por qué arista</th><th>qué agrega</th><th>¿camina?</th></tr></thead>
 <tbody>
-<tr><td><code>Art. 6° inc. h)</code></td><td>— (entrada)</td><td>la licencia existe. Y no tiene reglamentación propia</td></tr>
-<tr><td><code>Art. 7° inc. h)</code></td><td><code>conditions</code></td><td><b>solo para justas internacionales</b>, con constancia del Comité Olímpico</td></tr>
-<tr><td>su reglamentación</td><td><code>regulates</code></td><td>no requiere antigüedad determinada</td></tr>
-<tr><td>la hoja de trámite</td><td><code>grounded_in</code></td><td>código 21405, treinta días, con sueldo</td></tr>
-<tr><td>el formulario</td><td><code>supported_by</code></td><td><code>Form. N° 002</code></td></tr>
-<tr><td>los carriles</td><td><code>has_procedure</code></td><td>quién hace qué, en cinco pasos</td></tr>
+<tr><td><code>Art. 6° inc. h)</code></td><td>— (entrada)</td><td>la licencia existe. Y no tiene reglamentación propia</td><td>—</td></tr>
+<tr><td><code>Art. 7° inc. h)</code></td><td><code>conditions</code></td><td><b>solo para justas internacionales</b>, con constancia del Comité Olímpico</td><td><b>sí</b></td></tr>
+<tr><td>su reglamentación</td><td><code>regulates</code></td><td>no requiere antigüedad determinada</td><td><b>sí</b></td></tr>
+<tr><td colspan="4" class="muted">— acá se corta la clausura, y abajo está por qué —</td></tr>
+<tr><td>la hoja de trámite</td><td><code>grounded_in</code></td><td>código 21405, treinta días, con sueldo</td><td><b>no</b></td></tr>
+<tr><td>el formulario</td><td><code>supported_by</code></td><td><code>Form. N° 002</code></td><td>solo desde la hoja</td></tr>
+<tr><td>los carriles</td><td><code>has_procedure</code></td><td>quién hace qué, en cinco pasos</td><td>solo desde la hoja</td></tr>
 </tbody></table></div>
 
-<div class="why">
-<p><b>Ninguno de esos saltos es una similitud.</b> El <code>Art. 7°</code> casi no comparte palabras con el <code>6°</code>, y la hoja vive en otro documento. Son reglas, y por eso el grafo los trae <b>por construcción</b> mientras ningún buscador está obligado a hacerlo. De ahí sale la propiedad que el diseño compra: <b>el índice solo tiene que caer cerca</b>, y la clausura completa el resto.</p>
+<div class="warn">
+<p><b>Corrección: en este caso la cadena no camina entera, y es el propio corpus diciendo por qué.</b> Medido sobre el grafo versionado, entrar por <code>Art. 6° inc. h)</code> alcanza <b>dos nodos</b> — el <code>7° h)</code> y su reglamentación — y ahí termina. La hoja, el formulario y los carriles existen y están unidos entre sí, pero en <b>otro componente</b>:</p>
+<pre><code>A:  provision 6:h  --conditions-->  7:h  --regulates-->  reglamentación
+B:  sheet 43 «LICENCIA ESPECIAL DEPORTIVA»
+        --governs_for-->   Res. 1405/88      ← la norma que el corpus NO tiene
+        --supported_by-->  Form. N° 002
+        --has_procedure--> procedure 43</code></pre>
+<p>La hoja <b>no</b> tiene <code>grounded_in</code> al <code>Art. 7° h)</code> porque su columna <code>REGLAMENTACION VIGENTE</code> no cita el decreto: cita la <code>Res. 1405/88</code>. Y esa resolución es una de las <b>29 de 38</b> que §3 cuenta como ausentes del corpus. Es decir: <b>el puente de §2 funciona en general y falla exactamente acá</b>, y falla por la misma razón que §3 mide como la contribución de la épica — el Manual descansa en normas que no tenemos. El caso testigo era el peor posible para elegir como vidriera, y la primera versión de esta página lo presentó como si caminara.</p>
 </div>
 
-<p>Que esa propiedad se sostenga exige que la clausura entre igual desde cualquier lado — un pasaje, una hoja, una licencia catalogada — y llegue al mismo conjunto. Y exige que <b>no se desborde</b>: medida, tiene mediana de <b>1 nodo</b> y máximo de <b>14</b> sobre 408. <code>supported_by</code> se camina en un solo sentido, porque desde <code>Form. N° 002</code> volver atrás alcanzaría las treinta hojas que también lo piden y no comparten nada más.</p>
+<div class="why">
+<p><b>Ninguno de esos saltos es una similitud.</b> El <code>Art. 7°</code> casi no comparte palabras con el <code>6°</code>, y la hoja vive en otro documento. Son reglas, y por eso el grafo las trae <b>por construcción</b> mientras ningún buscador está obligado a hacerlo. El salto <code>6° h) → 7° h)</code> es la prueba de que el mecanismo funciona: está <b>11 de 11</b> veces, y es lo que convierte un «sí corresponde» en un «corresponde solo para justas internacionales».</p>
+<p><b>Y de ahí el diseño pretendía una propiedad más fuerte, que no está demostrada:</b> que <i>el índice solo tiene que caer cerca</i> y la clausura complete el resto. Medido, «cerca» es un vecindario <b>más chico de lo que se suponía</b>. Dos hallazgos lo acotan:</p>
+<ul>
+<li><b>Los incisos hermanos no están conectados</b>, y está bien que no lo estén: <code>7° j)</code> —servicio militar— no alcanza <code>7° h)</code>, porque condicionan licencias distintas y unirlos sería inventar una relación. Así que <b>acertar el artículo y fallar el inciso es un error, no un casi-acierto</b>. El recuperador medido en §M11 comete exactamente ése en el caso testigo.</li>
+<li><b>Y la mitad de las provisiones no alcanza nada</b> (ver abajo). La propiedad vale donde hay cadena, y la cadena existe en 28 de los 124 puntos de entrada que el índice puede usar.</li>
+</ul>
+<p>Lo que esto <b>no</b> dice es que el grafo no sirva: las once condiciones que une no las trae ningún buscador, y son la diferencia entre una respuesta correcta y una administrativamente falsa. Lo que dice es que <b>la cobertura de la clausura es una medición que faltaba</b>, y que hacerla cambia qué significan los números del recuperador.</p>
+</div>
+
+<p>Que esa propiedad se sostenga exige que la clausura entre igual desde cualquier lado — un pasaje, una hoja, una licencia catalogada — y llegue al mismo conjunto. Y exige que <b>no se desborde</b>, que se cumple: remedida sobre los 408 nodos tiene <b>mediana 4</b> y <b>máximo 16</b>. <code>supported_by</code> se camina en un solo sentido, porque desde <code>Form. N° 002</code> volver atrás alcanzaría las treinta hojas que también lo piden y no comparten nada más.</p>
+
+<div class="warn">
+<p><b>Pero el problema no era el desborde, era lo contrario, y nadie lo había contado:</b> <b>140 de las 408</b> clausuras alcanzan <b>cero</b> nodos. Y el desglose por tipo de entrada muestra que el peor es justo el que importa, porque es donde el índice deja al sistema:</p>
+<div class="scroll"><table>
+<thead><tr><th>tipo de entrada</th><th>nodos</th><th>clausuras que cruzan las dos mitades</th><th>alcance mediano</th></tr></thead>
+<tbody>
+<tr><td><b><code>provision</code></b> (donde cae el índice)</td><td>124</td><td><b>28 / 124</b></td><td><b>0</b></td></tr>
+<tr><td><code>sheet</code></td><td>86</td><td>34 / 86</td><td>5</td></tr>
+<tr><td><code>procedure</code></td><td>77</td><td>27 / 77</td><td>5</td></tr>
+<tr><td><code>licence</code></td><td>76</td><td>20 / 76</td><td>5</td></tr>
+<tr><td><code>norm</code></td><td>39</td><td>0 / 39</td><td>0</td></tr>
+<tr><td><code>form</code></td><td>6</td><td>0 / 6</td><td>0</td></tr>
+<tr><td><b>total</b></td><td><b>408</b></td><td><b>109 / 408 — 27%</b></td><td></td></tr>
+</tbody></table></div>
+<p>Y hay un segundo embudo, estructural: de los <b>1.507 pasajes que el recuperador puede devolver</b>, solo <b>124 tienen nodo en el grafo</b> — el 8%. El Estatuto (639) y lo cosechado (744) no tienen ninguno. Eso no es un defecto, es un <b>alcance que no estaba escrito</b>: el grafo cubre el decreto, y el decreto son 124 pasajes. Pero sí acota la propiedad de §4 de la arquitectura, porque <b>el recuperador no sabe en qué capa está la respuesta</b>: en el caso testigo, de los cinco primeros pasajes que devuelve, uno solo es punto de entrada al grafo — y es el inciso equivocado.</p>
+</div>
 
 <h2><span class="n">§2</span>El puente que faltaba</h2>
 
@@ -101,7 +138,8 @@ rige:    Decreto 4587/88</code></pre>
 <p>Y la cobertura se comprueba rompiendo el código a propósito, no viendo la suite en verde. Doce mutaciones sobre el módulo: tres sobrevivían. Una de ellas destapó una constante que yo mismo había inventado con una justificación que sonaba impecable —un piso al número de norma, «porque el decreto tiene 17 artículos»— y que resultó <b>dañina</b>: descartaba cuatro normas reales del corpus (<code>Circular 2</code>, <code>Circular 5</code>, <code>Decreto 3/84</code>, <code>Disp. 6</code>) sin proteger de nada, porque el patrón ya exigía la palabra de tipo delante.</p>
 
 <footer>
-<p><b>El costo:</b> 1.238 líneas en <code>src/kg/</code> sobre seis módulos, y <b>278 tests</b> en total.</p>
+<p><b>El costo:</b> 1.238 líneas en <code>src/kg/</code> sobre seis módulos. El proyecto está hoy en <b>315 tests</b>.</p>
+<p><b>Lo que queda abierto, y sale de corregir esta página:</b> la cobertura funcional de la clausura es una medición propia (§M14) y todavía no está hecha del todo — falta componer el recuperador con el grafo y medir, contra el criterio de vecindario que el diseño declara, cuántos de los 28 casos quedan completos. Eso condiciona la forma de #27, que no conviene construir antes.</p>
 <p>Mediciones en <code>docs/ESTADO.md</code> §M9. La épica anterior, en <a href="epica-1.html">epica-1.html</a>.</p>
 </footer>
 

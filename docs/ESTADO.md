@@ -864,6 +864,65 @@ La dirección del mecanismo se verificó: con `b=1.0` el top-50 léxico baja de 
 | **No se probó SPLADE** ni ningún sparse aprendido | fuera de alcance: la consigna prohíbe ajuste fino, y SPLADE requiere un modelo entrenado. Queda como trabajo futuro, y la literatura lo señala para este caso — ver §C2 | acota el alcance |
 | **28 casos** | igual que §M11 y §M12 | sí |
 
+### M14 — Componer el índice con el grafo, y descubrir que la propiedad que el diseño vendía era otra
+
+**Pregunta**: todas las mediciones anteriores evalúan **una** de las dos mitades. M10 a M13 miden el `índice híbrido` y preguntan «¿está el pasaje exacto en el top-10?». M9 mide el `grafo normativo` y cuenta nodos, aristas y conservación contra el corpus. Ninguna mide lo que §4 de la arquitectura promete:
+
+> *«el índice solo tiene que acertar **aproximadamente**; el grafo lo vuelve exacto. Si el retriever cae en cualquier nodo del vecindario correcto, el grafo cierra el resto sin error.»*
+
+Ése es un criterio **más laxo** que el de M11, así que los números de M11 serían una **cota inferior**. Pero descansa en dos supuestos que nadie había medido: que el pasaje recuperado **tenga** un nodo, y que desde ese nodo la clausura **llegue** al objetivo.
+
+**Método**: `scripts/measurements/M14_index_and_graph.py`, sobre los mismos 28 casos y los mismos objetivos corregidos de §M11. Tres criterios de más estricto a más laxo, más el techo del grafo aislado del error del recuperador.
+
+**A. El criterio de vecindario suma un caso de 28** `[m]`:
+
+| | 4 a mano | 24 derivadas |
+|---|---:|---:|
+| **exacto** — el objetivo en el top-10 *(lo de §M11)* | 2/4 | 20/24 |
+| **vecindario** — alcanzable desde algo del top-10 | **2/4** | **21/24** |
+| de los 10 devueltos, cuántos tienen nodo en el grafo | mediana **3** | mediana **4** |
+
+**La propiedad que el diseño vendía no está.** Pasar del criterio exacto al de vecindario gana **cero casos** en las difíciles y **uno** en las derivadas. Y la causa es doble, las dos partes medidas:
+
+- **El índice entrega mayormente callejones.** De los 10 pasajes que devuelve, mediana **3 o 4** tienen nodo en el grafo. Estructuralmente: de los **1.507 pasajes recuperables solo 124 tienen nodo** — el 8%. El Estatuto (639) y lo cosechado (744) no están en el grafo.
+- **Y «cerca» es más chico de lo que se suponía.** Los incisos hermanos de un artículo **no** están conectados: `7° j)` —servicio militar— no alcanza `7° h)` —deportivas—, y **está bien que no lo estén**, porque condicionan licencias distintas y unirlos sería inventar una relación. Así que **acertar el artículo y fallar el inciso es un error, no un casi-acierto**, que es exactamente la falla del caso testigo en §M11.
+
+**B. Pero el techo del grafo, entrando por el objetivo correcto, es alto** `[m]`:
+
+| | 4 a mano | 24 derivadas |
+|---|---:|---:|
+| clausura **completa** (cruza las dos mitades) | **3/4** | 24/24 `[!]` |
+| alcanza alguna **hoja** | **3/4** | 24/24 `[!]` |
+
+`[!]` **El 24/24 no vale como techo: es circular.** Las 24 derivadas se obtienen leyendo las aristas `grounded_in`, así que por construcción cada provisión objetivo **tiene** una hoja apuntándole. El número honesto es el **3/4** de las escritas a mano, que es la única muestra no seleccionada por tener aristas. (El caso que falla es el deportivo, por la razón de §M9: su hoja cita la `Res. 1405/88`, que el corpus no tiene.)
+
+**C. La corrección conceptual, que es el resultado** `[m]`. El proyecto venía afirmando que el grafo compra **tolerancia al error** del recuperador. Medido, compra otra cosa:
+
+| propiedad | ¿la tiene? | evidencia |
+|---|---|---|
+| **tolerancia al error** — rescatar un casi-acierto | **no** | +0 y +1 caso de 28 al pasar al criterio de vecindario |
+| **completitud** — volver un acierto en respuesta completa | **sí** | 3/4 de las no seleccionadas: provisión + condiciones + hoja + formulario + carriles |
+
+Son dos propiedades distintas y el proyecto reclamaba la que no tiene. La consecuencia es la inversa de lo que la arquitectura sugería: **la precisión del recuperador importa más, no menos.** El grafo no es una red de contención; es lo que transforma un acierto en una ficha con soporte. §4 de `arquitectura.html` y §1 de `epica-2.html` quedan corregidas.
+
+Y lo que el grafo sí aporta no se mide en aciertos: las **11 de 11** condiciones `Art. 6° ↔ Art. 7°` no las trae ningún buscador, y son la diferencia entre «sí corresponde» y «corresponde solo para justas internacionales con constancia del Comité Olímpico». Eso sigue en pie y es la razón de que el grafo exista.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El techo de 24/24 es circular** | se declara y **no se usa**: el número reportado es el 3/4 de la muestra no seleccionada | sí — es la razón de reportar 3/4 |
+| **El criterio de vecindario se implementó como «alcanzable desde cualquiera de los 10»**, que es generoso | a propósito: si el criterio más generoso posible suma un caso, uno más estricto suma menos. La conclusión es robusta al criterio | no, la refuerza |
+| **La cobertura del 8% no es un defecto sino un alcance** | el grafo cubre el decreto, y el decreto *son* 124 pasajes. Pero el recuperador **no sabe en qué capa está la respuesta**, así que el alcance limita la propiedad igual | acota: es alcance, no falla |
+| **28 casos** | igual que §M11 a §M13 | sí |
+| **La clausura se midió desde el top-10, no desde el top-30** | el top-10 es lo que llega al redactor. Con la ventana entera el vecindario sumaría más, pero esos pasajes no llegan a la respuesta | acota la lectura |
+
+**Lo que sí establece**: que la composición índice+grafo rinde **2/4 y 21/24** —una ganancia de un caso sobre el índice solo—, que el 8% de cobertura y la ausencia de aristas entre incisos hermanos son las dos causas, y que **el valor del grafo es completitud y no tolerancia al error**.
+
+**Lo que no establece**: cuánto de la ficha se llena bien. Eso necesita el `fill()` de `kg/ficha.py` corrido sobre estas clausuras y comparado contra una ficha de referencia, que es #27 más #36.
+
+**Y lo que cambia de los planes**: #27 no puede ser solamente «pegar la clausura a la salida del recuperador». Con mediana 3 de 10 pasajes con nodo, hay dos decisiones de diseño que esta medición pone sobre la mesa — darle nodos al Estatuto, y/o sesgar el recuperador hacia la capa del decreto cuando la pregunta es contestable ahí.
+
 ---
 
 # E. Decisiones vigentes

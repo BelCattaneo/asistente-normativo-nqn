@@ -52,7 +52,7 @@ La sección más fuerte y la más incompleta a la vez.
 
 | | |
 |---|---|
-| **RAG** | `ESTADO.md` §D, mediciones M1 a M12. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una** |
+| **RAG** | `ESTADO.md` §D, mediciones M1 a M14. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. §M14 es la única que compone las dos mitades |
 | **modelos** | §M3, §M4, §M5 (los dos cross-encoders) y §M10 (los cinco embedders) |
 | **lo que la rúbrica pide por nombre** | lámina 43: `per_doc_cap`, citas `[source, p. X]`, Precision@k, Recall@k, nDCG, MRR. Lámina 44: la lista completa en seis familias, incluido `Weighted/RRF gain`, que §M11 reporta |
 | **agentes** | **vacío. No existen todavía** (épica ④) |

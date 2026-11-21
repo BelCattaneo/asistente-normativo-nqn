@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
-        run-pipeline measure-retrieval measure-hyde run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -67,6 +67,11 @@ measure-retrieval: build-graph  ## Mide qué aporta cada etapa del recuperador (
 # la clave del caché lo incluye, y un prompt nuevo no reusa generaciones viejas.
 measure-hyde: build-graph  ## Mide HyDE y las consultas hipotéticas (§M12)
 	PYTHONPATH=src uv run python scripts/measurements/M12_hyde.py
+
+# La única que ejercita las DOS mitades. Las demás miden el índice o el grafo
+# por separado, y ésta los compone — que es lo que la arquitectura promete.
+measure-both: build-graph  ## Mide el índice compuesto con el grafo (§M14)
+	PYTHONPATH=src uv run python scripts/measurements/M14_index_and_graph.py
 
 # --- comprobar ----------------------------------------------------------
 

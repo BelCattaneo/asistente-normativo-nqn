@@ -326,7 +326,15 @@ documento* que prescribe la rúbrica, implementada como tope, es la peor de las 
 este corpus. A diferencia de M10, llama al módulo que se entrega y no a una copia: una medición de
 una reimplementación mide la reimplementación.
 
-La sección se reescribió una vez: la primera versión definía el objetivo de cada caso por
+`M14` es la única que ejercita **las dos mitades**: compone el índice con el grafo y mide el criterio
+que la arquitectura declara — *«el índice solo tiene que caer cerca»*. **Esa propiedad no está**:
+pasar del criterio exacto al de vecindario gana **un caso de 28**, porque solo **124 de los 1.507**
+pasajes recuperables tienen nodo en el grafo y porque los incisos hermanos de un artículo no están
+conectados. Lo que el grafo sí compra es **completitud** —3 de 4 casos no seleccionados dan una
+clausura que llega a la hoja, el formulario y los carriles—, así que la precisión del recuperador
+importa **más** de lo que la arquitectura decía, no menos.
+
+La sección de M12 se reescribió una vez: la primera versión definía el objetivo de cada caso por
 `(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos — hasta 17
 pasajes ajenos contaban como acierto. Sobreestimaba todas las variantes. La corrección y lo que
 movió están en la tabla de amenazas de §M11.
