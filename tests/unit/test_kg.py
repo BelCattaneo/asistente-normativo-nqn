@@ -389,3 +389,34 @@ def test_a_sheet_naming_the_statute_and_no_article_is_reported():
     edges, notes = _general_grounds(epcapp, [bare], nodes)
     assert edges == []
     assert len(notes) == 1 and "no article of it" in notes[0]
+
+
+def test_no_edge_crosses_the_two_escalafones():
+    """Counted over the built graph in §M16: 121 Docente→Docente, 38
+
+    General→General, and **zero** crossings. The only mixed pair is
+    `Ambos → Docente`, which is correct — the thematic index files under
+    three values and a licence serving both escalafones is processed by a
+    sheet of each.
+
+    It is a cross-check and not a tautology: a sheet's escalafón is read
+    from the **section of the Manual** it is printed in, and a provision's
+    from the **document** that holds it. Two signals that do not share a
+    blind spot, agreeing on all 48 `grounded_in` edges.
+    """
+    import pytest
+
+    from kg.build import CORPUS, load
+
+    if not (CORPUS / "epcapp.json").exists():
+        pytest.skip("needs `cli build` and `cli graph`")
+    graph = load()
+    real = {"Docente", "General"}
+    crossing = [
+        (edge.kind, edge.start, edge.end)
+        for edge in graph.edges
+        if graph.nodes[edge.start].get("escalafon") in real
+        and graph.nodes[edge.end].get("escalafon") in real
+        and graph.nodes[edge.start]["escalafon"] != graph.nodes[edge.end]["escalafon"]
+    ]
+    assert crossing == [], f"an edge joins the two escalafones: {crossing[:3]}"

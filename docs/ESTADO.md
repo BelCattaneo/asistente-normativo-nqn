@@ -1035,6 +1035,68 @@ Y las **7 hojas restantes** nombran el EPCAPP y **ningún artículo de él** (`E
 
 ---
 
+### M16 — El filtro por escalafón: qué gana, y qué no prueba el control
+
+**Pregunta**: el escalafón decide **cuál de dos conjuntos paralelos de reglas** se aplica, y no son intercambiables — la misma licencia tiene otro artículo, otros días y otro trámite bajo cada uno. Contestarle a un portero desde la hoja docente es la falla que el índice del propio Manual existe para evitar. El filtro es el ticket #26, y hasta §M15 era **inimplementable**: no había un solo pasaje general y `keep(escalafon == "General")` vaciaba el corpus.
+
+**Método**: `scripts/measurements/M16_escalafon_filter.py` (`make measure-escalafon`), sobre las dos muestras de §M11. El predicado es `serves()` en `rag/retrievers/hybrid.py` y es **inclusivo**: conserva lo que no lleva etiqueta, porque 744 de los 1.667 pasajes son normas cosechadas donde nada en el archivo dice a qué escalafón sirven. `sources.py` las deja sin etiquetar a propósito, y descartarlas sería una adivinanza de signo opuesto — un filtro tirando la respuesta correcta en silencio. Y cuando el caso no trae escalafón **no hay filtro**: lo dice `Case`, «la respuesta es una pregunta, no una adivinanza».
+
+| | pasajes que alcanza |
+|---|---:|
+| `serves("Docente")` | 1.507 — 763 docentes + 744 sin etiqueta |
+| `serves("General")` | 904 — 160 generales + 744 sin etiqueta |
+| `serves(None)` | 1.667 — sin filtro |
+
+**A. Filtrar gana un caso en cada muestra, y mejora las dos medianas** `[m]`:
+
+| | top-10 | top-30 | mediana | corpus medio |
+|---|---:|---:|---:|---:|
+| **4 escritas a mano** (todas docentes) | | | | |
+| sin filtro | 1/4 | 4/4 | 15 | 1.667 |
+| **filtro correcto** | **2/4** | **4/4** | **11** | 1.507 |
+| filtro cruzado | 0/4 | 0/4 | — | 904 |
+| **38 derivadas** (24 docentes, 14 generales) | | | | |
+| sin filtro | 32/38 | **34/38** | 3 | 1.667 |
+| **filtro correcto** | **33/38** | **34/38** | **2** | 1.284 |
+| filtro cruzado | 0/38 | 0/38 | — | 1.126 |
+
+Es la primera etapa en varias mediciones que **mejora las dos muestras a la vez** sin costar nada en ninguna. Y la ganancia es modesta por una razón que conviene nombrar: el filtro quita como mucho 383 pasajes de 1.667 — el 23% — porque las 744 normas cosechadas se conservan siempre.
+
+**B. El control cruzado da 0 de 42, y eso prueba menos de lo que parece** `[!]`. Filtrar al escalafón **opuesto** vuelve el objetivo inalcanzable en los 42 casos. Suena a validación fuerte y es **casi vacuo**: el objetivo es un nodo provisión que lleva su propio escalafón, así que el filtro contrario lo excluye **por definición**. Mide que el filtro filtra, no que las etiquetas signifiquen algo.
+
+Lo que **sí** prueba, y no es poco, es que **el objetivo de ningún caso lleva la etiqueta opuesta**: si una hoja general se fundara en una provisión docente, el filtro cruzado la habría encontrado. Y eso lleva a la verificación que sí es independiente.
+
+**C. Ninguna arista del grafo cruza los escalafones** `[m]`. Contadas las 437:
+
+| de → a | aristas |
+|---|---:|
+| Docente → Docente | 121 |
+| General → General | 38 |
+| Docente → sin etiqueta | 170 |
+| General → sin etiqueta | 89 |
+| `Ambos` → Docente | 1 |
+| **Docente ↔ General** | **0** |
+
+El único par mixto es `Ambos → Docente`, y es correcto: el índice temático archiva bajo **tres** valores y una licencia que aplica a los dos escalafones se tramita en una hoja de cada uno. Fuera de eso, **cero cruces** — y en particular las 48 aristas `grounded_in` son 31 Docente→Docente y 17 General→General.
+
+Eso es una validación con la forma que §M9 ya había usado: **dos señales que no comparten su punto ciego**. El escalafón de una hoja se lee de la **sección del Manual** donde está impresa; el de una provisión viene del **documento** que la contiene. Que coincidan en las 48 no estaba garantizado por nada, y es lo que permite confiar en el filtro.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El control cruzado es casi vacuo** | se declara, y se reemplaza por el conteo de aristas de §C, que sí usa dos señales independientes | sí — es la razón de que §C exista |
+| **Las 4 a mano son todas docentes** | así que la muestra no prueba el filtro general. De las 38 derivadas, 14 son generales y ahí el filtro también gana | sí, acota |
+| **Las etiquetas generales vienen todas del mismo documento** | el EPCAPP entero es `General` por `DOCUMENT_ESCALAFON`, así que etiquetar mal ese documento etiquetaría mal 160 pasajes a la vez. Lo que lo sostiene es el propio `Artículo 1° inciso i)`, que **excluye** al personal del Estatuto del Docente, más las 24 hojas que nombran el EPCAPP | — |
+| **744 pasajes sin etiqueta se conservan siempre** | es la decisión, no un defecto: nada en esos archivos dice a qué escalafón sirven. Pero acota cuánto puede ganar el filtro — como mucho saca el 23% del corpus | sí, acota la magnitud |
+| **42 casos** | igual que §M11 a §M15 | sí |
+
+**Lo que sí establece**: que el filtro gana un caso en cada muestra y mejora las dos medianas sin costar nada; que es implementable y correcto en su forma inclusiva; y que **ninguna de las 437 aristas cruza los dos escalafones**, verificado con dos señales que no comparten su punto ciego.
+
+**Lo que no establece**: que el agente sepa qué escalafón preguntar. `Case` lo deja en `None` cuando no se sabe y el retriever entonces no filtra — pero **quién pregunta y cuándo** es la política de aclaración de la épica ④, y el 53,33% de abandono de Tlaxcala (§F riesgo 3) dice que preguntar tiene su costo.
+
+---
+
 # E. Decisiones vigentes
 
 **El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.

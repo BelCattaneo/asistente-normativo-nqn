@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -72,6 +72,9 @@ measure-hyde: build-graph  ## Mide HyDE y las consultas hipotéticas (§M12)
 # por separado, y ésta los compone — que es lo que la arquitectura promete.
 measure-both: build-graph  ## Mide el índice compuesto con el grafo (§M14)
 	PYTHONPATH=src uv run python scripts/measurements/M14_index_and_graph.py
+
+measure-escalafon: build-graph  ## Mide el filtro por escalafón de #26 (§M16)
+	PYTHONPATH=src uv run python scripts/measurements/M16_escalafon_filter.py
 
 # --- comprobar ----------------------------------------------------------
 

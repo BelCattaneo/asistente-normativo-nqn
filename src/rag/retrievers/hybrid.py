@@ -191,6 +191,38 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
     return taking_turns
 
 
+def serves(escalafon: str | None) -> Callable[[dict], bool] | None:
+    """A `keep` predicate for one escalafón, or `None` to search everything.
+
+    The two escalafones are **not** interchangeable: the same licence has
+    different articles, a different day count and a different procedure
+    under each, so answering a portero from the docente sheet is the
+    failure the Manual's own index exists to prevent.
+
+    Three rules, and the middle one is the one that matters.
+
+    **An unlabelled passage is kept.** Of the 1.667 retrievable passages,
+    763 are docente, 160 general and **744 carry no escalafón** — the
+    harvested norms, where nothing in the file says which set of rules it
+    serves. `sources.py` leaves them unlabelled on purpose rather than
+    guessing, and the filter has to honour that: dropping them would be a
+    guess with the opposite sign, a filter quietly discarding the right
+    answer. So the predicate is inclusive, not equal.
+
+    **No escalafón means no filter.** `Case` says it: when the escalafón
+    is missing «the answer is a question, not a guess». The retriever
+    searches everything and the agent asks; narrowing on a default would
+    answer the wrong half of the staff without saying so.
+
+    **And it narrows inside the arms, not over the results** — see
+    `search`. Filtering afterwards would spend both candidate budgets on
+    passages the case cannot use.
+    """
+    if escalafon is None:
+        return None
+    return lambda record: record.get("escalafon") in (None, escalafon)
+
+
 @dataclass
 class Retrieved:
     """One passage the retriever offers, with where it came from.

@@ -337,3 +337,45 @@ def test_the_vector_cache_is_keyed_by_the_layers_and_not_just_the_count():
     assert len(set(name[:3] for name in RETRIEVABLE)) == len(RETRIEVABLE), (
         "two layers sharing a three-letter prefix would share a cache file"
     )
+
+
+# --- el filtro por escalafón (#26) ---------------------------------------
+
+
+def test_the_filter_keeps_what_carries_no_escalafon():
+    """744 of the 1.667 passages are harvested norms, and nothing in the
+
+    file says which set of rules they serve. `sources.py` leaves them
+    unlabelled on purpose; dropping them would be a guess with the
+    opposite sign — a filter quietly discarding the right answer.
+    """
+    from rag.retrievers.hybrid import serves
+
+    keep = serves("General")
+    assert keep({"escalafon": "General"})
+    assert keep({"escalafon": None}), "the harvested layer stays"
+    assert keep({}), "and so does a record that never had the field"
+    assert not keep({"escalafon": "Docente"})
+
+
+def test_no_escalafon_means_no_filter_and_not_a_default():
+    """`Case` says it: when the escalafón is missing «the answer is a
+
+    question, not a guess». Narrowing on a default would answer the wrong
+    half of the staff without saying so.
+    """
+    from rag.retrievers.hybrid import serves
+
+    assert serves(None) is None
+
+
+def test_the_two_escalafones_are_not_interchangeable():
+    """Which is the whole reason the filter exists: the same licence has
+
+    another article, another day count and another procedure under each.
+    """
+    from rag.retrievers.hybrid import serves
+
+    docente, general = serves("Docente"), serves("General")
+    only_general = {"escalafon": "General"}
+    assert general(only_general) and not docente(only_general)
