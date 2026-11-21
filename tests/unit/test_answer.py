@@ -1,0 +1,146 @@
+"""Tests for the piece that joins the retriever to the graph.
+
+What matters here is the failure mode this stage introduces and no earlier
+one has. The stages fail **loudly** — nothing comes back, or something
+visibly foreign does. This one fails **full**: twelve columns with their
+citation and their support, every one of them from the wrong sheet. So most
+of these pin that the entry is chosen the way §M17 measured, and not the
+obvious way, which answered from the wrong sheet 11 times of 38.
+"""
+
+from dataclasses import dataclass
+
+from answer import resolve
+from kg.build import Graph
+from kg.ficha import Case
+from kg.vocabulary import Edge
+from rag.retrievers.hybrid import Retrieved
+
+
+@dataclass
+class Returning:
+    """A stand-in for `Hybrid` that hands back the passages it was given.
+
+    `resolve` only ever calls `search`, and a real `Hybrid` loads a
+    1 GB model to answer it. The predicate is kept so a test can check
+    the escalafón filter reached the retriever.
+    """
+
+    records: list[dict]
+    keep_seen: object = None
+
+    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+        self.keep_seen = keep
+        kept = [r for r in self.records if keep is None or keep(r)]
+        return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
+
+
+def passage(article, inciso=None, nature="norma", **extra):
+    return {
+        "article": article, "inciso": inciso, "nature": nature, "annex": "ANEXO II",
+        "text": f"Art. {article}", "corpus": "regimen", **extra,
+    }
+
+
+def grafo(*, with_sheet_on: str) -> Graph:
+    """Two provisions; only `with_sheet_on` has a sheet behind it."""
+    nodes = {
+        "provision:ANEXO_II:3:-": {"kind": "provision", "escalafon": "Docente"},
+        "provision:ANEXO_II:7:h": {"kind": "provision", "escalafon": "Docente"},
+        "sheet:M:43:0": {
+            "kind": "sheet", "escalafon": "Docente", "title": "LICENCIA DEPORTIVA",
+            "days": "Treinta (30)", "paid": "Con sueldo",
+        },
+    }
+    return Graph(nodes, (Edge("grounded_in", "sheet:M:43:0", with_sheet_on, "t"),))
+
+
+def test_it_enters_from_the_first_passage_whose_closure_reaches_a_sheet():
+    """And not from the first that is merely a node, which §M17 measured
+
+    answering from the wrong sheet 11 times of 38 — with a full ficha.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    answer = resolve(Case(asked="x", escalafon="Docente"), graph, hybrid)
+    assert answer.considered == ("provision:ANEXO_II:3:-", "provision:ANEXO_II:7:h")
+    assert answer.entry == "provision:ANEXO_II:7:h", "the second, because the first has no sheet"
+    assert answer.ficha and answer.ficha.fields["days"].value == "Treinta (30)"
+
+
+def test_the_first_node_wins_when_it_is_the_one_with_the_sheet():
+    graph = grafo(with_sheet_on="provision:ANEXO_II:3:-")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    answer = resolve(Case(asked="x", escalafon="Docente"), graph, hybrid)
+    assert answer.entry == "provision:ANEXO_II:3:-"
+
+
+def test_a_passage_the_graph_does_not_hold_is_not_an_entry():
+    """Of the 1.667 retrievable passages only 284 are nodes, and 639 more
+
+    have a name with nothing behind it — the Estatuto, which nobody built.
+    So membership is checked and not just a non-None name.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(99, "z"), passage(7, "h")])
+    answer = resolve(Case(asked="x", escalafon="Docente"), graph, hybrid)
+    assert answer.considered == ("provision:ANEXO_II:7:h",)
+
+
+def test_nothing_in_the_graph_means_no_ficha_and_a_reason():
+    """Rather than an empty ficha, which would read as a licence with no
+
+    conditions. The answer is then the passage's own text, which is the
+    caller's business and not a ficha's.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    answer = resolve(Case(asked="x"), graph, Returning([passage(99, "z")]))
+    assert answer.ficha is None
+    assert answer.why and "nothing" in answer.why
+    assert answer.passages, "what was retrieved is still reported"
+
+
+def test_no_sheet_anywhere_answers_from_the_law_and_says_so():
+    """A ficha whose every column says «no sheet documents this» answers
+
+    what the law says without pretending to know the procedure — which is
+    a different thing from a licence with no conditions.
+    """
+    graph = Graph({"provision:ANEXO_II:3:-": {"kind": "provision"}}, ())
+    answer = resolve(Case(asked="x"), graph, Returning([passage(3)]))
+    assert answer.entry == "provision:ANEXO_II:3:-"
+    assert answer.ficha and not answer.ficha.fields
+    assert answer.notes and "reaches a sheet" in answer.notes[0]
+
+
+def test_the_escalafon_of_the_case_reaches_the_retriever():
+    """Because narrowing after the fact spends both candidate budgets on
+
+    passages the case cannot use (§M16).
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(7, "h", escalafon="Docente")])
+    resolve(Case(asked="x", escalafon="Docente"), graph, hybrid)
+    assert hybrid.keep_seen is not None
+    assert hybrid.keep_seen({"escalafon": "Docente"})
+    assert not hybrid.keep_seen({"escalafon": "General"})
+
+
+def test_a_case_with_no_escalafon_narrows_nothing():
+    """`Case` says it: when it is missing «the answer is a question, not a
+
+    guess». Narrowing on a default would answer the wrong half of the
+    staff without saying so.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(7, "h")])
+    resolve(Case(asked="x"), graph, hybrid)
+    assert hybrid.keep_seen is None
+
+
+def test_the_same_node_is_considered_once():
+    """A provision split over two records is one entry, not two tries."""
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(7, "h"), passage(7, "h")])
+    answer = resolve(Case(asked="x"), graph, hybrid)
+    assert answer.considered == ("provision:ANEXO_II:7:h",)

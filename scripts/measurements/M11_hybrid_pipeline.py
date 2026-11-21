@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import load, provision_id  # noqa: E402
+from kg.build import load, node_of  # noqa: E402
 from rag.retrievers.hybrid import (  # noqa: E402
     PER_ARM,
     RERANKER,
@@ -88,23 +88,6 @@ def derived() -> list[tuple[str, str]]:
             seen.add(case)
             found.append(case)
     return found
-
-
-def node_of(record: dict) -> str | None:
-    """The graph node a retrievable passage is, if it is one.
-
-    Only the two statutes have provision nodes: the harvested layer is
-    whole pages and the Estatuto del Docente is not in the graph. A
-    passage with no node is a dead end for the closure, and **how often
-    the retriever returns one is itself a result** (§M14), so this says
-    `None` rather than raising.
-    """
-    if not record.get("article") or not record.get("nature"):
-        return None
-    try:
-        return provision_id(record)
-    except (KeyError, TypeError):
-        return None
 
 
 def targets(hybrid: Hybrid, node: str) -> set[int]:

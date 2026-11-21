@@ -107,6 +107,28 @@ def provision_id(record: dict) -> str:
     return name if record["nature"] == "norma" else f"{name}:reglamentacion"
 
 
+def node_of(record: dict) -> str | None:
+    """The graph node a corpus record **is**, if the graph holds one.
+
+    The bridge between the two halves: the retriever returns records and
+    the closure walks nodes, so something has to map one to the other.
+
+    `None` for a record the graph does not hold, and that is a result and
+    not an error — §M14 counts how often the retriever hands back a
+    passage there is no walking from. Measured over the 1.667 retrievable
+    passages: 284 are nodes, 744 cannot be (the harvested layer is whole
+    pages, with no article) and 639 **would have a name and have no
+    node** — the Estatuto del Docente, which nobody has built yet. So the
+    caller has to check membership and not just a non-`None` name.
+    """
+    if not record.get("article") or not record.get("nature"):
+        return None
+    try:
+        return provision_id(record)
+    except (KeyError, TypeError):
+        return None
+
+
 def sheet_id(document: str, page: int, row: int) -> str:
     """How a row of the Manual's template is named, in one place.
 

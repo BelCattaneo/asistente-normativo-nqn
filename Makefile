@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -75,6 +75,9 @@ measure-both: build-graph  ## Mide el índice compuesto con el grafo (§M14)
 
 measure-escalafon: build-graph  ## Mide el filtro por escalafón de #26 (§M16)
 	PYTHONPATH=src uv run python scripts/measurements/M16_escalafon_filter.py
+
+measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la ficha (§M17)
+	PYTHONPATH=src uv run python scripts/measurements/M17_end_to_end.py
 
 # --- comprobar ----------------------------------------------------------
 

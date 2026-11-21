@@ -1113,6 +1113,61 @@ Lo que se hizo es que **la ficha declare su escalafón**: `Ficha.answered_for` s
 
 ---
 
+### M17 — El sistema entero, de la pregunta a la ficha
+
+**Pregunta**: las dieciséis mediciones anteriores evalúan etapas. Ésta evalúa **lo que el directivo recibiría**, con el único criterio que le importa: ¿la ficha sale sobre la licencia correcta? Un pasaje en el puesto 3 no sirve de nada si la ficha se llena desde la hoja de al lado.
+
+**Y es la primera etapa que puede fallar del modo que el proyecto más teme.** Las anteriores fallan **ruidosamente** — no traen nada, o traen algo visiblemente ajeno. Ésta falla **llena**: doce columnas con su cita y su soporte, todas de la licencia equivocada. De ahí que la métrica tenga tres valores y que la del medio sea la que cuenta.
+
+**Método**: `src/answer.py` (`make measure-answer`) junta las dos mitades — recupera con el filtro de escalafón de §M16, mapea los pasajes a nodos con `node_of`, entra a la clausura y llama a `fill`. Los 42 casos de §M11, que es lo que hay hasta #36.
+
+**A. La decisión de diseño: por qué nodo entrar** `[m]`. El recuperador devuelve diez pasajes y `fill` toma **una** clausura, así que algo tiene que elegir. Medido por el criterio punta a punta:
+
+| estrategia | 4 a mano | 38 derivadas | **fichas equivocadas** |
+|---|---:|---:|---:|
+| el primer nodo | 1/4 | 27/38 | **3 y 11** |
+| **la primera cuya clausura alcanza una hoja** | **3/4** | **32/38** | **0 y 3** |
+| la primera cuya clausura es completa | 3/4 | 32/38 | 0 y 3 |
+| la de mayor alcance | 3/4 | 25/38 | 1 y 13 |
+
+**La opción obvia es la peor.** Entrar por el primer pasaje que resulta ser un nodo contesta desde la hoja equivocada **11 veces de 38**, con la confianza entera de una ficha llena. Entrar por el primero cuya clausura alcanza una hoja lo hace 3 veces. «La primera completa» mide idéntico, y tiene sentido: una clausura que desde una provisión alcanza una hoja ya cruzó las dos mitades del corpus por definición.
+
+**B. El sistema entero** `[m]`:
+
+| | acierta | **ficha equivocada** | sin ficha |
+|---|---:|---:|---:|
+| 4 escritas a mano (docentes) | 3/4 | **0** | 1/4 |
+| 38 derivadas (24 doc · 14 gen) | 30/38 | **3/38** | 5/38 |
+| **total** | **33/42** | **3/42** | **6/42** |
+
+De las que aciertan, la ficha llena **9,7 de 12 columnas** en las escritas a mano y **7,6 de 12** en las derivadas; el resto queda sin contestar diciendo por qué — la hoja lo deja en blanco, o dos hojas discrepan.
+
+**Las 6 sin ficha no son un fracaso silencioso**: cuando ninguna clausura alcanza una hoja, `resolve` contesta **desde la ley sola** y lo dice en `notes` — la ficha vuelve con cada columna diciendo «no sheet of the Manual documents this», que es una cosa distinta de una licencia sin condiciones.
+
+**Las 3 equivocadas sí son el número que importa**, y son el modo de falla de §M11 llegando hasta el final: **acierta el artículo y falla el inciso**. El caso testigo es uno — el recuperador trae el `Art. 7° f)` donde va el `7° h)`, y la ficha sale completa con el código `2406 f`. Ningún componente de los medidos lo detecta, porque cada uno hace bien su trabajo: el pasaje existe, el nodo existe, la clausura alcanza su hoja y la ficha se llena con soporte verificable. **Lo único que está mal es cuál.**
+
+**C. Lo que esto le pide a la épica ④** `[v]`. Tres de 42 es 7%, y es exactamente el `misgrounded` de la taxonomía de Stanford (§C2): describe bien una norma y cita algo que no la sostiene. Es el error peligroso porque parece correcto. Las defensas que el diseño ya tiene y esta medición pone a prueba:
+
+- **El Verificador chequea completitud contra el grafo**, no contra el texto — y acá no sirve: la clausura *es* completa, solo que de otra licencia.
+- **El `answered_for` de la ficha** (§M16 §D) atrapa el escalafón equivocado pero no el inciso equivocado.
+- **Lo que falta es comparar el título de la hoja con lo que se preguntó**, que es un chequeo de superficie y no de grafo — y es el primer lugar donde el proyecto necesitaría al LLM para *verificar* y no solo para redactar.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **El escalafón se toma del grafo, no de la pregunta** | el caso lo trae como lo traería un directivo, en una palabra. Pero eso **presupone que lo diga**, y §M16 §D midió que para 4 de 61 licencias hace falta preguntarlo | sí: el 33/42 es con el escalafón conocido |
+| **«Acierta» es que la ficha cite la hoja esperada** | para las 38 derivadas la hoja esperada sale del grafo, así que es la etiqueta; para las 4 a mano se acepta cualquier hoja, porque no hay etiqueta | sí, acota la muestra a mano |
+| **42 casos, y las 4 a mano las escribí yo** | igual que §M11 a §M16. El número definitivo sale de #36 | sí |
+| **La estrategia de entrada se eligió contra estas mismas muestras** | se declara. Lo que la sostiene no es el margen sino que las **fichas equivocadas** caigan de 11 a 3, que es una diferencia de clase y no de grado | acota |
+| **`fill` entra por una sola clausura** | es el diseño: dos clausuras unidas serían dos licencias mezcladas. Pero §M14 midió que el criterio de vecindario —unir todas— gana un caso, y ese caso acá no se cobra | sí, acota |
+
+**Lo que sí establece**: que el pipeline completo existe y rinde **33 de 42**; que la estrategia de entrada importa más que ninguna otra decisión del recuperador — cambia las fichas equivocadas de 11 a 3 sobre 38; y que el modo de falla que queda es **lleno y silencioso**, que es el que la literatura llama *misgrounded*.
+
+**Lo que no establece**: nada sobre la redacción. La ficha es el contrato, y qué hace el LLM con ella es la épica ④.
+
+---
+
 # E. Decisiones vigentes
 
 **El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.

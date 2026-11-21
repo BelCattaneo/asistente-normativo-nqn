@@ -1,0 +1,125 @@
+"""Join the two halves: retrieve a passage, close over the graph, fill a ficha.
+
+This is the piece the architecture describes in §4 and nothing implemented —
+the **índice híbrido** finds where something is said, the **grafo normativo**
+says what else necessarily applies, and the ficha is the contract the drafter
+is allowed to write from. It lives at the top of `src/` rather than inside
+either half because it is neither: it depends on both and nothing depends on
+it except the agents of épica ④.
+
+The one real decision here is **which node to enter the closure from**. The
+retriever hands back ten passages and `fill` takes one closure, so something
+has to choose. Measured over the 42 cases of §M11 by the only criterion that
+matters — does the ficha come out about the right licence:
+
+                            4 a mano    38 derivadas   fichas equivocadas
+    el primer nodo            1/4          27/38            3 y 11
+    la primera con hoja       3/4          32/38            0 y 3
+    la de mayor alcance       3/4          25/38            1 y 13
+
+The obvious choice is the worst: entering from the first passage that happens
+to be a node answers from the wrong sheet **11 times of 38**, with the full
+confidence of a filled ficha. Entering from the first whose closure reaches a
+sheet does it 3 times. «La primera completa» measures identically, because a
+closure that reaches a sheet from a provision has by definition crossed both
+halves of the corpus.
+
+What it costs is that 1 and 3 cases have **no** such entry, and those are not
+silently empty: `fill` returns a ficha whose every column says «no sheet of the
+Manual documents this», which answers what the law says without pretending to
+know the procedure.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+
+from kg.build import Graph, node_of
+from kg.ficha import Case, Ficha, fill
+from kg.query import closure
+from rag.retrievers.hybrid import Hybrid, Retrieved, serves
+
+#: How many passages the closure is tried from. The same `TOP` the
+#: measurements use, and the reason it is not the whole window: a passage
+#: the drafter never sees should not decide which licence the ficha is
+#: about.
+CONSIDERED = 10
+
+
+@dataclass(frozen=True)
+class Answer:
+    """What the system can say about one case, and what it could not.
+
+    `entry` and `considered` are not debug output: they are what lets the
+    Verificador of épica ④ check the answer against the graph instead of
+    reading it, and what a director's «¿de dónde sacaste eso?» resolves
+    to. `why` is set whenever the ficha is thinner than the question
+    deserved.
+    """
+
+    case: Case
+    ficha: Ficha | None
+    entry: str | None = None
+    considered: tuple[str, ...] = ()
+    passages: tuple[Retrieved, ...] = ()
+    why: str | None = None
+    notes: tuple[str, ...] = field(default_factory=tuple)
+
+
+def resolve(
+    case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED
+) -> Answer:
+    """One case in, one ficha out, with everything it rests on named.
+
+    Four steps, and each one is a measured decision rather than a choice
+    of convenience:
+
+    1. **Retrieve, narrowed by escalafón.** `serves` keeps the unlabelled
+       harvested layer and filters nothing at all when the case does not
+       say — §M16 measured the filter worth a case on each sample.
+    2. **Map the passages to nodes.** Most are not: of the 1.667
+       retrievable passages only 284 are nodes, and 639 more have a name
+       with nothing behind it (§M14).
+    3. **Enter from the first whose closure reaches a sheet**, for the
+       reason in the module docstring.
+    4. **Fill**, which refuses to answer one escalafón for a case about
+       the other and leaves a column unanswered rather than choosing
+       between sheets that disagree.
+    """
+    passages = tuple(hybrid.search(case.asked, top=top, keep=serves(case.escalafon)))
+    considered: list[str] = []
+    for found in passages:
+        name = node_of(found.record)
+        if name and name in graph.nodes and name not in considered:
+            considered.append(name)
+
+    if not considered:
+        return Answer(
+            case=case,
+            ficha=None,
+            considered=(),
+            passages=passages,
+            why="none of the passages retrieved is in the graph, so there is nothing "
+            "to walk from — the answer would be the passage's own text and no ficha",
+        )
+
+    entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
+    notes: list[str] = []
+    if entry is None:
+        # Answer from the law alone rather than not at all. The ficha
+        # comes back with every column saying no sheet documents this,
+        # which is a different thing from a licence with no conditions.
+        entry = considered[0]
+        notes.append(
+            "no closure from the retrieved passages reaches a sheet of the Manual, "
+            "so the ficha says what the law says and nothing about the procedure"
+        )
+
+    return Answer(
+        case=case,
+        ficha=fill(graph, closure(graph, entry), case),
+        entry=entry,
+        considered=tuple(considered),
+        passages=passages,
+        notes=tuple(notes),
+    )

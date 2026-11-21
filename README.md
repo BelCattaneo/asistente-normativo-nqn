@@ -66,6 +66,7 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/kg/query.py                la clausura: qué más aplica, dado un nodo
     src/kg/ficha.py                el contrato de la respuesta: cada campo con lo que lo sostiene
     src/kg/draw.py                 dibuja la forma del grafo y una clausura, en mermaid
+    src/answer.py                  junta las dos mitades: recupera, cierra el grafo y llena la ficha
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico
@@ -335,6 +336,13 @@ devuelve no está en el grafo y porque los incisos hermanos de un artículo no e
 que el grafo sí compra es **completitud** —3 de 4 casos no seleccionados dan una clausura que llega
 a la hoja, el formulario y los carriles—, así que la precisión del recuperador importa **más** de lo
 que la arquitectura decía, no menos.
+
+`M17` es la única que mide **lo que el directivo recibiría**: de la pregunta a la ficha, con el
+criterio de si la ficha sale sobre la licencia correcta. **33 de 42**, con **3 fichas
+confiadamente equivocadas** y 6 que dicen que no pueden. La decisión que más pesa no es ninguna
+del recuperador sino **por qué nodo entrar a la clausura**: entrar por el primer pasaje que resulta
+ser un nodo contesta desde la hoja equivocada 11 veces de 38, y entrar por el primero cuya clausura
+alcanza una hoja lo hace 3. Es la primera etapa que falla **llena** en vez de ruidosamente.
 
 `M15` sale de ahí: midiendo la composición apareció que **el escalafón general no tenía norma** —0 de
 24 hojas fundadas, 0 pasajes recuperables, y un filtro por escalafón que vaciaba el corpus—. Su
