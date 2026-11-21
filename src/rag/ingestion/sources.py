@@ -15,6 +15,10 @@ from rag.ingestion.record import Source
 
 BASE = "https://www.neuquen.edu.ar/wp-content/uploads"
 RAW = Path("data/raw")
+#: Where `cli harvest` leaves the hundred norms of the RRHH index. The
+#: EPCAPP arrived with them, which is how it went unread for so long —
+#: see its `Source` below.
+HARVESTED_DIR = RAW / "rrhh"
 
 # Used only when the file is not on disk, so that importing this module
 # never fails. A stamp this stale is meant to be noticed.
@@ -22,8 +26,15 @@ UNKNOWN_HARVEST = date(1970, 1, 1)
 
 
 def raw_path(document: str) -> Path:
-    """Where `fetch_corpus.sh` leaves the file."""
-    return RAW / document
+    """Where the file is, whether it was fetched by name or harvested.
+
+    The four base documents land in `data/raw`; the hundred norms of the
+    RRHH index land in `data/raw/rrhh`. The EPCAPP is both — a base
+    document that arrived with the harvest — so looking in one place
+    only is what made it invisible.
+    """
+    direct = RAW / document
+    return direct if direct.exists() else HARVESTED_DIR / document
 
 
 def harvested(document: str) -> date:
@@ -83,7 +94,18 @@ MANUAL_II = Source(
     page_count=84,
 )
 
-ALL = (REGIMEN, ESTATUTO, MANUAL_I, MANUAL_II)
+EPCAPP = Source(
+    norm="EPCAPP",
+    document="EPCAPP-1.pdf",
+    url=f"{BASE}/2022/10/EPCAPP-1.pdf",
+    harvested_on=harvested("EPCAPP-1.pdf"),
+    # Measured: 28 pages, none printing a number. The harvest manifest
+    # recorded 29; the file has 28, and the parser reads the file.
+    printed_page_offset=None,
+    page_count=28,
+)
+
+ALL = (REGIMEN, ESTATUTO, MANUAL_I, MANUAL_II, EPCAPP)
 
 
 # What each sheet prints on itself. Read rather than computed: the
@@ -121,15 +143,32 @@ GENERAL_OPENS = ("tomo II", 46)
 #:
 #: What settles it is how the Manual uses it, measured: of the 31 sheets
 #: that ground in the Regimen, **31 are docente and 0 are general** —
-#: the general section cites the EPCAPP, the provincial statute, which
-#: the corpus does not hold.
+#: the general section cites the EPCAPP, the provincial statute.
 #:
-#: The harvested norms are not here on purpose. They serve one escalafón
-#: or both depending on the norm, nothing in the file says which, and a
-#: guess there would be a filter quietly dropping the right answer.
+#: That last clause used to end «which the corpus does not hold», and it
+#: was true when written and false once `cli harvest` ran: the EPCAPP
+#: came in with the hundred norms of #58 and nothing reconciled the two.
+#: §M14 measured what the gap cost — **0 of the 24 general sheets
+#: grounded in any norm**, against 31 of 56 docente — and a filter by
+#: escalafón would have returned an empty corpus, because 763 of the
+#: 1.507 retrievable passages were docente and none were general.
+#:
+#: The rest of the harvested norms are not here on purpose. They serve
+#: one escalafón or both depending on the norm, nothing in the file says
+#: which, and a guess there would be a filter quietly dropping the right
+#: answer. The EPCAPP is the exception and it says so itself: its
+#: `Artículo 1°` fixes its own ambit as «todas las personas que presten
+#: servicios remunerados en organismos dependientes del Poder Ejecutivo
+#: Provincial» and its `inciso i)` **excludes** «El personal comprendido
+#: en el Decreto-Ley N° 16767/56 Estatuto del Docente». It defines the
+#: escalafón general by excluding the docente, in its own text.
+#:
+#: Confirmed from the other side: of the 24 sheets of the general
+#: section, **24 name the EPCAPP** under `REGLAMENTACION VIGENTE`.
 DOCUMENT_ESCALAFON = {
     "RegimenLicenciasJustificacionesFranquicias.pdf": "Docente",
     "Estatuto-del-Docente-Ley-14473.pdf": "Docente",
+    "EPCAPP-1.pdf": "General",
 }
 
 

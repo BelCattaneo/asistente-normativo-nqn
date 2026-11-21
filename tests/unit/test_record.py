@@ -176,6 +176,10 @@ def test_every_known_source_is_valid_and_states_its_numbering():
         "Estatuto-del-Docente-Ley-14473.pdf",
         "Manual_de_procedimientos.pdf",
         "Manual_de_procedimientos_parte_II.pdf",
+        # The statute of the escalafón general, added last because it came
+        # in with the harvest of the hundred norms rather than with the
+        # four fetched by name — which is how it stayed unread.
+        "EPCAPP-1.pdf",
     }
 
 
@@ -375,18 +379,25 @@ def test_a_harvested_norm_claims_no_escalafon():
     assert DOCUMENT_ESCALAFON.get("r_1405_88.pdf") is None
 
 
-def test_the_two_documents_that_settle_their_escalafon_are_the_ones_named():
+def test_the_documents_that_settle_their_escalafon_are_the_ones_named():
     """Renaming a document in `sources` and not here loses the escalafón
 
     of every record it produces, and a filter would then drop them all
     without a word. The coupling is pinned so the rename breaks loudly.
+
+    Three, and the third is why this matters. Until the EPCAPP was read,
+    the retrievable corpus held 763 docente passages and **none** of the
+    escalafón general, so `keep(escalafon == "General")` emptied it and
+    0 of the Manual's 24 general sheets rested on any norm (§M14).
     """
     from rag.ingestion import sources
 
     assert set(sources.DOCUMENT_ESCALAFON) == {
         sources.REGIMEN.document,
         sources.ESTATUTO.document,
+        sources.EPCAPP.document,
     }
+    assert sources.DOCUMENT_ESCALAFON[sources.EPCAPP.document] == "General"
 
 
 def test_a_misspelt_escalafon_is_refused():

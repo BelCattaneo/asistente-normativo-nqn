@@ -23,6 +23,7 @@ from pathlib import Path
 from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
+from rag.ingestion.epcapp import parse_epcapp
 from rag.ingestion.estatuto import parse_estatuto
 from rag.ingestion.index_tematico import (
     Entry,
@@ -150,6 +151,20 @@ def build(out_dir: Path) -> str:
     articles = parse_estatuto(sources.raw_path(sources.ESTATUTO.document))
     estatuto = [r for a in articles for r in a.to_records(sources.ESTATUTO)]
     written.append(write_json(out_dir / "estatuto.json", estatuto))
+
+    # The statute of the escalafón general. Read last and added late: it
+    # arrived with the harvest of #58 and `sources.py` went on saying the
+    # corpus did not hold it, which §M14 measured as 0 of its 24 sheets
+    # grounded in any norm.
+    reading = parse_epcapp(sources.raw_path(sources.EPCAPP.document))
+    epcapp = [r for a in reading.articles for r in a.to_records(sources.EPCAPP)]
+    written.append(write_json(out_dir / "epcapp.json", epcapp))
+    if reading.appendix_from:
+        written.append(
+            f"  ... EPCAPP: pages {reading.appendix_from}+ hold decrees that regulate it, "
+            "with their own numbering, and are not read"
+        )
+    written += [f"  /!\\ EPCAPP: {repair}" for repair in reading.repairs]
     # The index first, because it is what knows the thematic group of
     # each sheet, and the sheets carry it: the retriever filters on it
     # and the evaluation samples by it, and both read the corpus and not
