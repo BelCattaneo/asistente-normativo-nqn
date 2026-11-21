@@ -222,6 +222,7 @@ def parse_articles(
     topic: str | None = None
     number: int | None = None
     page = 0
+    seen_chapters = 0
     held: list[str] = []
 
     def close() -> None:
@@ -256,6 +257,7 @@ def parse_articles(
                 # last one forward would file an article on discipline
                 # under «licencia por vacaciones».
                 topic = None
+                seen_chapters += 1
                 continue
             if article := ARTICLE_RE.match(line):
                 close()
@@ -268,14 +270,33 @@ def parse_articles(
             if capitulo == LICENCES and HEADING_RE.match(line.strip()):
                 close()
                 caught = squash(line)
-                # Three headings are wrapped onto a second line; a capital
-                # line right after one continues it rather than replacing it.
+                # Three of the twelve are wrapped onto a second line, so a
+                # capital line arriving with no article between it and the
+                # last one continues it rather than replacing it. The limit
+                # is that **three** consecutive headings would all merge;
+                # measured, the document has no such run.
                 topic = f"{topic} {caught}" if topic and number is None else caught
                 number, held = None, []
                 continue
             if number is not None:
                 held.append(line)
     close()
+    # The alignment is sequential, so a count that does not match means
+    # every chapter after the first difference may have taken the wrong
+    # numeral — and that failure is otherwise **silent**: a body with more
+    # headings than the index falls through to the printed numeral, and a
+    # body with fewer leaves the index's tail unconsumed. Neither says
+    # anything on its own.
+    if expected and seen_chapters != len(expected):
+        repairs.append(
+            f"the body prints {seen_chapters} chapter headings and the index declares "
+            f"{len(expected)}: the alignment between them cannot be trusted"
+        )
+    elif not expected and seen_chapters:
+        repairs.append(
+            f"the first page declares no chapters, so the {seen_chapters} the body prints "
+            "are taken as printed, misprints included"
+        )
     return found, repairs
 
 

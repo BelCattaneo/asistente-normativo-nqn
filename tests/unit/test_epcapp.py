@@ -194,3 +194,43 @@ def test_the_records_carry_the_escalafon_general():
     assert record.escalafon == "General"
     assert record.article == 51
     assert record.capitulo == "VI"
+
+
+# --- the alignment, which fails silently if nobody counts ----------------
+
+
+def test_more_headings_in_the_body_than_the_index_declares_is_reported():
+    """The alignment is sequential, so a count that does not match means
+
+    every chapter after the first difference may carry the wrong numeral.
+    The surplus falls through to the printed numeral and says nothing on
+    its own, which is why the count is checked at the end.
+    """
+    pages = paged(
+        "CAPITULO I\nUNO\nArtículo 1°.- a",
+        "CAPITULO II\nDOS\nArtículo 2°.- b",
+        "CAPITULO III\nTRES\nArtículo 3°.- c",
+    )
+    _, repairs = parse_articles(pages, [("I", "UNO"), ("II", "DOS")])
+    assert any("3 chapter headings" in r and "declares 2" in r for r in repairs)
+
+
+def test_fewer_headings_than_declared_is_reported_too():
+    """The index's tail is simply never consumed — the quietest of the two."""
+    pages = paged("CAPITULO I\nUNO\nArtículo 1°.- a", "CAPITULO II\nDOS\nArtículo 2°.- b")
+    _, repairs = parse_articles(pages, [("I", "U"), ("II", "D"), ("III", "T"), ("IV", "C")])
+    assert any("2 chapter headings" in r and "declares 4" in r for r in repairs)
+
+
+def test_an_index_that_declares_nothing_is_said_out_loud():
+    """Then the body's numerals are all there is, misprints included — and
+
+    the two this document misprints would pass unnoticed.
+    """
+    _, repairs = parse_articles(paged("CAPITULO IV\nX\nArtículo 1°.- a"), [])
+    assert any("declares no chapters" in r for r in repairs)
+
+
+def test_a_matching_count_reports_nothing_extra():
+    _, repairs = parse_articles(paged("CAPITULO I\nUNO\nArtículo 1°.- a"), [("I", "UNO")])
+    assert repairs == []

@@ -356,3 +356,36 @@ def test_a_provision_node_says_which_escalafon_it_serves():
     nodes = {}
     _epcapp_provisions([{**article(52, "VI"), "escalafon": "General"}], nodes)
     assert nodes["provision:EPCAPP:52:-"]["escalafon"] == "General"
+
+
+def test_the_plural_form_of_a_citation_is_read_too():
+    """`Artículos: 62-63-64` is how two general sheets cite, and the first
+
+    version of the pattern missed it: between `Art` and the digits it put
+    `ículos:`. Measured before widening — the docente side stays at 31 of
+    31 with not one citation changed, the general side goes 15 to 17.
+    """
+    from kg.build import CITATION_RE
+
+    assert [c for c, _ in CITATION_RE.findall("Artículos: 62-63-64")] == ["62"]
+    assert [c for c, _ in CITATION_RE.findall("Art. 4” a")] == ["4"], "the old form still reads"
+    assert CITATION_RE.findall("Art. 4” a")[0][1] == "a", "and keeps its inciso"
+
+
+def test_a_sheet_naming_the_statute_and_no_article_is_reported():
+    """A different absence from the one `governs_for` reports: there the
+
+    norm is missing from the corpus, here we hold it and the Manual did
+    not say which article. Seven of the 24 are in that position and the
+    graph would otherwise look simply short.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(52, "VI")]
+    bare = general("EPCAPP Ley 1974 Decreto 1853/58")
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([bare], [], nodes)
+    edges, notes = _general_grounds(epcapp, [bare], nodes)
+    assert edges == []
+    assert len(notes) == 1 and "no article of it" in notes[0]

@@ -470,8 +470,14 @@ def load(path: Path = GRAPH) -> Graph:
 #: column: measured over the 31 sheets that cite the decree, the degree
 #: sign comes back as `*`, `%`, `?`, `”` or nothing, the inciso arrives
 #: inside quotes, and `Art.` loses its stop or turns into `Ant.`.
+#: `[íi]culos?` and the colon are for the plural form the general sheets
+#: use — `Artículos: 62-63-64` — which the first version missed, because
+#: between `Art` and the digits it put `ículos:`. Measured before
+#: widening: the Docente side stays at 31 of 31 with **not one citation
+#: changed**, and the general side goes from 15 to 17 of 24.
 CITATION_RE = re.compile(
-    r"""\bA[rn][tl]?\.?,?\s*["“']?\s*(\d{1,3})\s*[°ºo*%”?9'"\s]*["“']?\s*(ll|[a-zñ])?\b""",
+    r"""\bA[rn][tl]?(?:[íi]culos?)?\.?,?\s*:?\s*["“']?\s*(\d{1,3})"""
+    r"""\s*[°ºo*%”?9'"\s]*["“']?\s*(ll|[a-zñ])?\b""",
     re.IGNORECASE,
 )
 REGIMEN_RE = re.compile(r"R[eé]gimen\s+de\s+Licencias", re.IGNORECASE)
@@ -609,7 +615,17 @@ def _general_grounds(
 
     So a reading inside the chapter on licences is preferred, one outside
     it is accepted only when nothing better resolves, and every such
-    fallback is returned to be reported.
+    fallback is returned to be reported. So is the opposite case: a sheet
+    that names the statute and no article of it, which is **not** the same
+    absence as `governs_for` reports. There the norm is missing from the
+    corpus; here we hold it and the Manual did not say which article —
+    measured, 7 of the 24 print only «EPCAPP Ley 1974 Decreto 1853/58».
+
+    One edge per sheet, as on the docente side. The limit is shared and
+    worth naming: a sheet citing `Art. 52 53 54 58 60` grounds in 52
+    alone, so landing on `Art. 53` is a dead end even though a sheet
+    names it. Measured, 4 of the 11 cited articles of the chapter are in
+    that position.
     """
     known: dict[int, tuple[str, str | None]] = {
         record["article"]: (provision_id(record), record.get("capitulo"))
@@ -622,6 +638,7 @@ def _general_grounds(
 
     edges: list[Edge] = []
     notes: list[str] = []
+    silent = 0
     for licence in licences:
         text = " ".join((licence.get("regulation") or "").split())
         if not EPCAPP_RE.search(text):
@@ -643,6 +660,14 @@ def _general_grounds(
             notes.append(
                 f"{sheet} grounds outside CAPITULO {LICENCES_CHAPTER} — «{text[:60]}»"
             )
+        else:
+            silent += 1
+    if silent:
+        notes.append(
+            f"{silent} general sheets name the EPCAPP and no article of it, so the statute "
+            "is held and the provision still cannot be reached — measured, 7 of them print "
+            "only «EPCAPP Ley 1974 Decreto 1853/58»"
+        )
     return edges, notes
 
 

@@ -55,6 +55,7 @@ def main() -> None:
     for label, cases in (("escritas a mano", BY_HAND), ("derivadas del grafo", derived())):
         exact = neighbourhood = complete = reaches_sheet = 0
         entries: list[int] = []
+        phantom: list[int] = []
         total = 0
         for question, node in cases:
             wanted = targets(hybrid, node)
@@ -69,8 +70,16 @@ def main() -> None:
 
             if wanted & set(order):
                 exact += 1
-            nodes = [n for n in (node_of(hybrid.records[i]) for i in order) if n]
+            # Three states, not two, and the middle one was a bug in the
+            # first version of this line: `node_of` answers what a
+            # passage's node **would be called**, and the Estatuto del
+            # Docente's 639 passages all have an article and a nature, so
+            # they get a name — and no node, because nobody built them.
+            # Counting those as reachable overstated the graph's reach.
+            named = [n for n in (node_of(hybrid.records[i]) for i in order) if n]
+            nodes = [n for n in named if n in graph.nodes]
             entries.append(len(nodes))
+            phantom.append(len(named) - len(nodes))
             if goal and goal in reachable(graph, nodes):
                 neighbourhood += 1
 
@@ -83,8 +92,10 @@ def main() -> None:
         print(f"=== {label}: {total} casos")
         print(f"    exacto      — el objetivo en el top-{TOP}        {exact:2}/{total}")
         print(f"    vecindario  — alcanzable desde el top-{TOP}      {neighbourhood:2}/{total}")
-        print(f"    de los {TOP} devueltos, cuántos tienen nodo    "
+        print(f"    de los {TOP} devueltos, cuántos están en el grafo "
               f"mediana {sorted(entries)[len(entries) // 2]} de {TOP}")
+        print(f"    y cuántos tienen nombre de nodo y no nodo    "
+              f"mediana {sorted(phantom)[len(phantom) // 2]} de {TOP}  (el Estatuto)")
         print(f"    techo del grafo — clausura completa          {complete:2}/{total}")
         print(f"    techo del grafo — alcanza alguna hoja        {reaches_sheet:2}/{total}")
         print()

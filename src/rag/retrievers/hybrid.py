@@ -154,16 +154,27 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
     instead of dropping it — barely changes the composition at all.
     Measured over the 28 cases of M11:
 
-      sin nada      a mano 2/4 en la ventana · derivadas 20/24 · 62% cosechadas
-      descarta 3    a mano 2/4              · derivadas 19/24 · 34%
-      promueve 3    a mano 3/4              · derivadas 20/24 · 60%
-      round robin   a mano 4/4              · derivadas 21/24 · 37%
+                    a mano          derivadas
+                    top-10  ventana top-10  ventana  cosechadas
+      sin nada      1/4     2/4     31/38   33/38    56%
+      descarta 3    2/4     2/4     32/38   32/38    26%
+      promueve 3    2/4     3/4     32/38   33/38    52%
+      round robin   1/4     4/4     32/38   34/38    29%
 
-    Taking turns is best or tied-best on every hit count of both samples,
-    bounds the composition near a third per layer **by construction**, and
-    discards nothing — so there is no cap to tune and no number here that
-    had to be chosen. A layer with fewer candidates simply runs out and the
-    others go on.
+    Taking turns has **the best window on both samples** — 4/4 and 34/38,
+    which is what reaches the reranker and the graph — bounds the
+    composition near a quarter per layer by construction, and discards
+    nothing. So there is no cap to tune and no number here that had to be
+    chosen. A layer with fewer candidates simply runs out and the others
+    go on.
+
+    What it does **not** have is the best top ten everywhere, and an
+    earlier version of this docstring claimed it did. Reading the EPCAPP
+    added 160 passages and the hand-written four fell from 2/4 to 1/4,
+    where capping still gets 2/4. So the weave trades one case of the top
+    ten on the hard sample for two of the window — defensible while the
+    graph is what completes the answer, and stated rather than papered
+    over.
 
     Which layer opens each round is not arbitrary and is not configured:
     `queues` is filled in fused order, so the layer whose best candidate
