@@ -95,9 +95,15 @@ def provision_id(record: dict) -> str:
     same inciso, two nodes — and sharing a name made `regulates` point a
     node at itself.
     """
-    name = node_id(
-        "provision", record.get("annex") or "-", record["article"], record["inciso"] or "-"
-    )
+    # The annex names the Regimen's provisions and keeps them apart from
+    # everything else. A document without one borrows its norm instead:
+    # the EPCAPP and the Estatuto both number from 1 with no annex and no
+    # inciso, so `provision:-:52:-` would be the same node in two statutes
+    # — one of which governs the escalafón general and the other the
+    # docente. That is the id-sharing bug this project has already paid
+    # for once, in `regulates` pointing a node at itself.
+    where = record.get("annex") or record.get("source", {}).get("norm") or "-"
+    name = node_id("provision", where, record["article"], record["inciso"] or "-")
     return name if record["nature"] == "norma" else f"{name}:reglamentacion"
 
 
@@ -135,6 +141,12 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     edges += _sheets(licences, procedures, nodes)
     edges += _licences(index, licences, nodes)
     edges += _grounds(regimen, licences, nodes)
+    # The escalafón general, which had no normative half at all until the
+    # EPCAPP was parsed: §M14 measured 0 of its 24 sheets grounded.
+    epcapp = _load("epcapp", corpus)
+    edges += _epcapp_provisions(epcapp, nodes)
+    general, outside = _general_grounds(epcapp, licences, nodes)
+    edges += general
     edges += _norms(licences, _load("cosechadas", corpus), nodes)
 
     graph = Graph(nodes, tuple(edges))
@@ -146,13 +158,19 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
         for kind in EdgeKind.__args__
         if kind not in built and kind not in UNPOPULATED
     ]
+    if not epcapp:
+        missing.append(
+            "incomplete — grounded_in: epcapp.json is absent, so the 24 sheets of the "
+            "escalafón general rest on no norm at all"
+        )
+    missing += [f"suspect — grounded_in: {note}" for note in outside]
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
             f"incomplete — processed_by: {len(fused)} index names are two rows the OCR "
             "welded together, and claim no sheet"
         )
     return graph, missing + _unreadable(graph) + _conserved(
-        graph, regimen, licences, index, procedures
+        graph, regimen, licences, index, procedures, epcapp
     )
 
 
@@ -192,6 +210,7 @@ def _conserved(
     licences: list[dict],
     index: list[dict],
     procedures: list[dict],
+    epcapp: list[dict],
 ) -> list[str]:
     """Every record that should have become a node did.
 
@@ -213,7 +232,14 @@ def _conserved(
         "sheet": len(licences),
         "procedure": len(procedures),
         "licence": len({(entry["name"], entry["escalafon"]) for entry in index}),
-        "provision": sum(1 for record in regimen if record["article"]),
+        # Both statutes contribute provisions, and the count has to say
+        # so: adding the EPCAPP's 160 articles without teaching this to
+        # expect them fired the invariant, which is the invariant doing
+        # its job. The EPCAPP contributes only its `norma` records —
+        # `epcapp.py` reads no regulation, because the statute's own lives
+        # in the decrees appended after its page 24.
+        "provision": sum(1 for record in regimen if record["article"])
+        + sum(1 for r in epcapp if r.get("article") and r["nature"] == "norma"),
     }
     found = [
         f"NOT CONSERVED — {kind}: {kinds[kind]} nodes for {count} records of the corpus"
@@ -433,6 +459,21 @@ CITATION_RE = re.compile(
 )
 REGIMEN_RE = re.compile(r"R[eé]gimen\s+de\s+Licencias", re.IGNORECASE)
 
+#: How a sheet of the escalafón general names its statute. Measured: all
+#: **24** general sheets print `EPCAPP` under `REGLAMENTACION VIGENTE`,
+#: usually beside `Ley 1974` and `Decreto 1853/58` — the statute, its law
+#: number and its regulation, the same family.
+EPCAPP_RE = re.compile(r"\bEPCAPP\b", re.IGNORECASE)
+
+#: The chapter of the EPCAPP that holds the licences, read off its own
+#: index. It is not decoration: the statute has 160 articles, so unlike
+#: the Regimen's 17 **any** small number a scan produces resolves to
+#: something. A licence sheet whose citation lands outside this chapter is
+#: citing another law that the column lists after it — the measured case
+#: is `... Art. 73 y 74 Ley 1159 Art. 42`, where 42 is an article of the
+#: Ley 1159 and also, by coincidence, of the EPCAPP's chapter on rights.
+LICENCES_CHAPTER = "VI"
+
 #: How a licence names itself at the head of an index line.
 HEADING = r"licencias?|justificaci[oó]n(?:es)?|franquicias?|no\s+c[oó]mputo"
 HEADING_RE = re.compile(rf"\b(?:{HEADING})\b", re.IGNORECASE)
@@ -512,6 +553,77 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
         if provision and sheet in nodes:
             edges.append(Edge("grounded_in", sheet, provision, "licencias.json"))
     return edges
+
+
+def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> list[Edge]:
+    """Each article of the EPCAPP as a node. No edges of its own.
+
+    The statute interleaves no regulation — its own lives in the three
+    decrees of 1958-1960 appended after page 24, which `epcapp.py` leaves
+    unread and says so — and it runs no `6° ↔ 7°` pairing to condition
+    one article with another. So these nodes exist to be **landed on**:
+    they are what gives the escalafón general a provision for a sheet to
+    ground in, and a passage for the retriever to return that the graph
+    can then walk from.
+    """
+    for record in epcapp:
+        if record.get("article") and record["nature"] == "norma":
+            nodes.setdefault(
+                provision_id(record), _passage(record, record["article"], record.get("inciso"))
+            )
+    return []
+
+
+def _general_grounds(
+    epcapp: list[dict], licences: list[dict], nodes: dict[str, dict]
+) -> tuple[list[Edge], list[str]]:
+    """Each general sheet joined to the EPCAPP article it names.
+
+    The same move as `_grounds` on the docente side, with one addition
+    the Regimen does not need. The Regimen has 17 articles, so a citation
+    naming 70 is obviously a mis-scan; the EPCAPP has 160, so almost any
+    number resolves to *something*. What tells a real citation from an
+    imported one is the **chapter**: these are licence sheets, their
+    articles live in `CAPITULO VI`, and a reading landing elsewhere is
+    the column's next law — `... Art. 73 y 74 Ley 1159 Art. 42`.
+
+    So a reading inside the chapter on licences is preferred, one outside
+    it is accepted only when nothing better resolves, and every such
+    fallback is returned to be reported.
+    """
+    known: dict[int, tuple[str, str | None]] = {
+        record["article"]: (provision_id(record), record.get("capitulo"))
+        for record in epcapp
+        if record.get("article") and record["nature"] == "norma"
+    }
+    if not known:
+        return [], []
+    last = max(known)
+
+    edges: list[Edge] = []
+    notes: list[str] = []
+    for licence in licences:
+        text = " ".join((licence.get("regulation") or "").split())
+        if not EPCAPP_RE.search(text):
+            continue
+        sheet = sheet_id(licence["source"]["document"], licence["pdf_page"], licence["row"])
+        if sheet not in nodes:
+            continue
+        resolved: list[tuple[str, str | None]] = []
+        for cited, _ in CITATION_RE.findall(text):
+            for article, _ in _readings(int(cited), None, last):
+                if article in known:
+                    resolved.append(known[article])
+                    break
+        inside = [name for name, chapter in resolved if chapter == LICENCES_CHAPTER]
+        if inside:
+            edges.append(Edge("grounded_in", sheet, inside[0], "epcapp.json"))
+        elif resolved:
+            edges.append(Edge("grounded_in", sheet, resolved[0][0], "epcapp.json"))
+            notes.append(
+                f"{sheet} grounds outside CAPITULO {LICENCES_CHAPTER} — «{text[:60]}»"
+            )
+    return edges, notes
 
 
 def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) -> list[Edge]:

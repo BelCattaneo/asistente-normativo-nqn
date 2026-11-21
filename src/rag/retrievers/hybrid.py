@@ -219,7 +219,13 @@ VECTORS = Path("data/interim/vectors")
 #: grounds them, through `grounded_in` and `has_procedure`, which is
 #: the graph expansion of #27. Retrieving them by similarity would be
 #: asking a question of a form, and the form has no prose to match.
-RETRIEVABLE = ("regimen", "estatuto", "cosechadas")
+#:
+#: `epcapp` is the statute of the escalafón general and was added last.
+#: Without it the retrievable corpus held **763 docente passages and no
+#: general ones at all**, so a filter by escalafón emptied it — the guard
+#: in `search` fires on exactly that — and §M14 measured 0 of the 24
+#: general sheets grounded in any norm.
+RETRIEVABLE = ("regimen", "estatuto", "epcapp", "cosechadas")
 
 
 def load_corpus(corpus: Path = CORPUS) -> list[dict]:
