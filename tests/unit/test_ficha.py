@@ -343,3 +343,67 @@ def test_two_rows_that_differ_only_in_an_accent_still_answer():
     made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
     assert "days" in made.fields, "un empate entre dos grafías no es un desacuerdo"
     assert _folded(made.fields["days"].value) == _folded("Treinta (30) dias")
+
+
+# --- el tercer camino: contestar desde la ley cuando no hay ficha --------
+#
+# Medido: de las 284 provisiones del grafo, **231 no llegan a ninguna hoja**
+# — 79 del Anexo II y 152 del EPCAPP — y las 231 tienen texto propio. O sea
+# que el 81% de las provisiones enruta por acá. Y hasta este bloque no había
+# un solo test: `grep` en `tests/` no encontraba nada.
+
+
+def test_a_provision_no_sheet_documents_answers_from_the_law():
+    """No es una licencia sin condiciones: es una sin ficha en el Manual.
+
+    Las dos se verían igual con la ficha en blanco, y son cosas
+    distintas para un directivo que tiene que decidir si tramitar.
+    """
+    graph = Graph({"provision:ANEXO_II:10:-": {"kind": "provision"}}, ())
+    made = fill(graph, closure(graph, "provision:ANEXO_II:10:-"), Case(asked="x"))
+    assert made.fields == {}
+    assert set(made.unanswered) == set(LICENCE_FIELDS)
+    assert all(why == "no sheet of the Manual documents this"
+               for why in made.unanswered.values())
+    assert made.licence == "provision:ANEXO_II:10:-"
+
+
+def test_no_sheet_at_all_and_a_sheet_that_leaves_it_blank_say_different_things():
+    """El primero es un hueco del corpus; el segundo, del Manual. Juntarlos
+    pierde cuál de los dos se puede conseguir."""
+    sin_ficha = Graph({"provision:ANEXO_II:10:-": {"kind": "provision"}}, ())
+    vacia = Graph(
+        {
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+            "sheet:M:63:0": {"kind": "sheet", "title": "LICENCIA X", "days": "Diez (10)"},
+        },
+        (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
+    )
+    a = fill(sin_ficha, closure(sin_ficha, "provision:ANEXO_II:10:-"), Case(asked="x"))
+    b = fill(vacia, closure(vacia, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    assert a.unanswered["paid"] == "no sheet of the Manual documents this"
+    assert b.unanswered["paid"] == "the sheets leave it blank"
+    assert a.unanswered["paid"] != b.unanswered["paid"]
+
+
+def test_a_ficha_with_no_sheet_rests_on_nothing_and_says_so():
+    """`supports` vacío es lo que hace que el veredicto sea abstención y no
+    acierto: sin esto una ficha en blanco podría puntuar como completa."""
+    graph = Graph({"provision:ANEXO_II:10:-": {"kind": "provision"}}, ())
+    made = fill(graph, closure(graph, "provision:ANEXO_II:10:-"), Case(asked="x"))
+    assert made.supports == ()
+    assert made.answered_for is None
+
+
+def test_complete_is_true_even_for_the_blank_ficha_and_is_not_a_coverage_signal():
+    """**Trampa declarada.** `complete` solo dice que ninguna columna quedó
+
+    sin clasificar, y `fill` siempre las clasifica todas, así que es
+    verdadero por construcción — incluido el caso en que no contestó
+    nada. No sirve como condición de emisión: `arquitectura.html` §8 ata
+    una regla a `cobertura_completa` y esa regla pasaría siempre.
+    """
+    graph = Graph({"provision:ANEXO_II:10:-": {"kind": "provision"}}, ())
+    made = fill(graph, closure(graph, "provision:ANEXO_II:10:-"), Case(asked="x"))
+    assert made.fields == {}
+    assert made.complete is True, "si esto cambia, revisar la regla de emisión de la épica ④"

@@ -250,3 +250,47 @@ def test_a_ficha_that_refuses_the_case_abstains_instead_of_raising():
     assert got.ficha is None
     assert "refused" in got.why
     assert got.entry == "provision:ANEXO_II:6:g"  # se informa por dónde entró
+
+
+# --- el tercer camino: ninguna clausura llega a una hoja ------------------
+#
+# Medido: 231 de las 284 provisiones del grafo no alcanzan ninguna hoja, y
+# todas tienen texto propio. El 81% de las provisiones enruta por acá, y
+# este bloque es su primer test.
+
+SIN_FICHA = Graph(
+    {
+        "provision:ANEXO_II:10:-": {"kind": "provision"},
+        "provision:ANEXO_II:11:-": {"kind": "provision"},
+    },
+    (Edge("conditions", "provision:ANEXO_II:10:-", "provision:ANEXO_II:11:-", "r.json"),),
+)
+
+
+def test_when_no_closure_reaches_a_sheet_it_answers_from_the_law_and_says_so():
+    """No deja de contestar: contesta lo que dice la norma y avisa que del
+    trámite no sabe nada. Callarse acá perdería el 81% de las provisiones."""
+    hybrid = Returning(records=[passage(10, None)])
+    got = resolve(Case(asked="x"), SIN_FICHA, hybrid)
+    assert got.ficha is not None, "una provisión sin ficha no es una pregunta sin respuesta"
+    assert got.entry == "provision:ANEXO_II:10:-"
+    assert any("reaches a sheet of the Manual" in note for note in got.notes)
+    assert got.ficha.fields == {}
+
+
+def test_the_text_of_the_law_is_in_the_answer_even_with_no_sheet():
+    """Lo que el directivo puede leer está en `passages`, no en la ficha —
+    si no, la respuesta es doce blancos y nada más."""
+    hybrid = Returning(records=[passage(10, None, text="Art. 10- La agente madre de lactante")])
+    got = resolve(Case(asked="x"), SIN_FICHA, hybrid)
+    assert got.passages
+    assert "madre de lactante" in got.passages[0].text
+
+
+def test_answering_from_the_law_is_not_the_same_note_as_entering_a_neighbour():
+    """Dos avisos distintos para dos cosas distintas: «el Manual no
+    documenta esto» contra «esta ficha es de otra licencia»."""
+    hybrid = Returning(records=[passage(10, None)])
+    desde_la_ley = resolve(Case(asked="x"), SIN_FICHA, hybrid)
+    assert not desde_la_ley.by_elimination
+    assert all("may be the wrong licence" not in note for note in desde_la_ley.notes)
