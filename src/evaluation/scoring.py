@@ -27,9 +27,11 @@ scoring passed 3 of 4 hand-written cases by accepting any sheet at all.
 from __future__ import annotations
 
 from collections.abc import Sequence
+from dataclasses import dataclass
 
 from answer import Answer
 from kg.build import Graph
+from rag.ingestion.record import LICENCE_FIELDS
 
 #: Right licence, wrong escalafón — its own verdict and not a plain miss.
 #: A ficha of the Docente sheet for a General case is the dangerous
@@ -110,3 +112,90 @@ def _same_licence(title: str, expected: str) -> bool:
     failure rather than forgive it.
     """
     return title.startswith(expected) or expected.startswith(title)
+
+
+# ----- la ficha misma, columna por columna ------------------------------
+#
+# `verdict` contesta una sola pregunta: ¿la ficha cita la hoja correcta?
+# Así una ficha con el título bien y **doce columnas en blanco** puntúa
+# `acierta` igual que una completa, y medido sobre los 99 casos eso no es
+# una hipótesis: la mediana es de 5 de 12 columnas, y la distribución es
+# binaria — 24 fichas vacías contra 23 completas. El entregable del
+# proyecto son las 12 columnas, y hasta acá no tenían número.
+#
+# El patrón oro no hay que escribirlo: **la hoja del Manual es la ficha de
+# referencia**. Sus propias columnas son la respuesta correcta, y medido,
+# 80 de los 99 casos tienen las 12 con dato.
+
+
+@dataclass(frozen=True)
+class Columns:
+    """Cómo se compara una ficha con la hoja que debería haber producido.
+
+    `exact` es duro a propósito: el valor tiene que ser el de la hoja,
+    carácter por carácter salvo espacios. Un parecido no sirve para un
+    directivo que transcribe días a una resolución.
+    """
+
+    expected: int
+    answered: int
+    exact: int
+    differs: int
+    missing: int
+    spurious: int
+
+    @property
+    def fidelity(self) -> float:
+        """De lo que contestó, cuánto coincide con la hoja."""
+        return self.exact / self.answered if self.answered else 0.0
+
+    @property
+    def coverage(self) -> float:
+        """De lo que la hoja tiene, cuánto contestó."""
+        return self.exact / self.expected if self.expected else 0.0
+
+
+def columns(graph: Graph, answer: Answer, sheet: str) -> Columns:
+    """Las 12 columnas de la ficha contra las de la hoja esperada.
+
+    Se lee junto con `verdict` y no en su lugar: una ficha de la licencia
+    equivocada puede tener doce columnas exactas **de otra licencia**, así
+    que esto solo significa algo donde el veredicto es `HIT`. El reporte
+    las informa juntas.
+    """
+    gold = {
+        field: str(value).strip()
+        for field, value in (graph.nodes.get(sheet) or {}).items()
+        if field in LICENCE_FIELDS and value not in (None, "")
+    }
+    got = {
+        field: str(supported.value).strip()
+        for field, supported in (answer.ficha.fields if answer.ficha else {}).items()
+    }
+    return Columns(
+        expected=len(gold),
+        answered=len(got),
+        exact=sum(1 for f, v in got.items() if f in gold and v == gold[f]),
+        differs=sum(1 for f, v in got.items() if f in gold and v != gold[f]),
+        missing=sum(1 for f in gold if f not in got),
+        spurious=sum(1 for f in got if f not in gold),
+    )
+
+
+def answerable(graph: Graph, provision: str, sheet: str) -> bool:
+    """Si el caso merece respuesta: su hoja se alcanza desde su provisión.
+
+    Es la etiqueta que falta para leer una abstención. Sin ella «85% de
+    precisión» es la precisión de lo que sobrevivió al filtro, y no se
+    sabe cuántas de las 46 abstenciones estuvieron bien.
+
+    Medido sobre el set derivado: **99 de 99 son contestables**, porque el
+    set se construye leyendo las aristas `grounded_in` y por construcción
+    la hoja esperada cuelga de la provisión esperada. Así que en **este**
+    set toda abstención es un fallo y la abstención correcta **no se puede
+    medir** — hace falta un muestreo con casos fuera de alcance, que es lo
+    que esta función va a poder etiquetar cuando exista.
+    """
+    from kg.query import closure
+
+    return sheet in closure(graph, provision).of("sheet")

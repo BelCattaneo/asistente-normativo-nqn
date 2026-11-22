@@ -39,7 +39,7 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
-from evaluation.scoring import VERDICTS, verdict  # noqa: E402
+from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from kg.query import closure  # noqa: E402
@@ -169,9 +169,18 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
     # `Ficha.answered_for` existe para impedir. Y colapsaba «sin entrada en
     # el grafo» con «la entrada no llega a ninguna hoja», que son dos
     # fallas distintas.
+    # Y las 12 columnas, que son el entregable y hasta §M21 no tenían
+    # número: `ficha` sola no distingue una ficha completa de una con el
+    # título bien y todo en blanco.
+    cols = columns(graph, emitted, case["expects"]["sheet"])
     return {
         "ranked": ranked[: max(CUTS)],
         "ficha": verdict(graph, emitted, case["expects"]["title"]),
+        "columns": {
+            "expected": cols.expected, "answered": cols.answered, "exact": cols.exact,
+            "differs": cols.differs, "missing": cols.missing, "spurious": cols.spurious,
+        },
+        "answerable": answerable(graph, case["expects"]["provision"], case["expects"]["sheet"]),
         "by_elimination": emitted.by_elimination,
         "notes": list(emitted.notes),
     }
@@ -229,6 +238,31 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
                 f"    ficha · {kind} ({len(group)}): "
                 + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
             )
+    if any("columns" in r for r in rows):
+        # Condicionado al veredicto: una ficha de la licencia equivocada
+        # puede tener doce columnas exactas **de otra licencia**, así que
+        # el promedio sobre todas no significaría nada.
+        aciertan = [r for r in rows if r.get("ficha") == "acierta"]
+        emitidas = [r for r in rows if "columns" in r and r["columns"]["answered"] >= 0]
+        for etiqueta, grupo in (("de las que aciertan", aciertan), ("de todas", emitidas)):
+            if not grupo:
+                continue
+            c = [r["columns"] for r in grupo]
+            exacto = sum(x["exact"] for x in c)
+            esperado = sum(x["expected"] for x in c)
+            contestado = sum(x["answered"] for x in c)
+            vacias = sum(1 for x in c if x["answered"] == 0)
+            lines.append(
+                f"    columnas · {etiqueta} ({len(grupo)}): "
+                f"exactas {exacto}/{esperado} ({100 * exacto / esperado:.0f}%) · "
+                f"contestadas {contestado} · difieren {sum(x['differs'] for x in c)} · "
+                f"sin contestar {sum(x['missing'] for x in c)} · fichas en blanco {vacias}"
+            )
+        sin_respuesta = sum(1 for r in rows if not r.get("answerable", True))
+        lines.append(
+            f"    abstención: {sin_respuesta} de {len(rows)} casos no son contestables, "
+            "así que las demás abstenciones son fallos y no aciertos"
+        )
     missing = sum(1 for r in rows if not r["relevant"])
     if missing:
         lines.append(

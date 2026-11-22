@@ -14,6 +14,7 @@ from evaluation.scoring import (
     OTHER_ESCALAFON,
     UNSCORABLE,
     WRONG,
+    columns,
     escalafon_of,
     sheets_of,
     verdict,
@@ -132,3 +133,67 @@ def test_a_title_in_one_escalafon_resolves_and_an_ambiguous_one_does_not():
         (),
     )
     assert escalafon_of(both, GENERAL) is None
+
+
+# ----- las columnas ----------------------------------------------------
+
+
+class FakeSupported:
+    def __init__(self, value): self.value = value
+
+
+class FichaConCampos:
+    def __init__(self, supports, fields):
+        self.supports = supports
+        self.fields = {k: FakeSupported(v) for k, v in fields.items()}
+
+
+HOJA = {
+    "kind": "sheet",
+    "title": GENERAL,
+    "escalafon": "General",
+    "days": "Diez (10) días",
+    "paid": "Con sueldo",
+    "code": "21405",
+}
+CON_ORO = Graph(NODES | {"sheet:oro:1:0": HOJA}, ())
+
+
+def ficha_de(**campos) -> Answer:
+    return Answer(case=Case(asked="x"), ficha=FichaConCampos(("sheet:oro:1:0",), campos))
+
+
+def test_a_ficha_that_repeats_the_sheet_is_exact():
+    got = columns(CON_ORO, ficha_de(days="Diez (10) días", paid="Con sueldo", code="21405"),
+                  "sheet:oro:1:0")
+    assert (got.expected, got.answered, got.exact) == (3, 3, 3)
+    assert got.missing == 0 and got.differs == 0
+    assert got.fidelity == 1.0
+
+
+def test_an_empty_ficha_scores_zero_and_is_not_a_hit_by_coverage():
+    """El caso que `verdict` no puede distinguir de una completa."""
+    got = columns(CON_ORO, ficha_de(), "sheet:oro:1:0")
+    assert (got.answered, got.exact, got.missing) == (0, 0, 3)
+    assert got.coverage == 0.0 and got.fidelity == 0.0
+
+
+def test_a_value_that_differs_from_the_sheet_is_counted_apart_from_missing():
+    """Contestar mal y no contestar son fallas distintas."""
+    got = columns(CON_ORO, ficha_de(days="Veinte (20) días"), "sheet:oro:1:0")
+    assert got.differs == 1 and got.exact == 0 and got.missing == 2
+
+
+def test_a_column_the_sheet_does_not_have_is_spurious():
+    got = columns(CON_ORO, ficha_de(seniority="seis meses"), "sheet:oro:1:0")
+    assert got.spurious == 1 and got.exact == 0
+
+
+def test_only_the_manual_s_own_columns_count_as_gold():
+    """El nodo hoja lleva `kind`, `title` y `escalafon`, que no son columnas."""
+    got = columns(CON_ORO, ficha_de(), "sheet:oro:1:0")
+    assert got.expected == 3  # days, paid, code — `title` no es columna del Manual
+
+
+def test_a_sheet_the_graph_does_not_hold_has_no_gold():
+    assert columns(CON_ORO, ficha_de(), "sheet:NO_ESTA:1:0").expected == 0
