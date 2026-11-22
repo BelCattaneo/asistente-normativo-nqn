@@ -232,3 +232,37 @@ def test_a_sheet_with_no_escalafon_answers_for_none():
 
     graph = Graph({"sheet:M:1:0": {"kind": "sheet"}}, ())
     assert _escalafon_of(graph, ["sheet:M:1:0"]) is None
+
+
+def test_the_other_half_of_the_same_licence_is_support():
+    """The Régimen splits a licence over two articles of the same inciso.
+
+    `6:g` sets the days and `7:g` the pay. The Manual's sheet cites the
+    second, so a `days` of «Diez (10) días» cited an article where no ten
+    appears. Measured: 13 of 34 day-counts cited no article holding their
+    own number.
+    """
+    graph = Graph(
+        {
+            "sheet:M:63:0": sheet(63, days="Diez (10) días"),
+            "provision:ANEXO_II:7:g": {"kind": "provision"},
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:7:g", "l.json"),
+            Edge("conditions", "provision:ANEXO_II:6:g", "provision:ANEXO_II:7:g", "r.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "sheet:M:63:0"), Case(asked="x"))
+    assert "provision:ANEXO_II:6:g" in made.fields["days"].support
+
+
+def test_the_same_inciso_rule_is_what_separates_the_two():
+    """Same inciso, different article is one licence; same article,
+    different inciso is two."""
+    from kg.ficha import _same_inciso
+
+    assert _same_inciso("provision:ANEXO_II:6:g", "provision:ANEXO_II:7:g")
+    assert not _same_inciso("provision:ANEXO_II:4:b", "provision:ANEXO_II:4:e")
+    assert not _same_inciso("provision:ANEXO_II:6:g", "provision:EPCAPP:6:g")
+    assert not _same_inciso("provision:ANEXO_II:6:g", "provision:ANEXO_II:6:g")

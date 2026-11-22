@@ -242,12 +242,54 @@ def _escalafon_of(graph: Graph, sheets: list[str]) -> str | None:
 
 
 def _grounds_of(graph: Graph, sheets: list[str]) -> tuple[str, ...]:
-    """The provisions those sheets name as their own ground.
+    """The provisions those sheets name as their own ground, plus what conditions them.
 
-    Those and not every provision the closure reached: the condition on
-    a neighbouring licence is in the closure and holds up nothing here.
+    Not every provision the closure reached — the condition on a
+    *neighbouring* licence is in the closure and holds up nothing here.
+    **One** hop over `conditions`, which in this corpus is not a neighbour
+    at all but the other half of the same licence.
+
+    The Régimen splits a licence across two articles of the same inciso:
+    `ANEXO_II:6:g` sets the days («Matrimonio: — Del agente: diez (10)
+    días laborables») and `ANEXO_II:7:g` the pay («serán concedidas con
+    goce de haberes»). The Manual's sheet cites the second. So a `days`
+    column read «Diez (10) días» and cited an article where no ten
+    appears, and a director following the citation did not find the
+    number.
+
+    Measured before widening it: of the 34 day-counts with a digit and a
+    declared ground, **13 cited no article containing it**; one hop over
+    `conditions` brings that to 10. And the hop stays inside the licence —
+    of the 8 provisions it adds across all 86 sheets, **8 are the same
+    inciso as what the sheet declared and 0 are a different one**, so the
+    worry about neighbours does not materialise here. The guard below
+    keeps it that way if the corpus changes.
     """
-    return tuple(
-        sorted({edge.end for edge in graph.edges
-                if edge.kind == "grounded_in" and edge.start in sheets})
-    )
+    declared = {edge.end for edge in graph.edges
+                if edge.kind == "grounded_in" and edge.start in sheets}
+    conditioning = {
+        other
+        for edge in graph.edges if edge.kind == "conditions"
+        for near, other in ((edge.start, edge.end), (edge.end, edge.start))
+        if near in declared and _same_inciso(near, other)
+    }
+    return tuple(sorted(declared | conditioning))
+
+
+def _same_inciso(one: str, other: str) -> bool:
+    """Whether two provision ids are the same inciso of the same norm.
+
+    This is the line between the two halves of one licence and the
+    neighbouring licence next to it, and both exist as `conditions` edges:
+
+      `ANEXO_II:6:g` -> `ANEXO_II:7:g`   same inciso, the days and the pay
+      `ANEXO_II:4:b` -> `ANEXO_II:4:e`   same article, two licences
+
+    Only the first is support. Measured over the 86 sheets, the hop adds
+    8 provisions and all 8 are the first kind — but the corpus can change
+    and the second kind would cite a licence the ficha is not about.
+    """
+    here, there = one.split(":"), other.split(":")
+    if len(here) < 4 or len(there) < 4:
+        return False
+    return here[1] == there[1] and here[3] == there[3] and here[2] != there[2]
