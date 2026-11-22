@@ -1423,12 +1423,12 @@ Es exactamente el fallo que `Ficha.answered_for` existe para impedir, perdonado 
 ```
 acierta                            45
 FICHA EQUIVOCADA                    8      precision 85%
-sin hoja — contesta desde la ley   24      el Manual no documenta esa licencia
+sin hoja — contesta desde la ley   24      `[!]` ver §M24: NO es que el Manual no la documente
 sin entrada en el grafo            22      el recuperador no llega
 FICHA DE OTRO ESCALAFON             0
 ```
 
-Los 45/8 son **idénticos** a los de §M19, que es lo que había que verificar al cambiar el puntaje. Las 46 abstenciones de §M19 eran **24 de cobertura del corpus y 22 de recuperación**, y eso dice dónde rinde trabajar: el primer grupo no lo arregla ningún retriever.
+Los 45/8 son **idénticos** a los de §M19, que es lo que había que verificar al cambiar el puntaje. `[!]` **Y la lectura que seguía era equivocada.** Decía que las 46 abstenciones eran «24 de cobertura del corpus y 22 de recuperación», y que al primer grupo no lo arreglaba ningún retriever. **§M24 lo midió: las 42 de hoy son todas de recuperación.** Ninguna entró a la provisión correcta, y las 99 provisiones objetivo tienen hoja. El nombre de la categoría —«contesta desde la ley»— sugiere un hueco del Manual y describe un error del recuperador.
 
 `[v]` **El patrón, que es el que vale para el informe.** Las cuatro copias divergieron por la misma causa: eran correctas cuando se escribieron y ninguna declaró de qué dependía. `(artículo, inciso)` **era** clave única con un solo estatuto; el prefijo **no dañaba** hasta que dos hojas compartieron raíz. Un supuesto que no es una guarda que dispara no existe, porque no se puede revisar lo que no está escrito.
 
@@ -1604,6 +1604,57 @@ De los **112 campos** que la mayoría estricta contesta y antes quedaban en blan
 **G. Lo que queda, y en qué orden** `[v]`. La otra mitad de los 60 —hojas de títulos distintos— **sí** necesita que la pregunta elija, y para eso hay que hacer recuperables las hojas: darle `text` a sus registros, una rama en `node_of` que devuelva `sheet_id`, y sumar la capa a `RETRIEVABLE` más re-encodear. Dos advertencias: **`load_corpus` descarta en silencio los registros sin `text`**, así que agregar la capa hoy cargaría cero hojas sin decir nada; y `tests/unit/test_hybrid.py` fija la exclusión con un `assert`, que hay que reescribir con su razón.
 
 Y el riesgo, que se mide y no se supone: hoy el sistema **abstiene** ante ambigüedad, y entrando por hoja `fill` contesta de esa hoja sola y se saltea la fusión de hermanas. El cambio convierte «me callo ante la duda» en «me comprometo con lo que eligió el recuperador». **Se evalúa por tasa de ficha equivocada, no por cobertura.** Y no se puede validar con el set de 99, porque sus preguntas **son** texto de la hoja (§M21 §F): hace falta primero la muestra en registro real, la misma que calibraría el piso de §M22.
+
+### M24 — Las 42 abstenciones, una por una
+
+**Pregunta**: §M22 estableció que los 99 casos son contestables, así que las abstenciones son fallos. ¿Fallos de qué?
+
+**A. Tres causas, y ninguna es la que decía §M20** `[m]`:
+
+```
+20  [sin hoja]      entró a OTRO nodo, y ése no tiene hoja
+14  [sin entrada]   volvieron 5 páginas cosechadas, ninguna puede ser nodo
+ 8  [sin entrada]   trajo nombres del Estatuto, que no tiene nodos en el grafo
+```
+
+`[!]` **«Sin hoja — contesta desde la ley» nunca significa que el Manual no documente la licencia.** Medido: de los 20, **0 entraron a la provisión correcta** y las 99 provisiones objetivo **tienen** hoja. El nombre de la categoría sugiere un hueco del corpus y describe un error del recuperador. §M20 §C leía esas 24 como «cobertura del corpus, no lo arregla ningún retriever», y es lo contrario: lo arregla exactamente un retriever.
+
+**B. Y 40 de las 42 son dos formas de pregunta que no son preguntas** `[m]`:
+
+| forma | n | acierta | errada | abstiene | **contesta** |
+|---|---:|---:|---:|---:|---:|
+| `titulo` | 48 | 42 | 4 | 2 | **96%** |
+| `nota` | 18 | 3 | 2 | 13 | **28%** |
+| `documento` | 33 | 4 | 2 | 27 | **18%** |
+
+```
+[documento]  'Form. N* 003 Certificado * Médico'
+[documento]  'MA Formulario de justificacion N* 004 Fotocopia...'
+[nota]       'En aquellos casos en que el agente cumpla funciones...'
+```
+
+**La forma `documento` es la lista de papeles a adjuntar, no una pregunta.** Nadie escribe eso; escribe «qué papeles necesito». Sus palabras —`Form`, `Certificado`, `Fotocopia`— son machuque administrativo que aparece en todo el corpus cosechado, y de ahí las 14 que vuelven con cinco páginas cosechadas. Y `nota` es prosa legal genérica que casa con cualquier artículo vecino: pide `ANEXO_II:4:a` y entra a `5:c`.
+
+Es §M21 §F hecho concreto: **la tasa de abstención es sobre todo un problema de la muestra**, no del sistema. Y el otro filo del mismo cuchillo: `titulo` contesta el 96% **porque es el título literal de la hoja**, el consulta más fácil posible. El registro real está en el medio y sigue sin medir.
+
+**C. El tercer camino: 231 de 284 provisiones no tienen ficha** `[m]`:
+
+```
+provisiones del grafo         284
+  llegan a una hoja            53
+  NO llegan a ninguna         231   (79 del Anexo II · 152 del EPCAPP)
+  de esas, con texto propio   231   todas
+```
+
+**El 81% de las provisiones enruta por la rama «contestar desde la ley»**, que existe en `answer.py` desde #27, y hasta §M24 **no tenía un solo test** —`grep` en `tests/` no encontraba nada— ni una sola medición: **0 de los 99 casos tienen objetivo sin hoja**, porque `cases.py` deriva de `grounded_in` y eso solo produce provisiones **con** hoja. Código sin red sobre cuatro quintos del grafo.
+
+Queda cubierto con 7 tests: que una provisión sin ficha **contesta** en vez de callarse, que el motivo distingue «el Manual no documenta esto» de «las hojas lo dejan en blanco» —un hueco del corpus contra un hueco del Manual, y juntarlos pierde cuál se puede conseguir—, que `supports` vuelve vacío (que es lo que hace que el veredicto sea abstención), y que el texto de la norma llega en `passages`. Cuatro mutantes muertos.
+
+**D. Por qué una hoja virtual sería el arreglo equivocado** `[v]`. La idea es tentadora: si la provisión no tiene ficha, inventarle una para contestar algo. Pero de los 20 casos «sin hoja», **los 20 entraron a la provisión equivocada**. Asignarles una hoja convertiría 20 silencios en **20 respuestas confiadas y erradas**, que es el fallo que §C2 llama *misgrounded* y el que el proyecto entero está construido para evitar. Para esos 20 el arreglo es la recuperación. La hoja virtual no existe; lo que sí existe —y vale— es **mostrar el texto de la norma diciendo que del trámite no se sabe nada**, que es lo que ya hace la rama.
+
+**E. Una trampa para la épica ④** `[v]`. `Ficha.complete` es `set(fields) | set(unanswered) == set(LICENCE_FIELDS)`, y `fill` siempre asigna las doce columnas a un lado o al otro: **es verdadero por construcción, también para la ficha que no contestó nada**. `arquitectura.html` §8 ata una regla de emisión a `cobertura_completa`, y esa regla pasaría siempre. Queda fijado con un test que lo dice en su nombre, para que el portón de la ④ no se apoye ahí.
+
+**F. Lo que falta medir** `[v]`: casos de evaluación cuyo objetivo **no** tenga hoja. Hoy son cero y no salen de `grounded_in`; hay que derivarlos de las 231 provisiones sueltas. Sin ellos, el camino que cubre el 81% de las provisiones tiene tests pero ningún número.
 
 ---
 
