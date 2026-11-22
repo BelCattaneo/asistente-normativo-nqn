@@ -33,7 +33,12 @@ from kg.query import closure  # noqa: E402
 from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave  # noqa: E402
 
 sys.path.insert(0, "scripts/measurements")
-from M11_hybrid_pipeline import BY_HAND, TOP, derived, node_of, targets  # noqa: E402
+from evaluation.sample import BY_HAND, derived, targets  # noqa: E402
+from kg.build import node_of  # noqa: E402
+
+#: Lo que llega al redactor. Propio de esta medición: importarlo de M11
+#: ataba un script a otro, y el muestreo ya vive en `src/evaluation`.
+TOP = 10
 
 
 def reachable(graph: Graph, nodes: list[str]) -> set[str]:
@@ -52,13 +57,13 @@ def main() -> None:
     graph, hybrid = load(), Hybrid()
     print(f"corpus: {len(hybrid.records)} pasajes · grafo: {len(graph.nodes)} nodos\n")
 
-    for label, cases in (("escritas a mano", BY_HAND), ("derivadas del grafo", derived())):
+    for label, cases in (("escritas a mano", BY_HAND), ("derivadas del grafo", derived(graph))):
         exact = neighbourhood = complete = reaches_sheet = 0
         entries: list[int] = []
         phantom: list[int] = []
         total = 0
-        for question, node in cases:
-            wanted = targets(hybrid, node)
+        for question, node in ((c.question, c.node) for c in cases):
+            wanted = targets(hybrid.records, node)
             if not wanted:
                 continue
             total += 1

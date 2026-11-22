@@ -30,7 +30,14 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import load, node_of  # noqa: E402
+from evaluation.sample import (  # noqa: E402
+    BY_HAND,
+    derived,
+    targets,
+    unreachable,
+    untitled,
+)
+from kg.build import Graph, load  # noqa: E402
 from rag.retrievers.hybrid import (  # noqa: E402
     PER_ARM,
     RERANKER,
@@ -39,22 +46,6 @@ from rag.retrievers.hybrid import (  # noqa: E402
     fuse,
     weave,
 )
-
-#: Written as a director writes them: «me caso el mes que viene» against
-#: «matrimonio del agente». The point is that no word is shared.
-#:
-#: The target is the **node** the answer lives in and not an `(article,
-#: inciso)` pair, which was the first version and assumed one statute.
-#: With the EPCAPP in the corpus there are two that number from 1, so a
-#: pair names a passage in each and the resolver had to pick a layer by
-#: hand — which it did, silently, by requiring `regimen`.
-BY_HAND = [
-    ("un profesor fue convocado a un torneo, que licencia le corresponde",
-     "provision:ANEXO_II:7:h"),
-    ("me caso el mes que viene, cuantos dias me dan", "provision:ANEXO_II:6:g"),
-    ("tengo que rendir una materia de la facultad", "provision:ANEXO_II:6:c"),
-    ("mi mama esta internada y tengo que acompanarla", "provision:ANEXO_II:4:e"),
-]
 
 #: What reaches the drafter. Read together with `WINDOW`, which is what
 #: reaches the reranker: a case inside the window and outside the top ten is
@@ -65,49 +56,6 @@ TOP = 10
 #: The cap the rubric prescribes, kept here as the rejected alternative. The
 #: measurement is the only record of why it was rejected.
 CAP = 3
-
-
-def derived() -> list[tuple[str, str]]:
-    """The cases the graph already knows, so the sample is not four by hand.
-
-    One per `grounded_in` edge, deduplicated by (title, target). Reading
-    the **edge's target node** rather than its article and inciso is what
-    keeps the two statutes apart: 15 of the 46 edges now point into the
-    EPCAPP, and the first version of this function turned them into
-    `(article, inciso)` pairs that the resolver then dropped for not
-    being in the Regimen — **13 cases discarded without a word**, while
-    the sample still reported 24.
-    """
-    graph = load()
-    seen, found = set(), []
-    for edge in graph.edges:
-        if edge.kind != "grounded_in":
-            continue
-        case = (graph.nodes[edge.start].get("title"), edge.end)
-        if case[0] and case not in seen:
-            seen.add(case)
-            found.append(case)
-    return found
-
-
-def targets(hybrid: Hybrid, node: str) -> set[int]:
-    """Which corpus positions **are** that node — and only those.
-
-    Keyed by the node's name, which is what the first version of this
-    measurement got wrong twice. It matched on `(article, inciso)` over
-    the whole corpus, so the Estatuto's own `Art. 6°` counted: 17
-    unrelated passages were targets for `LICENCIA PARA AUSENTARSE DEL
-    PAIS`, 16 for `SERVICIO MILITAR` and 16 for `LICENCIA ORDINARIA`, and
-    reaching any one scored as a hit. Narrowing it to `regimen` fixed
-    that and created the next error: the EPCAPP arrived and its 15 cases
-    were dropped for not being in the Regimen.
-
-    `provision_id` settles both, because it is the name the graph itself
-    uses — annex or statute, article, inciso, and nature. Still a set:
-    one provision can be split over more than one record, and reaching
-    any of them is reaching it.
-    """
-    return {i for i, r in enumerate(hybrid.records) if node_of(r) == node}
 
 
 def dropped(order: list[int], records: list[dict], cap: int = CAP) -> list[int]:
@@ -172,8 +120,8 @@ def run(hybrid: Hybrid, cases: list, name: str) -> None:
     variants: dict[str, list[int | None]] = {}
     harvested: dict[str, int] = {}
     offered: dict[str, int] = {}
-    for question, node in cases:
-        wanted = targets(hybrid, node)
+    for question, node in ((c.question, c.node) for c in cases):
+        wanted = targets(hybrid.records, node)
         if not wanted:
             continue
         lexical = hybrid.lexically(question, PER_ARM)
@@ -264,8 +212,8 @@ def tokenisers(hybrid: Hybrid, cases: list, name: str) -> None:
     for label, tokenise in ways.items():
         index = BM25Okapi([tokenise(r["text"]) for r in hybrid.records])
         places = []
-        for question, node in cases:
-            wanted = targets(hybrid, node)
+        for question, node in ((c.question, c.node) for c in cases):
+            wanted = targets(hybrid.records, node)
             if not wanted:
                 continue
             scores = np.asarray(index.get_scores(tokenise(question)))
@@ -280,11 +228,30 @@ def tokenisers(hybrid: Hybrid, cases: list, name: str) -> None:
     print()
 
 
+def report(hybrid: Hybrid, graph: Graph, by_hand: list, from_graph: list) -> None:
+    """What the sample lost before a single variant runs.
+
+    Both loops below skip a case with no corpus position, and skipping in
+    silence is how this measurement reported 24 cases while resolving 11.
+    """
+    print(f"muestra: {len(by_hand)} a mano · {len(from_graph)} derivadas del grafo")
+    if blank := untitled(graph):
+        print(f"  {len(blank)} hojas sin título, no se pueden preguntar")
+    for label, cases in (("a mano", by_hand), ("derivadas", from_graph)):
+        if absent := unreachable(hybrid.records, cases):
+            print(f"  {label}: {len(absent)} sin pasaje recuperable, fuera del puntaje")
+            for case in absent:
+                print(f"      {case.node}  ({case.question[:46]})")
+    print()
+
+
 def main() -> None:
     hybrid = Hybrid(reranker=RERANKER)
     print(f"corpus: {len(hybrid.records)} pasajes retornables\n")
     shape(hybrid)
-    by_hand, from_graph = BY_HAND, derived()
+    graph = load()
+    by_hand, from_graph = BY_HAND, derived(graph)
+    report(hybrid, graph, by_hand, from_graph)
     run(hybrid, by_hand, "escritas a mano (ninguna comparte palabra con su respuesta)")
     run(hybrid, from_graph, "derivadas del grafo (el título de la hoja vs. su artículo)")
     tokenisers(hybrid, from_graph, "derivadas del grafo")
