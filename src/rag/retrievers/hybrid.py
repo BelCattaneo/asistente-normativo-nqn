@@ -45,10 +45,27 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-#: The models M10 settled on. The dense one is asymmetric and the
-#: prefixes are part of it, so they travel together: a name without its
-#: prefixes is an invitation to use it wrong.
-DENSE = "intfloat/multilingual-e5-large"
+#: The dense arm. Asymmetric, and the prefixes are part of it, so they
+#: travel together: a name without its prefixes is an invitation to use it
+#: wrong.
+#:
+#: **It was `e5-large` and §M19 changed it.** §M10 compared five embedders
+#: and chose the large one over this by 24 of 24 against 23 of 24 — the
+#: criterion being how many cases fall inside the 30-candidate window the
+#: reranker reads. That criterion died when §M19 measured the operating
+#: point at **5** candidates with the reranker **on**, and remeasured
+#: against what the system actually produces:
+#:
+#:                    aciertos   erradas   precisión   dim
+#:   e5-large            44        10         81%      1024
+#:   e5-base             45         8         85%       768
+#:   mpnet-base-v2       45        11         80%       768
+#:
+#: The base model **dominates** the large one — more right, fewer wrong —
+#: at two thirds of the dimensions, so the switch costs nothing. §M10 was
+#: right under its own question and wrong for the system, which is the
+#: third time in this project that the question decided the answer.
+DENSE = "intfloat/multilingual-e5-base"
 ASK, SAY = "query: ", "passage: "
 #: The multilingual cross-encoder M5 chose over the cátedra's English one.
 #: Available and **not the default**. It has now been measured in three

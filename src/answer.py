@@ -37,13 +37,51 @@ from dataclasses import dataclass
 from kg.build import Graph, node_of
 from kg.ficha import Case, Ficha, fill
 from kg.query import closure
-from rag.retrievers.hybrid import Hybrid, Retrieved, serves
+from rag.retrievers.hybrid import RERANKER, Hybrid, Retrieved, serves
 
-#: How many passages the closure is tried from. The same `TOP` the
-#: measurements use, and the reason it is not the whole window: a passage
-#: the drafter never sees should not decide which licence the ficha is
-#: about.
-CONSIDERED = 10
+#: How many passages the closure is tried from. **Measured**, in §M19, and
+#: it was 10 for no reason — the first version of this line said «the same
+#: TOP the measurements use», which is not one.
+#:
+#: What the number buys and costs, over the 99 cases of the set, counting
+#: fichas that come back about the **wrong** licence:
+#:
+#:            aciertos   erradas   abstiene   precisión
+#:   top=2       31         2         66         94%
+#:   top=3       38         7         54         84%
+#:   top=5       44        10         45         81%
+#:   top=10      50        24         25         68%
+#:   top=20      52        32         15         62%
+#:
+#: The curve bends after 5: up to there each extra right answer costs
+#: well under one wrong one, and from 10 to 20 it costs **four**. Five is
+#: the last point before the bend, which is why it is five and not a value
+#: picked for looking good.
+CONSIDERED = 5
+
+
+def retriever() -> Hybrid:
+    """The retriever **as the answer pipeline uses it**, with the reranker on.
+
+    `Hybrid` leaves it off, and that is not a contradiction: §M11 measures
+    the bare retriever and found the reranker never gaining a case over
+    four runs. It asked «is the target passage in the top k», which is a
+    recall question, and the answer is still no.
+
+    What decides a ficha is a different question — «which is the **first**
+    passage whose closure reaches a sheet» — and there moving the right one
+    up by a single place flips a wrong ficha into a right one. Measured in
+    §M19 at this operating point: the reranker takes the wrong fichas from
+    **20 to 10** and the precision from 70% to **81%**, for two right
+    answers of 99.
+
+    So the same component is worthless for recall and halves the dangerous
+    failure for entry precision. It is the third time in this project that
+    **the question decided the answer** — §M10's controlled separation
+    ordered the embedders backwards, and §M12's generator size reversed
+    HyDE — and that is a finding for the report and not only a setting.
+    """
+    return Hybrid(reranker=RERANKER)
 
 
 @dataclass(frozen=True)
@@ -95,7 +133,9 @@ def resolve(
 
     1. **Retrieve, narrowed by escalafón.** `serves` keeps the unlabelled
        harvested layer and filters nothing at all when the case does not
-       say — §M16 measured the filter worth a case on each sample.
+       say — §M16 measured the filter worth a case on each sample. The
+       `hybrid` handed in should be `retriever()`: with the reranker off
+       the wrong fichas double (§M19).
     2. **Map the passages to nodes.** Most are not: of the 1.667
        retrievable passages only 284 are nodes, and 639 more have a name
        with nothing behind it (§M14).

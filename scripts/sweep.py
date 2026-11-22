@@ -36,7 +36,7 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-from answer import resolve  # noqa: E402
+from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
@@ -52,17 +52,29 @@ CUTS = (5, 10, 20)
 
 
 def passage_ids(hybrid: Hybrid) -> list[str]:
-    """Un nombre estable por pasaje, para que los rankings se puedan comparar.
+    """Un nombre **único** por pasaje, para que los rankings se comparen.
 
-    El nodo del grafo cuando existe, y `capa:posición` cuando no: de los
-    1.667 pasajes recuperables, 284 son nodos y el resto no, y un ranking que
-    solo nombrara los nodos no podría decir en qué puesto cayó el objetivo.
+    El nodo del grafo cuando lo identifica sin ambigüedad, y `capa:posición`
+    cuando no. Las dos mitades de esa condición hacen falta:
+
+    El nodo, porque el brazo D inyecta nombres de nodo en su ranking y tienen
+    que coincidir con el conjunto relevante.
+
+    Y la posición, porque **el nombre de nodo no siempre es único**: medido,
+    399 de los 1.667 pasajes comparten uno con otro, todos del Estatuto, y
+    `provision:Ley_14.473:168:-:reglamentacion` lo comparten **43** — esa
+    reglamentación son 43 ítems numerados y `provision_id` no tiene lugar
+    para el ítem. Hoy no afecta ninguna métrica porque los objetivos del set
+    son provisiones del Régimen y del EPCAPP, y cero ids relevantes
+    colisionan; mordería en cuanto el Estatuto entre al grafo, que es lo que
+    §F lista como el próximo trabajo.
     """
-    out = []
-    for position, record in enumerate(hybrid.records):
-        node = node_of(record)
-        out.append(node if node else f"{record['corpus']}:{position}")
-    return out
+    names = [node_of(record) for record in hybrid.records]
+    once = {name for name in names if name and names.count(name) == 1}
+    return [
+        name if name in once else f"{record['corpus']}:{position}"
+        for position, (record, name) in enumerate(zip(hybrid.records, names, strict=True))
+    ]
 
 
 def relevant_for(case: dict, names: list[str], hybrid: Hybrid) -> set[str]:
@@ -94,7 +106,18 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
     métrica de IR captura: una ficha completa de la licencia equivocada
     puntúa igual que una correcta en Recall@k.
     """
-    answer = resolve(Case(asked=case["asked"], escalafon=case.get("escalafon")), graph, hybrid)
+    # Dos llamadas y no una, porque miden cosas distintas.
+    #
+    # El **ranking** se arma con `max(CUTS)` pasajes para que R@20 se pueda
+    # comparar contra el del brazo C, que ve 20. Con el default el brazo D
+    # veía la mitad y la comparación era un handicap disfrazado.
+    #
+    # La **ficha** se arma con `CONSIDERED`, que es el punto de operación que
+    # §M19 fijó. Informarla a 20 diría que el sistema emite 32 fichas
+    # equivocadas cuando en su configuración emite 10.
+    asked = Case(asked=case["asked"], escalafon=case.get("escalafon"))
+    answer = resolve(asked, graph, hybrid, top=max(CUTS))
+    emitted = resolve(asked, graph, hybrid, top=CONSIDERED)
     ranked: list[str] = []
     for found in answer.passages:
         name = node_of(found.record)
@@ -109,7 +132,7 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
 
     sheets = {
         graph.nodes[s].get("title")
-        for s in (answer.ficha.supports if answer.ficha else ())
+        for s in (emitted.ficha.supports if emitted.ficha else ())
         if graph.nodes.get(s, {}).get("kind") == "sheet"
     }
     expected = case["expects"]["title"]
@@ -123,8 +146,8 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
     return {
         "ranked": ranked[: max(CUTS)],
         "ficha": verdict,
-        "by_elimination": answer.by_elimination,
-        "notes": list(answer.notes),
+        "by_elimination": emitted.by_elimination,
+        "notes": list(emitted.notes),
     }
 
 
@@ -134,7 +157,7 @@ ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str]], dict]] = {
 }
 
 
-def report(rows: list[dict], arm: str) -> str:
+def report(rows: list[dict], arm: str) -> str:  # noqa: C901
     """Las métricas de la rúbrica, por forma de pregunta y en total.
 
     Separadas por forma porque §M11 ya midió que las muestras fáciles y las
@@ -161,8 +184,22 @@ def report(rows: list[dict], arm: str) -> str:
             + f"   {mean_mrr:.2f}"
         )
     if any("ficha" in r for r in rows):
-        tally = Counter(r["ficha"] for r in rows if "ficha" in r)
-        lines.append("    ficha: " + " · ".join(f"{k} {v}" for k, v in sorted(tally.items())))
+        # Las conversaciones aparte de las preguntas sueltas. Un caso que
+        # espera un `pedir_dato` prueba **si el sistema pregunta**, y
+        # puntuarlo por su respuesta es puntuar otra cosa — mide bien una
+        # pregunta que el caso nunca hizo. Hasta que la épica ④ pueda
+        # preguntar, se corren igual y se reportan separadas.
+        for kind, group in (
+            ("pregunta suelta", [r for r in rows if not r["conversation"]]),
+            ("conversación — espera pedir_dato", [r for r in rows if r["conversation"]]),
+        ):
+            if not group:
+                continue
+            tally = Counter(r["ficha"] for r in group if "ficha" in r)
+            lines.append(
+                f"    ficha · {kind} ({len(group)}): "
+                + " · ".join(f"{k} {v}" for k, v in sorted(tally.items()))
+            )
     missing = sum(1 for r in rows if not r["relevant"])
     if missing:
         lines.append(
@@ -173,7 +210,10 @@ def report(rows: list[dict], arm: str) -> str:
 
 
 def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
-    graph, hybrid = load(), Hybrid()
+    # `retriever()` y no `Hybrid()`: el punto de operación del pipeline
+    # lleva el reordenador, que §M19 midió partiendo a la mitad las
+    # fichas equivocadas.
+    graph, hybrid = load(), retriever()
     names = passage_ids(hybrid)
     run = ARMS[arm]
     rows: list[dict] = []
@@ -186,6 +226,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
         row = {
             "id": case["id"],
             "form": case["form"],
+            "conversation": bool(case.get("turns")),
             "relevant": sorted(relevant),
             "mrr": mrr(found["ranked"], relevant),
             **{f"recall@{k}": recall_at_k(found["ranked"], relevant, k) for k in CUTS},

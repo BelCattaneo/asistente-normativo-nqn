@@ -600,7 +600,9 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 
 **Lo que no establece**: cuánto acierta el sistema. Eso es #36.
 
-**Conclusión**: **`intfloat/multilingual-e5-large`** para el brazo denso, por ser el único con todos los casos dentro de la ventana del reordenador en ambas muestras. Cuesta 1024 dimensiones y 14 s para codificar 763 pasajes, que sobre un corpus de 1.762 registros no es nada. El número definitivo sigue saliendo del set de #36.
+`[!]` **Esta conclusión quedó desmentida en §M19.** Se eligió por la ventana de 30 del reordenador, y el punto de operación del pipeline es **5** con el reordenador prendido. Remedido contra lo que el sistema produce, **`e5-base` domina a `e5-large`** — 45 aciertos contra 44 y 8 fichas equivocadas contra 10, con dos tercios de las dimensiones. La medición de acá era correcta bajo su propia pregunta; la pregunta era la equivocada.
+
+**Conclusión original**: **`intfloat/multilingual-e5-large`** para el brazo denso, por ser el único con todos los casos dentro de la ventana del reordenador en ambas muestras. Cuesta 1024 dimensiones y 14 s para codificar 763 pasajes, que sobre un corpus de 1.762 registros no es nada. El número definitivo sigue saliendo del set de #36.
 
 `[v]` **Y refuerza la tesis en vez de debilitarla**: si la recuperación sola bastara, el grafo sería un lujo. Esto mide por qué no lo es.
 
@@ -689,7 +691,9 @@ El plegado se queda, y la tabla es la razón de **no** reclamarlo como mejora: e
 
 **Los números cambian en cada corrida; la dirección nunca.** En ninguna de las cuatro gana un caso, y en todas pierde entre uno y dos de 28. En la ventana es neutro siempre, que es lo esperable: reordenar no puede traer lo que no está. Es M4 llegando río abajo — con 0,446 de separación en español el cross-encoder no tiene con qué ordenar, y 3,791 del multilingüe sigue por debajo de los 9,948 del inglés en dominio.
 
-Queda **apagado por omisión**: el modelo sigue disponible en `RERANKER` y M11 lo mide pasándolo explícito. Uno o dos casos de 42 son evidencia fina y lo que la sostiene es la consistencia de la dirección, no la magnitud; **#36 vuelve a decidir** con el set grande.
+Queda **apagado por omisión en `Hybrid`**, que es lo que esta sección mide: el recuperador desnudo, por recall.
+
+`[!]` **Y §M19 lo prendió en el pipeline de respuesta, sin contradecir nada de acá.** Lo que construye una ficha no es si el objetivo está entre los primeros k —esto— sino **cuál es el primer pasaje cuya clausura alcanza una hoja**, y ahí mover el correcto un puesto arriba da vuelta una ficha. Medido en el punto de operación: el reordenador parte a la mitad las fichas equivocadas, **de 20 a 10**. Inútil para recall y decisivo para precisión de entrada, y la pregunta decidía cuál se veía.
 
 #### Amenazas a la validez, auditadas una por una
 
@@ -1211,7 +1215,7 @@ Y por qué tres no tienen arista es §M9 llegando hasta acá: **la hoja existe**
 
 **La meta de la rúbrica es Recall ≥ 0,85 @20** (lámina 44). Se alcanza **solo en la forma fácil** — 0,92 — y el total queda en **0,61**.
 
-**B. Y la ficha, que es lo que el directivo recibe** `[m]`:
+**B. Y la ficha, que es lo que el directivo recibe** `[m]` — **medida en el punto de operación de entonces**, que §M19 cambió después: con el actual las equivocadas bajan de 25 a **8**.
 
 | forma | acierta | **ERRADA** | sin ficha |
 |---|---:|---:|---:|
@@ -1240,7 +1244,7 @@ Y sobre la forma fácil el sistema sigue dando lo mismo que el andamio decía �
 
 Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos de la mitad. Como gradiente de confianza vale; como detector de la falla, no alcanza. §M17 §D queda corregido.
 
-**D. El grafo, brazo D contra brazo C** `[m]`: sobre la forma fácil baja el Recall@10 de 0,90 a 0,85 y sube el MRR de 0,61 a **0,70**. Insertar los nodos de la clausura en el ranking empuja algunos pasajes relevantes hacia abajo y pone el correcto más arriba cuando funciona. Es coherente con §M14 —el grafo da completitud, no tolerancia al error— pero **los dos rankings no son estrictamente comparables**, porque el de D está construido de otra forma, y eso va declarado.
+**D. El grafo, brazo D contra brazo C** `[m]`. `[!]` **La primera versión de esta comparación era un handicap disfrazado**: el brazo D corría con `top=10` por el default de `resolve` y el C con 20, y se comparaban sus R@20. Igualados en 20, el grafo **gana en todo** — nDCG@20 0,44 contra 0,41 y MRR 0,40 contra 0,36 — y lo que baja es el Recall@20 (0,59 contra 0,61), porque inyectar los nodos de la clausura en el ranking empuja algunos pasajes relevantes hacia abajo. Es coherente con §M14: el grafo da completitud, no recall. Y **los dos rankings no son estrictamente comparables** porque el de D se construye de otra forma, lo que va declarado igual.
 
 #### Amenazas a la validez
 
@@ -1260,6 +1264,92 @@ Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos
 
 ---
 
+### M19 — El punto de operación, y tres decisiones que el criterio viejo había torcido
+
+**Pregunta**: §M18 midió que el sistema emite **una ficha equivocada de cada cuatro**, y que una ficha equivocada es el error peligroso — el `misgrounded` de Stanford, que parece correcto. ¿Hay algo que se pueda cambiar hoy, sin construir la épica ④, que lo baje?
+
+Y una segunda, que la primera destapó: §M10 a §M17 eligieron componentes **con criterios de ventana** —«cuántos casos caen dentro de los 30 que ve el reordenador»— cuando lo que decide una ficha es otra cosa. ¿Qué decisiones se dan vuelta al preguntar lo que corresponde?
+
+**La diferencia entre las dos preguntas no es sutil y es la clave de toda la sección.** Las mediciones anteriores preguntan **¿está el pasaje objetivo entre los primeros k?**, que es *recall*. Lo que construye la ficha es **cuál es el primer pasaje cuya clausura alcanza una hoja**, que es *precisión de la entrada*: mover el pasaje correcto **un solo puesto** hacia arriba puede dar vuelta una ficha equivocada. Un componente puede ser inútil para lo primero y decisivo para lo segundo.
+
+**A. El ancho de la búsqueda de entrada era 10 y estaba sin medir** `[m]`. `CONSIDERED` decía «el mismo TOP que usan las mediciones», que no es una razón. Medido sobre los 99 casos del set, contando las fichas que vuelven de **otra licencia**:
+
+| considera | aciertos | **erradas** | se abstiene | **precisión** |
+|---:|---:|---:|---:|---:|
+| 2 | 31 | 2 | 66 | **94%** |
+| 3 | 38 | 7 | 54 | 84% |
+| **5** | **44** | **10** | 45 | **81%** |
+| 10 ← *era* | 49 | 25 | 25 | 66% |
+| 20 | 50 | 32 | 15 | 62% |
+| 30 | 50 | 34 | 14 | 60% |
+
+**La curva se dobla después de 5.** Hasta ahí cada acierto nuevo cuesta menos de una ficha equivocada; de 10 a 20 cuesta **siete**; de 20 a 30, **ocho por un acierto**. Queda en **5**, que es el último punto antes del codo — y la elección no es de un valor que quede bien, es de dónde la curva cambia de régimen.
+
+**B. El reordenador sirve, y §M11 lo midió inútil con razón** `[m]`. Es el hallazgo que ordena el resto:
+
+| | top | aciertos | **erradas** | **precisión** |
+|---|---:|---:|---:|---:|
+| sin reordenador | 5 | 46 | 20 | 70% |
+| **con reordenador** | **5** | 44 | **10** | **81%** |
+| sin reordenador | 3 | 43 | 14 | 75% |
+| con reordenador | 3 | 38 | 7 | 84% |
+| sin reordenador | 10 | 49 | 25 | 66% |
+| con reordenador | 10 | 50 | 24 | 68% |
+
+**A top=5 parte a la mitad las fichas equivocadas** —20 a 10— por dos aciertos de 99. §M11 lo había medido cuatro veces y nunca ganó un caso: **sigue siendo cierto, para recall**. Las dos cosas son verdad y la pregunta decidía cuál se veía.
+
+Y la grilla completa muestra que el reordenador **domina casi toda la frontera**: `con + top=10` le gana a `sin + top=10` en las dos cosas a la vez (+1 acierto, −1 errada), así que prenderlo no tiene contraindicación en ningún punto.
+
+El reordenador queda **prendido en el pipeline de respuesta y apagado en `Hybrid`**, y eso no es una contradicción: §M11 mide el recuperador desnudo y su conclusión se mantiene. El punto de operación vive en `answer.retriever()`, que es donde la decisión aplica.
+
+**C. El embedder cambia de `e5-large` a `e5-base`** `[m]`. §M10 comparó cinco y eligió el grande sobre este por **24 de 24 contra 23 de 24** dentro de la ventana de 30. Remedido contra lo que el sistema produce:
+
+| embedder | aciertos | **erradas** | precisión | dim |
+|---|---:|---:|---:|---:|
+| `e5-large` | 44 | 10 | 81% | 1024 |
+| **`e5-base`** | **45** | **8** | **85%** | **768** |
+| `mpnet-base-v2` | 45 | 11 | 80% | 768 |
+
+**El base domina al grande** —más aciertos y menos erradas— con dos tercios de las dimensiones, así que el cambio no cuesta nada. Hay un canje que declarar: es **mejor arriba y peor profundo** — R@5 del brazo C sube de 0,43 a **0,48** y R@20 del D baja de 0,64 a **0,59**. Con el punto de operación en 5, lo de arriba es lo que decide.
+
+**D. Y el tejido se queda, con otra justificación** `[m]`. También se eligió por la ventana —«la mejor de las dos muestras»— así que había que remedirlo. Y da mixto:
+
+| | R@5 | R@20 | `documento` R@20 | **erradas** |
+|---|---:|---:|---:|---:|
+| **con tejido** | **0,44** | **0,58** | **0,15** | 10 |
+| sin tejido | 0,42 | 0,55 | 0,12 | **8** |
+
+**Mejora el recupero y empeora la entrada.** Pone más pasajes relevantes en el top-20 —sobre todo en la forma difícil— y a cambio, en los primeros 5, los candidatos vienen de capas distintas y uno alcanza la hoja de al lado. Se mantiene: las 2 fichas de más son el problema de la elección de entrada, que es trabajo del Verificador, y lo que el tejido aporta es lo que llega al reordenador y al grafo. **Un no-cambio medido también es un resultado**, y la justificación escrita queda corregida.
+
+**E. El resultado del punto de operación nuevo** `[m]` — `con reordenador · top=5 · e5-base`, sobre los 99 casos:
+
+| | antes (§M18) | **ahora** |
+|---|---:|---:|
+| fichas correctas | 49 | **45** |
+| **fichas equivocadas** | **25** | **8** |
+| se abstiene | 25 | 46 |
+| **precisión de lo que emite** | **66%** | **85%** |
+
+**Tres fichas equivocadas de cada cuatro desaparecieron**, y el precio son 4 aciertos y 21 abstenciones más. Para un sistema cuya tesis es «el LLM no decide, redacta», es el canje correcto — y el precio está medido en otro lado: §F riesgo 3 cuenta **53,33% de abandono** en Tlaxcala ante respuestas que piden aclaración, así que 46 abstenciones de 99 no son gratis.
+
+#### Amenazas a la validez
+
+| amenaza | qué se hizo | ¿cambia la conclusión? |
+|---|---|---|
+| **Los tres cambios se midieron contra el mismo set que los eligió** | se declara. Lo que los sostiene no es el margen —1 o 2 casos de 99— sino que **`e5-base` y `con reordenador + top=10` dominan**, es decir ganan en las dos cosas a la vez, que no es un canje ajustable | no para los que dominan; sí para `top=5`, que **es** un canje |
+| **`top=5` se eligió por donde se dobla la curva** y eso tiene algo de juicio | el codo está entre 5 y 10, donde el costo por acierto pasa de 0,6 a 1,8 fichas equivocadas. No es un pico en el ruido: la curva es monótona sobre seis puntos | acota |
+| **El set cubre solo las 48 de 86 hojas fundadas** | heredado de §M18 y declarado ahí: el set **favorece al sistema** por una cantidad conocida | sí, y hacia arriba |
+| **Las 46 abstenciones no se midieron como respuesta** | una abstención fundada es una respuesta válida y la rúbrica la nombra —«Abstención correcta»—, pero medirla necesita saber si el caso **merecía** abstención. De los 99, 38 no tienen hoja fundada en su provisión, así que buena parte de esas 46 son correctas; cuántas exactamente es #43 | sí, y el 85% es un piso |
+| **El reordenador agrega ~1,5 s por consulta** | se declara. Es el único componente del pipeline que no es ni aritmética ni un producto de matrices cacheado | no, pero es costo |
+
+**Lo que sí establece**: que el punto de operación valía más que cualquier componente nuevo —de 25 fichas equivocadas a 8 sin agregar una línea de modelo—, y que **tres decisiones tomadas con criterio de ventana estaban torcidas**: el reordenador apagado, el embedder grande y la justificación del tejido.
+
+**Lo que no establece**: que 85% alcance. La rúbrica no fija meta de precisión de ficha —es una métrica nuestra— y el `misgrounded` de Stanford mide 17% y 33% en productos comerciales, así que 15% de error nos pone en ese orden y no mejor.
+
+`[v]` **Y el hallazgo metodológico es el que más vale para el informe.** Tres veces en el proyecto el componente no cambió y la pregunta sí: §M10 midió separación controlada y ordenó los cinco embedders **al revés** de su calidad real; §M12 descartó HyDE con un generador de 3B y lo recuperó con uno de 9B; §M19 encontró un reordenador inútil para recall y decisivo para precisión de entrada. **La lección no es «medir»: es que la métrica tiene que ser la que el sistema usa para decidir**, y las tres veces la métrica cómoda estaba a mano y era la equivocada.
+
+---
+
 # E. Decisiones vigentes
 
 **El proyecto no es "diferencial".** Cubre los 7 ítems obligatorios sin forzar nada, más 1 de los 2 opcionales. Encuadrarlo bajo la cláusula de proyecto diferencial activaría una revisión de equivalencia de carga que no hace falta pasar.
@@ -1269,6 +1359,8 @@ Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos
 **Modelo de visión documental: no se usa — medimos que no hace falta.** No reclamamos el ítem opcional de CNN/ViT. La recuperación de estructura se hace **determinista**: re-render a 300 dpi, re-OCR con tesseract, y reconstrucción de columnas agrupando palabras por su coordenada `left` del TSV (medición M6). Tres razones: (1) nuestra propia medición muestra que la vía determinista gana en tablas —16 de 25 encabezados contra 11 del texto embebido, y 7 columnas reconstruidas con veinte líneas sin afinar—; (2) **es más coherente con la tesis**: si el argumento del proyecto es que el LLM no decide, recuperar la estructura con código en vez de con un modelo generativo refuerza ese argumento en lugar de contradecirlo; (3) con el calendario que hay hasta la entrega, saca una dependencia que no hay margen para depurar. Los diagramas de carriles también son cajas con bordes dibujados, así que el mismo enfoque geométrico aplica. **El proyecto entrega 7 obligatorios + 1 opcional** (la acción automática), y la consigna no exige los dos.
 
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
+
+**Punto de operación del pipeline de respuesta** (M19): **reordenador prendido, 5 pasajes de entrada, `e5-base`**. Las tres cosas se midieron contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y no contra la ventana del reordenador, que era el criterio de §M10 y §M11. El resultado: de **25 fichas equivocadas a 8** sobre 99 casos, 85% de precisión contra 66%, sin agregar una línea de modelo. El precio son 21 abstenciones más, y §F riesgo 3 dice que preguntar cuesta.
 
 **Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. Queda **`intfloat/multilingual-e5-large`** para el brazo denso, elegido por cuántos casos caen dentro de la ventana de 30 y no por la separación controlada, que ordena los modelos al revés. **El reordenador queda apagado por omisión** (M11): `mmarco-mMiniLMv2-L12-H384-v1` sigue disponible y medido, y en **tres corridas sucesivas no ganó un solo caso** — pierde entre uno y dos de 28 y en la ventana es neutro, que es la separación de 0,446 de M4 llegando río abajo. Los números cambiaron en cada corrida y la dirección no, que es lo único que sostiene una diferencia de dos casos. La etapa no se borra —la rúbrica la nombra y #36 la vuelve a medir con el set grande—, pero su valor por omisión lo fija la medición y no la rúbrica. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
 

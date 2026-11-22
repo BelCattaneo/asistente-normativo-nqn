@@ -26,7 +26,7 @@ import sys
 
 sys.path.insert(0, "src")
 
-from answer import CONSIDERED, resolve  # noqa: E402
+from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from kg.build import Graph, load  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from rag.retrievers.hybrid import Hybrid  # noqa: E402
@@ -114,7 +114,7 @@ def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], nam
 
 
 def main() -> None:
-    graph, hybrid = load(), Hybrid()
+    graph, hybrid = load(), retriever()
     from_graph = derived()
     expected = {node: title for title, node in from_graph}
     print(f"corpus: {len(hybrid.records)} pasajes · grafo: {len(graph.nodes)} nodos\n")
