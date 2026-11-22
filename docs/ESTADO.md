@@ -1261,7 +1261,23 @@ Y sobre la forma fácil el sistema sigue dando lo mismo que el andamio decía �
 
 Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos de la mitad. Como gradiente de confianza vale; como detector de la falla, no alcanza. §M17 §D queda corregido.
 
-**D. El grafo, brazo D contra brazo C** `[m]`. `[!]` **La primera versión de esta comparación era un handicap disfrazado**: el brazo D corría con `top=10` por el default de `resolve` y el C con 20, y se comparaban sus R@20. Igualados en 20, el grafo **gana en todo** — nDCG@20 0,44 contra 0,41 y MRR 0,40 contra 0,36 — y lo que baja es el Recall@20 (0,59 contra 0,61), porque inyectar los nodos de la clausura en el ranking empuja algunos pasajes relevantes hacia abajo. Es coherente con §M14: el grafo da completitud, no recall. Y **los dos rankings no son estrictamente comparables** porque el de D se construye de otra forma, lo que va declarado igual.
+**D. El grafo, brazo D contra brazo C** `[m]`. `[!]` **La primera versión de esta comparación era un handicap disfrazado**: el brazo D corría con `top=10` por el default de `resolve` y el C con 20, y se comparaban sus R@20. Igualados en 20, el grafo parecía **ganar en todo** — nDCG@20 0,44 contra 0,41 y MRR 0,40 contra 0,36 — y bajar el Recall@20 (0,59 contra 0,61).
+
+`[!]` **Y esa segunda versión también estaba confundida, por dos cosas más que se cancelaban.** Las encontró una revisión externa y las remedí yo. Primero: **el brazo C no pasaba por `search`**. Llamaba a `lexically`/`densely`/`fuse`/`weave` a mano, así que no reordenaba ni recortaba a la ventana, mientras el D iba por `resolve` → `search` y sí. Los dos recibían el mismo `retriever()` —con reordenador— y solo uno lo usaba. Segundo: **el brazo D descarta el pasaje sin nodo antes de rankearlo** (`sweep.py:125`) y el C le daba nombre a los 1.667, así que D llegaba con más lugares útiles entre sus 20.
+
+Igualados de verdad —los tres por `search`, mismo presupuesto, mismo reordenador— el resultado es otro:
+
+| brazo | R@20 | MRR | ids devueltos |
+|---|---:|---:|---:|
+| C · todos los pasajes | **0,586** | 0,306 | 20 |
+| C′ · solo los que el grafo sostiene | **0,586** | **0,445** | 7 |
+| D · nodos + clausura | **0,586** | 0,397 | 20 |
+
+**El R@20 es idéntico en los tres.** Todo el «0,59 contra 0,61» era el reordenador: el brazo C con reordenador cae al mismo 0,586. El grafo no sube ni baja el recall — lo cambia **cero**, porque la provisión objetivo está entre los 20 recuperados o no está, y ni filtrar ni expandir cambia eso.
+
+Donde sí se ve es en **MRR**. Quedarse con lo que el grafo sostiene sube el objetivo de 0,306 a **0,445**; agregarle la clausura lo baja a 0,397. **Así que el mecanismo que esta sección afirmaba era correcto** —la clausura empuja lo relevante hacia abajo, porque los nodos que alcanza ocupan lugares antes— solo que vive en MRR y no en recall, y el número que se le atribuía era de otra causa. Es coherente con §M14 por una razón más precisa que «completitud, no recall»: el valor del grafo es **nombrar nodos que el recuperador nunca devolvió**, que es lo que llena una ficha, y eso ningún ranking sobre lo recuperado lo mide.
+
+`[v]` **Y es la cuarta vez en el proyecto que la métrica decide la conclusión.** Acá en una forma nueva: las dos comparaciones posibles —igual presupuesto de entrada o igual largo de salida— **dan signos opuestos** para la clausura, y las dos son legítimas. §M18 pregunta qué aporta el grafo al mismo índice, así que la de entrada es la que corresponde; `scripts/sweep.py` lleva el brazo C′ para que el aislamiento sea código y no un análisis aparte.
 
 #### Amenazas a la validez
 
@@ -1287,7 +1303,22 @@ Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos
 
 Y una segunda, que la primera destapó: §M10 a §M17 eligieron componentes **con criterios de ventana** —«cuántos casos caen dentro de los 30 que ve el reordenador»— cuando lo que decide una ficha es otra cosa. ¿Qué decisiones se dan vuelta al preguntar lo que corresponde?
 
-**La diferencia entre las dos preguntas no es sutil y es la clave de toda la sección.** Las mediciones anteriores preguntan **¿está el pasaje objetivo entre los primeros k?**, que es *recall*. Lo que construye la ficha es **cuál es el primer pasaje cuya clausura alcanza una hoja**, que es *precisión de la entrada*: mover el pasaje correcto **un solo puesto** hacia arriba puede dar vuelta una ficha equivocada. Un componente puede ser inútil para lo primero y decisivo para lo segundo.
+**La diferencia entre las dos preguntas no es sutil y es la clave de toda la sección.** Las mediciones anteriores preguntan **¿está el pasaje objetivo entre los primeros k?**, que es *recall*. Lo que construye la ficha es **cuál es el primer pasaje cuya clausura alcanza una hoja**, que es *precisión de la entrada*: cuál pasaje entra primero a la clausura. Un componente puede ser inútil para lo primero y decisivo para lo segundo.
+
+`[!]` **Pero el reordenador no mejora reordenando: mejora suprimiendo.** La frase original de acá decía que «mover el pasaje correcto un solo puesto hacia arriba puede dar vuelta una ficha equivocada», y eso describe 3 casos de 25. Lo señaló una revisión externa y lo medí caso por caso, con y sin reordenador a `top=5`:
+
+| de las 17 fichas erradas que saca | | de los 8 aciertos que pierde | |
+|---|---:|---|---:|
+| pasan a «sin entrada en el grafo» | **11** | pasan a «sin entrada» | 4 |
+| pasan a «sin hoja» | **5** | pasan a «sin hoja» | 2 |
+| pasan a **acierta** | **1** | pasan a **errada** | 2 |
+
+```
+sin reordenador:  50 aciertos · 22 erradas   precision 69%
+con reordenador:  45 aciertos ·  8 erradas   precision 85%
+```
+
+**Solo 3 veredictos mejoran por reordenar** —1 errada→acierta y 2 sin-hoja→acierta—; las otras 16 de las 17 erradas que desaparecen se vuelven **abstenciones**. El reordenador no acierta más: **se calla más seguido, y se calla mejor de lo que acertaba**. El canje sigue siendo el correcto para un directivo que va a firmar, pero hay que nombrarlo por lo que es, porque cambia qué medir después: si lo que hace es suprimir, la pregunta siguiente no es «¿ordena bien?» sino **«¿se calla en los casos correctos?»**, que es la abstención correcta que §F lista sin medir.
 
 **A. El ancho de la búsqueda de entrada era 10 y estaba sin medir** `[m]`. `CONSIDERED` decía «el mismo TOP que usan las mediciones», que no es una razón. Medido sobre los 99 casos del set, contando las fichas que vuelven de **otra licencia**:
 
@@ -1400,6 +1431,49 @@ FICHA DE OTRO ESCALAFON             0
 Los 45/8 son **idénticos** a los de §M19, que es lo que había que verificar al cambiar el puntaje. Las 46 abstenciones de §M19 eran **24 de cobertura del corpus y 22 de recuperación**, y eso dice dónde rinde trabajar: el primer grupo no lo arregla ningún retriever.
 
 `[v]` **El patrón, que es el que vale para el informe.** Las cuatro copias divergieron por la misma causa: eran correctas cuando se escribieron y ninguna declaró de qué dependía. `(artículo, inciso)` **era** clave única con un solo estatuto; el prefijo **no dañaba** hasta que dos hojas compartieron raíz. Un supuesto que no es una guarda que dispara no existe, porque no se puede revisar lo que no está escrito.
+
+### M21 — Una revisión externa, y qué sobrevivió a verificarla
+
+`[v]` **Método, que es lo que la hace valer.** Se encargó una evaluación a un revisor sin ningún contexto del proyecto, con el orden invertido a propósito: **leer el código primero y `docs/` al final**. Si lee §ESTADO antes, devuelve nuestras conclusiones con otras palabras. El encargo pedía `archivo:línea` en cada afirmación, `inferred:` donde infiriera, y atacar la evaluación más fuerte que nada. **Después verifiqué sus afirmaciones una por una antes de aceptar ninguna**, que es lo que las vuelve utilizables — y es donde aparecieron las correcciones a su propio informe.
+
+**A. Cuatro afirmaciones centrales, verificadas** `[m]`:
+
+| afirmación | veredicto |
+|---|---|
+| El brazo C no pasa por `search`, así que §M18 compara con reordenador contra sin | **cierta**, y falsifica un número nuestro → §M18 §D |
+| El reordenador mejora suprimiendo, no reordenando | **cierta** → §M19 |
+| **484 de 1.667 pasajes** exceden los 512 tokens del `e5-base` | **cierta exacta** |
+| El soporte de la ficha cita artículos que no contienen el valor | **cierta y mayor**: 13 de 34, no 3 de 22 |
+
+**B. Y en dos se equivocó, en direcciones opuestas** `[m]`. En la fidelidad de la cita **subestimó**: medí 13 de 34 verificables (38%) contra los 3 de 22 (14%) que reportó. En el brazo C contra D **su corrección estaba confundida igual que la nuestra**: atribuyó +0,020 de R@20 al grafo sin separar que el brazo D descarta los pasajes sin nodo. Aislado, el grafo cambia el recall **cero**. También reportó que `"receta de milanesas"` abstenía; **no abstiene** —devuelve ficha 12/12— así que ese hallazgo suyo era más grave de lo que dijo.
+
+**C. Lo que arregló esta sección** `[v]`: los tres brazos del barrido pasan por `search` y existe el brazo C′ que aísla la clausura (`scripts/sweep.py`); y `_grounds_of` da **un salto por `conditions` dentro del mismo inciso**, porque el Régimen parte una licencia en dos artículos —`ANEXO_II:6:g` fija los días y `7:g` el goce, y la hoja cita el segundo—. Medido: los días con su número en lo citado pasan de **21 a 24** de 34, sin mover un solo veredicto de los 99. La regla del mismo inciso es la que separa las dos mitades de una licencia (`6:g`↔`7:g`) de la licencia vecina (`4:b`↔`4:e`), que un test anterior ya fijaba y que este cambio hubiera roto.
+
+**D. El hallazgo que no estaba en nuestro radar y es el más grave** `[m]`: **el entregable no tiene métrica.** La ficha son 12 columnas y lo único que se mide es si cita la hoja correcta (`scoring.py:74-101`), así que una ficha con el título bien y doce columnas en blanco puntúa `acierta` igual que una completa. Medido sobre los 99:
+
+```
+fichas emitidas              77 de 99
+columnas contestadas         mediana 5 · media 6,0 de 12
+distribución                 0 columnas → 24 fichas │ 9-11 → 15 │ 12 → 23
+con la columna de días       34 de 77
+```
+
+**Y no es «5 en promedio», es binaria**: 24 vacías contra 23 completas. Las 24 vacías son exactamente las 24 `sin hoja` de §M20. La pregunta de ejemplo del propio proyecto —«cuántos días por casamiento»— no se contesta en más de la mitad del set, y el titular `acierta 45/99` no lo puede mostrar.
+
+**E. Y uno que rompe una demo en vivo** `[m]`. No hay umbral de relevancia en ninguna parte: `lexically` tiene piso de puntaje (`hybrid.py:435`) y `densely` no (`:449`), así que el brazo denso entrega 50 candidatos para cualquier pregunta. Corrido:
+
+```
+"cual es la capital de francia"  ->  ficha 12/12 · dias = 'Veintiocho (28) días por año calendario'
+"receta de milanesas"            ->  ficha 12/12 · dias = 'Un (1) día por cada oportunidad'
+```
+
+Veintiocho días de licencia con goce, citados, para una pregunta sobre Francia. `resolve` abstiene en **una** circunstancia —que ningún pasaje mapee a un nodo del grafo (`answer.py:155-163`)— y las abstenciones que sí da son accidentes de `node_of`, no decisiones. **`Retrieved.score` existe y nadie lo umbral·iza; `by_elimination` se calcula y nadie lo lee.**
+
+**F. Validez de constructo del set de 99** `[v]`. `cases.py:126-131` arma las tres formas de pregunta copiando `title`, `notes` y `documents` **del nodo hoja**. Así que la tarea medida es *«dado un fragmento literal de la hoja X, recuperá la provisión en que X se funda»*, que ningún usuario hace. El gradiente de dificultad declarado (88% / 39% / 24%) es solape contra **la provisión**; contra la hoja es 100% por construcción en las tres. Y el titular lo carga la forma fácil: **38 de los 45 aciertos son `titulo`**. El sesgo de cobertura (48 de 86 hojas) estaba declarado; **este no**, y es más grande.
+
+**G. Lo que propone y todavía no se hizo**: puntaje por columna y etiquetas de abstención correcta; un umbral y un `try/except ValueError` alrededor de `fill` —que sin el filtro de escalafón explota en 11 de 99, verificado, aunque **tal como se envía no explota**—; hacer recuperables las hojas (`hybrid.py:288`), que midió 2/4 contra nuestro 1/4 en el único muestreo honesto que existe; y partir la capa cosechada en ventanas de 200 palabras, que recupera las 436 páginas medio indexadas.
+
+`[v]` **Y una cosa que dijo y conviene no perder**: que la mayoría de sus hallazgos son refinamientos de cosas que el proyecto ya había medio cazado solo, y que la disciplina de marcar `[!]` las conclusiones superadas **en el lugar**, con la medición que las mató, es lo que hace que eso sea posible.
 
 ---
 
