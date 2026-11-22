@@ -43,7 +43,7 @@ from evaluation.scoring import VERDICTS, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from kg.query import closure  # noqa: E402
-from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, serves, weave  # noqa: E402
+from rag.retrievers.hybrid import Hybrid, serves  # noqa: E402
 
 RUNS = Path("data/evaluation/runs")
 
@@ -87,17 +87,48 @@ def relevant_for(case: dict, names: list[str], hybrid: Hybrid) -> set[str]:
 
 
 def arm_structure(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
-    """Brazo C: el índice híbrido sobre la estructura recuperada."""
-    keep = serves(case.get("escalafon"))
-    allowed = {i for i, r in enumerate(hybrid.records) if keep(r)} if keep else None
-    order = weave(
-        fuse(
-            hybrid.lexically(case["asked"], PER_ARM, allowed),
-            hybrid.densely(case["asked"], PER_ARM, allowed),
-        ),
-        hybrid.records,
-    )
-    return {"ranked": [names[i] for i in order[:max(CUTS)]]}
+    """Brazo C: el índice híbrido sobre la estructura recuperada.
+
+    Pasa por `search` y no por `lexically`/`densely`/`fuse`/`weave` a mano,
+    que es como estaba y por qué la comparación contra el brazo D no valía:
+    `search` reordena y recorta a la ventana, los atajos no. Los dos brazos
+    recibían el mismo `retriever()` —con reordenador— y solo uno lo usaba.
+    Medido, el brazo C con reordenador cae de 0,606 a 0,586 de R@20, que es
+    exactamente el número que §M18 le atribuía al grafo.
+    """
+    found = hybrid.search(case["asked"], top=max(CUTS), keep=serves(case.get("escalafon")))
+    where = {id(record): i for i, record in enumerate(hybrid.records)}
+    return {"ranked": [names[where[id(f.record)]] for f in found]}
+
+
+def arm_nodes(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+    """Brazo C′: lo mismo, pero solo los pasajes que el grafo sostiene.
+
+    Existe porque sin él la comparación C contra D mide **dos** cosas a la
+    vez: el brazo D solo puede nombrar nodos —descarta el pasaje sin nodo
+    antes de rankearlo— y el C nombra cualquiera de los 1.667, así que D
+    llega con más lugares útiles entre sus 20. C′ es el control.
+
+    **Mismo presupuesto de entrada que C y D**: los mismos `max(CUTS)`
+    pasajes de `search`, quedándose con los que el grafo sostiene. Así D
+    contra C′ aísla la clausura, porque las dos parten de la misma
+    recuperación y solo una expande.
+
+    Esto hace que C′ devuelva **menos** ids que C y D —se contrae donde D
+    se expande—, y eso es el resultado y no un defecto: el recall a 20 de
+    una lista de 7 mide exactamente lo que el índice alcanza sin el grafo.
+    La comparación alternativa —escanear más profundo hasta llenar 20
+    lugares de nodo— contesta otra pregunta, «a igual largo de salida», y
+    da vuelta el signo. Las dos están en §M18; la de acá es la del mismo
+    presupuesto, que es la que §M18 pregunta.
+    """
+    found = hybrid.search(case["asked"], top=max(CUTS), keep=serves(case.get("escalafon")))
+    ranked: list[str] = []
+    for f in found:
+        name = node_of(f.record)
+        if name and name in graph.nodes and name not in ranked:
+            ranked.append(name)
+    return {"ranked": ranked[: max(CUTS)]}
 
 
 def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
@@ -148,6 +179,7 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
 
 ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str]], dict]] = {
     "C-estructura": arm_structure,
+    "C2-solo-nodos": arm_nodes,
     "D-estructura+grafo": arm_graph,
 }
 
