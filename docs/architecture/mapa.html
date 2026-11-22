@@ -126,6 +126,76 @@
 <p><b>Por qué pasa por disco y no por memoria.</b> Cada etapa es auditable sola: se puede abrir <code>regimen.json</code> y ver los 124 pasajes, o <code>normativa.json</code> y leer las 437 aristas una por línea en un diff de git. Un pipeline en memoria se cree lo que dice; éste se puede revisar a ojo.</p>
 </div>
 
+<h3>Un caso de verdad, paso por paso</h3>
+
+<p>La única forma de entender la cadena es pasarle una pregunta y mirar dónde va cayendo
+<b>el pasaje que la contesta</b>. Esto no está descrito: está corrido, y los números son los que salieron.</p>
+
+<div class="why">
+<p><b>La pregunta.</b> <code>«me caso el mes que viene, cuantos dias me dan»</code>, escalafón Docente.
+<b>La respuesta correcta</b> es un pasaje del Régimen: <code>g) Matrimonio: — Del agente: diez (10) días
+laborables</code>. Fijate que la pregunta <b>no comparte una sola palabra</b> con él: dice «me caso», no
+«matrimonio». Eso es a propósito — es como escribe un directivo.</p>
+</div>
+
+<div class="scroll"><table>
+<thead><tr><th>#</th><th>etapa</th><th>¿dónde está el pasaje correcto?</th><th>qué pasó</th></tr></thead>
+<tbody>
+<tr><td>①</td><td>filtro por escalafón</td><td><span class="ok">adentro</span></td>
+<td>De 1.667 pasajes quedan <b>1.507</b>. Se van los 160 del EPCAPP, que es del escalafón General. Las 744 páginas cosechadas <b>se quedan</b>: no dicen a qué escalafón sirven y descartarlas sería adivinar.</td></tr>
+
+<tr><td>②</td><td>brazo BM25 <span class="muted">cuenta palabras</span></td><td><span class="warn">afuera</span></td>
+<td>Devuelve 50 candidatos y el correcto <b>no está en ninguno</b>. No puede: no hay una palabra en común. Lo que trae es ruido — planillas de planta funcional, cuadros de horarios.</td></tr>
+
+<tr><td>③</td><td>brazo denso <span class="muted">compara significados</span></td><td><span class="ok">puesto 1</span></td>
+<td><b>Lo encuentra primero, de 50.</b> Esto es el sistema funcionando: entiende que «me caso» y «matrimonio» son lo mismo.</td></tr>
+
+<tr><td>④</td><td>fusión RRF</td><td>puesto <b>7</b> <span class="muted">de 94</span></td>
+<td><b>Lo baja.</b> La fusión premia que los dos brazos coincidan, y este pasaje lo encontró uno solo.</td></tr>
+
+<tr><td>⑤</td><td>tejido por capas</td><td><span class="ok">puesto 5</span></td>
+<td><b>Lo recupera.</b> Las capas se turnan —Régimen, Estatuto, cosechadas— y adentro del Régimen este pasaje viene adelante.</td></tr>
+
+<tr><td>⑥</td><td>ventana de 30</td><td><span class="ok">puesto 5</span></td>
+<td>Pasa cómodo. La ventana queda <b>10 de cada capa</b>, que es lo que el tejido garantiza.</td></tr>
+
+<tr><td>⑦</td><td>reordenador <span class="muted">cross-encoder</span></td><td><span class="warn">puesto 16</span></td>
+<td><b>Acá se pierde.</b> Reordena los 30 y lo manda al 16.</td></tr>
+
+<tr><td>⑧</td><td>corte en 5</td><td><span class="warn">afuera</span></td>
+<td>Entran los puestos 1 a 5. El correcto estaba en el 16.</td></tr>
+</tbody></table></div>
+
+<div class="why">
+<p><b>Por qué la fusión lo bajó del 1 al 7, exactamente.</b> Un pasaje que <b>un</b> brazo pone primero suma
+<code>1/(60+1) = 0,0164</code>. Un pasaje que <b>los dos</b> encuentran, aunque sea mal, suma dos veces: uno que
+BM25 puso 47° y el denso 31° suma <code>0,0203</code> — y gana. Los <b>6</b> pasajes que quedaron por encima del
+correcto son <b>exactamente los 6</b> que estaban en los dos brazos. No es un defecto: es lo que RRF hace a
+propósito, premiar el acuerdo. El test que lo fija se llama
+<code>test_fusion_prefers_two_mediocre_mentions_to_one_good</code>, y es el mismo que una vez tuvo un
+<code>or True</code> que lo vaciaba.</p>
+</div>
+
+<div class="why">
+<p><b>Y por qué el reordenador lo mató.</b> Le puso <code>−4,657</code> y al primero <code>−2,966</code>. Pero el
+dato que importa es otro: <b>los 30 puntajes son negativos</b>. El cross-encoder está diciendo «ninguno de estos
+30 es relevante», y después los ordena igual. Ordenar por un puntaje que dice «nada sirve» es ordenar ruido —
+que es la separación de 0,446 que §M4 midió en español, llegando río abajo.</p>
+<p><b>Sin reordenador, el pasaje correcto entraba:</b> estaba en el puesto 5 y el corte es 5.</p>
+</div>
+
+<p><b>Lo que salió:</b> el sistema entró por <code>d) Razones particulares que resulten atendibles a juicio de
+autoridad competente</code> y devolvió una ficha con <b>0 de 12 columnas contestadas</b>. No contestó mal: no
+contestó. Y eso es mejor que inventar.</p>
+
+<div class="why">
+<p><b>Esto no contradice la decisión de prender el reordenador — la explica.</b> §M19 lo midió subiendo la
+precisión de <b>66% a 85%</b> sobre 99 casos, y dejó anotado que el precio eran <b>4 respuestas correctas y 21
+abstenciones más</b>. <b>Este caso es una de esas 4.</b> El reordenador compra precisión abstiéndose más seguido,
+y así se ve desde adentro: el sistema prefiere no contestar antes que arriesgar la licencia equivocada. Para
+un directivo que va a firmar, ése es el canje correcto — pero es un canje, no una mejora gratis.</p>
+</div>
+
 <h2><span class="n">§2</span>Los cuatro bloques</h2>
 
 <div class="scroll"><table>
