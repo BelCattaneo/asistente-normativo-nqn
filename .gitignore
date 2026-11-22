@@ -31,3 +31,6 @@ src/vectorstore/chroma/*.sqlite3
 
 # Cosechado por `cli harvest`; no se versiona
 data/raw/rrhh/
+
+# Método de trabajo, no parte de la entrega
+CLAUDE.md
