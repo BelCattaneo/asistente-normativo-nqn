@@ -1475,6 +1475,66 @@ Veintiocho días de licencia con goce, citados, para una pregunta sobre Francia.
 
 `[v]` **Y una cosa que dijo y conviene no perder**: que la mayoría de sus hallazgos son refinamientos de cosas que el proyecto ya había medio cazado solo, y que la disciplina de marcar `[!]` las conclusiones superadas **en el lugar**, con la medición que las mató, es lo que hace que eso sea posible.
 
+### M22 — El entregable, medido por primera vez, y una abstención que es una decisión
+
+**Pregunta**: §M21 encontró dos agujeros que se tapan mutuamente. El primero: la ficha son **12 columnas** y lo único medido era si cita la hoja correcta, así que el entregable no tenía número. El segundo: no había umbral de relevancia en ninguna parte, así que el sistema contestaba cualquier cosa con una ficha completa y citada. ¿Cuánto de la ficha llega bien, y se puede decidir cuándo callarse?
+
+**A. El patrón oro no hay que escribirlo** `[v]`. **La hoja del Manual es la ficha de referencia**: sus propias columnas son la respuesta correcta. Medido, 80 de los 99 casos tienen las 12 con dato y el resto 9 a 11. Así que `evaluation.scoring.columns` compara columna por columna contra la hoja esperada, con coincidencia **exacta** salvo espacios — un parecido no sirve para un directivo que transcribe días a una resolución.
+
+**B. Y el número es mucho peor que el titular** `[m]`:
+
+```
+columnas · de las que aciertan (45):  exactas 334/515 (65%) · difieren 32 · sin contestar 149 · en blanco 0
+columnas · de todas (99):             exactas 344/1150 (30%) · difieren 113 · sin contestar 693 · en blanco 46
+```
+
+**El número punta a punta honesto es 30% de las columnas, no 85% de precisión.** Y aun entre las que aciertan la licencia, una ficha entrega el **65%** de sus columnas. Por columna, sobre las 45 que aciertan:
+
+| columna | oro | exacta | difiere | falta |
+|---|---:|---:|---:|---:|
+| `paid` | 45 | **41** | 2 | 2 |
+| `seniority` | 45 | 36 | 3 | 6 |
+| `day_kind` | 45 | 30 | 1 | 14 |
+| **`days`** | 45 | **22** | 4 | **19** |
+| `notes` | 35 | 18 | 1 | 16 |
+| `supported_by` | 45 | 24 | 1 | 20 |
+
+**La columna de días —la que todo el mundo pregunta— está bien en 22 de 45 aciertos, menos de la mitad.** Y el fallo dominante es **no contestar**, no contestar distinto: es la rama de desacuerdo de `fill`, que se activa cuando la clausura trae varias hojas. Entrar por una provisión no puede desambiguar, porque varias licencias se funden en el mismo artículo.
+
+`[v]` **Una corrección a §M21**: la revisión externa afirmó que una ficha con el título bien y doce columnas en blanco puntúa `acierta`. Es cierto en teoría y **no ocurre**: «en blanco 0» entre las 45 que aciertan, porque una ficha vacía significa que no citó ninguna hoja y `verdict` ya lo devuelve como abstención. El problema real no es ése: es el 65%.
+
+**C. La abstención correcta no se puede medir en este set, y eso es el hallazgo** `[v]`. Medido: **99 de 99 casos son contestables** —la hoja esperada se alcanza desde la provisión esperada—, porque el set se deriva de las aristas `grounded_in` y por construcción cuelga una de la otra. Así que **las 46 abstenciones son 46 fallos**, ninguna es un acierto, y «85% de precisión» es la precisión de lo que sobrevivió al filtro. `evaluation.scoring.answerable` es la etiqueta que lo va a poder medir cuando exista un muestreo con casos fuera de alcance.
+
+**D. El puntaje del cross-encoder no puede ser el portón** `[m]`. Era la propuesta de §M21 y se cae al medirla. Tope del reordenador:
+
+```
+dentro de dominio, los 99 derivados   min −3,32 · mediana +1,31 · max +10,82
+en registro de directivo (8 a mano)   min −2,98 · max +0,33
+fuera de dominio (15 a mano)          min −4,32 · mediana −3,04 · max +0,79
+```
+
+Las dos últimas **se solapan casi del todo**. Un piso en −2,0 bloquearía 5 de 9 preguntas legítimas; −3,0 las pasa por **0,02 de margen**, que no es margen. Y los 99 derivados dan puntajes altos de más —mediana +1,31— justamente porque sus preguntas son texto copiado de la hoja (§M21 §F): **calibrar el piso contra ese set habría elegido un valor que bloquea al usuario real**. Es la separación de 0,446 de §M4 llegando exactamente donde §8 de la arquitectura ya había declarado la confianza inusable.
+
+**E. El coseno del denso sí separa, y el piso sale gratis** `[m]`:
+
+```
+en registro de directivo   min 0,819 · mediana 0,838 · max 0,853
+fuera de dominio           min 0,760 · mediana 0,795 · max 0,832
+los 99 derivados           min 0,828
+```
+
+Las **ocho** preguntas fuera de dominio que devolvían ficha completa están **todas por debajo de 0,80**; las que están por encima ya abstenían por otra razón. Así que `AFFINITY = 0.80` en `answer.py`: ataja **8 de 8**, pasa las 8 legítimas con 0,019 de margen, y sobre los 99 **no cuesta un solo caso** —45 aciertos, 8 erradas, idéntico—. Antes:
+
+```
+"cual es la capital de francia"  ->  ficha 12/12 · dias = 'Veintiocho (28) días por año calendario'
+```
+
+**F. Y `by_elimination` como portón es medidamente malo** `[m]`. §M21 lo proponía. Medido: cuesta **5 aciertos** para quitar **1 errada**, y la precisión queda igual en 85%. No entra.
+
+**G. La negativa de la ficha abstiene en vez de explotar** `[v]`. `Ficha` se niega a contestar un escalafón con hojas del otro, y esa negativa era una `ValidationError` sin atrapar — un 500 en vez de una abstención, para el fallo más peligroso del proyecto. Medido: con el filtro de escalafón puesto **no ocurre en los 99**; sin él ocurre en **11**. La red va igual, porque un fallo latente en el camino de la respuesta no es un fallo que no exista.
+
+`[v]` **Amenaza a la validez, declarada**: el piso está calibrado sobre 15 preguntas fuera de dominio y 8 en registro real, **las dos escritas a mano por mí**. El margen es chico y la muestra también. Lo que sostiene el número no es su precisión sino su dirección: sin piso **no había ninguna abstención que fuera una decisión**, solo accidentes de `node_of` no encontrando nodo. Y las 30-40 preguntas en registro real que §M21 pide son la misma muestra que calibraría esto bien.
+
 ---
 
 # E. Decisiones vigentes
