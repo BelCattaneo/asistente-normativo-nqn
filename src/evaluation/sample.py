@@ -16,7 +16,7 @@ the records as arguments is the whole fix; the tests follow from it.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
+from typing import NamedTuple
 
 from kg.build import Graph, node_of
 
@@ -24,9 +24,14 @@ from kg.build import Graph, node_of
 GROUNDS = "grounded_in"
 
 
-@dataclass(frozen=True)
-class Sampled:
+class Sampled(NamedTuple):
     """A question and the node that answers it.
+
+    A `NamedTuple` and not a dataclass so that `question, node = case`
+    keeps working: seven call sites across four measurements unpacked the
+    pair this replaced, and converting them one by one is how one gets
+    missed — `M17`'s was inside `main()`, which an import check cannot
+    see.
 
     The target is a **node**, not an `(article, inciso)` pair. The pair
     assumed one statute, and with the EPCAPP there are two that number

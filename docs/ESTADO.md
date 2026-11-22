@@ -1134,6 +1134,15 @@ Lo que se hizo es que **la ficha declare su escalafón**: `Ficha.answered_for` s
 | la primera cuya clausura es completa | 3/4 | 32/38 | 0 y 3 |
 | la de mayor alcance | 3/4 | 25/38 | 1 y 13 |
 
+`[!]` **Los absolutos de esta tabla se midieron con el puntaje viejo y bajaron; el orden de las cuatro estrategias no cambia.** §M20 unificó el veredicto y las expectativas escritas a mano pasaron a ser **títulos exactos del escalafón que el caso pregunta** — antes cruzaban por prefijo, y así `ANEXO_II:6:g`, que es un nodo **Docente**, puntuaba acierto citando la hoja **General** de la misma licencia, y `ANEXO_II:4:e` esperaba `LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO`, que **no es un título que el Manual tenga**: el de la hoja sigue y viene truncado en la fuente. Remedido con la estrategia elegida:
+
+| muestra | acierta | **ERRADA** | sin hoja | sin entrada |
+|---|---:|---:|---:|---:|
+| 4 a mano | **1** | **0** | 2 | 1 |
+| 38 derivadas | **30** | **4** | 3 | 1 |
+
+Las 4 a mano bajan de 3 a 1 y su errada desaparece: el cruce exacto deja de regalar dos aciertos y las vuelve abstenciones. Las 38 derivadas dan **88% de precisión** (30 de 34 emitidas). `tests/integration/test_sample_corpus.py` ahora sostiene cada expectativa contra el grafo —título exacto y escalafón coincidente—, que es lo que faltaba para que esto no vuelva a pasar.
+
 **La opción obvia es la peor.** Entrar por el primer pasaje que resulta ser un nodo contesta desde la hoja equivocada **11 veces de 38**, con la confianza entera de una ficha llena. Entrar por el primero cuya clausura alcanza una hoja lo hace 3 veces. «La primera completa» mide idéntico, y tiene sentido: una clausura que desde una provisión alcanza una hoja ya cruzó las dos mitades del corpus por definición.
 
 **B. El sistema entero** `[m]` — cruzado contra la señal de §D:

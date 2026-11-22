@@ -134,3 +134,10 @@ def test_a_case_with_no_passage_is_reported_not_scored_as_a_miss():
     cases = [Sampled("LICENCIA POR MATRIMONIO", "provision:EPCAPP:52:-")]
     assert unreachable([record(6)], cases) == cases
     assert unreachable([record(52)], cases) == []
+
+
+def test_a_case_unpacks_as_a_pair_and_reads_by_name():
+    """Both, on purpose: the measurements unpack it and the new code names it."""
+    case = Sampled("me caso", "provision:EPCAPP:52:-")
+    question, node = case
+    assert (question, node) == (case.question, case.node)
