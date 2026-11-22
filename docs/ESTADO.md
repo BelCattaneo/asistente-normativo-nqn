@@ -1535,6 +1535,76 @@ Las **ocho** preguntas fuera de dominio que devolvían ficha completa están **t
 
 `[v]` **Amenaza a la validez, declarada**: el piso está calibrado sobre 15 preguntas fuera de dominio y 8 en registro real, **las dos escritas a mano por mí**. El margen es chico y la muestra también. Lo que sostiene el número no es su precisión sino su dirección: sin piso **no había ninguna abstención que fuera una decisión**, solo accidentes de `node_of` no encontrando nodo. Y las 30-40 preguntas en registro real que §M21 pide son la misma muestra que calibraría esto bien.
 
+### M23 — Por qué la ficha salía a medias, y que no era el recuperador
+
+**Pregunta**: §M22 midió el entregable y dio **mediana 5 de 12 columnas**. ¿Cuánto de eso es que el recuperador no encuentra la hoja, y cuánto es la ficha?
+
+**A. El techo, con entrada oráculo** `[m]`. Entrando por la **provisión correcta** en los 99 casos —sin recuperador, es el techo—:
+
+```
+hoy                       mediana  5 de 12 · exactas  621/1150 = 54%
+entrando por la HOJA      mediana 12 de 12 · 80 de 99 fichas completas
+```
+
+**La recuperación cuesta 24 puntos y la construcción de la ficha cuesta 46.** El dato está todo ahí: 80 de las 99 hojas esperadas tienen sus doce columnas, y `fill` ya tiene la rama para usarlas (`ficha.py`, `if found.entry_kind == "sheet"`).
+
+**B. Y la causa es un supuesto, otra vez** `[m]`. `hybrid.py` deja las hojas fuera de `RETRIEVABLE` con dos razones. La segunda —«se alcanzan desde la provisión que las funda, por `grounded_in`»— es cierta y **supuso una hoja por provisión**. Medido: **2 o más hojas en 60 de los 99 casos**, y las 60 del **mismo escalafón**, así que el filtro de §M16 no resuelve ninguna.
+
+```
+hojas que alcanza la clausura de la provisión correcta → columnas (mediana)
+   1 hoja  (39 casos)  → 12          2 hojas (28) →  5
+   3 hojas (10 casos)  →  1          6 hojas (10) →  0        7 hojas (12) →  2
+```
+
+**C. La primera razón es falsa, medida** `[m]`. Dice que una ficha «no tiene texto corrido, son doce campos». Las 86 hojas tienen **mediana 53 palabras** de prosa —título más `notes`, `supported_by`, `regulation`, `status`, `level`, `seniority`—, mínimo 19, **cero por debajo de 10**. El mismo orden que las capas que sí se recuperan: `regimen` ~50, `estatuto` ~52, `epcapp` ~58.
+
+**D. Pero los 60 casos ambiguos son dos problemas distintos, no uno** `[m]`:
+
+```
+30 casos  las hojas llevan el MISMO título   → una licencia partida en varias filas
+30 casos  títulos distintos                  → licencias distintas que comparten artículo
+```
+
+**Y la primera mitad no es ambigüedad: es OCR leído como contradicción.**
+
+```
+days = 'Treinta (30) días por año calendario'   ×4 filas
+days = 'Treinta (30) dias por año calendario'   ×2 filas
+```
+
+De 86 «discrepancias» entre filas hermanas, 20 son solo tildes y **el resto también es daño de OCR**, apenas peor: `'4 :'` contra `'4%c'`, `'de los haberes'` contra `'de tos haberes'`, `'4a Con sueldo'` contra `'4a sueldo'`. **`fill` se estaba abstiniendo correctamente sobre datos que el parseo le entregó mal.** Es la clase de error de `parseo-notacion-variante` al revés: tratar una variante de grafía como un desacuerdo.
+
+**E. La regla, y la que se rechazó** `[m]`. Entre hojas del **mismo título** —una licencia en varias filas— las filas sanas le ganan a la dañada, que es el principio que el proyecto ya aplica en la plantilla de tablas y en la fusión de las dos pasadas de OCR. Dos reglas y ninguna inventa: si al plegar tildes son el mismo valor, gana la grafía que más filas comparten; si no, gana la **mayoría estricta**; empate, se abstiene.
+
+| regla | mediana | exactas | misma al plegar | **MAL de verdad** |
+|---|---:|---:|---:|---:|
+| abstenerse (antes) | 5 | 621/1150 | 0 | **0** |
+| **mayoría estricta** | **7** | **684/1150** | 39 | **10** |
+| completo + mayoría | 10 | 696/1150 | 41 | **26** |
+
+De los **112 campos** que la mayoría estricta contesta y antes quedaban en blanco, **102 están bien y 10 mal**: 63 exactos, 39 iguales al plegar —el mismo valor con otra tilde— y 10 errores reales. **91% de precisión sobre lo que agrega.**
+
+`[!]` **La variante «completo» se rechazó aunque parecía mejor.** Preferir el valor más completo cuando uno contiene a los otros está pensada para el caso en que la mayoría trunca —`'Certificado Médico'` ganándole a `'Solicitud de licencia Form. N° 003 Certificado Médico'`, que pierde el formulario a adjuntar—. Contesta más (mediana 10) y **triplica los errores**, 26 contra 10. Perder un formulario queda entre los 10 que la regla elegida deja pasar: es el precio de no triplicarlos.
+
+`[v]` **Y acá la métrica volvió a decidir la conclusión, por quinta vez.** La primera medición de esto miró solo la mediana de columnas y dio **5 → 12** para un desempate por longitud: parecía un triunfo. Contando los errores, ese desempate **contesta más mal que bien** —113 aciertos contra 157 errores—. Se agarró antes de implementarlo. Y hubo un segundo filo: comparar **exacto** contra el valor de una fila concreta castiga una corrección correcta, porque **el patrón oro también tiene ruido de OCR** —39 de los 49 «difieren» son el mismo valor con otra tilde—. Por eso la tabla lleva las tres columnas y no una.
+
+**F. El resultado en el sistema completo** `[m]`, con recuperador y en el punto de operación:
+
+| | antes | ahora |
+|---|---:|---:|
+| acierta | 45 | **49** |
+| ficha equivocada | 8 | 8 |
+| sin hoja | 24 | **20** |
+| precisión | 85% | **86%** |
+| columnas exactas, de los 99 | 30% | **32%** |
+| fichas en blanco | 46 | **42** |
+
+**+4 aciertos y ningún error nuevo**: las cuatro fichas que volvían vacías ahora citan hojas, así que el veredicto pasa de «sin hoja» a acierta.
+
+**G. Lo que queda, y en qué orden** `[v]`. La otra mitad de los 60 —hojas de títulos distintos— **sí** necesita que la pregunta elija, y para eso hay que hacer recuperables las hojas: darle `text` a sus registros, una rama en `node_of` que devuelva `sheet_id`, y sumar la capa a `RETRIEVABLE` más re-encodear. Dos advertencias: **`load_corpus` descarta en silencio los registros sin `text`**, así que agregar la capa hoy cargaría cero hojas sin decir nada; y `tests/unit/test_hybrid.py` fija la exclusión con un `assert`, que hay que reescribir con su razón.
+
+Y el riesgo, que se mide y no se supone: hoy el sistema **abstiene** ante ambigüedad, y entrando por hoja `fill` contesta de esa hoja sola y se saltea la fusión de hermanas. El cambio convierte «me callo ante la duda» en «me comprometo con lo que eligió el recuperador». **Se evalúa por tasa de ficha equivocada, no por cobertura.** Y no se puede validar con el set de 99, porque sus preguntas **son** texto de la hoja (§M21 §F): hace falta primero la muestra en registro real, la misma que calibraría el piso de §M22.
+
 ---
 
 # E. Decisiones vigentes
