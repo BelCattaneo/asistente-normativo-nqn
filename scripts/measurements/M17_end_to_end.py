@@ -27,41 +27,13 @@ import sys
 sys.path.insert(0, "src")
 
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
+from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived  # noqa: E402
 from evaluation.scoring import HIT, VERDICTS, verdict  # noqa: E402
 from kg.build import Graph, load  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from rag.retrievers.hybrid import Hybrid  # noqa: E402
 
 sys.path.insert(0, "scripts/measurements")
-from M11_hybrid_pipeline import BY_HAND, derived  # noqa: E402
-
-#: Which sheet of the Manual each hand-written question should come back
-#: with. **Written by hand, and that is the point of writing it down.**
-#:
-#: The first version of this measurement took the expected sheet from the
-#: `grounded_in` edges, as the derived cases do — and **three of these
-#: four provisions have no such edge**, so `expected.get(node)` was
-#: `None` and the scoring accepted *any* sheet as correct. The «3 of 4»
-#: it reported meant «3 of 4 produced some ficha», and the witness case,
-#: which comes back with the form for scientific research, counted as a
-#: hit.
-#:
-#: Why the three have no edge is §M9's finding arriving here: the sheet
-#: exists — `LICENCIA ESPECIAL DEPORTIVA` is page 43 of the first volume
-#: — and its `REGLAMENTACION VIGENTE` column cites `Res. 1405/88`, one of
-#: the 29 of 38 norms the corpus does not hold. So for these three
-#: **the right ficha cannot be built**, and the honest outcome is a
-#: licence with its conditions and no procedure, not a neighbour's form.
-#:
-#: Matched as a prefix because two of them are printed on more than one
-#: sheet, one per situación de revista.
-BY_HAND_EXPECTS = {
-    "provision:ANEXO_II:7:h": "LICENCIA ESPECIAL DEPORTIVA",
-    "provision:ANEXO_II:6:g": "LICENCIA POR MATRIMONIO DEL AGENTE",
-    "provision:ANEXO_II:6:c": "LICENCIA PARA RENDIR EXAMEN",
-    "provision:ANEXO_II:4:e": "LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO",
-}
-
 
 def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], name: str) -> None:
     tally: collections.Counter[tuple[str, str]] = collections.Counter()
@@ -97,7 +69,7 @@ def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], nam
 
 def main() -> None:
     graph, hybrid = load(), retriever()
-    from_graph = derived()
+    from_graph = derived(graph)
     expected = {node: title for title, node in from_graph}
     print(f"corpus: {len(hybrid.records)} pasajes · grafo: {len(graph.nodes)} nodos\n")
     run(graph, hybrid, list(BY_HAND), BY_HAND_EXPECTS, "escritas a mano (todas docentes)")

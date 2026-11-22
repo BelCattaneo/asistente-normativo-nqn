@@ -45,3 +45,24 @@ def mrr(ranked: list[str], relevant: set[str]) -> float:
 def hit_rate_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
     """Whether **any** relevant passage made the top k. Lámina 44's own."""
     return float(bool(relevant) and any(d in relevant for d in ranked[:k]))
+
+
+#: El corte al que reportan las mediciones §M: cuántos casos caen en los
+#: primeros diez. **No es el punto de operación** — eso es
+#: `answer.CONSIDERED`, que §M19 fijó en 5 midiendo fichas equivocadas y
+#: no posiciones. Son dos preguntas distintas y confundirlas es el error
+#: que §M19 encontró: un corte de reporte sobre el ranking no dice cuál
+#: pasaje entra primero a la clausura.
+REPORTED_AT = 10
+
+
+def place(order: list[int], wanted: set[int]) -> int | None:
+    """Dónde cae el primer pasaje que contesta, en base 1, o `None`.
+
+    La base de MRR —que es `1 / place`— y lo que las §M reportan como
+    «dentro de los diez». Vivía en `M11` y la importaban tres scripts más.
+    """
+    for position, i in enumerate(order, start=1):
+        if i in wanted:
+            return position
+    return None

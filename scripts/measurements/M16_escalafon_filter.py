@@ -34,7 +34,9 @@ from kg.build import Graph, load  # noqa: E402
 from rag.retrievers.hybrid import PER_ARM, WINDOW, Hybrid, fuse, serves, weave  # noqa: E402
 
 sys.path.insert(0, "scripts/measurements")
-from M11_hybrid_pipeline import BY_HAND, TOP, derived, place, targets  # noqa: E402
+from evaluation.metrics import REPORTED_AT as TOP  # noqa: E402
+from evaluation.metrics import place  # noqa: E402
+from evaluation.sample import BY_HAND, derived, targets  # noqa: E402
 
 OTHER = {"Docente": "General", "General": "Docente"}
 
@@ -57,7 +59,7 @@ def run(hybrid: Hybrid, cases: list, serving: dict[str, str | None], name: str) 
     rows: dict[str, list[int | None]] = {}
     counted: dict[str, int] = {}
     for question, node in cases:
-        wanted = targets(hybrid, node)
+        wanted = targets(hybrid.records, node)
         if not wanted:
             continue
         own = serving.get(node)
@@ -111,7 +113,7 @@ def main() -> None:
     # las 4 a mano apuntan todas al decreto, que es docente
     by_hand = [(q, n) for q, n in BY_HAND]
     run(hybrid, by_hand, serving, "escritas a mano (todas docentes)")
-    from_graph = derived()
+    from_graph = derived(load())
     run(hybrid, from_graph, serving, "derivadas del grafo (los dos escalafones)")
 
     split: dict[str | None, int] = {}

@@ -30,6 +30,8 @@ import sys
 
 sys.path.insert(0, "src")
 
+from evaluation.metrics import REPORTED_AT as TOP  # noqa: E402
+from evaluation.metrics import place  # noqa: E402
 from evaluation.sample import (  # noqa: E402
     BY_HAND,
     derived,
@@ -46,12 +48,6 @@ from rag.retrievers.hybrid import (  # noqa: E402
     fuse,
     weave,
 )
-
-#: What reaches the drafter. Read together with `WINDOW`, which is what
-#: reaches the reranker: a case inside the window and outside the top ten is
-#: one a reordering stage could still rescue, and a case outside the window is
-#: lost to every later stage.
-TOP = 10
 
 #: The cap the rubric prescribes, kept here as the rejected alternative. The
 #: measurement is the only record of why it was rejected.
@@ -88,14 +84,6 @@ def promoted(order: list[int], records: list[dict], cap: int = CAP) -> list[int]
         seen[layer] = seen.get(layer, 0) + 1
         (kept if seen[layer] <= cap else pushed).append(i)
     return kept + pushed
-
-
-def place(order: list[int], wanted: set[int]) -> int | None:
-    """Where the first answering passage lands, 1-based, or None."""
-    for position, i in enumerate(order, start=1):
-        if i in wanted:
-            return position
-    return None
 
 
 def reorder(hybrid: Hybrid, question: str, order: list[int]) -> list[int]:

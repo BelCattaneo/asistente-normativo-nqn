@@ -56,6 +56,29 @@ BY_HAND = [
 ]
 
 
+#: What each hand-written case should answer, as the **exact** sheet title.
+#:
+#: Hand-written because the graph derives no label for them, and declared
+#: because §M17 once scored 3 of 4 as correct while accepting any sheet at
+#: all for three. Exact and not by prefix: the prefix form is what let a
+#: Docente case pass by citing the General sheet of the same licence, and
+#: it is also what hid that `LICENCIA PARA ATENCION DE UN FAMILIAR
+#: ENFERMO` is not a title the Manual holds — the sheet's title runs on,
+#: truncated in the source, and two sheets share it.
+#:
+#: `tests/integration/test_sample_corpus.py` holds each of these against
+#: the graph: exact title, and the escalafón of the sheet matching the
+#: escalafón of the node asked about.
+BY_HAND_EXPECTS = {
+    "provision:ANEXO_II:7:h": "LICENCIA ESPECIAL DEPORTIVA",
+    "provision:ANEXO_II:6:g": "LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
+    "provision:ANEXO_II:6:c": "LICENCIA PARA RENDIR EXAMEN",
+    "provision:ANEXO_II:4:e": (
+        "LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC"
+    ),
+}
+
+
 def derived(graph: Graph) -> list[Sampled]:
     """The cases the graph already knows, so the sample is not four by hand.
 

@@ -50,7 +50,10 @@ from rag.retrievers.hybrid import (  # noqa: E402
 )
 
 sys.path.insert(0, "scripts/measurements")
-from M11_hybrid_pipeline import BY_HAND, TOP, derived, place, targets  # noqa: E402
+from evaluation.metrics import REPORTED_AT as TOP  # noqa: E402
+from evaluation.metrics import place  # noqa: E402
+from evaluation.sample import BY_HAND, derived, targets  # noqa: E402
+from kg.build import load  # noqa: E402
 
 #: Which generator writes the hypothetical passages. Pass another as argv[1]
 #: to re-measure with it; the cache is keyed by model, so each one keeps its
@@ -211,7 +214,7 @@ def arms(
 def run(hybrid: Hybrid, cases: list, name: str) -> None:
     found: dict[str, list[int | None]] = {}
     for question, node in cases:
-        wanted = targets(hybrid, node)
+        wanted = targets(hybrid.records, node)
         if not wanted:
             continue
         written, terse = imagined(question), imagined(question, prompt=TERSE)
@@ -248,7 +251,7 @@ def main() -> None:
         GENERATOR = sys.argv[1]
     hybrid = Hybrid()
     print(f"corpus: {len(hybrid.records)} pasajes · generador: {GENERATOR}\n")
-    by_hand, from_graph = BY_HAND, derived()
+    by_hand, from_graph = BY_HAND, derived(load())
     show(by_hand)
     run(hybrid, by_hand, "escritas a mano (ninguna comparte palabra con su respuesta)")
     run(hybrid, from_graph, "derivadas del grafo (el título de la hoja vs. su artículo)")

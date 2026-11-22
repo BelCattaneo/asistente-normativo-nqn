@@ -6,7 +6,7 @@ a metric silently returns zero and a report reads it as a bad result instead
 of a missing one.
 """
 
-from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k
+from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, place, precision_at_k, recall_at_k
 
 RANKED = ["a", "b", "c", "d"]
 ONE = {"c"}
@@ -61,3 +61,24 @@ def test_nothing_relevant_gives_zero_and_not_a_crash():
 def test_an_empty_ranking_gives_zero():
     assert recall_at_k([], ONE, 4) == 0.0
     assert mrr([], ONE) == 0.0
+
+
+# ----- place ------------------------------------------------------------
+
+
+def test_place_is_one_based_and_finds_the_first_of_several():
+    assert place([7, 3, 9], {9, 3}) == 2
+
+
+def test_place_is_none_when_nothing_wanted_appears():
+    assert place([7, 3, 9], {11}) is None
+
+
+def test_place_on_an_empty_order_is_none():
+    assert place([], {3}) is None
+
+
+def test_place_does_not_confuse_position_with_identity():
+    """`order` holds corpus indices; a wanted index equal to a position is
+    not a hit at that position."""
+    assert place([5, 1], {1}) == 2
