@@ -39,6 +39,7 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
+from evaluation.scoring import VERDICTS, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from kg.query import closure  # noqa: E402
@@ -130,22 +131,16 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
                     if reached not in ranked:
                         ranked.append(reached)
 
-    sheets = {
-        graph.nodes[s].get("title")
-        for s in (emitted.ficha.supports if emitted.ficha else ())
-        if graph.nodes.get(s, {}).get("kind") == "sheet"
-    }
-    expected = case["expects"]["title"]
-    verdict = (
-        "sin ficha"
-        if not sheets
-        else "acierta"
-        if any(t and t.startswith(expected) for t in sheets)
-        else "ERRADA"
-    )
+    # El veredicto lo da `evaluation.scoring` y no este script. La versión
+    # que vivía acá cruzaba por prefijo —`acierta` si algún título empieza
+    # con el esperado— y en seis de los 99 casos el título esperado es
+    # prefijo del de **el otro escalafón**, que es justo el error que
+    # `Ficha.answered_for` existe para impedir. Y colapsaba «sin entrada en
+    # el grafo» con «la entrada no llega a ninguna hoja», que son dos
+    # fallas distintas.
     return {
         "ranked": ranked[: max(CUTS)],
-        "ficha": verdict,
+        "ficha": verdict(graph, emitted, case["expects"]["title"]),
         "by_elimination": emitted.by_elimination,
         "notes": list(emitted.notes),
     }
@@ -196,9 +191,11 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             if not group:
                 continue
             tally = Counter(r["ficha"] for r in group if "ficha" in r)
+            # En el orden de `VERDICTS` y no alfabético: `acierta` y las dos
+            # formas de equivocarse van primero porque son lo que se lee.
             lines.append(
                 f"    ficha · {kind} ({len(group)}): "
-                + " · ".join(f"{k} {v}" for k, v in sorted(tally.items()))
+                + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
             )
     missing = sum(1 for r in rows if not r["relevant"])
     if missing:

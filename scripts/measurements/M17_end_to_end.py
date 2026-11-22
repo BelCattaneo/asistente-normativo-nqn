@@ -27,6 +27,7 @@ import sys
 sys.path.insert(0, "src")
 
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
+from evaluation.scoring import HIT, VERDICTS, verdict  # noqa: E402
 from kg.build import Graph, load  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from rag.retrievers.hybrid import Hybrid  # noqa: E402
@@ -62,11 +63,6 @@ BY_HAND_EXPECTS = {
 }
 
 
-def matches(expected: str, titles: set[str | None]) -> bool:
-    """Whether any sheet the ficha cites is the one expected, by prefix."""
-    return any(title and title.startswith(expected) for title in titles)
-
-
 def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], name: str) -> None:
     tally: collections.Counter[tuple[str, str]] = collections.Counter()
     fields, unanswered = [], []
@@ -77,33 +73,19 @@ def run(graph: Graph, hybrid: Hybrid, cases: list, expected: dict[str, str], nam
         answer = resolve(Case(asked=asked, escalafon=escalafon), graph, hybrid)
 
         how = "por descarte" if answer.by_elimination else "directo"
-        if answer.ficha is None:
-            tally[("sin entrada en el grafo", how)] += 1
-            continue
-        titles = {
-            graph.nodes[sheet].get("title")
-            for sheet in answer.ficha.supports
-            if sheet in graph.nodes and graph.nodes[sheet].get("kind") == "sheet"
-        }
-        want = expected.get(node)
-        if not titles:
-            tally[("sin hoja — contesta desde la ley", how)] += 1
-        elif want is None:
-            # Nothing to compare against is not a pass. The first version
-            # of this scored it as one and that is how «3 of 4» came out.
-            tally[("SIN ETIQUETA — no puntuable", how)] += 1
-        elif matches(want, titles):
-            tally[("acierta", how)] += 1
+        # El veredicto lo da `evaluation.scoring`, compartido con `sweep`.
+        # Las dos copias cruzaban por prefijo y diferían en qué cuenta como
+        # abstención, así que esta medición y el barrido no eran comparables.
+        got = verdict(graph, answer, expected.get(node))
+        tally[(got, how)] += 1
+        if got == HIT:
             fields.append(len(answer.ficha.fields))
             unanswered.append(len(answer.ficha.unanswered))
-        else:
-            tally[("FICHA EQUIVOCADA", how)] += 1
 
     total = len(cases)
     print(f"=== {name}: {total} casos, entrando por {CONSIDERED} pasajes")
     print(f"    {'':34} {'directo':>9} {'por descarte':>14}")
-    for key in ("acierta", "FICHA EQUIVOCADA", "sin hoja — contesta desde la ley",
-                "SIN ETIQUETA — no puntuable", "sin entrada en el grafo"):
+    for key in VERDICTS:
         if tally[(key, "directo")] or tally[(key, "por descarte")]:
             print(f"    {key:34} {tally[(key, 'directo')]:9} "
                   f"{tally[(key, 'por descarte')]:14}")
