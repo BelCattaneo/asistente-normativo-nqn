@@ -21,6 +21,9 @@ can work with while a confident wrong number is not.
 
 from __future__ import annotations
 
+import re
+import unicodedata
+
 from pydantic import BaseModel, Field, model_validator
 
 from kg.build import Graph
@@ -194,6 +197,11 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
             unanswered=dict.fromkeys(LICENCE_FIELDS, "no sheet of the Manual documents this"),
         )
 
+    # Si todas las hojas alcanzadas llevan el mismo título, no son varias
+    # licencias: es **una, partida en varias filas** del Manual, y sus
+    # diferencias son daño de OCR y no un desacuerdo normativo.
+    one_licence = len({graph.nodes[sheet].get("title") for sheet in sheets}) == 1
+
     fields: dict[str, Supported] = {}
     unanswered: dict[str, str] = {}
 
@@ -206,14 +214,15 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
             if value := graph.nodes[sheet].get(column):
                 said.setdefault(value, []).append(sheet)
 
+        settled = _settle(said, one_licence)
         if not said:
             unanswered[column] = "the sheets leave it blank"
-        elif len(said) > 1:
+        elif settled is None:
             unanswered[column] = (
                 f"{len(said)} sheets disagree, and which governs is not settled"
             )
         else:
-            value, from_sheets = said.popitem()
+            value, from_sheets = settled
             fields[column] = Supported(
                 value=value,
                 support=tuple(from_sheets) + _grounds_of(graph, from_sheets),
@@ -225,6 +234,76 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
         answered_for=_escalafon_of(graph, sheets),
         fields=fields,
         unanswered=unanswered,
+    )
+
+
+def _settle(said: dict[str, list[str]], one_licence: bool) -> tuple[str, list[str]] | None:
+    """Qué dice la licencia cuando sus filas no dicen lo mismo, o `None`.
+
+    Medido sobre los 99 casos con entrada oráculo: la clausura de la
+    provisión correcta alcanza **2 o más hojas en 60 de los 99**, y todas
+    del mismo escalafón, así que el filtro no resuelve ninguna. De esas 60
+    la mitad lleva **el mismo título**: no son licencias distintas, es una
+    partida en varias filas del Manual. Y sus «desacuerdos» son el OCR:
+
+        days = 'Treinta (30) días por año calendario'   ×4 filas
+        days = 'Treinta (30) dias por año calendario'   ×2 filas
+
+    Abstenerse ahí no es prudencia, es perder un dato que seis filas
+    acuerdan. Es el principio que el proyecto ya aplica dos veces —la
+    plantilla de tablas, donde las páginas enteras le prestan las
+    fronteras a las dañadas, y la fusión de las dos pasadas de OCR celda
+    por celda—: **las filas sanas le ganan a la dañada**.
+
+    Dos reglas, y ninguna inventa:
+
+    1. Si al plegar tildes y puntuación son **el mismo valor**, es una
+       sola cosa mal escaneada: gana la grafía que más filas comparten.
+    2. Si no, gana la que tenga **mayoría estricta**. Empate, se abstiene.
+
+    Medido contra el valor de la hoja esperada, de 112 campos que esto
+    contesta y antes quedaban en blanco, **102 están bien y 10 mal**: 63
+    coinciden exacto, 39 coinciden al plegar —el mismo valor con otra
+    tilde— y 10 son errores reales. 91% de precisión sobre lo que agrega.
+
+    La alternativa medida y **rechazada** fue preferir el valor más
+    completo cuando uno contiene a los otros en palabras, pensada para el
+    caso en que la mayoría trunca —`'Certificado Médico'` ganándole a
+    `'Solicitud de licencia Form. N° 003 Certificado Médico'`, que pierde
+    el formulario que hay que adjuntar—. Contesta más (mediana 10 contra
+    7) y **triplica los errores**, 26 contra 10. Perder un formulario
+    queda entre los 10 errores que esta regla deja pasar: es el precio de
+    no triplicarlos.
+
+    Solo corre cuando `one_licence`: entre hojas de títulos distintos la
+    ambigüedad es real y la tiene que resolver la pregunta, no un conteo.
+    """
+    if len(said) == 1:
+        return next(iter(said.items()))
+    if not one_licence or not said:
+        return None
+
+    if len({_folded(value) for value in said}) == 1:
+        spelling = max(said, key=lambda value: len(said[value]))
+        return spelling, said[spelling]
+
+    rows = {value: len(sheets) for value, sheets in said.items()}
+    most = max(rows.values())
+    winning = [value for value, count in rows.items() if count == most]
+    if len(winning) > 1:
+        return None
+    return winning[0], said[winning[0]]
+
+
+def _folded(text: str) -> frozenset[str]:
+    """Las palabras del valor sin tildes ni puntuación, para compararlo.
+
+    El mismo plegado que usa el tokenizador del recuperador, y por la
+    misma razón: `días` y `dias` son la misma palabra escaneada dos veces.
+    """
+    stripped = unicodedata.normalize("NFD", (text or "").lower())
+    return frozenset(
+        re.findall(r"\w+", "".join(c for c in stripped if unicodedata.category(c) != "Mn"))
     )
 
 

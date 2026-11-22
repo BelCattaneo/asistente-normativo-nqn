@@ -266,3 +266,80 @@ def test_the_same_inciso_rule_is_what_separates_the_two():
     assert not _same_inciso("provision:ANEXO_II:4:b", "provision:ANEXO_II:4:e")
     assert not _same_inciso("provision:ANEXO_II:6:g", "provision:EPCAPP:6:g")
     assert not _same_inciso("provision:ANEXO_II:6:g", "provision:ANEXO_II:6:g")
+
+
+# --- una licencia partida en filas, que el OCR hace parecer un desacuerdo ---
+
+
+def rows(title, column, *values, escalafon="Docente"):
+    """Varias filas del Manual para la misma licencia, cada una con su valor."""
+    nodes = {"provision:ANEXO_II:6:g": {"kind": "provision"}}
+    edges = []
+    for i, value in enumerate(values):
+        name = f"sheet:M:{50 + i}:0"
+        nodes[name] = {"kind": "sheet", "title": title, "escalafon": escalafon, column: value}
+        edges.append(Edge("grounded_in", name, "provision:ANEXO_II:6:g", "l.json"))
+    return Graph(nodes, tuple(edges))
+
+
+def test_the_same_value_with_a_lost_accent_is_not_a_disagreement():
+    """Seis filas de una licencia; dos las escaneó mal. Abstenerse ahí
+    pierde un dato que seis filas acuerdan."""
+    graph = rows(
+        "LICENCIA PARA TRATAMIENTO", "days",
+        "Treinta (30) días", "Treinta (30) días", "Treinta (30) dias",
+    )
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    assert "days" in made.fields
+    assert made.fields["days"].value == "Treinta (30) días"  # gana la grafía mayoritaria
+
+
+def test_a_strict_majority_settles_it():
+    graph = rows("LICENCIA X", "day_kind", "Hábiles", "Hábiles", "Hábites")
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    assert made.fields["day_kind"].value == "Hábiles"
+
+
+def test_a_tie_abstains_instead_of_guessing():
+    """Dos filas que dicen cosas distintas y ninguna manda: el contrato
+    dice abstenerse, no desempatar por largo — medido, desempatar por
+    largo triplica los errores."""
+    graph = rows("LICENCIA X", "days", "Diez (10) días", "Veinte (20) días")
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    assert "days" not in made.fields
+    assert "disagree" in made.unanswered["days"]
+
+
+def test_sheets_of_different_licences_are_never_settled_by_counting():
+    """Dos licencias que comparten artículo no son una partida en filas:
+    la ambigüedad es real y la tiene que resolver la pregunta."""
+    graph = rows(
+        "LICENCIA X", "days", "Diez (10) días", "Diez (10) días", "Veinte (20) días"
+    )
+    graph.nodes["sheet:M:52:0"]["title"] = "LICENCIA Y"
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    # hay mayoría 2-1, y no alcanza: son dos licencias distintas
+    assert "days" not in made.fields
+    assert "disagree" in made.unanswered["days"]
+
+
+def test_the_support_names_only_the_rows_that_said_it():
+    """Soporte que cubre todo no se puede chequear contra nada."""
+    graph = rows("LICENCIA X", "day_kind", "Hábiles", "Hábiles", "Hábites")
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    hojas = [s for s in made.fields["day_kind"].support if s.startswith("sheet:")]
+    assert sorted(hojas) == ["sheet:M:50:0", "sheet:M:51:0"]
+
+
+def test_two_rows_that_differ_only_in_an_accent_still_answer():
+    """El caso que la mayoría estricta no puede: empate 1-1 entre dos
+
+    grafías del mismo valor. Sin plegar tildes se abstiene, y lo que se
+    pierde es un dato que las dos filas acuerdan.
+    """
+    from kg.ficha import _folded
+
+    graph = rows("LICENCIA X", "days", "Treinta (30) días", "Treinta (30) dias")
+    made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
+    assert "days" in made.fields, "un empate entre dos grafías no es un desacuerdo"
+    assert _folded(made.fields["days"].value) == _folded("Treinta (30) dias")
