@@ -1,5 +1,16 @@
 """M10 - Does the embedder collapse in Spanish the way the cross-encoder did?
 
+**Los números de §M10 en ESTADO se produjeron con la versión anterior de
+esta medición y no con este código.** Cruzaba el objetivo por `(artículo,
+inciso)` sobre todo el corpus, así que los artículos propios del Estatuto
+contaban como respuesta. Eso queda corregido acá usando el muestreo de
+`evaluation.sample`, pero volver a correrla no la haría comparable con el
+sistema: sigue midiendo sobre dos capas de las cuatro que recupera
+`RETRIEVABLE`, con su propio BM25. La decisión viva de embedder es la de
+§M19, medida con el pipeline real sobre los 99 casos. Lo que esta
+medición sigue aportando intacto es su sección A, separación controlada,
+que no usa la muestra.
+
 M4 measured the cátedra's cross-encoder and found its power to separate relevant
 from irrelevant fall 22x on changing language. The embedder was never measured and
 the project has been carrying that as an inference, marked `[i]` in ESTADO. It is
@@ -32,9 +43,15 @@ because one of the two is not merely worse: it is inverted.
 from __future__ import annotations
 
 import json
+import sys
 from pathlib import Path
 
 from sentence_transformers import SentenceTransformer
+
+sys.path.insert(0, "src")
+
+from evaluation.sample import BY_HAND, derived, targets, unreachable  # noqa: E402
+from kg.build import load  # noqa: E402
 
 #: Each model with the prefixes it was trained to expect. The E5 family
 #: is asymmetric — it wants `query: ` on the question and `passage: ` on
@@ -84,18 +101,6 @@ IRRELEVANT_ES = (
 )
 IRRELEVANT_EN = "The employee must submit the ordinary annual leave request before December 31."
 
-#: What a director would actually type, and the passage that answers it. The
-#: query never shares the words of its answer — that is the point: «evento
-#: deportivo» against «justas internacionales», «me caso» against «matrimonio del
-#: agente». A retriever that only works when the words match is not needed here.
-CASES = [
-    ("un profesor fue convocado a un torneo, que licencia le corresponde", 7, "h"),
-    ("me caso el mes que viene, cuantos dias me dan", 6, "g"),
-    ("tengo que rendir una materia de la facultad", 6, "c"),
-    ("mi mama esta internada y tengo que acompanarla", 4, "e"),
-]
-
-
 def separation(
     model: SentenceTransformer, query: str, good: str, bad: str, ask: str = "", say: str = ""
 ) -> dict:
@@ -135,14 +140,10 @@ def over_the_corpus(
     matrix = model.encode(texts, normalize_embeddings=True, batch_size=64, show_progress_bar=False)
 
     found: list[int] = []
-    for question, article, inciso in cases if cases is not None else CASES:
-        wanted = [
-            i
-            for i, p in enumerate(passages)
-            if p.get("article") == article and p.get("inciso") == inciso
-        ]
+    for question, node in ((c.question, c.node) for c in cases or BY_HAND):
+        wanted = targets(passages, node)
         if not wanted:
-            continue
+            continue  # ajeno a este corpus de dos capas; `unreachable` lo lista
         scores = matrix @ model.encode(ask + question, normalize_embeddings=True)
         order = np.argsort(-scores)
         rank = min(int(np.where(order == w)[0][0]) + 1 for w in wanted)
@@ -191,47 +192,13 @@ def lexical(passages: list[dict], cases: list | None = None) -> None:
         return [stem.stemWord(w) for w in re.findall(r"\w+", folded)]
 
     index = BM25Okapi([words(p["text"]) for p in passages])
-    for question, article, inciso in cases if cases is not None else CASES:
-        wanted = [
-            i
-            for i, p in enumerate(passages)
-            if p.get("article") == article and p.get("inciso") == inciso
-        ]
+    for question, node in ((c.question, c.node) for c in cases or BY_HAND):
+        wanted = targets(passages, node)
         if not wanted:
-            continue
+            continue  # ajeno a este corpus de dos capas; `unreachable` lo lista
         order = np.argsort(-np.array(index.get_scores(words(question))))
         rank = min(int(np.where(order == w)[0][0]) + 1 for w in wanted)
         print(f"    puesto {rank:5}  de {len(passages)}   «{question[:46]}»")
-
-
-def derived() -> list[tuple[str, int, str | None]]:
-    """Cases the graph already knows, so the sample is not four by hand.
-
-    Each sheet that names its article gives one: the title a director
-    would recognise against the provision that grounds it. Derived and
-    not written, which is also what #36 will do for the evaluation set.
-
-    They are **lexically easier** than the hand-written four — a title
-    like `LICENCIA POR ACCIDENTE DE TRABAJO` shares words with its
-    article, which is why BM25 does well here and badly there. The two
-    samples are kept because neither alone is the real distribution.
-    """
-    import sys
-
-    sys.path.insert(0, "src")
-    from kg.build import load
-
-    graph = load()
-    seen, found = set(), []
-    for edge in graph.edges:
-        if edge.kind != "grounded_in":
-            continue
-        sheet, provision = graph.nodes[edge.start], graph.nodes[edge.end]
-        case = (sheet.get("title"), provision.get("article"), provision.get("inciso"))
-        if case[0] and case[1] and case not in seen:
-            seen.add(case)
-            found.append(case)
-    return found
 
 
 def main() -> None:
@@ -241,7 +208,17 @@ def main() -> None:
         for name in ("regimen", "estatuto")
         for record in json.loads((corpus / f"{name}.json").read_text(encoding="utf-8"))
     ]
-    print(f"corpus: {len(passages)} pasajes\n")
+    print(f"corpus: {len(passages)} pasajes — 2 capas de las 4 que recupera el sistema")
+    graph = load()
+    from_graph = derived(graph)
+    for label, sample in (("a mano", BY_HAND), ("derivadas", from_graph)):
+        absent = unreachable(passages, sample)
+        print(f"  {label}: {len(sample)} casos, {len(absent)} sin pasaje en este corpus")
+        if absent:
+            from collections import Counter
+            by_norm = Counter(case.node.split(":")[1] for case in absent)
+            print(f"      fuera del puntaje, por norma: {dict(by_norm)}")
+    print()
 
     for name, ask, say, what in MODELS:
         print(f"=== {name}  —  {what}")
@@ -251,7 +228,7 @@ def main() -> None:
         print("  B. sobre el corpus real: donde cae el pasaje que contesta")
         ranks = over_the_corpus(model, passages, ask, say)
         print("  C. los casos que el grafo deriva solo")
-        wide = over_the_corpus(model, passages, ask, say, derived(), quiet=True)
+        wide = over_the_corpus(model, passages, ask, say, from_graph, quiet=True)
         if wide:
             print(
                 f"    {len(wide)} casos · mediana {sorted(wide)[len(wide) // 2]} · "
@@ -268,7 +245,7 @@ def main() -> None:
     print("=== BM25 (referencia: el otro brazo del hibrido)")
     lexical(passages)
     print("  C. los casos que el grafo deriva solo")
-    lexical(passages, derived())
+    lexical(passages, from_graph)
 
 
 if __name__ == "__main__":
