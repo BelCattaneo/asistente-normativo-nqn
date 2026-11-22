@@ -434,6 +434,33 @@ class Hybrid:
         # among the ties.
         return [int(i) for i in order[:top] if scores[i] > 0]
 
+    def affinity(self, question: str, keep: Callable[[dict], bool] | None = None) -> float:
+        """Lo más parecido que hay en el corpus a esta pregunta, en coseno.
+
+        No es un puntaje de relevancia: es **si hay algo de qué hablar**.
+        El cross-encoder no puede contestar eso —medido, las preguntas en
+        registro de directivo bajan hasta −2,98 y las que no son del
+        dominio llegan a +0,79, así que se solapan casi del todo, que es
+        la separación de 0,446 de §M4 llegando acá—. El coseno del denso
+        sí separa:
+
+            en registro real   min 0,819 · mediana 0,838 · max 0,853
+            fuera de dominio   min 0,760 · mediana 0,795 · max 0,832
+
+        Encodea solo la pregunta, no el corpus, así que cuesta
+        milisegundos al lado del cross-encoder puntuando treinta pares.
+        """
+        import numpy as np
+
+        allowed = (
+            [i for i, record in enumerate(self.records) if keep(record)]
+            if keep
+            else range(len(self.records))
+        )
+        asked = self.dense.encode(ASK + question, normalize_embeddings=True)
+        close = self.vectors @ asked
+        return float(np.max(close[list(allowed)])) if len(list(allowed)) else 0.0
+
     def densely(
         self, question: str, top: int = PER_ARM, allowed: set[int] | None = None
     ) -> list[int]:

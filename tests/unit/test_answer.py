@@ -10,7 +10,7 @@ obvious way, which answered from the wrong sheet 11 times of 38.
 
 from dataclasses import dataclass
 
-from answer import resolve
+from answer import AFFINITY, resolve
 from kg.build import Graph
 from kg.ficha import Case
 from kg.vocabulary import Edge
@@ -21,13 +21,21 @@ from rag.retrievers.hybrid import Retrieved
 class Returning:
     """A stand-in for `Hybrid` that hands back the passages it was given.
 
-    `resolve` only ever calls `search`, and a real `Hybrid` loads a
-    1 GB model to answer it. The predicate is kept so a test can check
+    `resolve` calls `search` and `affinity`, and a real `Hybrid` loads a
+    1 GB model to answer either. The predicate is kept so a test can check
     the escalafón filter reached the retriever.
+
+    `close` defaults above the floor: these tests are about what happens
+    **once** there is something to talk about. The gate itself has its own
+    tests, which set it below.
     """
 
     records: list[dict]
     keep_seen: object = None
+    close: float = 0.9
+
+    def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
+        return self.close
 
     def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
         self.keep_seen = keep
@@ -187,3 +195,58 @@ def test_answering_from_the_law_alone_is_not_by_elimination():
     answer = resolve(Case(asked="x"), graph, Returning([passage(3)]))
     assert not answer.by_elimination
     assert "reaches a sheet" in answer.notes[0]
+
+
+# --- el portón: que abstenerse sea una decisión y no un accidente -------
+
+#: Lo mínimo para que `resolve` llegue a una ficha: una provisión con una
+#: hoja colgada, de modo que la clausura alcance una hoja.
+CON_HOJA = Graph(
+    {
+        "provision:ANEXO_II:6:g": {"kind": "provision"},
+        "sheet:M:63:0": {"kind": "sheet", "days": "Diez (10) días"},
+    },
+    (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
+)
+
+
+def test_a_question_the_corpus_is_not_about_gets_no_ficha():
+    """Sin esto, «cual es la capital de francia» volvía con una ficha de
+    doce columnas y «Veintiocho (28) días por año calendario», citada.
+
+    `densely` no tiene piso de puntaje, así que el brazo denso entrega 50
+    candidatos para cualquier pregunta y uno de ellos siempre es un nodo.
+    """
+    hybrid = Returning(records=[passage(6, "g")], close=0.70)
+    got = resolve(Case(asked="cual es la capital de francia"), CON_HOJA, hybrid)
+    assert got.ficha is None
+    assert "nothing in the corpus is close" in got.why
+    assert got.passages == ()  # no se gasta el cross-encoder en vano
+
+
+def test_the_floor_is_the_measured_one_and_a_real_question_passes_it():
+    hybrid = Returning(records=[passage(6, "g")], close=AFFINITY)
+    assert resolve(Case(asked="me caso"), CON_HOJA, hybrid).ficha is not None
+    hybrid = Returning(records=[passage(6, "g")], close=AFFINITY - 0.001)
+    assert resolve(Case(asked="me caso"), CON_HOJA, hybrid).ficha is None
+
+
+def test_a_ficha_that_refuses_the_case_abstains_instead_of_raising():
+    """`Ficha` se niega a contestar un escalafón con hojas del otro, y esa
+
+    negativa era una excepción sin atrapar — un 500 en vez de una
+    abstención, para el fallo más peligroso del proyecto. Medido: con el
+    filtro puesto no pasa en los 99 casos; sin él, en 11.
+    """
+    graph = Graph(
+        {
+            "sheet:M:43:0": {"kind": "sheet", "escalafon": "Docente", "days": "Diez (10)"},
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+        },
+        (Edge("grounded_in", "sheet:M:43:0", "provision:ANEXO_II:6:g", "l.json"),),
+    )
+    hybrid = Returning(records=[passage(6, "g")])
+    got = resolve(Case(asked="x", escalafon="General"), graph, hybrid)
+    assert got.ficha is None
+    assert "refused" in got.why
+    assert got.entry == "provision:ANEXO_II:6:g"  # se informa por dónde entró

@@ -34,6 +34,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
+from pydantic import ValidationError
+
 from kg.build import Graph, node_of
 from kg.ficha import Case, Ficha, fill
 from kg.query import closure
@@ -58,6 +60,20 @@ from rag.retrievers.hybrid import RERANKER, Hybrid, Retrieved, serves
 #: the last point before the bend, which is why it is five and not a value
 #: picked for looking good.
 CONSIDERED = 5
+
+#: El piso de afinidad bajo el cual no se contesta. Medido: las ocho
+#: preguntas fuera de dominio que hoy devuelven una ficha completa están
+#: **todas** por debajo de 0,80 —«cual es la capital de francia» da 0,786 y
+#: volvía con «Veintiocho (28) días por año calendario», citado— y la peor
+#: pregunta en registro de directivo da 0,819, así que hay 0,019 de margen.
+#: Sobre los 99 casos derivados **no cuesta nada**: su mínimo es 0,828.
+#:
+#: Amenaza a la validez, declarada: está calibrado sobre 15 preguntas
+#: fuera de dominio y 8 en registro real, las dos escritas a mano. El
+#: margen es chico y la muestra también. Lo que sostiene el número no es
+#: su precisión sino su dirección: sin piso **no hay abstención que sea una
+#: decisión**, solo accidentes de `node_of` no encontrando nodo.
+AFFINITY = 0.80
 
 
 def retriever() -> Hybrid:
@@ -145,7 +161,22 @@ def resolve(
        the other and leaves a column unanswered rather than choosing
        between sheets that disagree.
     """
-    passages = tuple(hybrid.search(case.asked, top=top, keep=serves(case.escalafon)))
+    keep = serves(case.escalafon)
+
+    # Primero: ¿hay algo de qué hablar? Sin esto el sistema contesta
+    # cualquier cosa con una ficha completa y citada, porque `densely` no
+    # tiene piso de puntaje (`hybrid.py`) y siempre entrega candidatos.
+    close = hybrid.affinity(case.asked, keep)
+    if close < AFFINITY:
+        return Answer(
+            case=case,
+            ficha=None,
+            why=f"nothing in the corpus is close to this question ({close:.3f} "
+            f"against a floor of {AFFINITY}), so the honest answer is that this "
+            "is not something the Manual and the Régimen cover",
+        )
+
+    passages = tuple(hybrid.search(case.asked, top=top, keep=keep))
     considered: list[str] = []
     for found in passages:
         name = node_of(found.record)
@@ -187,9 +218,29 @@ def resolve(
             f"matched; this ficha is about {entry} instead and may be the wrong licence"
         )
 
+    try:
+        ficha = fill(graph, closure(graph, entry), case)
+    except ValidationError as refused:
+        # `Ficha` se niega a contestar un escalafón con hojas del otro, y
+        # esa negativa es correcta — pero era una excepción sin atrapar, o
+        # sea un 500 en vez de una abstención, que es el peor modo de falla
+        # para el fallo más peligroso del proyecto. Medido: con el filtro
+        # de escalafón puesto no ocurre nunca en los 99 casos; sin él
+        # ocurre en 11, así que la red va igual.
+        return Answer(
+            case=case,
+            ficha=None,
+            entry=entry,
+            found=found,
+            considered=tuple(considered),
+            passages=passages,
+            why=f"the ficha refused to answer this case: {refused.errors()[0]['msg']}",
+            notes=tuple(notes),
+        )
+
     return Answer(
         case=case,
-        ficha=fill(graph, closure(graph, entry), case),
+        ficha=ficha,
         entry=entry,
         found=found,
         considered=tuple(considered),
