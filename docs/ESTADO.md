@@ -1348,6 +1348,42 @@ El reordenador queda **prendido en el pipeline de respuesta y apagado en `Hybrid
 
 `[v]` **Y el hallazgo metodológico es el que más vale para el informe.** Tres veces en el proyecto el componente no cambió y la pregunta sí: §M10 midió separación controlada y ordenó los cinco embedders **al revés** de su calidad real; §M12 descartó HyDE con un generador de 3B y lo recuperó con uno de 9B; §M19 encontró un reordenador inútil para recall y decisivo para precisión de entrada. **La lección no es «medir»: es que la métrica tiene que ser la que el sistema usa para decidir**, y las tres veces la métrica cómoda estaba a mano y era la equivocada.
 
+### §M20 — El puntaje mismo, que era lo único sin tests
+
+`[v]` **Las 1.606 líneas de `scripts/` no tenían un solo test** (`grep -rn "from scripts" tests/` → nada) contra 377 en `src/`. Todos los errores de medición del proyecto vivieron ahí, y por una razón mecánica: las funciones **cargaban sus propios datos**, así que no había forma de pasarles un grafo de dos nodos y verificar la respuesta. Pasarles el grafo y los registros como argumentos es el arreglo entero; los tests salen de eso.
+
+Lo que se movió a `src/evaluation/`, con 22 tests y 15 mutantes muertos:
+
+| Módulo | Qué contenía antes | Dónde vivía |
+|---|---|---|
+| `sample.py` | armar la muestra e identificar el objetivo | `derived()` **dos veces** con tipos distintos (M10, M11), `targets()` **tres** (M10, M11, sweep) |
+| `scoring.py` | el veredicto de ficha | `sweep.py` con 3 categorías, `M17` con 5, y en desacuerdo |
+
+**A. La copia vieja de `derived()` seguía con el bug que la otra había arreglado** `[v]`. M10 cruzaba el objetivo por `(artículo, inciso)` sobre todo el corpus —el error de los 17 pasajes ajenos— mientras M11 ya cruzaba por nodo. Por eso §M10 y §M11 se contradecían. Y M10 mide además sobre **2 de las 4 capas** que recupera el sistema, con su propio BM25: volver a correrla no la haría comparable, así que su código queda corregido y sus números quedan como registro, con §M19 como la decisión viva.
+
+**B. El puntaje aceptaba la hoja del otro escalafón** `[m]`. Las dos copias cruzaban por **prefijo**. De los 99 casos, **6 esperan un título que es prefijo propio del de otra hoja, y en los 6 la otra hoja es del otro escalafón**:
+
+```
+sheet:...63:0  LICENCIA POR MATRIMONIO DEL AGENTE                        -> General
+sheet:...:5:0  LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)  -> Docente
+```
+
+Es exactamente el fallo que `Ficha.answered_for` existe para impedir, perdonado por la función que lo mide. Y los 99 títulos esperados son **exactos** del grafo, así que la tolerancia no compraba nada. Corrido caso por caso: **0 de los 6 cambian de veredicto** — `serves()` ya los protegía, cada ficha emitida citó la hoja del escalafón correcto. El agujero estaba tapado por otra pieza, no por el puntaje.
+
+**C. Y partir la abstención en dos es el diagnóstico que faltaba** `[m]`. `sweep` juntaba «el recuperador no encontró entrada en el grafo» con «la entrada no llega a ninguna hoja» bajo un solo `sin ficha`. Son problemas distintos y se arreglan en lugares distintos. En el punto de operación, sobre los 99:
+
+```
+acierta                            45
+FICHA EQUIVOCADA                    8      precision 85%
+sin hoja — contesta desde la ley   24      el Manual no documenta esa licencia
+sin entrada en el grafo            22      el recuperador no llega
+FICHA DE OTRO ESCALAFON             0
+```
+
+Los 45/8 son **idénticos** a los de §M19, que es lo que había que verificar al cambiar el puntaje. Las 46 abstenciones de §M19 eran **24 de cobertura del corpus y 22 de recuperación**, y eso dice dónde rinde trabajar: el primer grupo no lo arregla ningún retriever.
+
+`[v]` **El patrón, que es el que vale para el informe.** Las cuatro copias divergieron por la misma causa: eran correctas cuando se escribieron y ninguna declaró de qué dependía. `(artículo, inciso)` **era** clave única con un solo estatuto; el prefijo **no dañaba** hasta que dos hojas compartieron raíz. Un supuesto que no es una guarda que dispara no existe, porque no se puede revisar lo que no está escrito.
+
 ---
 
 # E. Decisiones vigentes
