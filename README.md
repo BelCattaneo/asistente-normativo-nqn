@@ -69,6 +69,10 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/kg/ficha.py                el contrato de la respuesta: cada campo con lo que lo sostiene
     src/kg/draw.py                 dibuja la forma del grafo y una clausura, en mermaid
     src/answer.py                  junta las dos mitades: recupera, cierra el grafo y llena la ficha
+    src/evaluation/cases.py        genera el set de evaluación desde el grafo, con su respuesta esperada
+    src/evaluation/sample.py       de dónde sale una muestra y qué cuenta como su objetivo
+    src/evaluation/scoring.py      el veredicto de una ficha: acierto, licencia errada, otro escalafón, abstención
+    src/evaluation/metrics.py      las métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— y dónde cae el primer acierto
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico

@@ -330,6 +330,8 @@ El Art. 3° corre `a … k, l, ll, m, n, ñ` y el Art. 5° `a … l, ll, m`. **`
 
 **Vigencia: el riesgo principal y no resuelto** `[v]` — El Decreto es de 1973 y el Manual de 1995. La columna del Manual dice `REGLAMENTACION VIGENTE` — vigente en 1995. Existe evidencia de modificaciones recientes al régimen de licencias médicas. La cadena de resoluciones modificatorias **no está verificada**.
 
+**Dos hojas comparten un título truncado** `[m]` — `sheet:Manual_de_procedimientos:65:0` y `:66:0` devuelven las dos `LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC`: el título sigue y viene cortado en la fuente. **Son indistinguibles por título**, así que ninguna métrica que identifique una hoja por su nombre puede separarlas, y una expectativa escrita a mano contra ese título acepta cualquiera de las dos. Apareció al pasar el puntaje de ficha a cruce exacto (§M20): el prefijo lo tapaba. No afecta los 99 casos del set —ninguno espera esas hojas— pero sí a `BY_HAND_EXPECTS`.
+
 ## B4. Lo que falta conseguir
 
 1. La cadena de resoluciones que modificaron el Decreto 1.429/73 desde 1973. **Parcialmente resuelto**: el índice de RRHH aporta 100 normas y se cosecha (§B1). Lo que queda es lo que el CPE no publicó ahí; vía: InfoLeg provincial y Boletín Oficial.
@@ -524,6 +526,8 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 ### M10 — El embedder en español
 
+> `[!]` **Su conclusión de embedder está corregida por §M19 y el detalle está más abajo, en §C.** Lo que sigue eligió `e5-large` por **cuántos casos caen dentro de la ventana de 30**; remedido contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— gana **`e5-base`**, que es lo que el código usa (`rag/retrievers/hybrid.py:68`). Las tablas de abajo son el registro de cómo se midió, no la decisión vigente. Y la fila del lematizado también quedó corregida: §M11 lo midió costando un caso.
+
 **Pregunta**: M4 midió el cross-encoder y encontró que su poder de separación cae 22× al cambiar de idioma. ¿Le pasa lo mismo al embedder? Era lo único del pipeline que seguía anotado como `[i]` inferido, y es la mitad más cara de dejar sin medir: el cross-encoder solo reordena treinta candidatos, el brazo denso decide **cuáles son esos treinta**.
 **Método**: dos modelos de la misma familia, mismo tamaño, mismas 384 dimensiones — solo cambia el idioma de entrenamiento. `all-MiniLM-L6-v2` (el de la cátedra, control) contra `paraphrase-multilingual-MiniLM-L12-v2`. Dos mediciones: los pares controlados de M4 palabra por palabra, y el corpus real de 763 pasajes.
 
@@ -609,6 +613,8 @@ Va con este detalle porque es material del informe y porque **una medición sin 
 ---
 
 ### M11 — Qué aporta cada etapa del pipeline híbrido
+
+> `[!]` **Dos de sus conclusiones están corregidas más abajo, en esta misma sección.** El **reordenador** quedó apagado acá y §M19 lo prendió: esta medición pregunta si el objetivo entra entre los primeros k, y eso es precisamente lo que un reordenador no hace —lo que sí hace es elegir **cuál de los k entra primero**, que es lo que construye una ficha. Y la afirmación sobre el **tejido** la desmintieron los datos al crecer el corpus. Las dos correcciones están marcadas donde corresponde; lo que sigue se lee como el registro del método.
 
 **Pregunta**: el pipeline tiene cuatro etapas y el proyecto las tomó de la rúbrica de Teoría 1, no de una medición sobre este corpus. ¿Cuál gana su lugar? Es el `Weighted/RRF gain` que esa rúbrica pide por nombre.
 
@@ -1119,6 +1125,8 @@ Lo que se hizo es que **la ficha declare su escalafón**: `Ficha.answered_for` s
 
 ### M17 — El sistema entero, de la pregunta a la ficha
 
+> `[!]` **Sus números bajaron dos veces y los dos ajustes están marcados abajo.** El `3/4` de las escritas a mano **no medía nada** —tres de los cuatro casos no tenían etiqueta derivable y el puntaje aceptaba cualquier hoja—, y después §M20 pasó el veredicto a cruce exacto del escalafón correcto y quedó en `1/4` sin erradas. La señal `by_elimination` también se cae a la mitad sobre el set real de §M18. **La decisión de diseño de §A —por qué nodo entrar— se sostiene**: es lo único de acá que no se movió.
+
 **Pregunta**: las dieciséis mediciones anteriores evalúan etapas. Ésta evalúa **lo que el directivo recibiría**, con el único criterio que le importa: ¿la ficha sale sobre la licencia correcta? Un pasaje en el puesto 3 no sirve de nada si la ficha se llena desde la hoja de al lado.
 
 **Y es la primera etapa que puede fallar del modo que el proyecto más teme.** Las anteriores fallan **ruidosamente** — no traen nada, o traen algo visiblemente ajeno. Ésta falla **llena**: doce columnas con su cita y su soporte, todas de la licencia equivocada. De ahí que la métrica tenga tres valores y que la del medio sea la que cuenta.
@@ -1357,7 +1365,7 @@ El reordenador queda **prendido en el pipeline de respuesta y apagado en `Hybrid
 
 `[v]` **Y el hallazgo metodológico es el que más vale para el informe.** Tres veces en el proyecto el componente no cambió y la pregunta sí: §M10 midió separación controlada y ordenó los cinco embedders **al revés** de su calidad real; §M12 descartó HyDE con un generador de 3B y lo recuperó con uno de 9B; §M19 encontró un reordenador inútil para recall y decisivo para precisión de entrada. **La lección no es «medir»: es que la métrica tiene que ser la que el sistema usa para decidir**, y las tres veces la métrica cómoda estaba a mano y era la equivocada.
 
-### §M20 — El puntaje mismo, que era lo único sin tests
+### M20 — El puntaje mismo, que era lo único sin tests
 
 `[v]` **Las 1.606 líneas de `scripts/` no tenían un solo test** (`grep -rn "from scripts" tests/` → nada) contra 377 en `src/`. Todos los errores de medición del proyecto vivieron ahí, y por una razón mecánica: las funciones **cargaban sus propios datos**, así que no había forma de pasarles un grafo de dos nodos y verificar la respuesta. Pasarles el grafo y los registros como argumentos es el arreglo entero; los tests salen de eso.
 
@@ -1439,7 +1447,7 @@ El control de acceso se mantiene, con una justificación más fuerte que los rol
 
 La pregunta que responde: **¿cuánto del fracaso en normativa administrativa es del retriever y cuánto de que el documento llegó roto?** Si el delta es grande, hay resultado fuerte; si es chico, hay resultado negativo publicable. La consigna pide métricas, no pide ganar.
 
-**Ablación secundaria de selección de modelo: dos embedders.** `all-MiniLM-L6-v2` como control negativo (es el de M4, separación 0,446) contra **un** multilingüe. Rerankers: `mmarco-mMiniLMv2-L12-H384-v1` contra `bge-reranker-v2-m3`. El barrido de cinco embedders (`multilingual-e5-large`, `bge-m3`, `jina-embeddings-v3`, `RoBERTalex`) queda como trabajo futuro: la pregunta que importa es cuánto del fracaso es del idioma, y eso lo contesta el contraste de familias, no el ranking fino entre multilingües.
+**Ablación secundaria de selección de modelo: dos embedders.** `all-MiniLM-L6-v2` como control negativo (es el de M4, separación 0,446) contra **un** multilingüe. Rerankers: `mmarco-mMiniLMv2-L12-H384-v1` contra `bge-reranker-v2-m3`. Del barrido de cinco embedders, **§M19 ya midió tres contra el pipeline real** —`e5-base` 85%, `e5-large` 81%, `mpnet` 80% de precisión de ficha—; `bge-m3`, `jina-embeddings-v3` y `RoBERTalex` quedan como trabajo futuro. La pregunta que importa sigue siendo cuánto del fracaso es del idioma, y eso lo contesta el contraste de familias y no el ranking fino entre multilingües: los tres medidos caen dentro de 5 puntos, que es menos que lo que movió **la métrica** al cambiar de pregunta.
 
 `[i]` Los números comparativos que circulan (jina 52,12 · bge-m3 47,75 · e5 44,55) **vienen del material de Jina, que es parte interesada**. Si se elige el multilingüe por esa tabla, hay que confirmarlo antes en el leaderboard de MTEB.
 

@@ -133,8 +133,8 @@
 <tbody>
 <tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>12 archivos · 3.487 líneas</td><td>Convierte 104 PDF en <b>1.730 registros citables</b>. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
 <tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.476 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
-<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>491 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
-<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>158 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>Es la pieza más chica y la que más decide.</b></td></tr>
+<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>508 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
+<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>198 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>Es la pieza más chica y la que más decide.</b></td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§3</span>Archivo por archivo</h2>
@@ -179,11 +179,13 @@
 <div class="scroll"><table>
 <thead><tr><th>archivo</th><th>líneas</th><th>qué hace</th></tr></thead>
 <tbody>
-<tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>491</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
-<tr><td><code>src/answer.py</code> <span class="muted">nuevo</span></td><td>158</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
+<tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>508</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
+<tr><td><code>src/answer.py</code> <span class="muted">nuevo</span></td><td>198</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
 <tr><td><code>src/evaluation/cases.py</code> <span class="muted">nuevo</span></td><td>201</td><td><b>Genera el set de evaluación</b> desde el grafo: 99 preguntas derivadas, con su respuesta esperada, sin que nadie las escriba a mano.</td></tr>
-<tr><td><code>src/evaluation/metrics.py</code> <span class="muted">nuevo</span></td><td>48</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
-<tr><td><code>scripts/sweep.py</code> <span class="muted">nuevo</span></td><td>230</td><td><b>Corre el set entero</b> por cada brazo y saca las métricas por forma de pregunta. De acá salen los números del informe.</td></tr>
+<tr><td><code>src/evaluation/metrics.py</code> <span class="muted">nuevo</span></td><td>68</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
+<tr><td><code>src/evaluation/sample.py</code> <span class="muted">nuevo</span></td><td>169</td><td><b>De dónde sale una muestra y qué cuenta como su objetivo.</b> Vivía duplicado en los scripts de medición —una copia cruzaba el objetivo por artículo e inciso y contaba hasta 17 pasajes ajenos como respuesta— y por eso §M10 y §M11 se contradecían. Acá con tests y guardas que disparan.</td></tr>
+<tr><td><code>src/evaluation/scoring.py</code> <span class="muted">nuevo</span></td><td>112</td><td><b>El veredicto de una ficha</b>, en un solo lugar: acierta · licencia errada · <b>otro escalafón</b> · sin hoja · sin entrada. Las dos copias anteriores cruzaban por prefijo y así una ficha del escalafón Docente puntuaba acierto en un caso General — justo el fallo que la ficha existe para impedir.</td></tr>
+<tr><td><code>scripts/sweep.py</code> <span class="muted">nuevo</span></td><td>255</td><td><b>Corre el set entero</b> por cada brazo y saca las métricas por forma de pregunta. De acá salen los números del informe.</td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§4</span>Qué escribe cada paso</h2>
@@ -207,7 +209,7 @@
 <div class="scroll"><table>
 <thead><tr><th></th><th>qué es</th></tr></thead>
 <tbody>
-<tr><td><code>docs/ESTADO.md</code></td><td><b>El cuaderno de laboratorio.</b> 17 mediciones (§M1 a §M17), cada una con su método, su resultado y <b>su tabla de amenazas a la validez</b>. Es de donde sale el informe.</td></tr>
+<tr><td><code>docs/ESTADO.md</code></td><td><b>El cuaderno de laboratorio.</b> 20 mediciones (§M1 a §M20), cada una con su método, su resultado y <b>su tabla de amenazas a la validez</b>. Es de donde sale el informe.</td></tr>
 <tr><td><code>docs/INFORME.md</code></td><td>El <b>guion de armado</b> del informe que pide la consigna: las siete secciones y de dónde sale cada una.</td></tr>
 <tr><td><code>docs/architecture/arquitectura.html</code></td><td>El diagrama y las siete capas, con el por qué de cada decisión técnica.</td></tr>
 <tr><td><code>docs/architecture/epica-1.html</code> · <code>epica-2.html</code></td><td>Qué dejó cada épica cerrada.</td></tr>
@@ -255,7 +257,10 @@ make check-all           # lint + los 369 tests</code></pre>
 │   ├── rag/retrievers/
 │   │   └── hybrid.py           <span class="muted">③ el índice híbrido: dónde lo dice</span>
 │   ├── evaluation/
-│   │   └── cases.py                genera los 99 casos del set
+│   │   ├── cases.py                genera los 99 casos del set
+│   │   ├── sample.py               la muestra y qué es su objetivo
+│   │   ├── scoring.py              el veredicto de una ficha
+│   │   └── metrics.py              Recall@k · nDCG · MRR · Precision@k
 │   └── <b>answer.py</b>            <span class="muted">④ junta las dos mitades → Ficha</span>
 │
 ├── <b>data/</b>
@@ -266,7 +271,7 @@ make check-all           # lint + los 369 tests</code></pre>
 │   └── interim/                    caché de vectores y de HyDE
 │
 ├── <b>docs/</b>
-│   ├── ESTADO.md                   el cuaderno: 17 mediciones con sus amenazas
+│   ├── ESTADO.md                   el cuaderno: 20 mediciones con sus amenazas
 │   ├── INFORME.md                  el guion del informe que pide la consigna
 │   ├── architecture/               arquitectura · épica ① · épica ② · <b>este mapa</b>
 │   └── papers/                     el paper que fundó la elección de generador

@@ -44,7 +44,7 @@ La tesis del informe conviene que sea la de §C3 y no «hicimos un asistente»: 
 | herramientas | `arquitectura.html` §12, 19 librerías con el por qué de cada una, y §11 qué se dockeriza y qué no |
 | módulos | `README.md` §«Cómo está armado el código» — el mapa de `src/` archivo por archivo |
 | lo que se decidió no usar | `ESTADO.md` §E: sin fine-tuning (lo manda la consigna) y sin modelo de visión documental, con la medición que lo justifica |
-| falta | nada de redacción; sí hay que **recortar el mapa a lo que existe** |
+| falta | nada de redacción. El mapa de `README.md` está al día, `src/evaluation/` incluido |
 
 ### 4 · Evaluación: métricas de modelos, agentes y RAG
 
@@ -52,8 +52,8 @@ La sección más fuerte y la más incompleta a la vez.
 
 | | |
 |---|---|
-| **RAG** | `ESTADO.md` §D, mediciones M1 a M15. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. §M14 es la única que compone las dos mitades; §M15 es la que descubrió que el escalafón general no tenía norma |
-| **modelos** | §M3, §M4, §M5 (los dos cross-encoders) y §M10 (los cinco embedders) |
+| **RAG** | `ESTADO.md` §D, mediciones **M1 a M20**. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. Las que conviene nombrar: §M14 compone las dos mitades; §M15 descubrió que el escalafón general no tenía norma; **§M19 fija el punto de operación** (25 fichas erradas → 8 de 99, 85% de precisión, sin agregar una línea de modelo); y **§M20 es la auditoría del instrumento**, que encontró el puntaje aceptando la hoja del otro escalafón |
+| **modelos** | §M3, §M4, §M5 (los dos cross-encoders) y §M10 (los cinco embedders). **Citar §M10 junto con §M19**: §M10 ordenó los embedders por separación controlada y §M19 los remidió contra lo que el sistema produce, dándolos vuelta. Las dos juntas **son** el hallazgo metodológico; §M10 sola afirma lo contrario de lo que el código hace |
 | **lo que la rúbrica pide por nombre** | lámina 43: `per_doc_cap`, citas `[source, p. X]`, Precision@k, Recall@k, nDCG, MRR. Lámina 44: la lista completa en seis familias, incluido `Weighted/RRF gain`, que §M11 reporta |
 | **agentes** | **vacío. No existen todavía** (épica ④) |
 | **la respuesta del LLM** | **vacío.** Faithfulness/Attribution, Hallucination rate, Abstención correcta y Citación correcta son de la lámina 44 y salen de #36 y #43 |
@@ -67,7 +67,7 @@ Lo que conviene destacar de esta sección, porque es lo que no se ve en un infor
 |---|---|
 | qué dejó cada etapa | `docs/architecture/epica-1.html` (el corpus: 1.670 registros, 86 licencias) y `epica-2.html` (el grafo: qué une y qué deja a la vista) |
 | el resultado que más vale | `epica-2.html` §3: cuántas hojas descansan en una norma que el corpus no tiene — se puede contar por primera vez |
-| falta | **un ejemplo punta a punta.** Hoy se puede mostrar el recuperador (`make measure-retrieval`) y la clausura (`cli --closure`), pero no una respuesta completa con su ficha y sus citas. Sale con #27 |
+| el ejemplo punta a punta | **ya existe**: `src/answer.py` con `make measure-answer` devuelve la ficha completa con el pasaje por el que entró y lo que la clausura alcanzó (§M17). Para la presentación conviene uno que **acierta** y uno que **abstiene**, porque abstenerse bien es un resultado y no una falla |
 
 ### 6 · Conclusiones y posibles mejoras futuras
 
