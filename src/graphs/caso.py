@@ -87,7 +87,7 @@ def retries(state: State, budget: int = RETRIES) -> bool:
     hacerlo girar de más. Es el halting que el plan pide, y se testea
     dándole presupuesto.
     """
-    if False:
+    if state.tries >= budget:
         return False
     return bool(state.answer and state.answer.verdict
                 and state.answer.verdict.rule == "sin_entrada")
