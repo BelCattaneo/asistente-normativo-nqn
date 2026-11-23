@@ -1,0 +1,182 @@
+"""El Verificador: juzga el trabajo del Normativo, y no se lo cree.
+
+Agente aparte y no un chequeo dentro del primero, por la razón que el
+plan da y que vale: **juzga el trabajo del otro, y si comparten contexto
+y prompt tienden a estar de acuerdo**.
+
+Dos chequeos, y el orden importa porque uno es gratis:
+
+**① Completitud, computada.** ¿Están los artículos que condicionan la
+respuesta? El Régimen parte una licencia en dos artículos del mismo
+inciso —`6:g` fija los días y `7:g` el goce (§M25)— así que tener el que
+otorga sin el que condiciona es una respuesta a medias. Se calcula sobre
+el grafo, sin modelo.
+
+**② Que la ficha contesta lo que se preguntó, con modelo.** Y acá está la
+corrección al plan, que §M21 midió: el plan define al Verificador solo
+por el chequeo ①, y **las 8 fichas equivocadas del set son todas
+completas** — tienen su artículo, su cita resuelve, sus soportes no se
+contradicen. Cuatro de las cinco señales de la política pasan y el portón
+las emite. Lo único que las distingue es de qué licencia hablan, y
+compararlo es una pregunta de superficie: *«¿este título contesta esta
+pregunta?»*. Es el único lugar del sistema donde un LLM es la herramienta
+correcta, y por eso es el único que lo usa.
+
+El modelo **no redacta y no decide**: devuelve un booleano y un motivo.
+La política decide; el Verificador solo produce evidencia.
+"""
+
+from __future__ import annotations
+
+import json
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+
+from kg.build import Graph
+from kg.query import closure
+
+#: `gemma2:9b`, el que §M12 validó: con 3B el proyecto rechazó HyDE por
+#: error y lo recuperó con este. Local, por §F riesgo 2 — el corpus toca
+#: datos de salud y nada sale de la máquina.
+MODEL = "gemma2:9b"
+ENDPOINT = "http://localhost:11434/api/generate"
+
+#: Determinista a propósito: un verificador que cambia de opinión entre
+#: corridas no se puede auditar, y la rúbrica pide trazar justificativos.
+TEMPERATURE = 0.0
+
+PROMPT = """Sos un verificador. Te doy la pregunta de un directivo de escuela y el título
+de la ficha de licencia que el sistema eligió para contestarla.
+
+Tu única tarea: decir si esa ficha es la que contesta esa pregunta.
+
+No expliques la licencia. No digas si es correcta en general. Solo si es
+**la que corresponde a lo que se preguntó**.
+
+Pregunta: {question}
+Ficha elegida: {title}
+
+Respondé exactamente en este formato, sin nada más:
+CONTESTA: si
+MOTIVO: <una línea de hasta 12 palabras>
+
+o
+
+CONTESTA: no
+MOTIVO: <una línea de hasta 12 palabras>"""
+
+
+@dataclass(frozen=True)
+class Checked:
+    """Lo que el Verificador encontró, que es evidencia y no una decisión."""
+
+    #: `False` cuando la entrada tiene el artículo que otorga y no el que
+    #: lo condiciona. Computado.
+    complete: bool
+    #: Qué artículos condicionan la entrada y no están en el soporte.
+    missing_conditions: tuple[str, ...]
+    #: Si la ficha contesta la pregunta. `None` cuando no se consultó al
+    #: modelo —porque no hay ficha, o porque el llamador no lo quiso—, y
+    #: eso **no es un «no»**: es que no se midió.
+    answers: bool | None = None
+    because: str | None = None
+
+
+def conditioning(graph: Graph, entry: str) -> tuple[str, ...]:
+    """Los artículos que condicionan la entrada, según el grafo.
+
+    Las aristas `conditions` del mismo inciso: §M25 midió que el salto
+    agrega 8 provisiones sobre las 86 hojas y **las 8 son del mismo
+    inciso**, que es la mitad de la misma licencia y no una vecina.
+    """
+    return tuple(
+        sorted(
+            edge.start if edge.end == entry else edge.end
+            for edge in graph.edges
+            if edge.kind == "conditions" and entry in (edge.start, edge.end)
+        )
+    )
+
+
+def check(graph: Graph, answer: object, *, ask: bool = True) -> Checked:
+    """Los dos chequeos sobre una respuesta ya construida.
+
+    `ask=False` corre solo el computado, que es lo que hacen los tests y
+    cualquier corrida que no quiera pagar el modelo.
+    """
+    if answer.ficha is None or answer.entry is None:
+        return Checked(complete=False, missing_conditions=())
+
+    reached = set(closure(graph, answer.entry).of("provision")) | set(answer.ficha.supports)
+    missing = tuple(c for c in conditioning(graph, answer.entry) if c not in reached)
+
+    titles = sorted(
+        {
+            graph.nodes[node].get("title")
+            for node in answer.ficha.supports
+            if graph.nodes.get(node, {}).get("kind") == "sheet"
+            and graph.nodes[node].get("title")
+        }
+    )
+    if not ask or not titles:
+        return Checked(complete=not missing, missing_conditions=missing)
+
+    answers, because = judges(answer.case.asked, titles[0])
+    return Checked(
+        complete=not missing,
+        missing_conditions=missing,
+        answers=answers,
+        because=because,
+    )
+
+
+def judges(question: str, title: str, model: str = MODEL) -> tuple[bool | None, str | None]:
+    """Si el modelo dice que esa ficha contesta esa pregunta.
+
+    Devuelve `(None, motivo)` cuando el modelo no está o no contesta en el
+    formato pedido. **`None` no es «no»**: un verificador caído no es un
+    verificador que rechaza, y tratarlo así abstendría sobre todo el set
+    la primera vez que `ollama` no corre.
+    """
+    body = json.dumps(
+        {
+            "model": model,
+            "prompt": PROMPT.format(question=question, title=title),
+            "stream": False,
+            "options": {"temperature": TEMPERATURE, "num_predict": 60},
+        }
+    ).encode()
+    try:
+        request = urllib.request.Request(
+            ENDPOINT, body, {"Content-Type": "application/json"}
+        )
+        with urllib.request.urlopen(request, timeout=120) as response:
+            said = json.loads(response.read())["response"]
+    except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
+        return None, f"el verificador no respondió: {type(broke).__name__}"
+
+    return read(said)
+
+
+def read(said: str) -> tuple[bool | None, str | None]:
+    """Lee la respuesta del modelo, y `None` si no vino en el formato.
+
+    Separado para poder testear el parseo sin el modelo, que es la parte
+    que se rompe cuando el modelo contesta de más.
+    """
+    verdict: bool | None = None
+    because: str | None = None
+    for line in said.splitlines():
+        stripped = line.strip().lower()
+        if stripped.startswith("contesta:"):
+            value = stripped.removeprefix("contesta:").strip().strip(".*_ ")
+            if value.startswith(("si", "sí")):
+                verdict = True
+            elif value.startswith("no"):
+                verdict = False
+        elif stripped.startswith("motivo:"):
+            because = line.split(":", 1)[1].strip() or None
+    if verdict is None:
+        return None, f"formato inesperado: {' '.join(said.split())[:70]}"
+    return verdict, because

@@ -1,0 +1,155 @@
+"""Tests del Verificador: el chequeo computado y el parseo del modelo.
+
+El chequeo con modelo se mide aparte —§M28, sobre los 99 casos— porque un
+test que llama a `ollama` no corre en CI ni es determinista. Lo que sí se
+fija acá es todo lo que rodea al modelo: que `None` no sea «no», que el
+formato inesperado no se lea como un veredicto, y que el chequeo
+estructural funcione sin modelo.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+
+from agents.verificador import Checked, check, conditioning, read
+from kg.build import Graph
+from kg.ficha import Case
+from kg.vocabulary import Edge
+
+NODES = {
+    "provision:ANEXO_II:6:g": {"kind": "provision"},
+    "provision:ANEXO_II:7:g": {"kind": "provision"},
+    "provision:ANEXO_II:4:b": {"kind": "provision"},
+    "sheet:M:63:0": {"kind": "sheet", "title": "LICENCIA POR MATRIMONIO DEL AGENTE"},
+}
+GRAPH = Graph(
+    NODES,
+    (
+        Edge("conditions", "provision:ANEXO_II:6:g", "provision:ANEXO_II:7:g", "r.json"),
+        Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+    ),
+)
+
+
+@dataclass
+class FakeFicha:
+    supports: tuple[str, ...]
+
+
+@dataclass
+class FakeAnswer:
+    case: Case
+    ficha: FakeFicha | None
+    entry: str | None
+
+
+def answered(entry, *supports, asked="me caso"):
+    return FakeAnswer(Case(asked=asked), FakeFicha(supports), entry)
+
+
+# ----- el parseo, que es lo que se rompe cuando el modelo contesta de más
+
+
+@pytest.mark.parametrize(
+    ("said", "expected"),
+    [
+        ("CONTESTA: si\nMOTIVO: es la de matrimonio", True),
+        ("CONTESTA: sí\nMOTIVO: x", True),
+        ("CONTESTA: no\nMOTIVO: pregunta por examen", False),
+        ("contesta: NO\nmotivo: x", False),
+        ("CONTESTA: **si**\nMOTIVO: x", True),
+    ],
+)
+def test_the_format_is_read_when_the_model_respects_it(said, expected):
+    assert read(said)[0] is expected
+
+
+def test_a_shape_the_model_invented_is_not_a_verdict():
+    """`None` y no `False`: un modelo que contestó de más no rechazó."""
+    for said in ("Creo que sí, porque...", "", "MOTIVO: sin contesta", "CONTESTA: tal vez"):
+        verdict, because = read(said)
+        assert verdict is None
+        assert because and "formato inesperado" in because
+
+
+def test_the_reason_travels_with_the_verdict():
+    assert read("CONTESTA: no\nMOTIVO: la ficha es de otra licencia")[1] == (
+        "la ficha es de otra licencia"
+    )
+
+
+# ----- el chequeo computado, sin modelo --------------------------------
+
+
+def test_the_conditioning_article_is_read_from_the_graph():
+    """§M25: el Régimen parte una licencia en dos artículos del mismo
+    inciso, `6:g` los días y `7:g` el goce."""
+    assert conditioning(GRAPH, "provision:ANEXO_II:6:g") == ("provision:ANEXO_II:7:g",)
+    assert conditioning(GRAPH, "provision:ANEXO_II:4:b") == ()
+
+
+def test_an_entry_from_the_regulation_side_is_incomplete():
+    """«Se niega a emitir veredicto si tiene el artículo del tipo pero no
+    el de las condiciones» — el chequeo que el plan le pide.
+
+    Y entra por `7:g` y no por `6:g` a propósito: `WALK["conditions"]` es
+    `forward`, así que la clausura desde el artículo que **otorga**
+    alcanza al que condiciona y el chequeo no puede fallar ahí. Donde sí
+    falla es entrando por la **reglamentación**, que es justo lo que las
+    hojas del Manual citan (§M25). Medido en el grafo real: de 284
+    provisiones, 262 no tienen condicionantes, 11 los alcanzan y **11 no**
+    — las once del lado `7:x`.
+    """
+    got = check(GRAPH, answered("provision:ANEXO_II:7:g", "sheet:M:63:0"), ask=False)
+    assert not got.complete
+    assert got.missing_conditions == ("provision:ANEXO_II:6:g",)
+
+
+def test_entering_from_the_granting_article_cannot_fail_the_check():
+    """Y eso es una propiedad de la dirección de la arista, no del caso."""
+    got = check(GRAPH, answered("provision:ANEXO_II:6:g", "sheet:M:63:0"), ask=False)
+    assert got.complete
+
+
+def test_the_same_inciso_hop_of_the_ficha_repairs_it():
+    """`_grounds_of` agrega el salto del mismo inciso al soporte (§M25), y
+    el soporte cuenta como alcanzado: así una entrada por `7:g` vuelve a
+    estar completa. El chequeo documenta un problema que la ficha ya
+    repara, y solo muerde donde el salto no aplica."""
+    got = check(
+        GRAPH,
+        answered("provision:ANEXO_II:7:g", "sheet:M:63:0", "provision:ANEXO_II:6:g"),
+        ask=False,
+    )
+    assert got.complete
+    assert got.missing_conditions == ()
+
+
+def test_an_entry_with_no_conditions_at_all_is_complete():
+    got = check(GRAPH, answered("provision:ANEXO_II:4:b", "sheet:M:63:0"), ask=False)
+    assert got.complete
+
+
+def test_no_ficha_is_not_complete_and_asks_nothing():
+    got = check(GRAPH, FakeAnswer(Case(asked="x"), None, None))
+    assert not got.complete
+    assert got.answers is None, "sin ficha no hay título que comparar"
+
+
+def test_not_asking_leaves_the_model_signal_unmeasured():
+    """`ask=False` corre solo lo gratis, y lo que no se midió es `None`."""
+    got = check(GRAPH, answered("provision:ANEXO_II:6:g", "sheet:M:63:0"), ask=False)
+    assert got.answers is None and got.because is None
+
+
+def test_a_ficha_citing_no_sheet_has_no_title_to_judge():
+    got = check(GRAPH, answered("provision:ANEXO_II:6:g", "provision:ANEXO_II:7:g"))
+    assert got.answers is None
+
+
+def test_the_checked_evidence_is_evidence_and_not_a_decision():
+    """El Verificador produce señales; la política decide. `Checked` no
+    tiene ningún campo que diga qué hacer."""
+    campos = set(Checked.__dataclass_fields__)
+    assert campos == {"complete", "missing_conditions", "answers", "because"}
+    assert not any("emit" in c or "refer" in c or "outcome" in c for c in campos)
