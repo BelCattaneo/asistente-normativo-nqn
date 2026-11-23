@@ -23,6 +23,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from typing import ClassVar
 
 from pydantic import BaseModel, Field, model_validator
 
@@ -55,16 +56,38 @@ class Case(BaseModel):
     )
     dias_pedidos: int | None = Field(default=None, ge=0)
 
+    #: Lo que `missing` pide. **Uno, y es una corrección.**
+    #:
+    #: La primera versión ordenaba los cinco campos de arriba, y medido,
+    #: **cuatro no los lee nada**: `situacion_de_revista`, `nivel`,
+    #: `antiguedad_meses` y `dias_pedidos` aparecen solo en su propia
+    #: declaración. Preguntarlos le gasta al directivo una vuelta de
+    #: conversación por un dato que no cambia la respuesta, y Tlaxcala
+    #: mide **53,33% de abandono** cuando el sistema pide aclaraciones.
+    #:
+    #: `escalafon` se queda porque sí se consume en tres lugares —el
+    #: filtro `serves`, el validador de `Ficha`, y `regime_for` de las
+    #: tools, que sin él no puede elegir entre 35 días corridos y 25
+    #: laborales— y porque §M16 midió que decide la respuesta.
+    #:
+    #: Los otros cuatro **no se borran**: son la entrevista que la épica
+    #: ④ planea y el contrato declarado. Lo que no se hace es pedirlos
+    #: antes de que algo los use. `antiguedad_meses` es el primero que va
+    #: a entrar, porque los tramos de la licencia ordinaria lo necesitan
+    #: — pero solo para **esa** licencia, así que pertenece a una demanda
+    #: por licencia y no a una entrevista genérica.
+    ASKED_FOR: ClassVar[tuple[str, ...]] = ("escalafon",)
+
     @property
     def missing(self) -> tuple[str, ...]:
-        """What is not known yet, in the order it is worth asking for.
+        """What is not known yet **and something reads**, in asking order.
 
-        `escalafon` leads because without it there is no single answer
-        to give — the question has two, and picking one is the failure
-        the Manual's own index is organised to prevent.
+        `escalafon` leads and, today, is the whole list: without it there
+        is no single answer to give — the question has two, and picking
+        one is the failure the Manual's own index is organised to
+        prevent. Ver `ASKED_FOR` para por qué los otros cuatro no están.
         """
-        order = ("escalafon", "situacion_de_revista", "antiguedad_meses", "nivel", "dias_pedidos")
-        return tuple(name for name in order if getattr(self, name) is None)
+        return tuple(name for name in self.ASKED_FOR if getattr(self, name) is None)
 
 
 class Supported(BaseModel):

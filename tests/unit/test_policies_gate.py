@@ -199,7 +199,12 @@ def test_not_entering_the_graph_is_its_own_reason():
     got = decide(Evidence(entered=False))
     assert got.outcome is Outcome.REFER
     assert got.rule == "sin_entrada"
-    assert "no está en el grafo" in got.because or "en el grafo" in got.because
+    # Una sola condición y la exacta. La primera versión era
+    # `"no está en el grafo" in because or "en el grafo" in because`, y la
+    # segunda es **subcadena de la primera**: el `or` la volvía la única
+    # que contaba y era la más débil. Es el `or True` disfrazado, el mismo
+    # patrón que costó un error en la épica ①.
+    assert "ninguno de los pasajes recuperados está en el grafo" in got.because
 
 
 def test_out_of_domain_outranks_not_entering():

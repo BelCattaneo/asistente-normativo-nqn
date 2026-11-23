@@ -1848,7 +1848,15 @@ Agregado, caza 3 de 8 y rechaza 2 de 49. **Pero el agregado esconde el resultado
 | `nota` | 5 | 1 | 1 | 1 | 2 |
 | `documento` | 6 | 4 | 0 | 2 | 0 |
 
-**Sobre `titulo` —la única forma que es una pregunta (§M24)— caza 2 de 4 erradas y rechaza 0 de 42 correctas**, y lleva la precisión de **91,3% a 95,5%** sin costo. Los dos rechazos falsos son los dos de `nota` y 2 de los 5 errores perdidos son `documento`: las dos formas que §M24 midió como no-preguntas. **Séptima vez que la métrica decide la conclusión**, y la primera a favor.
+Sobre `titulo` caza 2 de 4 erradas y rechaza 0 de 42 correctas, lo que daría una precisión de 91,3% a 95,5% sin costo.
+
+`[!]` **Y ese número no vale: la medición está confundida y la confusión es mía.** Los **48 casos de forma `titulo` tienen una pregunta que es, literalmente, el título de una hoja del corpus** — se verificó, 48 de 48. Así que cuando la ficha cita la hoja correcta, el modelo recibe la pregunta **dentro** del conjunto de títulos candidatos y decir «sí» no es un juicio: es comparar una cadena consigo misma. Y decir «no» cuando no está, tampoco. En esa forma **un `==` hace lo mismo y mejor**, y `scoring.verdict` ya lo hace.
+
+Es §M21 §F llegando a un lugar nuevo. Lo que se celebró como «séptima vez que la métrica decide la conclusión, y la primera a favor» era **la octava, y en contra**: el desglose por forma no reveló el valor del chequeo, reveló dónde la pregunta filtra la respuesta.
+
+**Lo que queda medido, honestamente**: el chequeo se puede evaluar solo donde la pregunta **no** es el título, y las muestras que existen no alcanzan. De las 4 escritas en registro real, **una sola llega a citar una hoja**, y ahí el chequeo acierta con un motivo genuino — *«Permite rendir exámenes en la facultad»* para «tengo que rendir una materia de la facultad» contra `LICENCIA PARA RENDIR EXAMEN`, que no comparten palabra. **Un caso es un piso, no un número.** Los 108 de §M25 tampoco sirven: sus provisiones no tienen hoja, así que no hay título que juzgar y el chequeo devuelve `None`.
+
+Así que **el valor del Verificador está sin medir**, y la muestra que lo mediría es la misma que §M21 pide y §M25 no pudo reemplazar: 30-40 preguntas en registro de directivo con su hoja etiquetada a mano. Lo que sí está medido es que **la alternativa que el plan proponía caza cero**, y que el chequeo corre, parsea y falla seguro cuando el modelo no está.
 
 `[!]` **Y la primera versión del chequeo era mejor portón por un bug.** Preguntaba por `titles[0]` —la primera hoja alfabética— y cazaba **6 de 8** rechazando 11 de 49: 95% de precisión contra 90%. Pero medido, **8 de los 49 aciertos citan primero otra hoja** —7 fichas citan seis—, así que juzgaba una licencia que el caso no pedía y contestaba «no» con motivos absurdos: rechazó una pregunta de matrimonio con una ficha de matrimonio citando «enfermedad familiar». El plan dice que **el motivo es lo que va a la respuesta**, así que un portón con motivos falsos no sirve aunque acierte más: acertaba por accidente. Se corrigió a juzgar **todas** las citadas, que es la semántica de `scoring.verdict`.
 
