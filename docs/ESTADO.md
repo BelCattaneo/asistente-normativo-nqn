@@ -1910,6 +1910,52 @@ antes                        ahora
 
 `[v]` **Dos fixtures que pasaban por la razón equivocada.** Los mutantes de `ambiguous_titles` sobrevivieron los dos primeros intentos porque el fixture no discriminaba: un título repetido con **el mismo** escalafón no distingue filtrar los `None` de no filtrarlos, y **una sola** provisión con título no distingue contar provisiones de no contarlas. Con un título que tiene un escalafón real más una hoja sin escalafón, y dos provisiones en escalafones distintos, los tres mutantes mueren.
 
+### M30 — MCP queda afuera: el ataque que defiende ya es imposible acá
+
+`[v]` **Decisión de alcance, con la verificación que la sostiene.** El plan de la épica ④ pide *«exponerlas por MCP con firma tipada»* y `arquitectura.html` §7 da el argumento, que es correcto:
+
+> *«El agente pide «calculá los días para 12 años de antigüedad» y no «leé el archivo tal». Esa indirección es la que impide que una instrucción inyectada en un documento consiga acceso al sistema de archivos.»*
+
+**Pero esa indirección ya la da la firma de la función.** Verificado sobre `src/tools/` con un análisis del AST:
+
+```
+superficie peligrosa:  NINGUNA
+  — ni open, ni Path, ni os, ni subprocess, ni eval, ni urlopen
+licencias.py importa:  __future__, dataclasses, datetime, kg, re
+plazos.py    importa:  __future__, collections, dataclasses, datetime, enum
+
+ordinary_leave_days(seniority: int, escalafon: str | None) -> int
+deadline(start: datetime, plazo: Plazo | str, asueto: Container[date]) -> datetime
+```
+
+**No hay un `read_file` al que engañar.** Una instrucción inyectada en el corpus no puede hacer que `ordinary_leave_days` lea un archivo: acepta un entero y un escalafón de dos valores posibles.
+
+**Qué costaría**: dos dependencias que **no están instaladas** —`mcp` y `fastmcp`—, un proceso servidor, un transporte y serialización. Eso vale cuando las tools corren en otro proceso o dominio de confianza, cuando el conjunto se descubre dinámicamente, o cuando las provee un tercero. **Ninguna de las tres aplica**: son funciones del mismo repo, llamadas por el propio grafo, en el mismo proceso.
+
+Y no lo pide la consigna, que dice *«herramientas utilizadas y módulos principales»*: los cuatro nombres de tools y el patrón MCP son elaboración propia tomada del laboratorio de Teoría 2.
+
+`[v]` **Y lo que sí falta, que MCP no resuelve.** §8 pide un **injection guard** —«el corpus se trata como datos, nunca como instrucciones»— y eso sigue sin construir. MCP protege el canal **agente→tool**; el riesgo está en el canal **corpus→prompt**, porque el corpus pasó por OCR y por un modelo de visión. Hoy la superficie es chica y no es cero: el único punto donde texto del corpus entra a un prompt es el Verificador, y recibe **títulos de hoja**, que vienen del grafo y no del OCR crudo. Queda en §F como lo que corresponde hacer en lugar de MCP.
+
+---
+
+## La épica ④ queda cerrada
+
+| ítem | estado |
+|---|---|
+| `calcular_dias()` | ✅ los dos escalafones, y el plan especificaba uno (§M25) |
+| `calcular_plazos()` | ✅ los 3 plazos del alcance y la aritmética de fechas |
+| `resolver_formulario()` | ✅ resolviendo entre las filas de la licencia |
+| `resolver_circuito()` | ⊘ **no se construye** — §M26, 7 de 77 circuitos |
+| MCP | ⊘ **queda afuera** — §M30 |
+| property-based tests | ✅ Hypothesis en las tres tools |
+| grafo Normativo + Verificador | ✅ sin supervisor (§M28) |
+| dos aristas condicionales con halting | ✅ y `RETRIES = 0` medido (§M28) |
+| política como datos versionados | ✅ 11 reglas, orden medido (§M29) |
+| motor primera-regla-gana, fail-safe | ✅ omisión cerrada |
+| respuesta fundada primero | ✅ **sin modelo** (§M28) |
+
+**Tres de los once ítems cambiaron por medición y dos quedaron afuera con su número.** Lo que el plan pedía y no sobrevivió: una tool de días (son dos normas), un supervisor (ceremonia sobre dos nodos fijos), un reintento (3 correctas por 14 erradas), el Verificador por completitud (caza 0 de 8), el modelo redactando (no hay nada que redactar), y MCP.
+
 ---
 
 # E. Decisiones vigentes
