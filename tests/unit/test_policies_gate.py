@@ -1,0 +1,192 @@
+"""Tests de la política: el orden, el motivo, y que la omisión sea cerrada.
+
+Lo que estos tests fijan no es cada regla por separado sino **las tres
+propiedades que el plan dice que no son accidentales**: que las de
+abstención se evalúen primero y gane la primera que matchea, que cada
+veredicto lleve su motivo, y que no haya camino que emita por descuido.
+"""
+
+from hypothesis import given
+from hypothesis import strategies as st
+
+from policies.gate import (
+    ENOUGH_COLUMNS,
+    FLOOR,
+    RULES,
+    Evidence,
+    Outcome,
+    Rule,
+    decide,
+)
+
+BIEN = {"answered": 9, "governing": "norm:ley:1878:-", "governing_held": True}
+
+
+# ----- las tres propiedades que no son accidentales --------------------
+
+
+def test_the_default_is_closed_when_no_rule_matches():
+    """El valor por omisión de un portón tiene que ser no emitir. Con
+    `RULES` no puede pasar, y se testea igual porque la política se edita
+    como datos y un hueco no debe emitir."""
+    got = decide(Evidence(**BIEN), rules=())
+    assert got.outcome is Outcome.REFER
+    assert got.rule == "ninguna_regla"
+    assert "por omisión" in got.because
+
+
+def test_abstention_wins_over_emission_because_of_the_order():
+    """Una evidencia que matchea una regla de abstención **y** la de
+    emisión sale abstenida: el orden es la política."""
+    got = decide(Evidence(**BIEN | {"governing_held": False}))
+    assert got.outcome is Outcome.REFER
+    assert got.rule == "norma_ausente"
+
+
+def test_every_rule_carries_a_reason_and_it_reaches_the_verdict():
+    """«La política no solo decide, explica» — y el motivo es lo que va a
+    la respuesta o a la derivación."""
+    assert all(rule.because.strip() for rule in RULES)
+    for evidence in (
+        Evidence(**BIEN),
+        Evidence(**BIEN | {"governing_held": False}),
+        Evidence(**BIEN | {"affinity": 0.5}),
+        Evidence(**BIEN | {"decisive_gaps": ("escalafon",)}),
+    ):
+        assert decide(evidence).because.strip()
+
+
+def test_the_abstention_rules_come_before_the_emitting_one():
+    """Fail-safe por construcción, leído del orden de la lista."""
+    outcomes = [rule.outcome for rule in RULES]
+    assert outcomes[-1] is Outcome.EMIT
+    assert Outcome.EMIT not in outcomes[:-1]
+
+
+# ----- cada regla, y el número que la justifica ------------------------
+
+
+def test_out_of_domain_uses_the_measured_floor():
+    """§M22: las ocho preguntas fuera de dominio que devolvían ficha
+    completa están todas debajo de 0,80, y el piso no cuesta un caso.
+
+    El **0,80 va literal** y no como `FLOOR`: con la constante, mover el
+    piso movería el test con él y el número medido no quedaría fijado por
+    nada. Lo encontró un mutante que ponía `FLOOR = 0.0` y sobrevivía.
+    """
+    assert FLOOR == 0.80, "si el piso cambia, tiene que cambiar con una medición"
+    assert decide(Evidence(**BIEN | {"affinity": 0.80})).emits
+    assert decide(Evidence(**BIEN | {"affinity": 0.799})).rule == "fuera_de_dominio"
+    assert decide(Evidence(**BIEN | {"affinity": 0.786})).rule == "fuera_de_dominio"  # Francia
+
+
+def test_an_unmeasured_affinity_does_not_abstain():
+    """`None` es «no se midió», no «dio bajo». Tratarlo como bajo
+    abstendría en todo caso que no pasó por el recuperador."""
+    assert decide(Evidence(**BIEN | {"affinity": None})).emits
+
+
+def test_a_missing_governing_norm_abstains_and_says_why():
+    """Medido: 46 de 86 hojas se fundan en una norma que el corpus no
+    tiene, y sobre los 99 casos esta regla dispara en el 44%. Sigue siendo
+    informativa porque abstenerse **no oculta la ficha**."""
+    got = decide(Evidence(**BIEN | {"governing_held": False}))
+    assert got.outcome is Outcome.REFER
+    assert "vigencia" in got.because
+
+
+def test_a_sheet_naming_no_norm_at_all_is_its_own_rule():
+    """Una hoja sin norma y una con una norma ausente son dos problemas
+    distintos: el primero es del Manual, el segundo del corpus."""
+    got = decide(Evidence(answered=9, governing=None))
+    assert got.rule == "sin_norma"
+
+
+def test_contradictory_supports_abstain():
+    got = decide(Evidence(**BIEN | {"contradictions": (("a", "b"),)}))
+    assert got.outcome is Outcome.REFER
+    assert got.rule == "soportes_contradictorios"
+
+
+def test_a_decisive_gap_asks_instead_of_abstaining():
+    """`ASK` y no `REFER`: el dato se puede conseguir. Pero tiene costo —
+    Tlaxcala mide 53,33% de abandono— así que solo cuando **cambia qué
+    artículo aplica**, que §M16 midió en 4 de 69 títulos."""
+    got = decide(Evidence(**BIEN | {"decisive_gaps": ("escalafon",)}))
+    assert got.outcome is Outcome.ASK
+
+
+def test_a_contradiction_outranks_a_missing_datum():
+    """Pedir un dato para después no poder usarlo es gastarle el 53% de
+    abandono al directivo por nada."""
+    got = decide(
+        Evidence(**BIEN | {"decisive_gaps": ("escalafon",), "contradictions": (("a", "b"),)})
+    )
+    assert got.outcome is Outcome.REFER
+
+
+def test_a_ficha_too_thin_to_be_an_answer_abstains():
+    """El umbral va literal por lo mismo: es el único número del módulo
+    que no sale de una medición, así que tiene que estar fijado donde se
+    lea, no derivado de sí mismo."""
+    assert ENOUGH_COLUMNS == 3
+    assert decide(Evidence(**BIEN | {"answered": 2})).rule == "ficha_demasiado_fina"
+    assert decide(Evidence(**BIEN | {"answered": 3})).emits
+    assert decide(Evidence(**BIEN | {"answered": 0})).rule == "ficha_demasiado_fina"
+
+
+def test_by_elimination_is_not_a_rule_because_it_was_measured_useless():
+    """§M22 lo midió: como portón cuesta 5 aciertos para quitar 1 errada y
+    la precisión queda igual. Está en la evidencia para que el motivo lo
+    pueda nombrar, no para decidir."""
+    assert decide(Evidence(**BIEN | {"by_elimination": True})).emits
+    assert not any("by_elimination" in rule.name for rule in RULES)
+
+
+# ----- propiedades -----------------------------------------------------
+
+
+@given(
+    st.integers(min_value=0, max_value=12),
+    st.booleans(),
+    st.one_of(st.none(), st.floats(min_value=0.5, max_value=1.0)),
+    st.booleans(),
+)
+def test_every_evidence_gets_exactly_one_verdict(answered, held, affinity, bye):
+    """Total y determinista: ninguna evidencia queda sin decisión y ninguna
+    recibe dos."""
+    evidence = Evidence(
+        answered=answered, governing="norm:x", governing_held=held,
+        affinity=affinity, by_elimination=bye,
+    )
+    got = decide(evidence)
+    assert got.outcome in set(Outcome)
+    assert decide(evidence).outcome is got.outcome
+
+
+@given(st.integers(min_value=0, max_value=12), st.booleans())
+def test_nothing_emits_without_a_governing_norm_in_the_corpus(answered, held):
+    """La propiedad que hace al portón fail-safe sobre la vigencia."""
+    got = decide(Evidence(answered=answered, governing="norm:x", governing_held=held))
+    if got.emits:
+        assert held
+
+@given(st.floats(min_value=0.0, max_value=1.0))
+def test_below_the_floor_never_emits_whatever_else_is_true(affinity):
+    got = decide(Evidence(answered=12, governing="norm:x", affinity=affinity))
+    if affinity < FLOOR:
+        assert not got.emits
+
+
+def test_the_rules_are_data_that_can_be_shown():
+    """«Son datos, no prompt — se leen, se versionan y se pueden mostrar.»"""
+    assert all(isinstance(rule, Rule) for rule in RULES)
+    shown = "\n".join(f"{r.name}: {r.outcome} — {r.because}" for r in RULES)
+    assert "norma_ausente" in shown and "emitir" in shown
+
+
+def test_a_hole_in_an_edited_policy_does_not_emit():
+    """Si alguien edita la lista y deja un rango sin cubrir, cae en la
+    omisión cerrada y no en emitir."""
+    sin_emitir = tuple(r for r in RULES if r.outcome is not Outcome.EMIT)
+    assert not decide(Evidence(**BIEN), rules=sin_emitir).emits

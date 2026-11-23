@@ -1,0 +1,197 @@
+"""La política: una función pura del estado del caso a una decisión.
+
+Sin LLM. El Verificador produce la **evidencia**; la política decide qué
+hacer con ella, y esa separación es la que vuelve auditable al sistema:
+las reglas se leen, se versionan en git y se testean sin el modelo.
+
+Tres salidas y no dos, porque el tercer camino importa: `EMIT` la ficha,
+`ASK` un dato que cambia la respuesta, o `REFER` —abstenerse y derivar—.
+Tlaxcala mide que **53,33% de los usuarios abandona** cuando el sistema
+pide aclaraciones, así que `ASK` tiene un costo y no se usa de más.
+
+**El orden es parte de la política.** Las reglas de abstención van
+primero y gana la primera que matchea, así que es fail-safe por
+construcción: ante la duda no emite. Y si ninguna matchea, la salida es
+`REFER` y no `EMIT` — el valor por omisión de un portón tiene que ser
+cerrado.
+
+Cada veredicto lleva su motivo, y el motivo es lo que va a la respuesta o
+a la derivación: la política no solo decide, **explica**.
+
+Abstenerse **no es ocultar la ficha**. La ficha se muestra siempre, con
+los campos resueltos y el artículo de cada uno; el veredicto gobierna si
+el sistema *actúa*, no si el directivo puede leer. Por eso una regla que
+dispara en el 44% de los casos sigue siendo informativa.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from enum import StrEnum
+
+
+class Outcome(StrEnum):
+    """Las tres salidas, y `REFER` es la de omisión."""
+
+    EMIT = "emitir"
+    ASK = "pedir_dato"
+    REFER = "abstener_y_derivar"
+
+
+@dataclass(frozen=True)
+class Evidence:
+    """Lo que el Verificador midió, que es todo lo que la política mira.
+
+    Campos y no una ficha, porque la política tiene que poder testearse
+    sin construir una: son los hechos, ya computados.
+
+    El orden de las señales no es casual y lo fija una medición: la
+    **confianza va última** porque en español la separación del
+    cross-encoder cae a 0,446 (§M4) y §M22 midió que su puntaje **no
+    separa** dentro de dominio de fuera —registro real −2,98 a +0,33
+    contra −4,32 a +0,79—. Lo que sí separa es el coseno del brazo denso,
+    y por eso `affinity` es un coseno y no un logit.
+    """
+
+    #: Cuántas de las 12 columnas quedaron contestadas, y cuántas pedía
+    #: la hoja. `Ficha.complete` **no sirve** para esto: es verdadero por
+    #: construcción, también para la ficha que no contestó nada (§M24 §E).
+    answered: int = 0
+    expected: int = 12
+    #: La norma de mayor rango que la hoja nombra, y si el corpus la tiene.
+    #: Medido: **46 de 86 hojas** se fundan en una que no está.
+    governing: str | None = None
+    governing_held: bool = True
+    #: Soportes que se contradicen — el caso Decreto 1.429/73 contra
+    #: Res. 1405/88, que §M17 documenta.
+    contradictions: tuple[tuple[str, str], ...] = ()
+    #: Campos que faltan **y cambian qué artículo aplica**. Medido: el
+    #: escalafón solo decide en 4 de 69 títulos (§M16), así que esto casi
+    #: nunca debería tener algo.
+    decisive_gaps: tuple[str, ...] = ()
+    #: Categorías cuyo trámite cambió de régimen y el corpus no lo refleja.
+    superseded: str | None = None
+    #: El coseno del mejor pasaje. `None` cuando no se midió.
+    affinity: float | None = None
+    #: Si la entrada fue por descarte. §M22 lo midió **inútil como
+    #: portón** —cuesta 5 aciertos para quitar 1 errada— así que no hay
+    #: regla que lo use, y está acá porque el motivo lo puede nombrar.
+    by_elimination: bool = False
+
+
+#: El piso de afinidad de §M22: las ocho preguntas fuera de dominio que
+#: devolvían una ficha completa están todas debajo, y sobre los 99 casos
+#: no cuesta uno.
+FLOOR = 0.80
+
+#: Cuántas columnas hacen a una ficha que valga emitir. §M22 midió la
+#: mediana en 5 de 12 con entrada por provisión y §M23 la subió a 7, así
+#: que un umbral alto abstendría sobre casi todo. Tres es el mínimo que
+#: distingue una ficha de un título suelto, y es **el único número de este
+#: archivo que no sale de una medición**: queda declarado como tal.
+ENOUGH_COLUMNS = 3
+
+
+@dataclass(frozen=True)
+class Rule:
+    """Una regla declarativa: cuándo, qué sale, y por qué."""
+
+    name: str
+    when: Callable[[Evidence], bool]
+    outcome: Outcome
+    because: str
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """La decisión, con la regla que la tomó y su motivo redactado."""
+
+    outcome: Outcome
+    rule: str
+    because: str
+    evidence: Evidence = field(repr=False, default_factory=Evidence)
+
+    @property
+    def emits(self) -> bool:
+        return self.outcome is Outcome.EMIT
+
+
+#: **Las de abstención primero.** Gana la primera que matchea, así que el
+#: orden *es* la política: moverlas cambia el comportamiento sin cambiar
+#: una línea de código, y por eso van acá y no dentro de un prompt.
+RULES: tuple[Rule, ...] = (
+    Rule(
+        "fuera_de_dominio",
+        when=lambda e: e.affinity is not None and e.affinity < FLOOR,
+        outcome=Outcome.REFER,
+        because="nada en el corpus se parece a esta pregunta, así que no es algo "
+        "que el Manual y el Régimen cubran",
+    ),
+    Rule(
+        "soportes_contradictorios",
+        when=lambda e: bool(e.contradictions),
+        outcome=Outcome.REFER,
+        because="hay soportes que dan respuestas distintas para el mismo caso y "
+        "cuál gobierna no está resuelto",
+    ),
+    Rule(
+        "categoria_superada",
+        when=lambda e: e.superseded is not None,
+        outcome=Outcome.REFER,
+        because="el trámite de esta categoría se rige hoy por otro régimen",
+    ),
+    Rule(
+        "norma_ausente",
+        when=lambda e: not e.governing_held,
+        outcome=Outcome.REFER,
+        because="la hoja se funda en una norma que el corpus no contiene, así que "
+        "su vigencia no se puede verificar",
+    ),
+    Rule(
+        "sin_norma",
+        when=lambda e: e.governing is None,
+        outcome=Outcome.REFER,
+        because="la hoja no nombra ninguna norma que la funde",
+    ),
+    Rule(
+        "falta_dato_determinante",
+        when=lambda e: bool(e.decisive_gaps),
+        outcome=Outcome.ASK,
+        because="sin ese dato no se puede determinar qué artículo aplica",
+    ),
+    Rule(
+        "ficha_demasiado_fina",
+        when=lambda e: e.answered < ENOUGH_COLUMNS,
+        outcome=Outcome.REFER,
+        because="la ficha quedó con menos columnas de las que distinguen una "
+        "respuesta de un título suelto",
+    ),
+    Rule(
+        "completa",
+        when=lambda e: e.answered >= ENOUGH_COLUMNS,
+        outcome=Outcome.EMIT,
+        because="cada campo resuelto lleva el artículo que lo sostiene",
+    ),
+)
+
+
+def decide(evidence: Evidence, rules: tuple[Rule, ...] = RULES) -> Verdict:
+    """Qué hacer con esta evidencia: la primera regla que matchea gana.
+
+    Si ninguna matchea la salida es `REFER`, porque el valor por omisión
+    de un portón tiene que ser cerrado. No puede pasar con `RULES` —las
+    dos últimas se reparten todo el rango de `answered`— y está igual,
+    porque una política que se edita como datos puede dejar un hueco y el
+    hueco no debe emitir.
+    """
+    for rule in rules:
+        if rule.when(evidence):
+            return Verdict(rule.outcome, rule.name, rule.because, evidence)
+    return Verdict(
+        Outcome.REFER,
+        "ninguna_regla",
+        "ninguna regla de la política cubre este caso, y la salida por omisión "
+        "de un portón es no emitir",
+        evidence,
+    )
