@@ -1656,6 +1656,48 @@ Queda cubierto con 7 tests: que una provisión sin ficha **contesta** en vez de 
 
 **F. Lo que falta medir** `[v]`: casos de evaluación cuyo objetivo **no** tenga hoja. Hoy son cero y no salen de `grounded_in`; hay que derivarlos de las 231 provisiones sueltas. Sin ellos, el camino que cubre el 81% de las provisiones tiene tests pero ningún número.
 
+### M25 — 108 casos para el 81% del grafo, y la copia medida como variable
+
+**Pregunta**: §M24 dejó que la rama «contestar desde la ley» cubre **231 de las 284 provisiones** y no tenía un solo caso de evaluación, porque los 99 derivados salen de `grounded_in` y eso solo da provisiones **con** hoja: cero de 99. ¿Cómo se construye un set para esas 231 sin repetir el error de §M21 §F?
+
+**A. El problema de la forma de la pregunta** `[v]`. Para una provisión sin ficha el único texto es el de la norma, así que derivar la pregunta de ahí —como hace `cases.build` con el título de la hoja— mediría si el recuperador encuentra un texto **dentro de sí mismo**. Daría casi 100% y no diría nada. Las opciones reales eran escribir 231 a mano o generarlas.
+
+**B. Generadas por un modelo local, y la circularidad vuelta columna** `[m]`. Se usó `gemma2:9b` —el que §M12 validó, y las decide un prompt que pide la pregunta «como la escribe alguien apurado, sin copiar las palabras del texto»—. Pero lo que hace utilizable al set no es el prompt: es que **el solapamiento léxico de cada pregunta con el texto que la contesta viaja en el caso** (`Case.overlap`, `Case.words`, contado solo sobre palabras de contenido). La circularidad deja de ser una amenaza declarada y pasa a ser una variable del informe.
+
+```
+108 casos sobre 108 provisiones que ninguna hoja documenta
+  por alcance:   licencias 67 (ANEXO_II) · estatuto-general 41 (EPCAPP)
+  copia del texto: mediana 40% de las palabras de contenido
+                   ninguna en 15 casos · más de la mitad en 14
+```
+
+El alcance separa porque **el `ANEXO_II` es el Régimen de Licencias** —sus provisiones sin ficha son reglas de licencia que el Manual no fichó— y el EPCAPP es el estatuto entero: medido, de sus 152 sin ficha, 41 son de otro tema y 69 de ninguno. Sus capítulos de tribunal disciplinario, prescripción de sanciones e institutos de previsión están **fuera del alcance del POC** (§E), y van etiquetados, no descartados.
+
+**C. Y el resultado, que es el primer número para esas provisiones** `[m]`:
+
+| | n | acierta desde la ley | otra provisión | sin entrada |
+|---|---:|---:|---:|---:|
+| **todos** | 108 | **65 (60%)** | 28 | 15 |
+| licencias | 67 | 39 (58%) | 19 | 9 |
+| estatuto-general | 41 | 26 (63%) | 9 | 6 |
+
+**D. El hallazgo está en el desglose por copia** `[m]`, sobre los 67 de alcance:
+
+| copia del texto | n | acierta desde la ley |
+|---|---:|---:|
+| **0% — ninguna palabra** | 8 | **25%** |
+| 1-25% | 15 | 60% |
+| 26-50% | 36 | 58% |
+| **más del 50%** | 8 | **88%** |
+
+**El desempeño sube con cuánto copia la pregunta: del 25% sin copiar nada al 88% copiando más de la mitad.** Eso es la cuantificación que §M21 §F pedía y que §M18 no pudo dar, y es una **estimación directa de cuánto inflan los 99**, cuyas tres formas copian el 100% del texto de la hoja por construcción (`cases.py`). Cuando la pregunta no comparte una palabra, el sistema llega a la provisión correcta **1 de cada 4 veces**.
+
+Y el modo de falla cambia con la banda: en los 8 casos sin copia, **5 de 8 son `sin entrada en el grafo`** —sin palabras compartidas BM25 no aporta nada y el brazo denso trae pasajes que no son nodo—, mientras en las bandas altas el fallo típico es entrar al vecino.
+
+**E. Dos verificaciones que salieron bien** `[v]`. `FICHA INVENTADA` es **0 de 108**: la ficha nunca fabricó columnas para una provisión sin hoja, que es lo que la rama promete. Y el piso de afinidad de §M22 bloqueó **0 de 108**, que es correcto: son preguntas sobre texto que **sí** está en el corpus, y el piso separa dentro de fuera del corpus, no dentro de fuera del alcance. **Para lo segundo no hay portón**, y los 41 casos de `estatuto-general` son la muestra que lo mediría.
+
+`[v]` **Amenazas a la validez, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que el solapamiento no captura. Revisión a mano de 10 al azar: **8 fieles a su provisión, 1 derivó** —una pregunta sobre «dividir la licencia» contra un artículo que habla de quién la otorga— **y 1 cita la norma entre comillas**; o sea ~80% de fidelidad, medida sobre 10. La banda de 0% de copia son solo 8 casos, así que su 25% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos y no el valor de cada banda.
+
 ---
 
 # E. Decisiones vigentes
