@@ -213,3 +213,38 @@ def test_out_of_domain_outranks_not_entering():
     Manual cubra», no «no encontré de dónde partir»."""
     got = decide(Evidence(entered=False, affinity=0.5))
     assert got.rule == "fuera_de_dominio"
+
+
+# ----- el orden, que es la política ------------------------------------
+
+
+def test_asking_for_the_datum_outranks_warning_about_the_currency():
+    """El escalafón cambia **qué licencia** aplica; la vigencia sin
+    verificar solo califica una respuesta que puede ser correcta. Medido:
+    el reorden mueve 15 de 99 a un motivo más verdadero y emite lo mismo."""
+    got = decide(Evidence(answered=9, governing="norm:x", governing_held=False,
+                          decisive_gaps=("escalafon",)))
+    assert got.outcome is Outcome.ASK
+    assert got.rule == "falta_dato_determinante"
+
+
+def test_a_thin_ficha_outranks_the_unverifiable_norm():
+    got = decide(Evidence(answered=1, governing="norm:x", governing_held=False))
+    assert got.rule == "ficha_demasiado_fina"
+
+
+def test_no_sheet_outranks_a_thin_ficha_because_it_explains_it():
+    """Una ficha sin hoja tiene cero columnas, así que `ficha_demasiado_fina`
+    la atraparía primero y perdería los 20 casos del tercer camino.
+    «Ninguna hoja documenta esto» explica **por qué** está fina."""
+    got = decide(Evidence(answered=0, has_sheet=False))
+    assert got.rule == "sin_hoja"
+
+
+def test_the_order_is_the_one_that_was_measured():
+    """Si alguien reordena, esto dice qué medición hay que repetir."""
+    assert [rule.name for rule in RULES] == [
+        "fuera_de_dominio", "sin_entrada", "soportes_contradictorios",
+        "categoria_superada", "no_contesta_lo_preguntado", "falta_dato_determinante",
+        "sin_hoja", "ficha_demasiado_fina", "norma_ausente", "sin_norma", "completa",
+    ]

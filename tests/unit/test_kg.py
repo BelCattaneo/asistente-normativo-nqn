@@ -420,3 +420,41 @@ def test_no_edge_crosses_the_two_escalafones():
         and graph.nodes[edge.start]["escalafon"] != graph.nodes[edge.end]["escalafon"]
     ]
     assert crossing == [], f"an edge joins the two escalafones: {crossing[:3]}"
+
+
+def test_only_the_titles_in_both_escalafones_are_ambiguous():
+    """§M16 los midió en 4 de 69, y son los únicos donde no saber el
+    escalafón cambia la respuesta: preguntarlo fuera de ahí le gasta al
+    directivo una vuelta por un dato que no mueve nada."""
+    from kg.build import ambiguous_titles
+
+    graph = Graph(
+        {
+            "sheet:a": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "Docente"},
+            "sheet:b": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "General"},
+            # Un escalafón real y una hoja **sin** escalafón: `None` no es
+            # un segundo escalafón, y seis de las 86 hojas están antes de
+            # que el Manual se parta en sus dos partes. Contar sin filtrar
+            # los `None` la haría ambigua y pediría un dato de más.
+            "sheet:c": {"kind": "sheet", "title": "UNO Y UN HUECO", "escalafon": "Docente"},
+            "sheet:d": {"kind": "sheet", "title": "UNO Y UN HUECO"},
+            # Y dos provisiones con el mismo título en escalafones
+            # distintos: no son hojas, así que no cuentan.
+            "provision:x": {"kind": "provision", "title": "NO ES HOJA", "escalafon": "Docente"},
+            "provision:y": {"kind": "provision", "title": "NO ES HOJA", "escalafon": "General"},
+        },
+        (),
+    )
+    assert ambiguous_titles(graph) == frozenset({"EN LOS DOS"})
+
+
+def test_the_real_graph_has_the_four_measured_titles():
+    from kg.build import ambiguous_titles, load
+
+    try:
+        graph = load()
+    except FileNotFoundError:
+        pytest.skip("no graph — run `make kg`")
+    found = ambiguous_titles(graph)
+    assert len(found) == 4, f"§M16 midió 4 y hay {len(found)}"
+    assert any("MATERNIDAD" in title for title in found)

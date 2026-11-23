@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from kg.build import Graph, node_of
+from kg.build import Graph, ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
@@ -276,12 +276,15 @@ def resolve(
         considered=tuple(considered),
         passages=passages,
         notes=tuple(notes),
-        verdict=decide(_evidence(graph, ficha, entry, close, by_elimination=entry != found)),
+        verdict=decide(
+            _evidence(graph, case, ficha, entry, close, by_elimination=entry != found)
+        ),
     )
 
 
 def _evidence(
-    graph: Graph, ficha: Ficha, entry: str, close: float, *, by_elimination: bool
+    graph: Graph, case: Case, ficha: Ficha, entry: str, close: float, *,
+    by_elimination: bool,
 ) -> Evidence:
     """Lo que la política mira, leído de lo que ya se construyó.
 
@@ -290,12 +293,27 @@ def _evidence(
     el resultado en el nodo hoja. Reimplementarlo acá fue el primer
     intento y eligió la norma de **menor** rango.
 
-    Tres señales de `Evidence` quedan vacías y hay que decirlo: las
-    `contradictions` del caso Decreto 1.429/73 contra Res. 1405/88 que
-    §M17 documenta, la `categoria_superada` de salud → SISO, y los
-    `decisive_gaps` —que §M16 midió valiendo solo en 4 de 69 títulos—. Sus
-    reglas existen y no disparan todavía, que es distinto de no existir:
-    cuando la señal se compute, la política ya sabe qué hacer con ella.
+    `decisive_gaps` pide el escalafón **solo** cuando el caso no lo trae y
+    la ficha llega a uno de los cuatro títulos que existen en los dos
+    (`ambiguous_titles`). Medido: dispara en **8 de 99**, que es lo que se
+    busca con un 53% de abandono por aclaración de por medio.
+
+    Y dos señales quedan vacías **a propósito**, con su número:
+
+    * `contradictions`. Lo computable son los desacuerdos de columna, y
+      hay **58 de 99** — pero la regla abstiene la **ficha entera**, y
+      abstener por una columna de doce cuando las otras once están sólidas
+      es la granularidad equivocada. `fill` ya lo maneja donde
+      corresponde: la columna queda sin contestar y las demás se emiten.
+      La contradicción que el plan quiere es entre **normas** —Decreto
+      1.429/73 contra Res. 1405/88— y esa no se puede computar porque la
+      resolución no está en el corpus, que es de lo que habla
+      `norma_ausente`.
+    * `superseded`. La `Res. 0411/26` de salud → SISO **no está en el
+      corpus** —cero nodos norma la mencionan— así que no hay tabla de
+      categorías superadas que leer. Inventarla sería afirmar una vigencia
+      sin fuente, que es el fallo que todo esto evita. Queda como dato a
+      conseguir (§B4).
     """
     sheets = [
         node
@@ -307,8 +325,16 @@ def _evidence(
          if graph.nodes[sheet].get("ruled_by")),
         None,
     )
+    titles = {
+        graph.nodes[sheet].get("title") for sheet in sheets if graph.nodes[sheet].get("title")
+    }
     return Evidence(
         has_sheet=bool(sheets),
+        decisive_gaps=(
+            ("escalafon",)
+            if case.escalafon is None and titles & ambiguous_titles(graph)
+            else ()
+        ),
         answered=len(ficha.fields),
         expected=len(ficha.fields) + len(ficha.unanswered),
         governing=ruling,

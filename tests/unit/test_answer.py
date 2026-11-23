@@ -317,8 +317,13 @@ def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
     graph = Graph(
         {
             "provision:ANEXO_II:6:g": {"kind": "provision"},
+            # Tres columnas o más: con menos gana `ficha_demasiado_fina`,
+            # que el orden pone antes de `norma_ausente` a propósito —una
+            # ficha fina dice que el sistema no encontró la respuesta y la
+            # vigencia solo califica una que puede ser correcta.
             "sheet:M:63:0": {
-                "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:res:9999:1800",
+                "kind": "sheet", "days": "Diez (10) días", "paid": "Con sueldo",
+                "code": "21405", "ruled_by": "norm:res:9999:1800",
             },
             "norm:res:9999:1800": {"kind": "norm", "held": False},
         },

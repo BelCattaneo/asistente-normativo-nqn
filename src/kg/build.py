@@ -129,6 +129,30 @@ def node_of(record: dict) -> str | None:
         return None
 
 
+def ambiguous_titles(graph: Graph) -> frozenset[str]:
+    """Los títulos de licencia que existen en **los dos** escalafones.
+
+    Son los únicos donde no saber el escalafón cambia la respuesta, y por
+    eso son los únicos que justifican preguntarlo: §M16 los midió en **4
+    de 69 títulos** —`AFECCIONES O LESIONES DE LARGO TRATAMIENTO`,
+    `SERVICIO MILITAR`, `ADOPCION`, `MATERNIDAD`— y en los cuatro difieren
+    los días y la antigüedad.
+
+    Preguntar fuera de esos cuatro le gasta al directivo una vuelta de
+    conversación por un dato que no mueve nada, y Tlaxcala mide **53,33%
+    de abandono** cuando el sistema pide aclaraciones.
+    """
+    by_title: dict[str, set[str | None]] = {}
+    for attrs in graph.nodes.values():
+        if attrs.get("kind") == "sheet" and attrs.get("title"):
+            by_title.setdefault(attrs["title"], set()).add(attrs.get("escalafon"))
+    return frozenset(
+        title
+        for title, found in by_title.items()
+        if len({escalafon for escalafon in found if escalafon}) > 1
+    )
+
+
 def sheet_id(document: str, page: int, row: int) -> str:
     """How a row of the Manual's template is named, in one place.
 

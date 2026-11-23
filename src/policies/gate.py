@@ -144,6 +144,22 @@ class Verdict:
 #: **Las de abstención primero.** Gana la primera que matchea, así que el
 #: orden *es* la política: moverlas cambia el comportamiento sin cambiar
 #: una línea de código, y por eso van acá y no dentro de un prompt.
+#:
+#: Y el criterio para ordenarlas es **cuál motivo le sirve más al
+#: directivo**, no cuál señal es más barata. Medido sobre los 99, el orden
+#: se reacomodó dos veces:
+#:
+#: * `falta_dato_determinante` y `ficha_demasiado_fina` subieron **por
+#:   encima de `norma_ausente`**, que disparaba en 22 casos y los tapaba.
+#:   El escalafón cambia **qué licencia** aplica y una ficha de dos
+#:   columnas dice que el sistema no encontró la respuesta; la vigencia
+#:   sin verificar solo **califica** una respuesta que puede ser correcta.
+#:   Resultado: 15 de 99 pasan a un motivo más verdadero y **se emite
+#:   exactamente lo mismo**, 27 correctas y 8 erradas.
+#: * Y `sin_hoja` tiene que ir **antes** de `ficha_demasiado_fina`: una
+#:   ficha sin hoja tiene cero columnas, así que la segunda la atrapaba
+#:   primero y perdía los 20 casos del tercer camino. «Ninguna hoja
+#:   documenta esto» **explica por qué** está fina; al revés no.
 RULES: tuple[Rule, ...] = (
     Rule(
         "fuera_de_dominio",
@@ -178,17 +194,25 @@ RULES: tuple[Rule, ...] = (
         outcome=Outcome.REFER,
         because="la ficha encontrada es de otra licencia que la que se preguntó",
     ),
-    # Va **antes** de `norma_ausente`, que dispara en 42 de 99 y lo
-    # taparía. El orden es la política, y se elige por cuál motivo le
-    # sirve más al directivo: «esta ficha es de otra licencia» es
-    # actionable y «no puedo verificar la vigencia» es una advertencia
-    # sobre una ficha que igual puede ser la correcta.
+    Rule(
+        "falta_dato_determinante",
+        when=lambda e: bool(e.decisive_gaps),
+        outcome=Outcome.ASK,
+        because="sin ese dato no se puede determinar qué artículo aplica",
+    ),
     Rule(
         "sin_hoja",
         when=lambda e: not e.has_sheet,
         outcome=Outcome.REFER,
         because="ninguna hoja del Manual documenta esto, así que lo único que se "
         "puede decir es lo que dice la norma y nada del trámite",
+    ),
+    Rule(
+        "ficha_demasiado_fina",
+        when=lambda e: e.answered < ENOUGH_COLUMNS,
+        outcome=Outcome.REFER,
+        because="la ficha quedó con menos columnas de las que distinguen una "
+        "respuesta de un título suelto",
     ),
     Rule(
         "norma_ausente",
@@ -208,19 +232,6 @@ RULES: tuple[Rule, ...] = (
         when=lambda e: e.governing is None,
         outcome=Outcome.REFER,
         because="la hoja no nombra ninguna norma que la funde",
-    ),
-    Rule(
-        "falta_dato_determinante",
-        when=lambda e: bool(e.decisive_gaps),
-        outcome=Outcome.ASK,
-        because="sin ese dato no se puede determinar qué artículo aplica",
-    ),
-    Rule(
-        "ficha_demasiado_fina",
-        when=lambda e: e.answered < ENOUGH_COLUMNS,
-        outcome=Outcome.REFER,
-        because="la ficha quedó con menos columnas de las que distinguen una "
-        "respuesta de un título suelto",
     ),
     Rule(
         "completa",
