@@ -1757,6 +1757,30 @@ Las tres inusables se reconocen solas: *«Cómo se aplica **esto** a nuestra esc
 
 `[v]` **Amenazas que quedan, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que ni el solapamiento ni esta auditoría capturan. La banda de 0% de copia son solo 9 casos, así que su 33% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos. Y el 81% de fidelidad es **mi** juicio sobre mis propias preguntas, leídas una por una pero por una sola persona.
 
+### M26 — `resolver_circuito()` no se construye, y por qué eso vale más que construirla
+
+`[v]` **Decisión de alcance, con su costo medido.** El plan de la épica ④ nombra cuatro tools deterministas. Dos están hechas —`calcular_dias` (92 tests entre las dos) y `resolver_formulario`— y la cuarta, `resolver_circuito()`, **no se construye**. El requisito que el proyecto se fijó es *«funciones de Python normales, expuestas al agente como herramientas tipadas: el modelo no las calcula, las llama»* (`arquitectura.html:555`); los cuatro nombres son elaboración propia y no una lista exigida.
+
+**El dato que decide**: `data/processed/procedimientos.json` tiene **77 circuitos recortados y 7 transcriptos** —páginas 5, 10, 11, 43, 50, 53 y 58—, y los 77 están citados por una hoja de licencia (`has_procedure`: 77 de 77 alcanzados, 76 sirviendo una hoja y 1 sirviendo dos). La tool contestaría para **9%**.
+
+Abstenerse en los otros 70 sería correcto —es la postura del proyecto— pero correcto no es útil: agrega un camino de código, superficie de test y una cosa en la demo que casi siempre dice «no sé», a cambio de 7 licencias.
+
+`[m]` **Y no tenerla permite afirmar algo más fuerte que tenerla al 9%**, que es el argumento que va al informe:
+
+| | medido |
+|---|---|
+| mejor pipeline publicado para extraer diagramas, en escaneos | **54,6%** de las aristas (FlowExtract, arXiv 2604.06770) |
+| catorce modelos de visión, sobre BPMN **limpio** | **0,475 F1** en relaciones (arXiv 2511.22448) |
+| el modo de falla | **flechas inventadas** — la única que un asistente que cita un procedimiento no puede permitirse |
+| qué ofrece el Manual para extraer | `lines=0, rects=0, curves=0, images=1` en **todas** las páginas |
+| la alternativa honesta | **77 circuitos a mano**, 7 hechos, ~70 a razón de día y medio |
+
+Cada página del Manual es **una sola imagen**: no hay estructura que extraer, hay píxeles. Así que la transcripción a mano no es desprolijidad sino la única vía exacta, y el informe puede decir cuánto cuesta en vez de reclamar una cobertura que no tiene.
+
+`[!]` **Y el costo estaba mal escrito en el código.** El docstring de `swimlanes.py` argumentaba la decisión con «twenty-seven diagrams by hand is half a day», y la etapa de recorte encontró después **77**. El argumento se sostiene en sus números —son buenos— pero la factura es **tres veces** la que citaba. Corregido, porque era la cifra sobre la que la decisión se apoyaba.
+
+**Lo que sí se hace**: `calcular_plazos()` queda, pero no como diccionario. En el alcance del POC hay **3 plazos** —24 h para la denuncia policial del accidente (`Régimen Art. 5 inc. f`), 72 h para el certificado médico (circuito pág. 115), 30 días para el reintegro tras cargo electivo— y los «3 días» y «5 días» que el plan nombra **no existen** ahí: el de 5 está en el capítulo disciplinario del EPCAPP. Tres constantes no son una tool; la aritmética de fechas sí, y arrastra la distinción `corridos` / `laborales` / `horas` que §M25 ya estableció y donde un directivo se equivoca de verdad.
+
 ---
 
 # E. Decisiones vigentes
