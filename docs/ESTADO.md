@@ -1879,6 +1879,37 @@ reintentar con más pasajes, sobre los 22 casos que no llegan al grafo:
 
 `[!]` **Y el texto destapó un bug que el veredicto escondía.** Una ficha sin hoja —0 columnas, soporte vacío— salía con el motivo «la hoja se funda en una norma que el corpus no contiene»: falso dos veces, porque no hay hoja y no hay norma nombrada. `governing_held` confundía «no hay norma rectora» con «la norma rectora falta», y la regla `norma_ausente` ganaba el orden. Son dos reglas ahora, `sin_hoja` y `norma_ausente`, y la segunda exige `governing is not None`. **Lo encontró leer la respuesta, no el veredicto**: el veredicto solo decía el nombre de una regla, y el nombre sonaba razonable.
 
+### M29 — El orden de las reglas, y dos señales que no se alimentan a propósito
+
+**Pregunta**: tres señales de `Evidence` tenían su regla y nadie las alimentaba, y `norma_ausente` disparaba en 42 de 99 tapando a las dos últimas. ¿Cuáles se pueden computar, y qué cambia el orden?
+
+**A. Dos no se alimentan, y el número es la razón** `[m]`:
+
+| señal | qué se puede computar | por qué queda vacía |
+|---|---|---|
+| `contradictions` | los desacuerdos de columna: **58 de 99 casos** tienen al menos uno | la regla abstiene la **ficha entera**, y abstener por una columna de doce cuando las otras once están sólidas es la granularidad equivocada. `fill` ya lo maneja donde corresponde. Y la contradicción que el plan quiere es **entre normas** —Decreto 1.429/73 contra Res. 1405/88— que no se puede computar porque la resolución no está en el corpus, de lo que habla `norma_ausente` |
+| `superseded` | nada | la `Res. 0411/26` de salud → SISO **no está en el corpus**: cero nodos norma la mencionan. Inventar la tabla sería afirmar una vigencia sin fuente, que es el fallo que todo esto evita. Queda como dato a conseguir (§B4) |
+
+**B. Y la tercera sí, con precisión medida** `[m]`. `decisive_gaps` pide el escalafón **solo** cuando el caso no lo trae y la ficha llega a uno de los **4 títulos que existen en los dos** —`AFECCIONES O LESIONES DE LARGO TRATAMIENTO`, `SERVICIO MILITAR`, `ADOPCION`, `MATERNIDAD`, los que §M16 midió—. Dispara en **8 de 99**, que es lo que se busca con el 53,33% de abandono por aclaración que mide Tlaxcala. El helper es `kg.build.ambiguous_titles`, y filtra los escalafones `None`: seis hojas están antes de que el Manual se parta en dos partes, y `None` no es un segundo escalafón.
+
+**C. El orden se reacomodó dos veces, y el criterio es cuál motivo le sirve al directivo** `[m]`:
+
+```
+antes                        ahora
+35 completa                  35 completa
+22 sin_entrada               22 sin_entrada
+22 norma_ausente             20 sin_hoja
+20 sin_hoja                   8 falta_dato_determinante   <- el camino ASK existe por primera vez
+                              7 norma_ausente
+                              7 ficha_demasiado_fina
+```
+
+**15 de 99 pasan a un motivo más verdadero y se emite exactamente lo mismo: 27 correctas y 8 erradas.** `falta_dato_determinante` y `ficha_demasiado_fina` subieron por encima de `norma_ausente` porque el escalafón cambia **qué licencia** aplica y una ficha de dos columnas dice que el sistema no encontró la respuesta, mientras la vigencia sin verificar solo **califica** una que puede ser correcta.
+
+`[!]` **Y el primer reorden perdió información.** Puso `ficha_demasiado_fina` antes de `sin_hoja`, y una ficha sin hoja tiene cero columnas: la atrapaba primero y **los 20 casos del tercer camino desaparecían** del reporte. «Ninguna hoja documenta esto» explica **por qué** está fina; al revés no. Lo encontró la medición, no el razonamiento: el primer orden emitía lo mismo y se veía bien.
+
+`[v]` **Dos fixtures que pasaban por la razón equivocada.** Los mutantes de `ambiguous_titles` sobrevivieron los dos primeros intentos porque el fixture no discriminaba: un título repetido con **el mismo** escalafón no distingue filtrar los `None` de no filtrarlos, y **una sola** provisión con título no distingue contar provisiones de no contarlas. Con un título que tiene un escalafón real más una hoja sin escalafón, y dos provisiones en escalafones distintos, los tres mutantes mueren.
+
 ---
 
 # E. Decisiones vigentes
