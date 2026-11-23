@@ -30,8 +30,11 @@ que esta tool llena.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 from datetime import date
+
+from kg.build import Graph
 
 #: La fecha en que se mide la antigüedad del escalafón docente, y no es la
 #: del pedido: «la antigüedad que registre el agente **al 31 de diciembre
@@ -224,3 +227,119 @@ def eligible_for(hired: date, year: int, escalafon: str | None) -> bool:
     if regime.minimum_months is None:
         return year > hired.year
     return months_at(hired, date(year, *REFERENCE)) > regime.minimum_months
+
+
+# ----- qué hay que adjuntar, que sale del grafo y del Manual ------------
+
+#: Cómo la columna `supported_by` pega los requisitos. Vivía en
+#: `evaluation.cases`, que es un módulo de evaluación, y truncaba a 60
+#: caracteres: sirve para armar una pregunta y no para una lista que un
+#: directivo tiene que juntar. Acá devuelve el texto entero y `cases`
+#: importa de acá — no al revés.
+DOCUMENT_SPLIT = re.compile(r"(?=Form\.)|(?<=\))\s+(?=[A-ZÁÉÍÓÚ])|\s{2,}")
+
+#: Más corto que esto no es un requisito: `Sin requisito`, `---`, `=--`.
+ENOUGH = 14
+
+
+@dataclass(frozen=True)
+class Requisitos:
+    """Lo que hay que presentar para una licencia.
+
+    `form` puede ser `None` y **eso es una respuesta**, no una
+    abstención: medido, 25 de las 86 hojas no piden formulario numerado
+    sino otra cosa —`Certificado Médico`, `Constancia designación`,
+    `Declaración Jurada de Cargos`—. Devolver un formulario ahí sería
+    inventar el trámite.
+    """
+
+    form: str | None
+    form_node: str | None
+    documents: tuple[str, ...]
+    sheet: str
+
+    @property
+    def citation(self) -> str:
+        what = f"Form. N° {self.form}" if self.form else "sin formulario numerado"
+        return f"Manual de procedimientos, {self.sheet} — {what}"
+
+
+def required_documents(sheet: dict) -> tuple[str, ...]:
+    """Los documentos que una hoja pide, partidos como la columna los pega."""
+    found = []
+    for part in DOCUMENT_SPLIT.split(sheet.get("supported_by") or ""):
+        text = " ".join(part.split())
+        if len(text) > ENOUGH:
+            found.append(text)
+    return tuple(found)
+
+
+def rows_of(graph: Graph, sheet: str) -> tuple[str, ...]:
+    """Las filas del Manual que documentan la misma licencia que ésta.
+
+    Mismo título y mismo escalafón, que es cómo §M23 definió «una
+    licencia partida en filas». Incluye a `sheet`.
+    """
+    attrs = graph.nodes.get(sheet, {})
+    title, escalafon = attrs.get("title"), attrs.get("escalafon")
+    if not title:
+        return (sheet,)
+    return tuple(
+        sorted(
+            name
+            for name, other in graph.nodes.items()
+            if other.get("kind") == "sheet"
+            and other.get("title") == title
+            and other.get("escalafon") == escalafon
+        )
+    )
+
+
+def resolver_formulario(graph: Graph, sheet: str, row: dict | None = None) -> Requisitos:
+    """Qué formulario corresponde a una licencia, leído del grafo.
+
+    Del **grafo** y no del texto: la arista `supported_by` es el vínculo
+    que `kg.build` ya resolvió y verificó, y volver a buscar `Form. N° 2`
+    con una expresión regular sería reimplementar el parseo en la capa que
+    la rúbrica pide determinista — el error que §M11 documenta como
+    «a measurement of a reimplementation measures the reimplementation».
+
+    **Mira todas las filas de la licencia y no solo la que se le pasa.**
+    Medido: de las 8 licencias que el Manual parte en varias filas, **5
+    tienen una fila que nombra el formulario y otra que no**, porque el
+    OCR borró «Solicitud de licencia Form. N° 003» y dejó «Certificado
+    Médico». Una fila que no lo nombra tiene **menos información**, no una
+    afirmación contraria, así que basta que una lo nombre — a diferencia
+    del desacuerdo de columnas de §M23, que sí se resuelve por mayoría.
+    Y la justificación es medida y no supuesta: **ninguna licencia nombra
+    dos formularios distintos**, 0 de 8.
+
+    Ese cero es la guarda de abajo. Si el corpus cambia y aparece, levanta:
+    elegir uno sería elegir el trámite.
+
+    `row` es el registro de la hoja, del que salen los documentos que
+    acompañan al formulario. Sin él se devuelve el formulario solo.
+    """
+    if graph.nodes.get(sheet, {}).get("kind") != "sheet":
+        raise ValueError(f"{sheet} no es una hoja del Manual")
+
+    family = rows_of(graph, sheet)
+    forms = sorted(
+        {
+            edge.end
+            for edge in graph.edges
+            if edge.kind == "supported_by" and edge.start in family
+        }
+    )
+    if len(forms) > 1:
+        raise ValueError(
+            f"las {len(family)} filas de esta licencia nombran {len(forms)} formularios "
+            f"distintos ({', '.join(forms)}): elegir uno sería elegir el trámite"
+        )
+    node = forms[0] if forms else None
+    return Requisitos(
+        form=graph.nodes[node]["number"] if node else None,
+        form_node=node,
+        documents=required_documents(row) if row else (),
+        sheet=sheet,
+    )

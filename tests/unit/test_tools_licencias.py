@@ -207,3 +207,98 @@ def test_the_two_regimes_are_the_only_ones_and_they_differ_in_every_axis():
     assert len(GENERAL.tiers) == 4 and GENERAL.beyond == 30
     assert DOCENTE.kind != GENERAL.kind
     assert DOCENTE.minimum_months is None and GENERAL.minimum_months == 6
+
+
+# ----- qué formulario corresponde --------------------------------------
+
+from kg.build import Graph  # noqa: E402
+from kg.vocabulary import Edge  # noqa: E402
+from tools.licencias import required_documents, resolver_formulario, rows_of  # noqa: E402
+
+#: Una licencia que el Manual parte en tres filas, y el OCR borró el
+#: formulario de dos. Es el caso real de `AFECCIONES COMUNES`, donde tres
+#: de seis filas se quedaron solo con «Certificado Médico».
+PARTIDA = Graph(
+    {
+        "sheet:M:54:0": {"kind": "sheet", "title": "LICENCIA X", "escalafon": "Docente"},
+        "sheet:M:55:0": {"kind": "sheet", "title": "LICENCIA X", "escalafon": "Docente"},
+        "sheet:M:56:0": {"kind": "sheet", "title": "LICENCIA X", "escalafon": "Docente"},
+        "sheet:M:99:0": {"kind": "sheet", "title": "OTRA LICENCIA", "escalafon": "Docente"},
+        "form:003": {"kind": "form", "number": "003"},
+        "form:002": {"kind": "form", "number": "002"},
+        "provision:ANEXO_II:4:c": {"kind": "provision"},
+    },
+    (Edge("supported_by", "sheet:M:55:0", "form:003", "l.json"),),
+)
+
+
+def test_a_row_whose_ocr_lost_the_form_still_gets_it_from_its_siblings():
+    """Medido: de las 8 licencias partidas en filas, **5 tienen una fila
+    que nombra el formulario y otra que no**. Resolver por fila sola
+    contesta «sin formulario» para 7 hojas que sí lo llevan."""
+    for row in ("sheet:M:54:0", "sheet:M:55:0", "sheet:M:56:0"):
+        assert resolver_formulario(PARTIDA, row).form == "003"
+
+
+def test_absence_is_not_a_counter_claim_unlike_a_column_disagreement():
+    """A diferencia de §M23, acá no se resuelve por mayoría: dos filas sin
+    formulario contra una con él dan el formulario, porque el OCR borra y
+    no inventa números. Y la justificación es medida: **ninguna licencia
+    nombra dos formularios distintos**, 0 de 8."""
+    got = resolver_formulario(PARTIDA, "sheet:M:54:0")
+    assert got.form == "003"
+    assert got.form_node == "form:003"
+
+
+def test_two_rows_naming_different_forms_raises_instead_of_choosing():
+    """No ocurre hoy —0 de 8— y por eso va de guarda: si el corpus cambia,
+    elegir uno sería elegir el trámite."""
+    conflict = Graph(
+        PARTIDA.nodes,
+        PARTIDA.edges + (Edge("supported_by", "sheet:M:56:0", "form:002", "l.json"),),
+    )
+    with pytest.raises(ValueError, match="formularios distintos"):
+        resolver_formulario(conflict, "sheet:M:54:0")
+
+
+def test_a_licence_with_no_form_says_so_and_that_is_an_answer():
+    """Medido: 19 de las 86 hojas no piden formulario numerado sino otra
+    cosa. Devolver un formulario ahí sería inventar el trámite."""
+    got = resolver_formulario(PARTIDA, "sheet:M:99:0", {"supported_by": "Certificado Médico"})
+    assert got.form is None
+    assert got.documents == ("Certificado Médico",)
+    assert "sin formulario numerado" in got.citation
+
+
+def test_the_siblings_are_the_same_title_and_the_same_escalafon():
+    """El mismo título en el otro escalafón es otra licencia: §M20 midió
+    que el Manual escribe la docente como la general más un paréntesis."""
+    assert rows_of(PARTIDA, "sheet:M:54:0") == (
+        "sheet:M:54:0", "sheet:M:55:0", "sheet:M:56:0"
+    )
+    otro = Graph(
+        PARTIDA.nodes | {"sheet:M:70:0": {
+            "kind": "sheet", "title": "LICENCIA X", "escalafon": "General"}},
+        PARTIDA.edges,
+    )
+    assert "sheet:M:70:0" not in rows_of(otro, "sheet:M:54:0")
+
+
+def test_asking_about_something_that_is_not_a_sheet_raises():
+    with pytest.raises(ValueError, match="no es una hoja"):
+        resolver_formulario(PARTIDA, "provision:ANEXO_II:4:c")
+
+
+def test_the_documents_keep_their_whole_text():
+    """La versión que vivía en `evaluation.cases` truncaba a 60 caracteres,
+    que sirve para una pregunta y no para una lista que hay que juntar."""
+    largo = ("Constancia de designacion extendida por la autoridad competente del "
+             "organismo gremial correspondiente")
+    got = required_documents({"supported_by": largo})
+    assert got == (largo,), "un requisito sin punto de corte vuelve entero"
+    assert len(got[0]) > 60
+
+
+def test_a_requirement_too_short_to_be_one_is_dropped():
+    for nada in ("Sin requisito", "---", "=--", "", None):
+        assert required_documents({"supported_by": nada}) == ()

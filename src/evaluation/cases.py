@@ -39,13 +39,14 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from kg.build import Graph
+from tools.licencias import required_documents
 
 OUT = Path("data/evaluation/cases.jsonl")
 
 #: How the sheets glue their required documents together. The column is one
 #: run of text and the documents inside it start either with `Form.` or with
 #: a capital after a closing bracket — read off the 48 sheets, not guessed.
-DOCUMENT_SPLIT = re.compile(r"(?=Form\.)|(?<=\))\s+(?=[A-ZÁÉÍÓÚ])|\s{2,}")
+
 
 #: A column too short to be a question. `Sin requisito` is not something a
 #: director would say, and asking from it would measure nothing.
@@ -92,13 +93,14 @@ class Case:
 
 
 def documents(sheet: dict) -> list[str]:
-    """The documents one sheet requires, split as the column glues them."""
-    found = []
-    for part in DOCUMENT_SPLIT.split(sheet.get("supported_by") or ""):
-        text = " ".join(part.split())
-        if len(text) > ENOUGH:
-            found.append(text[:60])
-    return found
+    """The documents one sheet requires, cut to a question's length.
+
+    El partido lo hace `tools.licencias.required_documents`, que es la
+    tool que los resuelve de verdad; acá solo se recortan a 60 caracteres
+    porque de esto sale una **pregunta** del set y no una lista de
+    requisitos. Vivía duplicado y es la misma falla que `derived()`.
+    """
+    return [text[:60] for text in required_documents(sheet)]
 
 
 def build(graph: Graph, ask_escalafon: set[str] | None = None) -> list[Case]:
