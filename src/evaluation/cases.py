@@ -79,6 +79,16 @@ class Case:
     escalafon: str | None = None
     topic: str | None = None
     turns: list[dict[str, str]] = field(default_factory=list)
+    #: De dónde salió la pregunta. `None` para las derivadas del grafo,
+    #: que son texto de la hoja; el nombre del modelo para las generadas.
+    #: Va en el caso y no en un informe aparte porque **quién escribió la
+    #: pregunta es parte de qué mide el caso** (§M21 §F).
+    source: str | None = None
+    #: Cuántas palabras de contenido comparte la pregunta con el texto que
+    #: la contesta. La circularidad como **variable medida** y no como
+    #: amenaza declarada: permite leer el desempeño por banda de copia.
+    overlap: int | None = None
+    words: int | None = None
 
 
 def documents(sheet: dict) -> list[str]:
@@ -199,3 +209,102 @@ def both_escalafones(graph: Graph) -> set[str]:
         if escalafones >= {"Docente", "General"}
         for title in titles[shape]
     }
+
+
+# ----- las provisiones que ninguna hoja documenta -----------------------
+
+#: Dónde van los casos sin ficha. Archivo propio y no mezclados con los 99,
+#: porque se puntúan con otra pregunta —`scoring.verdict_from_law`— y
+#: promediarlos con los demás diría que el sistema anda peor de lo que anda
+#: en lo que sí tiene ficha, y mejor en lo que no.
+LAW_OUT = Path("data/evaluation/cases_sin_ficha.jsonl")
+
+#: Lo que el POC cubre, según §E: licencias y justificaciones. El `ANEXO_II`
+#: **es** el Régimen de Licencias, así que sus provisiones sin ficha son
+#: reglas de licencia que el Manual no fichó. El EPCAPP es el estatuto
+#: entero y sus capítulos de tribunal, prescripción de sanciones e
+#: institutos de previsión quedan **fuera de alcance**: medido, de sus 152
+#: provisiones sin ficha, 41 son de otro tema y 69 de ninguno.
+IN_SCOPE = "provision:ANEXO_II"
+
+
+def from_law(graph: Graph, asked: dict[str, str], source: str,
+             overlaps: dict[str, tuple[int, int]] | None = None) -> list[Case]:
+    """Casos cuya respuesta es la norma, porque ninguna hoja la documenta.
+
+    Son el 81% de las provisiones del grafo —231 de 284— y el camino que
+    las atiende no tenía un solo caso: los 99 derivados salen de las
+    aristas `grounded_in`, que por construcción solo dan provisiones
+    **con** hoja (§M24 §C).
+
+    La pregunta no se puede derivar del texto como en `build`: copiarla
+    sería medir si el recuperador encuentra un texto dentro de sí mismo.
+    Acá llegan de afuera —generadas por un modelo local, y `source` dice
+    cuál— con su solapamiento léxico medido, para que la circularidad sea
+    una columna del informe y no una advertencia.
+
+    Levanta si la provisión no está en el grafo o **sí** tiene hoja: un
+    caso de los dos tipos a la vez no se puede puntuar con ninguno de los
+    dos criterios, y mezclarlos en silencio es cómo una muestra reporta un
+    tamaño que no tiene.
+    """
+    from kg.query import closure
+
+    cases: list[Case] = []
+    for node, question in sorted(asked.items()):
+        if node not in graph.nodes:
+            raise ValueError(f"{node} no está en el grafo")
+        if graph.nodes[node].get("kind") != "provision":
+            raise ValueError(f"{node} no es una provisión")
+        if closure(graph, node).of("sheet"):
+            raise ValueError(f"{node} sí tiene hoja: va al set de `build`, no acá")
+        if not question.strip():
+            continue  # informado por `without_question`, nunca descartado en silencio
+        shared, total = (overlaps or {}).get(node, (None, None))
+        cases.append(
+            Case(
+                id=f"ley:{node}",
+                form="ley",
+                asked=question.strip(),
+                expects={"provision": node},
+                escalafon=graph.nodes[node].get("escalafon"),
+                topic="licencias" if node.startswith(IN_SCOPE) else "estatuto-general",
+                source=source,
+                overlap=shared,
+                words=total,
+            )
+        )
+    return cases
+
+
+def without_question(asked: dict[str, str]) -> list[str]:
+    """Las provisiones para las que no se generó pregunta, a reportar."""
+    return sorted(node for node, question in asked.items() if not question.strip())
+
+
+def save_from_law(cases: list[Case], path: Path = LAW_OUT) -> str:
+    """Una línea por caso, y qué cubre el set — con la copia medida."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("w", encoding="utf-8") as out:
+        for case in cases:
+            out.write(json.dumps(asdict(case), ensure_ascii=False) + "\n")
+
+    by_scope = Counter(case.topic for case in cases)
+    copied = [c.overlap / c.words for c in cases if c.overlap is not None and c.words]
+    lines = [
+        f"{path}: {len(cases)} casos sobre {len({c.expects['provision'] for c in cases})} "
+        "provisiones que ninguna hoja documenta",
+        "  por alcance:   " + " · ".join(f"{k} {v}" for k, v in sorted(by_scope.items())),
+        "  por escalafón: " + " · ".join(
+            f"{k} {v}" for k, v in sorted(Counter(c.escalafon or "sin dato" for c in cases).items())
+        ),
+        f"  preguntas de: {', '.join(sorted({c.source or 'sin dato' for c in cases}))}",
+    ]
+    if copied:
+        copied.sort()
+        lines.append(
+            f"  copia del texto que contestan: mediana {copied[len(copied) // 2]:.0%} de las "
+            f"palabras de contenido · ninguna en {sum(1 for c in copied if c == 0)} casos · "
+            f"más de la mitad en {sum(1 for c in copied if c > 0.5)}"
+        )
+    return "\n".join(lines)

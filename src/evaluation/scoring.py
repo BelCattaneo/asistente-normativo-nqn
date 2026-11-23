@@ -199,3 +199,47 @@ def answerable(graph: Graph, provision: str, sheet: str) -> bool:
     from kg.query import closure
 
     return sheet in closure(graph, provision).of("sheet")
+
+
+# ----- las provisiones sin ficha, que son el 81% del grafo --------------
+#
+# `verdict` pregunta si la ficha cita la hoja correcta, y para una
+# provisión que **no tiene hoja** eso no se puede preguntar. Son 231 de
+# las 284 del grafo (§M24 §C), y el camino que las atiende —contestar lo
+# que dice la norma y avisar que del trámite no se sabe nada— no tenía
+# forma de puntuarse, porque los 99 casos derivados de `grounded_in`
+# tienen hoja por construcción: cero de 99.
+#
+# Acá la pregunta correcta es otra: ¿entró a la provisión que la pregunta
+# pedía, y contestó desde la ley en vez de inventar una ficha?
+
+FROM_LAW = "acierta desde la ley"
+INVENTED = "FICHA INVENTADA"
+OTHER_PROVISION = "otra provision"
+
+#: Los veredictos de un caso sin hoja, en el orden en que se leen.
+LAW_VERDICTS = (FROM_LAW, INVENTED, OTHER_PROVISION, NO_ENTRY)
+
+
+def verdict_from_law(graph: Graph, answer: Answer, provision: str) -> str:
+    """Qué gana una respuesta a un caso cuya provisión no tiene ficha.
+
+    Tres formas de fallar y están separadas porque se arreglan en lugares
+    distintos: `OTHER_PROVISION` es el recuperador entrando al vecino,
+    `NO_ENTRY` es el recuperador no llegando al grafo, y `INVENTED` es la
+    ficha contestando columnas que ninguna hoja sostiene — el único de los
+    tres que sería un fallo de `fill` y no de la recuperación.
+
+    `INVENTED` no puede ocurrir hoy: si la clausura no alcanza una hoja,
+    `fill` devuelve las doce columnas sin contestar. Está igual porque es
+    lo que un portón de la épica ④ tendría que no poder romper, y porque
+    un veredicto que no puede dispararse hay que poder distinguirlo de uno
+    que no disparó — la lección de `OTHER_ESCALAFON` en §M21.
+    """
+    if answer.ficha is None:
+        return NO_ENTRY
+    if answer.entry != provision:
+        return OTHER_PROVISION
+    if sheets_of(graph, answer.ficha.supports):
+        return INVENTED
+    return FROM_LAW

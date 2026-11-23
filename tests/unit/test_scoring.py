@@ -8,16 +8,20 @@ measurement that trusts the number.
 
 from answer import Answer
 from evaluation.scoring import (
+    FROM_LAW,
     HIT,
+    INVENTED,
     NO_ENTRY,
     NO_SHEET,
     OTHER_ESCALAFON,
+    OTHER_PROVISION,
     UNSCORABLE,
     WRONG,
     columns,
     escalafon_of,
     sheets_of,
     verdict,
+    verdict_from_law,
 )
 from kg.build import Graph
 from kg.ficha import Case
@@ -197,3 +201,53 @@ def test_only_the_manual_s_own_columns_count_as_gold():
 
 def test_a_sheet_the_graph_does_not_hold_has_no_gold():
     assert columns(CON_ORO, ficha_de(), "sheet:NO_ESTA:1:0").expected == 0
+
+
+# ----- los casos sin hoja ----------------------------------------------
+
+
+SIN_HOJA = Graph(
+    {
+        "provision:ANEXO_II:10:-": {"kind": "provision"},
+        "provision:ANEXO_II:11:-": {"kind": "provision"},
+        "sheet:oro:1:0": HOJA,
+    },
+    (),
+)
+
+
+def ficha_sin_hoja(entry, supports=()) -> Answer:
+    return Answer(case=Case(asked="x"), ficha=FichaConCampos(supports, {}), entry=entry)
+
+
+def test_entering_the_asked_provision_with_no_sheet_is_a_hit():
+    """El 81% de las provisiones del grafo enruta por acá y no tenía puntaje."""
+    got = verdict_from_law(SIN_HOJA, ficha_sin_hoja("provision:ANEXO_II:10:-"),
+                           "provision:ANEXO_II:10:-")
+    assert got == FROM_LAW
+
+
+def test_entering_the_neighbour_is_not_a_hit_even_with_no_sheet():
+    """Medido en §M24: los 20 «sin hoja» del set entraron al vecino, no al
+    objetivo. Puntuarlos como acierto borraría el fallo entero."""
+    got = verdict_from_law(SIN_HOJA, ficha_sin_hoja("provision:ANEXO_II:11:-"),
+                           "provision:ANEXO_II:10:-")
+    assert got == OTHER_PROVISION
+
+
+def test_no_graph_entry_is_its_own_verdict():
+    got = verdict_from_law(SIN_HOJA, Answer(case=Case(asked="x"), ficha=None),
+                           "provision:ANEXO_II:10:-")
+    assert got == NO_ENTRY
+
+
+def test_citing_a_sheet_for_a_provision_that_has_none_is_invented():
+    """No puede pasar hoy, y está separado para que se pueda ver si pasa.
+
+    La lección de `OTHER_ESCALAFON`: un cero hay que poder distinguirlo
+    entre «no ocurre» y «no puede ocurrir».
+    """
+    got = verdict_from_law(SIN_HOJA,
+                           ficha_sin_hoja("provision:ANEXO_II:10:-", ("sheet:oro:1:0",)),
+                           "provision:ANEXO_II:10:-")
+    assert got == INVENTED
