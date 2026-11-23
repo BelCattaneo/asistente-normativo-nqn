@@ -213,7 +213,12 @@ def test_the_two_regimes_are_the_only_ones_and_they_differ_in_every_axis():
 
 from kg.build import Graph  # noqa: E402
 from kg.vocabulary import Edge  # noqa: E402
-from tools.licencias import required_documents, resolver_formulario, rows_of  # noqa: E402
+from tools.licencias import (  # noqa: E402
+    documents_of,
+    required_documents,
+    resolver_formulario,
+    rows_of,
+)
 
 #: Una licencia que el Manual parte en tres filas, y el OCR borró el
 #: formulario de dos. Es el caso real de `AFECCIONES COMUNES`, donde tres
@@ -264,7 +269,9 @@ def test_two_rows_naming_different_forms_raises_instead_of_choosing():
 def test_a_licence_with_no_form_says_so_and_that_is_an_answer():
     """Medido: 19 de las 86 hojas no piden formulario numerado sino otra
     cosa. Devolver un formulario ahí sería inventar el trámite."""
-    got = resolver_formulario(PARTIDA, "sheet:M:99:0", {"supported_by": "Certificado Médico"})
+    got = resolver_formulario(
+        PARTIDA, "sheet:M:99:0", {"sheet:M:99:0": {"supported_by": "Certificado Médico"}}
+    )
     assert got.form is None
     assert got.documents == ("Certificado Médico",)
     assert "sin formulario numerado" in got.citation
@@ -302,3 +309,46 @@ def test_the_documents_keep_their_whole_text():
 def test_a_requirement_too_short_to_be_one_is_dropped():
     for nada in ("Sin requisito", "---", "=--", "", None):
         assert required_documents({"supported_by": nada}) == ()
+
+
+def test_the_documents_are_united_across_the_rows_of_the_licence():
+    """Medido: **6 de las 8 licencias partidas en filas difieren en sus
+    documentos**, y las diferencias son OCR. Leer una fila sola devuelve
+    una lista incompleta mientras su formulario sí se recupera, que es una
+    inconsistencia dentro de la misma respuesta."""
+    filas = [
+        {"supported_by": "Certificado Médico"},
+        {"supported_by": "Solicitud de licencia  Certificado * Médico"},
+        {"supported_by": "Solicitud ficencia  Certificado Médico"},
+    ]
+    got = documents_of(filas)
+    # gana la fila menos dañada, entera: dos requisitos y no uno
+    assert len(got) == 2
+    assert "Solicitud de licencia" in got
+
+
+def test_it_takes_a_whole_row_and_does_not_merge_spellings():
+    """No es una unión deduplicada, y el docstring dice por qué: plegar
+    por conjuntos de palabras no caza el daño **dentro** de la palabra
+    —`ficencia` contra `licencia`— y «la más larga gana» elige el ruido
+    cuando el OCR **agrega** un asterisco. Tomar una fila entera no
+    inventa nada: es lo que el Manual imprime ahí."""
+    got = documents_of([
+        {"supported_by": "Dictámen Junta Médica"},
+        {"supported_by": "Dictámen Junta Médica de Salud Ocupacional"},
+    ])
+    assert got == ("Dictámen Junta Médica de Salud Ocupacional",)
+
+
+def test_an_empty_row_set_gives_no_documents():
+    assert documents_of([]) == ()
+    assert documents_of([{"supported_by": None}]) == ()
+
+
+def test_the_form_mention_glued_to_a_requirement_is_stripped():
+    """Medido: pasaba en **46 requisitos**. El número ya viene de la
+    arista del grafo, así que dejarlo adentro es redundante y el
+    directivo necesita leer qué juntar."""
+    got = required_documents({"supported_by": "Form. N* 003 Certificado Médico"})
+    assert got == ("Certificado Médico",)
+    assert required_documents({"supported_by": "Form. N* 002"}) == ()

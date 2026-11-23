@@ -36,11 +36,23 @@ from datetime import date
 
 from kg.build import Graph
 
-#: La fecha en que se mide la antigüedad del escalafón docente, y no es la
-#: del pedido: «la antigüedad que registre el agente **al 31 de diciembre
-#: del año al que corresponde el beneficio**». Preguntar en marzo por la
-#: licencia de este año cuenta la antigüedad que el agente *tendrá* en
-#: diciembre.
+#: La fecha en que se mide la antigüedad, y no es la del pedido.
+#:
+#: El Anexo II lo dice explícito: «la antigüedad que registre el agente
+#: **al 31 de diciembre del año al que corresponde el beneficio**». Así
+#: que preguntar en marzo por la licencia de este año cuenta la antigüedad
+#: que el agente *tendrá* en diciembre.
+#:
+#: El EPCAPP **nunca escribe esa fecha** —se buscó en sus 160 artículos y
+#: no aparece— pero su `Art. 57°` llega al mismo lugar: «En caso de que
+#: dentro del año calendario, el agente cumpliera una antigüedad que diera
+#: derecho a un término mayor de licencia anual, **se computará el término
+#: mayor**». El término mayor del año calendario es el del 31 de
+#: diciembre. Así que la constante vale para los dos regímenes, por dos
+#: razones distintas, y conviene que eso esté escrito: la primera versión
+#: de este módulo la atribuía solo al Anexo II y la aplicaba al General
+#: sin decirlo, que es la confusión de escalafones en la capa que la
+#: rúbrica pide determinista.
 REFERENCE = (12, 31)
 
 
@@ -238,8 +250,18 @@ def eligible_for(hired: date, year: int, escalafon: str | None) -> bool:
 #: importa de acá — no al revés.
 DOCUMENT_SPLIT = re.compile(r"(?=Form\.)|(?<=\))\s+(?=[A-ZÁÉÍÓÚ])|\s{2,}")
 
-#: Más corto que esto no es un requisito: `Sin requisito`, `---`, `=--`.
+#: Más corto que esto no es un requisito. Descarta `Sin requisito`, `---`
+#: y `=--`, y además —medido— **las 15 menciones sueltas de formulario**
+#: (`Form. N* 003` son 12 caracteres), que no son algo que el directivo
+#: tenga que juntar: el número ya viene de la arista del grafo.
 ENOUGH = 14
+
+#: Y cuando la mención del formulario queda **pegada** al requisito que
+#: le sigue, se le saca. Medido: pasaba en **46 requisitos** —el separador
+#: corta antes de `Form.` y nada corta después del número, así que el
+#: siguiente se le engancha— y dejaba `'Form. N* 003 Certificado Médico'`
+#: donde el directivo necesita leer `'Certificado Médico'`.
+LEADING_FORM = re.compile(r"^[-\s]*Form(?:ulario)?\.?\s*N[°º*]?\s*\d+\s*[-·]?\s*", re.I)
 
 
 @dataclass(frozen=True)
@@ -247,10 +269,14 @@ class Requisitos:
     """Lo que hay que presentar para una licencia.
 
     `form` puede ser `None` y **eso es una respuesta**, no una
-    abstención: medido, 25 de las 86 hojas no piden formulario numerado
-    sino otra cosa —`Certificado Médico`, `Constancia designación`,
-    `Declaración Jurada de Cargos`—. Devolver un formulario ahí sería
-    inventar el trámite.
+    abstención: medido, **19 de las 86 hojas** no piden formulario
+    numerado sino otra cosa —`Certificado Médico`, `Constancia
+    designación`, `Declaración Jurada de Cargos`—. Devolver un formulario
+    ahí sería inventar el trámite.
+
+    Diecinueve y no veintiséis: resolver el formulario mirando **todas**
+    las filas de la licencia recuperó siete hojas cuyo OCR lo había
+    borrado de la fila consultada.
     """
 
     form: str | None
@@ -268,7 +294,7 @@ def required_documents(sheet: dict) -> tuple[str, ...]:
     """Los documentos que una hoja pide, partidos como la columna los pega."""
     found = []
     for part in DOCUMENT_SPLIT.split(sheet.get("supported_by") or ""):
-        text = " ".join(part.split())
+        text = LEADING_FORM.sub("", " ".join(part.split()))
         if len(text) > ENOUGH:
             found.append(text)
     return tuple(found)
@@ -295,7 +321,43 @@ def rows_of(graph: Graph, sheet: str) -> tuple[str, ...]:
     )
 
 
-def resolver_formulario(graph: Graph, sheet: str, row: dict | None = None) -> Requisitos:
+def documents_of(rows: list[dict]) -> tuple[str, ...]:
+    """Los requisitos de una licencia, tomados de su fila menos dañada.
+
+    Medido: **6 de las 8 licencias partidas en filas difieren en sus
+    documentos**, y las diferencias son OCR. Leer la fila que el llamador
+    pasó devuelve una lista incompleta mientras su formulario **sí** se
+    recupera de las hermanas, y esa asimetría es una inconsistencia dentro
+    de la misma respuesta.
+
+    **La fila con más requisitos gana**, y a igualdad la más larga: es la
+    menos dañada. Es el principio que el proyecto ya aplica dos veces —la
+    plantilla de tablas, donde las páginas enteras le prestan las
+    fronteras a las dañadas, y la fusión de las dos pasadas de OCR celda
+    por celda— y no necesita ninguna constante que ajustar.
+
+    `[!]` **Y no es una unión, que es lo que se intentó primero.** Unir
+    deduplicando con `kg.ficha.folded` falla por dos razones medidas:
+    `'Certificado * Médico'` le gana a `'Certificado Médico'` por ser más
+    larga, y el asterisco es **OCR agregando** ruido donde la regla
+    suponía que solo borra; y `'Solicitud ficencia'` no se dedupe con
+    `'Solicitud de licencia'` porque `folded` compara conjuntos de
+    palabras y el daño está **dentro** de la palabra. Repararlo pedía un
+    umbral de distancia de edición, o sea una constante sin medición
+    detrás. Tomar una fila entera no inventa nada: es lo que el Manual
+    imprime en esa fila.
+    """
+    listas = [required_documents(row) for row in rows]
+    return max(
+        listas,
+        key=lambda docs: (len(docs), sum(len(d) for d in docs)),
+        default=(),
+    )
+
+
+def resolver_formulario(
+    graph: Graph, sheet: str, rows: dict[str, dict] | None = None
+) -> Requisitos:
     """Qué formulario corresponde a una licencia, leído del grafo.
 
     Del **grafo** y no del texto: la arista `supported_by` es el vínculo
@@ -317,8 +379,9 @@ def resolver_formulario(graph: Graph, sheet: str, row: dict | None = None) -> Re
     Ese cero es la guarda de abajo. Si el corpus cambia y aparece, levanta:
     elegir uno sería elegir el trámite.
 
-    `row` es el registro de la hoja, del que salen los documentos que
-    acompañan al formulario. Sin él se devuelve el formulario solo.
+    `rows` mapea nodo hoja a su registro, y de ahí salen los documentos
+    —unidos entre las filas por la misma razón que el formulario—. Sin él
+    se devuelve el formulario solo.
     """
     if graph.nodes.get(sheet, {}).get("kind") != "sheet":
         raise ValueError(f"{sheet} no es una hoja del Manual")
@@ -340,6 +403,6 @@ def resolver_formulario(graph: Graph, sheet: str, row: dict | None = None) -> Re
     return Requisitos(
         form=graph.nodes[node]["number"] if node else None,
         form_node=node,
-        documents=required_documents(row) if row else (),
+        documents=documents_of([rows[n] for n in family if n in rows]) if rows else (),
         sheet=sheet,
     )

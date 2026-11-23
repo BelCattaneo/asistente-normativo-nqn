@@ -283,7 +283,7 @@ def _settle(said: dict[str, list[str]], one_licence: bool) -> tuple[str, list[st
     if not one_licence or not said:
         return None
 
-    if len({_folded(value) for value in said}) == 1:
+    if len({folded(value) for value in said}) == 1:
         spelling = max(said, key=lambda value: len(said[value]))
         return spelling, said[spelling]
 
@@ -295,7 +295,7 @@ def _settle(said: dict[str, list[str]], one_licence: bool) -> tuple[str, list[st
     return winning[0], said[winning[0]]
 
 
-def _folded(text: str) -> frozenset[str]:
+def folded(text: str) -> frozenset[str]:
     """Las palabras del valor sin tildes ni puntuación, para compararlo.
 
     El mismo plegado que usa el tokenizador del recuperador, y por la

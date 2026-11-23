@@ -337,12 +337,12 @@ def test_two_rows_that_differ_only_in_an_accent_still_answer():
     grafías del mismo valor. Sin plegar tildes se abstiene, y lo que se
     pierde es un dato que las dos filas acuerdan.
     """
-    from kg.ficha import _folded
+    from kg.ficha import folded
 
     graph = rows("LICENCIA X", "days", "Treinta (30) días", "Treinta (30) dias")
     made = fill(graph, closure(graph, "provision:ANEXO_II:6:g"), Case(asked="x"))
     assert "days" in made.fields, "un empate entre dos grafías no es un desacuerdo"
-    assert _folded(made.fields["days"].value) == _folded("Treinta (30) dias")
+    assert folded(made.fields["days"].value) == folded("Treinta (30) dias")
 
 
 # --- el tercer camino: contestar desde la ley cuando no hay ficha --------
