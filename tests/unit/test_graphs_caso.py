@@ -1,0 +1,193 @@
+"""Tests del grafo: las dos aristas condicionales, el halting, y que las
+dos implementaciones del recorrido digan lo mismo.
+
+El halting es lo que más importa fijar: un ciclo que puede volver al
+Normativo y no termina es el modo de falla de un grafo con aristas
+condicionales, y el plan lo pide por nombre.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+
+from graphs.caso import RETRIES, WIDER, State, politica, retries, run
+from kg.build import Graph
+from kg.ficha import Case
+from kg.vocabulary import Edge
+from policies.gate import Evidence, Outcome, Verdict
+from rag.retrievers.hybrid import Retrieved
+
+NODES = {
+    "provision:ANEXO_II:6:g": {"kind": "provision"},
+    "sheet:M:63:0": {
+        "kind": "sheet",
+        "title": "LICENCIA POR MATRIMONIO DEL AGENTE",
+        "days": "Diez (10) días",
+        "paid": "Con sueldo",
+        "code": "21405",
+        "ruled_by": "norm:ley:1878:-",
+    },
+    "norm:ley:1878:-": {"kind": "norm", "held": True},
+}
+GRAPH = Graph(
+    NODES, (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),)
+)
+
+
+@dataclass
+class Returning:
+    """Un `Hybrid` de juguete, que devuelve lo que se le dio."""
+
+    records: list[dict]
+    tops: list[int] | None = None
+
+    def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
+        return 0.9
+
+    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+        if self.tops is not None:
+            self.tops.append(top)
+        kept = [r for r in self.records if keep is None or keep(r)]
+        return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
+
+
+def passage(article, inciso=None):
+    return {
+        "article": article, "inciso": inciso, "nature": "norma", "annex": "ANEXO II",
+        "corpus": "regimen", "text": "x", "escalafon": "Docente",
+    }
+
+
+# ----- el halting, que es lo que no puede fallar -----------------------
+
+
+def with_rule(name):
+    state = State(case=Case(asked="x"))
+    state.answer = type("A", (), {"verdict": Verdict(Outcome.REFER, name, "", Evidence())})()
+    return state
+
+
+def test_the_retry_budget_is_zero_and_that_is_a_measurement():
+    """Medido: reintentar con más pasajes recupera 3 correctas y produce
+    **14 equivocadas**. La arista existe, el presupuesto es cero."""
+    assert RETRIES == 0
+    assert not retries(with_rule("sin_entrada"), RETRIES)
+
+
+def test_with_budget_the_edge_fires_only_for_the_rule_it_is_for():
+    assert retries(with_rule("sin_entrada"), budget=1)
+    for otra in ("norma_ausente", "completa", "fuera_de_dominio"):
+        assert not retries(with_rule(otra), budget=1)
+
+
+def test_the_loop_halts_because_the_counter_only_grows():
+    """El halting no depende del caso: `tries` crece y se compara contra un
+    presupuesto fijo, así que a lo sumo da `budget` vueltas."""
+    state = with_rule("sin_entrada")
+    vueltas = 0
+    while retries(state, budget=3):
+        state.tries += 1
+        vueltas += 1
+        assert vueltas <= 3, "el ciclo no terminó"
+    assert vueltas == 3
+
+
+def test_the_retry_actually_widens_the_search():
+    """Si se le da presupuesto, el reintento no repite la misma búsqueda:
+    volver a pedir lo mismo sería un ciclo que no puede cambiar nada."""
+    tops: list[int] = []
+    hybrid = Returning(records=[{"text": "pagina cosechada", "corpus": "cosechadas"}], tops=tops)
+    run(Case(asked="x"), GRAPH, hybrid, budget=2, ask=False)
+    assert tops[0] < WIDER
+    assert tops[1:] == [WIDER, WIDER], "reintenta con más pasajes, y solo dos veces"
+
+
+# ----- las dos aristas, y quién decide ---------------------------------
+
+
+def test_the_verificador_never_sends_back_to_redraft():
+    """Punto de decisión 2 del plan: «No manda a re-draft: el Normativo ya
+    agotó la búsqueda». Así que su arista es incondicional."""
+    state = run(Case(asked="x"), GRAPH, Returning(records=[passage(6, "g")]), ask=False)
+    assert state.trace.count("normativo(top=5)") == 1
+    assert state.trace[-2].startswith("verificador")
+    assert state.trace[-1].startswith("politica")
+
+
+def test_the_policy_decides_last_and_sees_the_verificador():
+    """El Verificador produce evidencia; decidir es de la política."""
+    state = State(case=Case(asked="x"))
+    state.answer = type(
+        "A", (), {"verdict": Verdict(Outcome.EMIT, "completa", "", Evidence(answered=9,
+                   governing="norm:ley:1878:-", governing_held=True))}
+    )()
+    state.checked = type("C", (), {"answers": False})()
+    got = politica(state)
+    assert got.verdict.rule == "no_contesta_lo_preguntado"
+    assert not got.verdict.emits
+
+
+def test_a_verificador_that_did_not_judge_does_not_abstain():
+    """`None` no es «no»: si el modelo no está, el sistema sigue decidiendo
+    con las señales estructurales."""
+    state = State(case=Case(asked="x"))
+    state.answer = type(
+        "A", (), {"verdict": Verdict(Outcome.EMIT, "completa", "", Evidence(answered=9,
+                   governing="norm:ley:1878:-", governing_held=True))}
+    )()
+    state.checked = type("C", (), {"answers": None})()
+    assert politica(state).verdict.emits
+
+
+def test_the_wrong_licence_outranks_the_unverifiable_norm():
+    """El orden es la política: «esta ficha es de otra licencia» le sirve
+    más al directivo que «no puedo verificar la vigencia»."""
+    state = State(case=Case(asked="x"))
+    state.answer = type(
+        "A", (), {"verdict": Verdict(Outcome.REFER, "norma_ausente", "", Evidence(
+            answered=9, governing="norm:x", governing_held=False))}
+    )()
+    state.checked = type("C", (), {"answers": False})()
+    assert politica(state).verdict.rule == "no_contesta_lo_preguntado"
+
+
+# ----- y que el grafo declarado describa lo que el sistema hace --------
+
+
+def test_langgraph_and_the_hand_written_run_agree():
+    """Si divergen, el grafo declarado dejó de describir el sistema, y eso
+    es peor que no tenerlo."""
+    from graphs.langgraph_app import build
+
+    caso = Case(asked="me caso", escalafon="Docente")
+    hybrid = Returning(records=[passage(6, "g")])
+    a = run(caso, GRAPH, hybrid, ask=False)
+    b = build(GRAPH, Returning(records=[passage(6, "g")]), ask=False).invoke(
+        {"case": caso, "tries": 0, "trace": []}
+    )
+    assert a.trace == b["trace"]
+    assert a.verdict.rule == b["verdict"].rule
+    assert a.verdict.outcome is b["verdict"].outcome
+
+
+def test_the_declared_graph_has_the_three_nodes_and_the_conditional_edge():
+    from graphs.langgraph_app import build
+
+    app = build(GRAPH, Returning(records=[passage(6, "g")]), ask=False)
+    drawn = app.get_graph()
+    assert {"normativo", "verificador", "politica"} <= {n for n in drawn.nodes}
+    vuelve = [e for e in drawn.edges if e.source == "normativo" and e.target == "normativo"]
+    assert vuelve, "la arista que vuelve al Normativo tiene que estar declarada"
+
+
+@pytest.mark.parametrize("budget", [0, 1, 2])
+def test_the_run_always_ends_with_a_verdict(budget):
+    state = run(
+        Case(asked="x"),
+        GRAPH,
+        Returning(records=[{"text": "pagina", "corpus": "cosechadas"}]),
+        budget=budget,
+        ask=False,
+    )
+    assert state.verdict is not None
+    assert state.tries <= budget

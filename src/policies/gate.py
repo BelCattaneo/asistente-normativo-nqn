@@ -67,6 +67,12 @@ class Evidence:
     #: construcción, también para la ficha que no contestó nada (§M24 §E).
     answered: int = 0
     expected: int = 12
+    #: Si la entrada llegó a una hoja del Manual. `False` es el camino
+    #: «contestar desde la ley»: §M24 midió que **231 de las 284
+    #: provisiones** no alcanzan ninguna hoja, y la respuesta correcta ahí
+    #: es el texto de la norma con el aviso de que del trámite no se sabe
+    #: nada — no un reparo sobre vigencia.
+    has_sheet: bool = True
     #: La norma de mayor rango que la hoja nombra, y si el corpus la tiene.
     #: Medido: **46 de 86 hojas** se fundan en una que no está.
     governing: str | None = None
@@ -82,6 +88,16 @@ class Evidence:
     superseded: str | None = None
     #: El coseno del mejor pasaje. `None` cuando no se midió.
     affinity: float | None = None
+    #: Si la ficha contesta lo que se preguntó, según el Verificador.
+    #: `None` es **no se midió** y no «no»: un verificador caído no es un
+    #: verificador que rechaza.
+    #:
+    #: Medido sobre los 99 (§M28): en la forma de pregunta que **es** una
+    #: pregunta —`titulo`, 46 de los 57 casos que emiten— caza **2 de 4**
+    #: fichas equivocadas y rechaza **0 de 42** correctas, y sube la
+    #: precisión de 91,3% a 95,5%. En las otras dos formas, que §M24 midió
+    #: como no-preguntas, se equivoca en las dos direcciones.
+    answers_the_question: bool | None = None
     #: Si la entrada fue por descarte. §M22 lo midió **inútil como
     #: portón** —cuesta 5 aciertos para quitar 1 errada— así que no hay
     #: regla que lo use, y está acá porque el motivo lo puede nombrar.
@@ -157,8 +173,32 @@ RULES: tuple[Rule, ...] = (
         because="el trámite de esta categoría se rige hoy por otro régimen",
     ),
     Rule(
+        "no_contesta_lo_preguntado",
+        when=lambda e: e.answers_the_question is False,
+        outcome=Outcome.REFER,
+        because="la ficha encontrada es de otra licencia que la que se preguntó",
+    ),
+    # Va **antes** de `norma_ausente`, que dispara en 42 de 99 y lo
+    # taparía. El orden es la política, y se elige por cuál motivo le
+    # sirve más al directivo: «esta ficha es de otra licencia» es
+    # actionable y «no puedo verificar la vigencia» es una advertencia
+    # sobre una ficha que igual puede ser la correcta.
+    Rule(
+        "sin_hoja",
+        when=lambda e: not e.has_sheet,
+        outcome=Outcome.REFER,
+        because="ninguna hoja del Manual documenta esto, así que lo único que se "
+        "puede decir es lo que dice la norma y nada del trámite",
+    ),
+    Rule(
         "norma_ausente",
-        when=lambda e: not e.governing_held,
+        # `governing is not None` y no solo `not governing_held`: la
+        # primera versión las confundía y una ficha **sin hoja** —0
+        # columnas, soporte vacío— salía con «la hoja se funda en una
+        # norma que el corpus no contiene», que es falso dos veces. Lo
+        # destapó el texto de la respuesta, no el veredicto: el veredicto
+        # solo decía el nombre de la regla.
+        when=lambda e: e.governing is not None and not e.governing_held,
         outcome=Outcome.REFER,
         because="la hoja se funda en una norma que el corpus no contiene, así que "
         "su vigencia no se puede verificar",

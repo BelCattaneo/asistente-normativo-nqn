@@ -153,3 +153,35 @@ def test_the_checked_evidence_is_evidence_and_not_a_decision():
     campos = set(Checked.__dataclass_fields__)
     assert campos == {"complete", "missing_conditions", "answers", "because"}
     assert not any("emit" in c or "refer" in c or "outcome" in c for c in campos)
+
+
+def test_the_judge_is_asked_about_every_cited_sheet_and_not_the_first():
+    """El primer intento preguntaba por `titles[0]` y rechazaba aciertos:
+    medido, **8 de los 49 aciertos citan primero otra hoja** —7 fichas
+    citan seis—, así que el modelo juzgaba una licencia que el caso no
+    pedía y contestaba «no» con un motivo sobre otra hoja.
+
+    Acá se fija el contrato sin llamar al modelo: `check` le pasa **todas**
+    las citadas.
+    """
+    pedidas: list[tuple[str, ...]] = []
+
+    def espia(question, titles, model=None):  # noqa: ANN001, ANN202, ARG001
+        pedidas.append(tuple(titles))
+        return True, "ok"
+
+    import agents.verificador as V
+
+    antes = V.judges
+    V.judges = espia
+    try:
+        graph = Graph(
+            NODES | {"sheet:M:9:0": {"kind": "sheet", "title": "OTRA LICENCIA"}},
+            GRAPH.edges,
+        )
+        V.check(graph, answered("provision:ANEXO_II:6:g", "sheet:M:63:0", "sheet:M:9:0"))
+    finally:
+        V.judges = antes
+
+    assert len(pedidas) == 1, "una sola llamada, no una por hoja"
+    assert set(pedidas[0]) == {"LICENCIA POR MATRIMONIO DEL AGENTE", "OTRA LICENCIA"}

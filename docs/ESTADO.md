@@ -1820,6 +1820,57 @@ Precisión de lo que emite: **27/35 = 77%**, contra **86%** sin política. Y la 
 
 **D. Lo que queda vacío y hay que decirlo** `[v]`: tres señales de `Evidence` existen con su regla y **no se computan todavía** — las `contradictions` del caso Decreto 1.429/73 contra Res. 1405/88 que §M17 documenta, la `categoria_superada` de salud → SISO, y los `decisive_gaps` que §M16 midió valiendo en 4 de 69 títulos. Sus reglas no disparan, que es distinto de no existir: cuando la señal se compute, la política ya sabe qué hacer con ella. Y `norma_ausente` dispara antes que `ficha_demasiado_fina` y `completa`, así que **sobre datos reales esas dos apenas se ejercitan** — se ven en los tests y no en la corrida.
 
+### M28 — El Verificador, el grafo, y el único lugar donde un LLM gana algo
+
+**Pregunta**: las 8 fichas equivocadas son **completas, citadas y consistentes** — cuatro de las cinco señales de la política pasan y el portón las emite. ¿Hay un chequeo que las distinga, y lo puede hacer un modelo?
+
+**A. El chequeo que el plan le pide al Verificador caza cero** `[m]`. El plan lo define por completitud: *«No pregunta ¿está citado? sino **¿están todos los artículos que condicionan esta respuesta?**»*. Medido sobre los 99:
+
+```
+acierta            completa 49 · incompleta 0
+FICHA EQUIVOCADA   completa  8 · incompleta 0
+```
+
+**8 de 8.** §M21 lo había predicho y acá está medido sobre el sistema real. El chequeo no es inútil —dispara en **11 de las 284 provisiones**, las del lado `7:x` que las hojas citan y cuya clausura no alcanza al artículo que otorga— pero no es lo que distingue una licencia de otra.
+
+**B. Lo que sí las distingue es una pregunta de superficie** `[m]`: *¿este título contesta esta pregunta?*. Es el único lugar del sistema donde un LLM es la herramienta correcta, con `gemma2:9b` a temperatura 0. Agregado al cruce:
+
+| | dice sí | dice no |
+|---|---:|---:|
+| ficha correcta | 47 | 2 |
+| ficha equivocada | 5 | **3** |
+
+Agregado, caza 3 de 8 y rechaza 2 de 49. **Pero el agregado esconde el resultado**, y se ve por forma de pregunta:
+
+| forma | n | correcta/sí | **errada/no** | errada/sí | correcta/no |
+|---|---:|---:|---:|---:|---:|
+| **`titulo`** | 46 | 42 | **2** | 2 | **0** |
+| `nota` | 5 | 1 | 1 | 1 | 2 |
+| `documento` | 6 | 4 | 0 | 2 | 0 |
+
+**Sobre `titulo` —la única forma que es una pregunta (§M24)— caza 2 de 4 erradas y rechaza 0 de 42 correctas**, y lleva la precisión de **91,3% a 95,5%** sin costo. Los dos rechazos falsos son los dos de `nota` y 2 de los 5 errores perdidos son `documento`: las dos formas que §M24 midió como no-preguntas. **Séptima vez que la métrica decide la conclusión**, y la primera a favor.
+
+`[!]` **Y la primera versión del chequeo era mejor portón por un bug.** Preguntaba por `titles[0]` —la primera hoja alfabética— y cazaba **6 de 8** rechazando 11 de 49: 95% de precisión contra 90%. Pero medido, **8 de los 49 aciertos citan primero otra hoja** —7 fichas citan seis—, así que juzgaba una licencia que el caso no pedía y contestaba «no» con motivos absurdos: rechazó una pregunta de matrimonio con una ficha de matrimonio citando «enfermedad familiar». El plan dice que **el motivo es lo que va a la respuesta**, así que un portón con motivos falsos no sirve aunque acierte más: acertaba por accidente. Se corrigió a juzgar **todas** las citadas, que es la semántica de `scoring.verdict`.
+
+**C. El grafo: dos aristas condicionales, halting, y sin supervisor** `[v]`. `graphs/caso.py` escrito a mano para que el halting se lea en tres líneas, y `graphs/langgraph_app.py` el mismo recorrido declarado con LangGraph — **un test fija que los dos den el mismo estado**, porque un grafo declarado que dejó de describir el sistema es peor que no tenerlo.
+
+Sin supervisor, corrigiendo al plan: pide `create_supervisor` y después le quita las dos decisiones que tomaría —el Verificador juzga siempre, y el Tramitador «se abre con una acción explícita del directivo»—. Un coordinador sobre una secuencia fija de dos nodos es un `for` que puede equivocarse, y el plan mismo nombra el costo: *«elegir mal entre tres es un modo de falla real con un modelo local chico»*.
+
+**D. El reintento del plan es medidamente malo, y el presupuesto queda en cero** `[m]`. El punto de decisión 1 es «lo recuperado no cierra, así que vuelve a buscar». Las dos formas pierden:
+
+```
+reintentar con más pasajes, sobre los 22 casos que no llegan al grafo:
+  top=10:  1 acierta ·  9 ERRADA
+  top=20:  3 acierta · 13 ERRADA
+  top=30:  3 acierta · 14 ERRADA
+```
+
+**3 correctas por 14 equivocadas** — §M19 otra vez. Y la otra versión, volver a buscar la norma ausente, no puede funcionar: esa norma no está en el corpus en 46 de 86 hojas. Así que **la arista existe, el halting está implementado y testeado, y `RETRIES = 0`** con el número que cuesta subirlo escrito al lado.
+
+**E. La respuesta fundada no lleva modelo, y eso es la decisión** `[v]`. El plan pone al Normativo redactando. Mirado campo por campo no hay nada que redactar: el título sale de la hoja, los días de `Supported.value` con su artículo, el reparo del motivo que la política ya escribió, la propuesta del `Outcome`. Un modelo ahí solo puede **cambiar «diez (10) días laborables» por «diez días hábiles»**, que es otro término legal, y §C2 mide que el fallo peligroso de estos sistemas es prosa que se lee bien — 17% en Lexis+, 33% en Westlaw. Una plantilla no alucina y cada palabra se rastrea a un campo. Hay un test que falla si alguien importa un modelo en ese módulo.
+
+`[!]` **Y el texto destapó un bug que el veredicto escondía.** Una ficha sin hoja —0 columnas, soporte vacío— salía con el motivo «la hoja se funda en una norma que el corpus no contiene»: falso dos veces, porque no hay hoja y no hay norma nombrada. `governing_held` confundía «no hay norma rectora» con «la norma rectora falta», y la regla `norma_ausente` ganaba el orden. Son dos reglas ahora, `sin_hoja` y `norma_ausente`, y la segunda exige `governing is not None`. **Lo encontró leer la respuesta, no el veredicto**: el veredicto solo decía el nombre de una regla, y el nombre sonaba razonable.
+
 ---
 
 # E. Decisiones vigentes

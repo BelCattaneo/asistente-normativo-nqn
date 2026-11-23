@@ -308,6 +308,7 @@ def _evidence(
         None,
     )
     return Evidence(
+        has_sheet=bool(sheets),
         answered=len(ficha.fields),
         expected=len(ficha.fields) + len(ficha.unanswered),
         governing=ruling,

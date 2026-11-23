@@ -46,16 +46,18 @@ ENDPOINT = "http://localhost:11434/api/generate"
 #: corridas no se puede auditar, y la rúbrica pide trazar justificativos.
 TEMPERATURE = 0.0
 
-PROMPT = """Sos un verificador. Te doy la pregunta de un directivo de escuela y el título
-de la ficha de licencia que el sistema eligió para contestarla.
+PROMPT = """Sos un verificador. Te doy la pregunta de un directivo de escuela y los
+títulos de las fichas de licencia que el sistema citó para contestarla.
 
-Tu única tarea: decir si esa ficha es la que contesta esa pregunta.
+Tu única tarea: decir si **alguna** de esas fichas es la que contesta esa
+pregunta.
 
-No expliques la licencia. No digas si es correcta en general. Solo si es
-**la que corresponde a lo que se preguntó**.
+No expliques las licencias. No digas si son correctas en general. Solo si
+alguna corresponde a lo que se preguntó.
 
 Pregunta: {question}
-Ficha elegida: {title}
+Fichas citadas:
+{titles}
 
 Respondé exactamente en este formato, sin nada más:
 CONTESTA: si
@@ -122,7 +124,7 @@ def check(graph: Graph, answer: object, *, ask: bool = True) -> Checked:
     if not ask or not titles:
         return Checked(complete=not missing, missing_conditions=missing)
 
-    answers, because = judges(answer.case.asked, titles[0])
+    answers, because = judges(answer.case.asked, titles)
     return Checked(
         complete=not missing,
         missing_conditions=missing,
@@ -131,8 +133,18 @@ def check(graph: Graph, answer: object, *, ask: bool = True) -> Checked:
     )
 
 
-def judges(question: str, title: str, model: str = MODEL) -> tuple[bool | None, str | None]:
-    """Si el modelo dice que esa ficha contesta esa pregunta.
+def judges(
+    question: str, titles: list[str] | tuple[str, ...], model: str = MODEL
+) -> tuple[bool | None, str | None]:
+    """Si el modelo dice que alguna de esas fichas contesta esa pregunta.
+
+    **Todas las citadas y no la primera**, que fue el primer intento y
+    rechazaba aciertos: `scoring.verdict` da por bueno que la hoja
+    esperada esté **entre** las citadas, y medido, **8 de los 49 aciertos
+    citan primero otra hoja** —7 fichas citan seis hojas—. Preguntar por
+    una sola le hacía juzgar una licencia que el caso no pedía, y el
+    modelo contestaba «no» con un motivo sobre una hoja que nadie había
+    preguntado.
 
     Devuelve `(None, motivo)` cuando el modelo no está o no contesta en el
     formato pedido. **`None` no es «no»**: un verificador caído no es un
@@ -142,7 +154,10 @@ def judges(question: str, title: str, model: str = MODEL) -> tuple[bool | None, 
     body = json.dumps(
         {
             "model": model,
-            "prompt": PROMPT.format(question=question, title=title),
+            "prompt": PROMPT.format(
+                question=question,
+                titles="\n".join(f"- {t}" for t in titles),
+            ),
             "stream": False,
             "options": {"temperature": TEMPERATURE, "num_predict": 60},
         }
