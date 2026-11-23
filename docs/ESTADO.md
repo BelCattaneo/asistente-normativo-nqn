@@ -1666,37 +1666,72 @@ Queda cubierto con 7 tests: que una provisión sin ficha **contesta** en vez de 
 
 ```
 108 casos sobre 108 provisiones que ninguna hoja documenta
-  por alcance:   licencias 67 (ANEXO_II) · estatuto-general 41 (EPCAPP)
+  por alcance:   licencias 76 · estatuto-general 32
+  por escalafón: Docente 67 · General 41
   copia del texto: mediana 40% de las palabras de contenido
                    ninguna en 15 casos · más de la mitad en 14
 ```
 
-El alcance separa porque **el `ANEXO_II` es el Régimen de Licencias** —sus provisiones sin ficha son reglas de licencia que el Manual no fichó— y el EPCAPP es el estatuto entero: medido, de sus 152 sin ficha, 41 son de otro tema y 69 de ninguno. Sus capítulos de tribunal disciplinario, prescripción de sanciones e institutos de previsión están **fuera del alcance del POC** (§E), y van etiquetados, no descartados.
+`[!]` **La primera versión de este alcance estaba mal y lo señaló Bel.** Ataba el alcance a la **norma** (`provision:ANEXO_II`), y la norma es proxy del **escalafón**, no del tema: así quedaron fuera las **50 provisiones del capítulo `LICENCIAS` del EPCAPP**, que son las licencias del escalafón **General** — exactamente la razón por la que el EPCAPP se parseó (§M15) y lo contrario de la decisión de alcance de §E, que es servir al equipo escolar completo.
+
+**Y la clasificación no había que inferirla: el estatuto la trae.** Sus registros llevan el título del capítulo —`LICENCIAS`, `REGIMEN DISCIPLINARIO`, `INGRESO`, `EGRESO`, `DERECHOS`…— y `kg.build._passage` ahora lo propaga al nodo, que es donde faltaba. El Régimen (Decreto 1429/73) no lleva título porque **es** el régimen de licencias de punta a punta, así que entra entero. Medido sobre las 231 sin ficha:
+
+```
+en alcance   129   79 del Régimen · 50 del capítulo LICENCIAS del EPCAPP
+fuera        102   DERECHOS 40 · DISP. GENERALES 29 · REG. DISCIPLINARIO 17
+                   DISP. TRANSITORIAS 4 · INGRESO 4 · ESTABILIDAD 3 · otros 5
+```
+
+Mi regla anterior decía 79 en alcance y 152 fuera. El `assert` que lo fija es `test_the_licence_chapter_of_the_statute_is_in_scope`, y matar la regla por tema lo pone rojo.
 
 **C. Y el resultado, que es el primer número para esas provisiones** `[m]`:
 
 | | n | acierta desde la ley | otra provisión | sin entrada |
 |---|---:|---:|---:|---:|
 | **todos** | 108 | **65 (60%)** | 28 | 15 |
-| licencias | 67 | 39 (58%) | 19 | 9 |
-| estatuto-general | 41 | 26 (63%) | 9 | 6 |
+| licencias | 76 | 45 (59%) | 21 | 10 |
+| estatuto-general | 32 | 20 (62%) | 7 | 5 |
 
 **D. El hallazgo está en el desglose por copia** `[m]`, sobre los 67 de alcance:
 
 | copia del texto | n | acierta desde la ley |
 |---|---:|---:|
-| **0% — ninguna palabra** | 8 | **25%** |
+| **0% — ninguna palabra** | 9 | **33%** |
 | 1-25% | 15 | 60% |
-| 26-50% | 36 | 58% |
-| **más del 50%** | 8 | **88%** |
+| 26-50% | 43 | 58% |
+| **más del 50%** | 9 | **89%** |
 
-**El desempeño sube con cuánto copia la pregunta: del 25% sin copiar nada al 88% copiando más de la mitad.** Eso es la cuantificación que §M21 §F pedía y que §M18 no pudo dar, y es una **estimación directa de cuánto inflan los 99**, cuyas tres formas copian el 100% del texto de la hoja por construcción (`cases.py`). Cuando la pregunta no comparte una palabra, el sistema llega a la provisión correcta **1 de cada 4 veces**.
+**El desempeño sube con cuánto copia la pregunta: del 33% sin copiar nada al 89% copiando más de la mitad.** Eso es la cuantificación que §M21 §F pedía y que §M18 no pudo dar, y es una **estimación directa de cuánto inflan los 99**, cuyas tres formas copian el 100% del texto de la hoja por construcción (`cases.py`). Cuando la pregunta no comparte una palabra, el sistema llega a la provisión correcta **1 de cada 3 veces**.
 
-Y el modo de falla cambia con la banda: en los 8 casos sin copia, **5 de 8 son `sin entrada en el grafo`** —sin palabras compartidas BM25 no aporta nada y el brazo denso trae pasajes que no son nodo—, mientras en las bandas altas el fallo típico es entrar al vecino.
+Y el modo de falla cambia con la banda: en los 9 casos sin copia, **5 de 9 son `sin entrada en el grafo`** —sin palabras compartidas BM25 no aporta nada y el brazo denso trae pasajes que no son nodo—, mientras en las bandas altas el fallo típico es entrar al vecino.
 
 **E. Dos verificaciones que salieron bien** `[v]`. `FICHA INVENTADA` es **0 de 108**: la ficha nunca fabricó columnas para una provisión sin hoja, que es lo que la rama promete. Y el piso de afinidad de §M22 bloqueó **0 de 108**, que es correcto: son preguntas sobre texto que **sí** está en el corpus, y el piso separa dentro de fuera del corpus, no dentro de fuera del alcance. **Para lo segundo no hay portón**, y los 41 casos de `estatuto-general` son la muestra que lo mediría.
 
-`[v]` **Amenazas a la validez, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que el solapamiento no captura. Revisión a mano de 10 al azar: **8 fieles a su provisión, 1 derivó** —una pregunta sobre «dividir la licencia» contra un artículo que habla de quién la otorga— **y 1 cita la norma entre comillas**; o sea ~80% de fidelidad, medida sobre 10. La banda de 0% de copia son solo 8 casos, así que su 25% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos y no el valor de cada banda.
+**F. ¿Y las 43 que fallaron eran preguntas inventadas?** `[m]` Revisión a mano de 14 al azar **de las fallas**, que es la muestra que corresponde para contestarlo:
+
+| | de 14 |
+|---|---:|
+| pregunta **basura** — correcto no contestarla | 1 |
+| **etiqueta mía equivocada** | 2 |
+| cayó **al lado** (inciso o artículo vecino) | 4 |
+| falla real: pregunta fiel y no llegó | ~6 |
+
+La basura es una sola y se reconoce: *«Cómo se aplica esto a nuestra escuela en Neuquén?»* — el «esto» no refiere a nada y es inconstestable sin contexto. Y la etiqueta más clara de las mías: *«cómo funciona la asistencia médica para el personal?»* la etiqueté `EPCAPP:143` —que habla de la *opción de incorporación* a los Arts. 140-142— y el sistema entró a `EPCAPP:49`, *«El personal y su núcleo familiar tendrá derecho a gozar de servicios médicos asistenciales»*. **El sistema contestó mejor que mi etiqueta.**
+
+**G. Y «al lado» no es lo mismo que «nada», así que se mide aparte** `[m]`. El puntaje es de nodo exacto, y eso cuenta igual entrar al artículo vecino que no traer nada:
+
+| | n | % |
+|---|---:|---:|
+| exacto | 65 | **60%** |
+| mismo artículo, otro inciso | 6 | 6% |
+| artículo contiguo | 6 | 6% |
+| misma norma, lejos | 16 | 15% |
+| no llegó a ningún nodo | 15 | 14% |
+| **otra norma** | **0** | **0%** |
+
+**60% exacto y 71% en el vecindario.** Para un directivo las dos no son equivalentes —«las sanciones se gradúan así» y «las sanciones prescriben al año» son respuestas distintas, así que el criterio exacto es el que corresponde—, pero la distancia entre 60% y 71% dice algo que el exacto solo no dice: **cuando falla, la mitad de las veces está en el vecindario correcto**. Y el **cero** de la última fila es el filtro de escalafón de §M16 trabajando: ni un solo cruce de norma en 108 casos.
+
+`[v]` **Amenazas a la validez, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que el solapamiento no captura. Revisión a mano de 10 al azar del set entero: **8 fieles a su provisión, 1 derivó** —una pregunta sobre «dividir la licencia» contra un artículo que habla de quién la otorga— **y 1 cita la norma entre comillas**; o sea ~80% de fidelidad, medida sobre 10. La banda de 0% de copia son solo 9 casos, así que su 33% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos y no el valor de cada banda.
 
 ---
 
