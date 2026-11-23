@@ -329,3 +329,24 @@ def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
     assert got.verdict is not None and not got.verdict.emits, "y la política no la emite"
     assert got.verdict.rule == "norma_ausente"
     assert "vigencia" in got.verdict.because
+
+
+def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
+    """Con la norma vigente —así `norma_ausente` no la tapa— lo único que
+    puede retener esta ficha es su propio grosor. Y el conteo tiene que
+    salir de la ficha: fijarlo en doce emitiría cualquier cosa."""
+    graph = Graph(
+        {
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+            "sheet:M:63:0": {
+                "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:ley:1878:-",
+            },
+            "norm:ley:1878:-": {"kind": "norm", "held": True},
+        },
+        (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
+    )
+    got = resolve(Case(asked="x"), graph, Returning(records=[passage(6, "g")]))
+    assert got.ficha is not None
+    assert len(got.ficha.fields) < 3, "la hoja solo tiene una columna con dato"
+    assert got.verdict is not None and not got.verdict.emits
+    assert got.verdict.rule == "ficha_demasiado_fina"
