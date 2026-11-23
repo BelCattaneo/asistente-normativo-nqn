@@ -12,7 +12,14 @@ pipeline built for exactly this recovers 54.6% of edges on scans
 0.475 F1 on relations over *clean* BPMN renders (arXiv 2511.22448); and
 Reducto declares flowcharts out of scope. Worse, the errors are invented
 arrows — the one failure an assistant quoting a procedure cannot afford.
-Twenty-seven diagrams by hand is half a day and is exact.
+Hand transcription is exact, and the cost has to be stated right: this
+docstring said «twenty-seven diagrams by hand is half a day», and the
+cropping stage then found **77 distinct circuits** — every one of them
+cited by a licence sheet (`has_procedure`: 77 of 77 reached, 76 serving
+one sheet and 1 serving two). So the argument for doing it by hand
+stands on its numbers, but the bill is about three times the one it
+quoted: seven are transcribed today (pages 5, 10, 11, 43, 50, 53 and
+58), which is **9% of 77** and not 26% of 27.
 
 So this module does everything except read the arrows: it finds each
 diagram, crops it for whoever transcribes it, and then checks that what
