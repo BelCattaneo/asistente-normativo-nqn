@@ -1,0 +1,226 @@
+"""What the norm computes, computed and not generated.
+
+The rubric asks for deterministic tools, and the reason is the one §C2
+measures: a model that *writes* «veinticinco días» is right until it is
+not, and nothing in the answer says which time it is. A function that
+reads the tiers off the article is either right or raises.
+
+**Y la licencia ordinaria se rige por dos normas distintas, no una.** El
+plan de la épica ④ especificaba una sola tool —«`calcular_dias_licencia()`
+· Art. 3° inc. a) · 20/25/30/35 días corridos según antigüedad»— que es la
+regla del escalafón **Docente**. El escalafón **General** se rige por el
+`Art. 53°` del EPCAPP, y difiere en todo lo que importa:
+
+                      Docente (Anexo II 3°a)   General (EPCAPP 53°)
+    tramos            4                        5
+    días              20 · 25 · 30 · 35        10 · 15 · 20 · 25 · 30
+    unidad            **corridos**             **laborales**
+    elegibilidad      año calendario siguiente  más de 6 meses
+
+Diez días laborales no son diez corridos, así que una tool que devuelva un
+número sin su unidad y sin su escalafón es la falla que §M16 y
+`Ficha.answered_for` existen para impedir, cometida en la capa que la
+rúbrica pide que sea determinista. Por eso el escalafón **no tiene valor
+por omisión**: no se puede llamar sin decir cuál.
+
+Las dos hojas del Manual para esta licencia dicen `'Los que correspondan
+de acuerdo a la antiguedad'` — **delegan en el artículo**, que es el hueco
+que esta tool llena.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import date
+
+#: La fecha en que se mide la antigüedad del escalafón docente, y no es la
+#: del pedido: «la antigüedad que registre el agente **al 31 de diciembre
+#: del año al que corresponde el beneficio**». Preguntar en marzo por la
+#: licencia de este año cuenta la antigüedad que el agente *tendrá* en
+#: diciembre.
+REFERENCE = (12, 31)
+
+
+@dataclass(frozen=True)
+class Regime:
+    """Los tramos de una norma, como la norma los escribe.
+
+    `tiers` es `(techo en años, días)` y se lee de arriba hacia abajo con
+    **la primera regla que matchea**, que es el mismo motor que la épica ④
+    usa para la política. Los dos artículos cierran su techo igual —«hasta
+    cinco (5) años» y «no exceda de cinco (5) años»— así que la
+    comparación es `<=` en los dos y la diferencia está en la tabla.
+    """
+
+    escalafon: str
+    provision: str
+    article: str
+    tiers: tuple[tuple[int, int], ...]
+    beyond: int
+    kind: str
+    #: Meses de antigüedad mínimos, o `None` si la norma pide otra cosa.
+    minimum_months: int | None = None
+
+
+#: `Art. 3° inciso a)` del Anexo II, verbatim: «Será fijada de conformidad
+#: con la antigüedad que registre el agente al 31 de diciembre del año al
+#: que corresponde el beneficio. El término de esta licencia será de: 1-
+#: Hasta cinco (5) años de antigüedad: veinte (20) días corridos.- 2-
+#: Hasta diez (10) años: veinticinco (25) días corridos. 3- Hasta quince
+#: (15) años: treinta (30) días corridos. 4– Más de quince (15) años:
+#: treinta y cinco (35) días corridos.»
+#:
+#: `hasta` es inclusivo, así que cinco años son veinte días y no
+#: veinticinco. Es la única lectura que la redacción permite y es donde un
+#: off-by-one costaría cinco días.
+DOCENTE = Regime(
+    escalafon="Docente",
+    provision="provision:ANEXO_II:3:a",
+    article="Régimen de Licencias, Anexo II, Art. 3° inc. a)",
+    tiers=((5, 20), (10, 25), (15, 30)),
+    beyond=35,
+    kind="corridos",
+)
+
+#: `Art. 53°` del EPCAPP, verbatim: «a) De diez (10) días laborales,
+#: cuando la antigüedad del agente sea mayor de seis (6) meses y no exceda
+#: de cinco (5) años; b) De quince (15) días laborales, mayor de cinco (5)
+#: y no exceda de diez (10); c) De veinte (20) días laborales, mayor de
+#: diez (10) y no exceda de quince (15); d) De veinticinco (25) días
+#: laborales, mayor de quince (15) y no exceda de veinte (20); e) De
+#: treinta (30) días laborales, mayor de veinte (20) años. Se considera
+#: como no laborables los días de asueto total para la administración.»
+#:
+#: El mínimo de seis meses lo fija el `Art. 52°` —«se acordará a partir de
+#: los seis (6) meses de antigüedad»— y lo repite el tramo a).
+GENERAL = Regime(
+    escalafon="General",
+    provision="provision:EPCAPP:53:-",
+    article="EPCAPP, Art. 53°",
+    tiers=((5, 10), (10, 15), (15, 20), (20, 25)),
+    beyond=30,
+    kind="laborales",
+    minimum_months=6,
+)
+
+REGIMES = {regime.escalafon: regime for regime in (DOCENTE, GENERAL)}
+
+
+@dataclass(frozen=True)
+class Leave:
+    """Días de licencia ordinaria, con su unidad, su escalafón y su cita.
+
+    La unidad viaja con el número porque **diez laborales no son diez
+    corridos**, y el escalafón porque es el supuesto bajo el que el número
+    vale — lo mismo que declara `Ficha.answered_for`.
+    """
+
+    days: int
+    kind: str
+    escalafon: str
+    seniority: int
+    counted_on: date
+    provision: str
+    article: str
+
+    @property
+    def citation(self) -> str:
+        return f"{self.article} — {self.days} días {self.kind}"
+
+
+def regime_for(escalafon: str | None) -> Regime:
+    """La norma que rige a ese escalafón, o levanta.
+
+    Sin valor por omisión a propósito. §M16 midió que el escalafón decide
+    la respuesta, y el proyecto ya envió una vez un filtro que aceptaba
+    cualquier cadena: elegir uno por omisión acá contestaría a la mitad
+    del personal con la norma de la otra mitad, en días de otra unidad.
+    """
+    if escalafon not in REGIMES:
+        raise ValueError(
+            f"escalafón {escalafon!r}: la licencia ordinaria se rige por el Anexo II "
+            f"para Docente y por el EPCAPP para General, y hay que decir cuál"
+        )
+    return REGIMES[escalafon]
+
+
+def seniority_at(hired: date, year: int) -> int:
+    """Años de antigüedad al 31 de diciembre de `year`.
+
+    Levanta si el año precede al alta: una antigüedad negativa no es un
+    tramo, es una pregunta sobre un año que el agente no trabajó, y
+    devolver cero la contestaría con el primer tramo.
+    """
+    counted = date(year, *REFERENCE)
+    if counted < hired:
+        raise ValueError(
+            f"hired {hired} and asked about {year}: there is no seniority to count"
+        )
+    # La resta de años **es** la antigüedad completa, y solo porque la
+    # fecha de referencia es el 31 de diciembre: ningún día de alta cae
+    # después del último del año, así que el aniversario ya pasó siempre.
+    # Un ajuste de «años completos» acá sería código que no puede
+    # ejecutarse —lo encontró un mutante que ningún test mató—, y un
+    # chequeo que no dispara es peor que no tenerlo: parece una guarda.
+    return counted.year - hired.year
+
+
+def months_at(hired: date, on: date) -> int:
+    """Meses completos de antigüedad a una fecha, para el mínimo del EPCAPP."""
+    if on < hired:
+        raise ValueError(f"hired {hired} and asked about {on}")
+    months = (on.year - hired.year) * 12 + (on.month - hired.month)
+    return months - 1 if on.day < hired.day else months
+
+
+def ordinary_leave_days(seniority: int, escalafon: str | None) -> int:
+    """Los días que fija la norma de ese escalafón para esa antigüedad.
+
+    Levanta con antigüedad negativa en vez de recortarla: los tramos
+    arrancan en cero y un número negativo significa que lo calculó el
+    llamador, así que el error pertenece a donde se cometió.
+    """
+    if seniority < 0:
+        raise ValueError(f"seniority cannot be negative: {seniority}")
+    regime = regime_for(escalafon)
+    for ceiling, days in regime.tiers:
+        if seniority <= ceiling:
+            return days
+    return regime.beyond
+
+
+def ordinary_leave(hired: date, year: int, escalafon: str | None) -> Leave:
+    """La licencia ordinaria de un agente para un año, con su cita.
+
+    No decide **si** le corresponde: eso es `eligible_for`, y son dos
+    preguntas distintas. Juntarlas devolvería cero días, que es una
+    respuesta distinta de «todavía no».
+    """
+    regime = regime_for(escalafon)
+    seniority = seniority_at(hired, year)
+    return Leave(
+        days=ordinary_leave_days(seniority, escalafon),
+        kind=regime.kind,
+        escalafon=regime.escalafon,
+        seniority=seniority,
+        counted_on=date(year, *REFERENCE),
+        provision=regime.provision,
+        article=regime.article,
+    )
+
+
+def eligible_for(hired: date, year: int, escalafon: str | None) -> bool:
+    """Si puede usar la licencia ordinaria ese año, que cada norma fija distinto.
+
+    Docente, `Art. 3° inciso e)`: «El personal podrá hacer uso de la
+    licencia a partir del año calendario siguiente al de su ingreso».
+
+    General, `Art. 52°`: «se acordará a partir de los seis (6) meses de
+    antigüedad», y el tramo a) del `Art. 53°` lo repite — «mayor de seis
+    (6) meses»—, así que debajo de ese mínimo no hay tramo que aplicar y
+    no es que correspondan cero días.
+    """
+    regime = regime_for(escalafon)
+    if regime.minimum_months is None:
+        return year > hired.year
+    return months_at(hired, date(year, *REFERENCE)) > regime.minimum_months
