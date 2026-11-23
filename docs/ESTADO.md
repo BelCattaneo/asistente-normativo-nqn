@@ -1781,6 +1781,45 @@ Cada página del Manual es **una sola imagen**: no hay estructura que extraer, h
 
 **Lo que sí se hace**: `calcular_plazos()` queda, pero no como diccionario. En el alcance del POC hay **3 plazos** —24 h para la denuncia policial del accidente (`Régimen Art. 5 inc. f`), 72 h para el certificado médico (circuito pág. 115), 30 días para el reintegro tras cargo electivo— y los «3 días» y «5 días» que el plan nombra **no existen** ahí: el de 5 está en el capítulo disciplinario del EPCAPP. Tres constantes no son una tool; la aritmética de fechas sí, y arrastra la distinción `corridos` / `laborales` / `horas` que §M25 ya estableció y donde un directivo se equivoca de verdad.
 
+### M27 — La política gobierna, y lo primero que midió fue contra sí misma
+
+**Pregunta**: el portón de §M22 era un `if` en `resolve`, o sea una decisión de la política escrita fuera de la política. Conectarla ¿cambia lo que el sistema emite?
+
+**A. Tres de las cinco reglas del plan no se comportaban como el plan suponía** `[m]`, y se vio midiéndolas antes de escribir el motor:
+
+| regla del plan | medido |
+|---|---|
+| `completo` ← `cobertura_completa` | **`Ficha.complete` es verdadero en 20 de 20**: la regla `EMITIR` matchearía siempre (§M24 §E) |
+| `norma_ausente` | dispara en **44%** de los casos: 46 de 86 hojas se fundan en una norma que el corpus no tiene |
+| `confianza` ← score del reordenador | **no separa** (§M22). La señal es el coseno del denso, piso 0,80 |
+
+Y `by_elimination`, que el plan no nombra pero `answer.py` documentaba como «la señal más nítida», **no entró**: §M22 lo midió costando 5 aciertos para quitar 1 errada.
+
+**B. Ahora los 99 casos salen con veredicto y motivo** `[m]`:
+
+```
+42  abstener_y_derivar   norma_ausente
+35  emitir               completa
+22  abstener_y_derivar   sin_entrada
+```
+
+`[!]` **Y las 22 salían con el motivo equivocado.** Caían en `sin_norma` —«la hoja no nombra ninguna norma que la funde»— cuando el fallo real es que **ningún pasaje recuperado está en el grafo**: no hay hoja de la que hablar. §M24 ya había medido esa causa en 22 de 99 y la política no la distinguía. Es una regla propia, `sin_entrada`, con su propio motivo.
+
+**C. El hallazgo: la política no mejora la precisión de la ficha, y no puede** `[m]`. El cruce contra el acierto de la ficha:
+
+| | la política emite | la política retiene |
+|---|---:|---:|
+| **ficha correcta** | 27 | **22** |
+| **ficha equivocada** | **8** | 0 |
+
+Precisión de lo que emite: **27/35 = 77%**, contra **86%** sin política. Y la causa está medida: **0 de las 8 fichas equivocadas tiene norma ausente**. La regla está perfectamente anti-correlacionada con el error que tendría que atajar.
+
+`[v]` **Eso no la hace incorrecta: mide otro eje.** `norma_ausente` es una señal de **vigencia** y no de identidad de la licencia — el Manual es de 1995 y su columna `REGLAMENTACION VIGENTE` dice vigente *entonces*. Las dos cosas son reales y ortogonales, y la métrica de ficha solo conoce emitir/no emitir, así que **no puede puntuar esta regla**. Lo que la política hace en esos 22 casos no es callarse: el plan dice que **la ficha se muestra siempre**, así que es *«acá está la ficha, su vigencia no se puede verificar porque se funda en el Decreto X que no tenemos»* — más información, no menos.
+
+**Y es la sexta vez que la métrica decide la conclusión.** Reportar «la política gatea 42 de 99» sin el cruce la habría hecho parecer un éxito. El cruce es lo que muestra que retiene 22 correctas y emite las 8 erradas.
+
+**D. Lo que queda vacío y hay que decirlo** `[v]`: tres señales de `Evidence` existen con su regla y **no se computan todavía** — las `contradictions` del caso Decreto 1.429/73 contra Res. 1405/88 que §M17 documenta, la `categoria_superada` de salud → SISO, y los `decisive_gaps` que §M16 midió valiendo en 4 de 69 títulos. Sus reglas no disparan, que es distinto de no existir: cuando la señal se compute, la política ya sabe qué hacer con ella. Y `norma_ausente` dispara antes que `ficha_demasiado_fina` y `completa`, así que **sobre datos reales esas dos apenas se ejercitan** — se ven en los tests y no en la corrida.
+
 ---
 
 # E. Decisiones vigentes
