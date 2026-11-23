@@ -39,6 +39,7 @@ from pydantic import ValidationError
 from kg.build import Graph, node_of
 from kg.ficha import Case, Ficha, fill
 from kg.query import closure
+from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, Hybrid, Retrieved, serves
 
 #: How many passages the closure is tried from. **Measured**, in §M19, and
@@ -61,6 +62,17 @@ from rag.retrievers.hybrid import RERANKER, Hybrid, Retrieved, serves
 #: picked for looking good.
 CONSIDERED = 5
 
+#: `[!]` El piso vive ahora en `policies.gate.FLOOR`, que es la regla
+#: `fuera_de_dominio` de la política. Acá quedaba como un `if` suelto, o
+#: sea una decisión de la política escrita fuera de la política — y el
+#: plan dice que las reglas son datos que se leen, se versionan y se
+#: muestran, que un `if` en el medio de `resolve` no es.
+#:
+#: Lo que `resolve` sí hace con el piso es **saltear el trabajo** que sabe
+#: que va a ser rechazado: no gastar el cross-encoder en una pregunta que
+#: la política va a rechazar igual. Eso es una optimización y por eso
+#: referencia la constante en vez de repetirla.
+#:
 #: El piso de afinidad bajo el cual no se contesta. Medido: las ocho
 #: preguntas fuera de dominio que hoy devuelven una ficha completa están
 #: **todas** por debajo de 0,80 —«cual es la capital de francia» da 0,786 y
@@ -73,7 +85,7 @@ CONSIDERED = 5
 #: margen es chico y la muestra también. Lo que sostiene el número no es
 #: su precisión sino su dirección: sin piso **no hay abstención que sea una
 #: decisión**, solo accidentes de `node_of` no encontrando nodo.
-AFFINITY = 0.80
+AFFINITY = FLOOR
 
 
 def retriever() -> Hybrid:
@@ -119,6 +131,15 @@ class Answer:
     passages: tuple[Retrieved, ...] = ()
     why: str | None = None
     notes: tuple[str, ...] = ()
+    #: Qué decidió la política, y por qué. `None` cuando no se consultó.
+    #:
+    #: Va al lado de la ficha y no en su lugar: el plan dice que **la
+    #: ficha se muestra siempre, incluso cuando el veredicto es
+    #: abstenerse**, con los campos resueltos y el artículo de cada uno.
+    #: El veredicto gobierna si el sistema *actúa*, no si el directivo
+    #: puede leer. Por eso `ficha is None` sigue significando «no se pudo
+    #: construir» y es otra cosa que «no se debe emitir».
+    verdict: Verdict | None = None
 
     @property
     def by_elimination(self) -> bool:
@@ -174,6 +195,7 @@ def resolve(
             why=f"nothing in the corpus is close to this question ({close:.3f} "
             f"against a floor of {AFFINITY}), so the honest answer is that this "
             "is not something the Manual and the Régimen cover",
+            verdict=decide(Evidence(affinity=close)),
         )
 
     passages = tuple(hybrid.search(case.asked, top=top, keep=keep))
@@ -191,6 +213,11 @@ def resolve(
             passages=passages,
             why="none of the passages retrieved is in the graph, so there is nothing "
             "to walk from — the answer would be the passage's own text and no ficha",
+            # Sin ficha no hay columnas que contar, así que la evidencia
+            # entra con `answered=0` y cae en `ficha_demasiado_fina`. El
+            # veredicto va igual: un camino de `resolve` sin veredicto es
+            # una decisión tomada fuera de la política.
+            verdict=decide(Evidence(entered=False, affinity=close)),
         )
 
     found = considered[0]
@@ -236,6 +263,9 @@ def resolve(
             passages=passages,
             why=f"the ficha refused to answer this case: {refused.errors()[0]['msg']}",
             notes=tuple(notes),
+            # Entró al grafo —`entry` lo nombra— y la ficha se negó. No es
+            # `sin_entrada`: es una ficha de cero columnas.
+            verdict=decide(Evidence(answered=0, affinity=close)),
         )
 
     return Answer(
@@ -246,4 +276,42 @@ def resolve(
         considered=tuple(considered),
         passages=passages,
         notes=tuple(notes),
+        verdict=decide(_evidence(graph, ficha, entry, close, by_elimination=entry != found)),
+    )
+
+
+def _evidence(
+    graph: Graph, ficha: Ficha, entry: str, close: float, *, by_elimination: bool
+) -> Evidence:
+    """Lo que la política mira, leído de lo que ya se construyó.
+
+    `ruled_by` no se calcula: **lo pone `kg.build`**, que resuelve la
+    precedencia —jerarquía primero y fecha después, `norms.rules`— y deja
+    el resultado en el nodo hoja. Reimplementarlo acá fue el primer
+    intento y eligió la norma de **menor** rango.
+
+    Tres señales de `Evidence` quedan vacías y hay que decirlo: las
+    `contradictions` del caso Decreto 1.429/73 contra Res. 1405/88 que
+    §M17 documenta, la `categoria_superada` de salud → SISO, y los
+    `decisive_gaps` —que §M16 midió valiendo solo en 4 de 69 títulos—. Sus
+    reglas existen y no disparan todavía, que es distinto de no existir:
+    cuando la señal se compute, la política ya sabe qué hacer con ella.
+    """
+    sheets = [
+        node
+        for node in ficha.supports
+        if graph.nodes.get(node, {}).get("kind") == "sheet"
+    ]
+    ruling = next(
+        (graph.nodes[sheet].get("ruled_by") for sheet in sheets
+         if graph.nodes[sheet].get("ruled_by")),
+        None,
+    )
+    return Evidence(
+        answered=len(ficha.fields),
+        expected=len(ficha.fields) + len(ficha.unanswered),
+        governing=ruling,
+        governing_held=bool(ruling) and bool(graph.nodes[ruling].get("held")),
+        affinity=close,
+        by_elimination=by_elimination,
     )

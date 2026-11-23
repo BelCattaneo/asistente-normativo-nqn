@@ -54,6 +54,14 @@ class Evidence:
     y por eso `affinity` es un coseno y no un logit.
     """
 
+    #: Si la recuperación llegó al grafo. `False` es una falla distinta de
+    #: cualquier otra y necesita su propio motivo: §M24 la midió en **22 de
+    #: 99 casos** y la causa es que ningún pasaje de los recuperados es un
+    #: nodo —14 volvieron cinco páginas cosechadas, 8 trajeron nombres del
+    #: Estatuto, que no tiene nodos—. Sin este campo caía en `sin_norma` y
+    #: el motivo decía «la hoja no nombra ninguna norma», que es falso: no
+    #: hay hoja.
+    entered: bool = True
     #: Cuántas de las 12 columnas quedaron contestadas, y cuántas pedía
     #: la hoja. `Ficha.complete` **no sirve** para esto: es verdadero por
     #: construcción, también para la ficha que no contestó nada (§M24 §E).
@@ -127,6 +135,13 @@ RULES: tuple[Rule, ...] = (
         outcome=Outcome.REFER,
         because="nada en el corpus se parece a esta pregunta, así que no es algo "
         "que el Manual y el Régimen cubran",
+    ),
+    Rule(
+        "sin_entrada",
+        when=lambda e: not e.entered,
+        outcome=Outcome.REFER,
+        because="ninguno de los pasajes recuperados está en el grafo, así que no "
+        "hay de dónde partir para armar la ficha",
     ),
     Rule(
         "soportes_contradictorios",

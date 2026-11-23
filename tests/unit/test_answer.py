@@ -294,3 +294,38 @@ def test_answering_from_the_law_is_not_the_same_note_as_entering_a_neighbour():
     desde_la_ley = resolve(Case(asked="x"), SIN_FICHA, hybrid)
     assert not desde_la_ley.by_elimination
     assert all("may be the wrong licence" not in note for note in desde_la_ley.notes)
+
+
+def test_every_path_of_resolve_goes_through_the_policy():
+    """Un camino de `resolve` sin veredicto es una decisión tomada fuera de
+    la política, y el plan dice que las reglas son datos que se leen y se
+    muestran. Los tres retornos tempranos también deciden."""
+    fuera = resolve(Case(asked="x"), SIN_FICHA, Returning(records=[passage(10, None)], close=0.5))
+    assert fuera.verdict is not None and fuera.verdict.rule == "fuera_de_dominio"
+
+    sin_nodo = resolve(
+        Case(asked="x"), SIN_FICHA, Returning(records=[{"text": "pagina cosechada"}])
+    )
+    assert sin_nodo.ficha is None
+    assert sin_nodo.verdict is not None and sin_nodo.verdict.rule == "sin_entrada"
+
+
+def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
+    """«La ficha se muestra siempre, incluso cuando el veredicto es
+    abstenerse.» Así que `ficha is None` significa «no se pudo construir»
+    y es otra cosa que «no se debe emitir»."""
+    graph = Graph(
+        {
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+            "sheet:M:63:0": {
+                "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:res:9999:1800",
+            },
+            "norm:res:9999:1800": {"kind": "norm", "held": False},
+        },
+        (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
+    )
+    got = resolve(Case(asked="x"), graph, Returning(records=[passage(6, "g")]))
+    assert got.ficha is not None, "la ficha se construyó"
+    assert got.verdict is not None and not got.verdict.emits, "y la política no la emite"
+    assert got.verdict.rule == "norma_ausente"
+    assert "vigencia" in got.verdict.because

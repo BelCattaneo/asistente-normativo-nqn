@@ -190,3 +190,21 @@ def test_a_hole_in_an_edited_policy_does_not_emit():
     omisión cerrada y no en emitir."""
     sin_emitir = tuple(r for r in RULES if r.outcome is not Outcome.EMIT)
     assert not decide(Evidence(**BIEN), rules=sin_emitir).emits
+
+
+def test_not_entering_the_graph_is_its_own_reason():
+    """Sin este campo caía en `sin_norma` y el motivo decía «la hoja no
+    nombra ninguna norma»: falso, no hay hoja. §M24 lo midió en 22 de 99,
+    y la causa es que ningún pasaje recuperado es un nodo."""
+    got = decide(Evidence(entered=False))
+    assert got.outcome is Outcome.REFER
+    assert got.rule == "sin_entrada"
+    assert "no está en el grafo" in got.because or "en el grafo" in got.because
+
+
+def test_out_of_domain_outranks_not_entering():
+    """Una pregunta fuera de dominio tampoco entra al grafo, y el motivo
+    que le sirve al directivo es el primero: «esto no es algo que el
+    Manual cubra», no «no encontré de dónde partir»."""
+    got = decide(Evidence(entered=False, affinity=0.5))
+    assert got.rule == "fuera_de_dominio"
