@@ -342,6 +342,14 @@ def _passage(record: dict, article: int, inciso: str | None) -> dict:
         "annex": record.get("annex"),
         "escalafon": record.get("escalafon"),
         "topic": record.get("topic"),
+        #: El título del estatuto bajo el que cae la provisión —`LICENCIAS`,
+        #: `REGIMEN DISCIPLINARIO`, `INGRESO`, `EGRESO`…—, que es **la
+        #: clasificación temática de la propia fuente** y no una inferida.
+        #: Sin esto el alcance se tiene que adivinar desde la norma, y la
+        #: norma es proxy del **escalafón** y no del tema: atar el alcance
+        #: al EPCAPP manda fuera a las licencias del escalafón General, que
+        #: son la razón por la que el EPCAPP está en el corpus (§M15).
+        "titulo": record.get("titulo"),
         "citation": record.get("citation"),
         "regulation_status": record["regulation_status"],
     }

@@ -219,13 +219,27 @@ def both_escalafones(graph: Graph) -> set[str]:
 #: en lo que sí tiene ficha, y mejor en lo que no.
 LAW_OUT = Path("data/evaluation/cases_sin_ficha.jsonl")
 
-#: Lo que el POC cubre, según §E: licencias y justificaciones. El `ANEXO_II`
-#: **es** el Régimen de Licencias, así que sus provisiones sin ficha son
-#: reglas de licencia que el Manual no fichó. El EPCAPP es el estatuto
-#: entero y sus capítulos de tribunal, prescripción de sanciones e
-#: institutos de previsión quedan **fuera de alcance**: medido, de sus 152
-#: provisiones sin ficha, 41 son de otro tema y 69 de ninguno.
-IN_SCOPE = "provision:ANEXO_II"
+#: Lo que el POC cubre, según §E: **licencias y justificaciones**, para el
+#: equipo escolar completo y no solo los docentes — que es la razón por la
+#: que el EPCAPP está en el corpus (§M15).
+#:
+#: El alcance es por **tema**, y la primera versión de esto lo ató a la
+#: **norma** (`provision:ANEXO_II`). La norma es proxy del **escalafón**,
+#: no del tema: así quedaron fuera las **50 provisiones del capítulo
+#: `LICENCIAS` del EPCAPP**, que son exactamente las licencias del
+#: escalafón General. Lo contrario de la decisión de alcance.
+#:
+#: La clasificación no hace falta inferirla: **el estatuto la trae**. Sus
+#: registros llevan el título del capítulo bajo el que caen —`LICENCIAS`,
+#: `REGIMEN DISCIPLINARIO`, `INGRESO`, `EGRESO`, `DERECHOS`…— y
+#: `kg.build._passage` ahora lo propaga al nodo. El Régimen (Decreto
+#: 1429/73) no lleva título porque **es** el régimen de licencias de punta
+#: a punta, así que su contenido entero entra.
+#:
+#: Medido sobre las 231 provisiones sin ficha: **129 en alcance** —79 del
+#: Régimen y 50 del capítulo de licencias del EPCAPP— y 102 fuera.
+LICENCE_REGIME = "ANEXO II"
+IN_SCOPE_TITLE = "LICENCIAS"
 
 
 def from_law(graph: Graph, asked: dict[str, str], source: str,
@@ -268,13 +282,25 @@ def from_law(graph: Graph, asked: dict[str, str], source: str,
                 asked=question.strip(),
                 expects={"provision": node},
                 escalafon=graph.nodes[node].get("escalafon"),
-                topic="licencias" if node.startswith(IN_SCOPE) else "estatuto-general",
+                topic=_scope(graph.nodes[node]),
                 source=source,
                 overlap=shared,
                 words=total,
             )
         )
     return cases
+
+
+def _scope(attrs: dict) -> str:
+    """Si la provisión cae dentro del alcance del POC, por tema.
+
+    El Régimen entero entra —es el régimen de licencias— y del resto solo
+    el capítulo que su propio estatuto titula `LICENCIAS`. Nada se infiere
+    del texto: la etiqueta la puso la fuente.
+    """
+    if attrs.get("annex") == LICENCE_REGIME:
+        return "licencias"
+    return "licencias" if attrs.get("titulo") == IN_SCOPE_TITLE else "estatuto-general"
 
 
 def without_question(asked: dict[str, str]) -> list[str]:

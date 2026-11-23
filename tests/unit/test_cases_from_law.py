@@ -13,9 +13,16 @@ from kg.build import Graph
 from kg.vocabulary import Edge
 
 NODES = {
-    "provision:ANEXO_II:10:-": {"kind": "provision", "escalafon": "Docente"},
-    "provision:ANEXO_II:11:-": {"kind": "provision", "escalafon": "Docente"},
-    "provision:EPCAPP:38:-": {"kind": "provision", "escalafon": "General"},
+    "provision:ANEXO_II:10:-": {
+        "kind": "provision", "escalafon": "Docente", "annex": "ANEXO II"},
+    "provision:ANEXO_II:11:-": {
+        "kind": "provision", "escalafon": "Docente", "annex": "ANEXO II"},
+    # El capítulo disciplinario del estatuto: fuera del alcance del POC.
+    "provision:EPCAPP:38:-": {
+        "kind": "provision", "escalafon": "General", "titulo": "REGIMEN DISCIPLINARIO"},
+    # Y su capítulo de licencias: **dentro**, son las del escalafón General.
+    "provision:EPCAPP:61:-": {
+        "kind": "provision", "escalafon": "General", "titulo": "LICENCIAS"},
     "provision:ANEXO_II:6:g": {"kind": "provision", "escalafon": "Docente"},
     "sheet:M:63:0": {"kind": "sheet", "title": "LICENCIA POR MATRIMONIO"},
     "form:002": {"kind": "form"},
@@ -51,9 +58,22 @@ def test_a_node_that_is_not_a_provision_is_refused():
         from_law(GRAPH, {"form:002": "x"}, "gemma2:9b")
 
 
-def test_the_scope_separates_the_licence_regime_from_the_rest_of_the_statute():
-    """El `ANEXO_II` es el Régimen de Licencias; los capítulos de tribunal
-    y previsión del EPCAPP quedan fuera del alcance del POC."""
+def test_the_licence_chapter_of_the_statute_is_in_scope():
+    """El bug que esto fija: atar el alcance a la **norma** dejó fuera las
+
+    50 provisiones del capítulo `LICENCIAS` del EPCAPP, que son las
+    licencias del escalafón **General** — exactamente la razón por la que
+    el EPCAPP está en el corpus. La norma es proxy del escalafón, no del
+    tema, y el tema lo trae la fuente en su propio título de capítulo.
+    """
+    cases = from_law(GRAPH, {"provision:EPCAPP:61:-": "cuanto dura la licencia por enfermedad"},
+                     "gemma2:9b")
+    assert cases[0].topic == "licencias"
+    assert cases[0].escalafon == "General"
+
+
+def test_the_scope_separates_by_topic_and_not_by_norm():
+    """El Régimen entero entra; del estatuto, solo su capítulo de licencias."""
     cases = from_law(
         GRAPH,
         {"provision:ANEXO_II:10:-": "lactancia", "provision:EPCAPP:38:-": "plazos del tribunal"},
