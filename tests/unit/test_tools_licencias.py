@@ -352,3 +352,22 @@ def test_the_form_mention_glued_to_a_requirement_is_stripped():
     got = required_documents({"supported_by": "Form. N* 003 Certificado Médico"})
     assert got == ("Certificado Médico",)
     assert required_documents({"supported_by": "Form. N* 002"}) == ()
+
+
+def test_the_resolver_takes_the_documents_from_the_siblings_too():
+    """La asimetría que esto cierra: el formulario se recuperaba de las
+    hermanas y los documentos salían de la fila consultada, así que la
+    misma respuesta mezclaba un dato completo con una lista mutilada.
+
+    Acá se consulta `54:0`, cuyo OCR dejó un solo requisito, y tiene que
+    volver la lista de `55:0`, que es la fila entera.
+    """
+    filas = {
+        "sheet:M:54:0": {"supported_by": "Certificado Médico"},
+        "sheet:M:55:0": {"supported_by": "Solicitud de licencia  Certificado Médico"},
+        "sheet:M:56:0": {"supported_by": "Certificado Médico"},
+    }
+    got = resolver_formulario(PARTIDA, "sheet:M:54:0", filas)
+    assert got.form == "003", "el formulario sale de la hermana que lo nombra"
+    assert len(got.documents) == 2, "y los documentos de la hermana menos dañada"
+    assert "Solicitud de licencia" in got.documents
