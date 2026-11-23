@@ -332,6 +332,8 @@ El Art. 3° corre `a … k, l, ll, m, n, ñ` y el Art. 5° `a … l, ll, m`. **`
 
 **Dos hojas comparten un título truncado** `[m]` — `sheet:Manual_de_procedimientos:65:0` y `:66:0` devuelven las dos `LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC`: el título sigue y viene cortado en la fuente. **Son indistinguibles por título**, así que ninguna métrica que identifique una hoja por su nombre puede separarlas, y una expectativa escrita a mano contra ese título acepta cualquiera de las dos. Apareció al pasar el puntaje de ficha a cruce exacto (§M20): el prefijo lo tapaba. No afecta los 99 casos del set —ninguno espera esas hojas— pero sí a `BY_HAND_EXPECTS`.
 
+**Un encabezado del Régimen declara otro artículo** `[m]` — El registro que el parser ubica en `Art. 3°, inciso i)` por su columna tiene un texto que arranca *«Art. 4°- inciso i) Cuando las licencias por el Art. 4°, incisos a), b), c) y d), abarquen el receso funcional…»*. **El parser tiene razón y la fuente se equivocó**: el `Art. 4°` del decreto no tiene inciso `i` —sus incisos son `a` a `e`— y el `Art. 3°` sí, y el contenido (licencia ordinaria absorbida por el receso) es materia del 3°. Es **1 de 124** registros y apareció leyendo las preguntas de §M25 una por una, no con un chequeo.
+
 ## B4. Lo que falta conseguir
 
 1. La cadena de resoluciones que modificaron el Decreto 1.429/73 desde 1973. **Parcialmente resuelto**: el índice de RRHH aporta 100 normas y se cosecha (§B1). Lo que queda es lo que el CPE no publicó ahí; vía: InfoLeg provincial y Boletín Oficial.
@@ -1731,7 +1733,29 @@ La basura es una sola y se reconoce: *«Cómo se aplica esto a nuestra escuela e
 
 **60% exacto y 71% en el vecindario.** Para un directivo las dos no son equivalentes —«las sanciones se gradúan así» y «las sanciones prescriben al año» son respuestas distintas, así que el criterio exacto es el que corresponde—, pero la distancia entre 60% y 71% dice algo que el exacto solo no dice: **cuando falla, la mitad de las veces está en el vecindario correcto**. Y el **cero** de la última fila es el filtro de escalafón de §M16 trabajando: ni un solo cruce de norma en 108 casos.
 
-`[v]` **Amenazas a la validez, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que el solapamiento no captura. Revisión a mano de 10 al azar del set entero: **8 fieles a su provisión, 1 derivó** —una pregunta sobre «dividir la licencia» contra un artículo que habla de quién la otorga— **y 1 cita la norma entre comillas**; o sea ~80% de fidelidad, medida sobre 10. La banda de 0% de copia son solo 9 casos, así que su 33% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos y no el valor de cada banda.
+**H. Auditoría de las 108 preguntas, una por una** `[m]`. Las primeras dos revisiones fueron por muestreo —10 al azar y 14 de las fallas— y las dos encontraron errores de etiquetado míos, así que se auditaron **todas**. Antes se intentó automatizar la detección y **no sirvió**: un heurístico que marca «hay otra provisión que cubre mejor las palabras de la pregunta» dio **32 falsos positivos de 35** —con preguntas de cuatro o cinco palabras de contenido las coincidencias al azar dominan—, y llegó a proponer «toda llegada tarde registrada después de los primeros sesenta minutos» para *«Qué pasa con el sueldo de un profesor que fallece?»*. Lo único honesto era leerlas.
+
+| | de 108 |
+|---|---:|
+| **fieles** — la provisión contesta la pregunta | **87 (81%)** |
+| **inusables** — referencial o no es una pregunta | 3 |
+| **derivó** — fiel en la forma, otra cosa en el fondo | 8 |
+| **etiqueta que yo cambiaría** | 5 |
+
+Las tres inusables se reconocen solas: *«Cómo se aplica **esto** a nuestra escuela en Neuquén?»* (el «esto» no refiere a nada), *«si la ley nacional o provincial afecta a lo que dice el articulo 62 y 45.»* (ni es pregunta, y nombra artículos que el prompt prohibía) y *«Cómo se llama **esta** asociación?»*.
+
+**I. Y el número aguanta la auditoría** `[m]`, que es lo que había que verificar:
+
+| | n | acierta desde la ley |
+|---|---:|---:|
+| todos, como se publicó | 108 | **60%** |
+| sin las 3 inusables | 105 | 60% |
+| sin inusables ni derivadas | 97 | 60% |
+| **sin nada marcado** | **92** | **61%** |
+
+**60% → 61%.** Los 19 defectos son reales y **no están sesgados en la dirección que favorece al sistema**. La prueba está en cómo les fue a las marcadas: las 3 inusables puntuaron **67%** y las 8 derivadas **62%**, las dos *por encima* del promedio —o sea que estaban inflando nada—, y las 5 de etiqueta dudosa **40%**, muy por debajo. Ese 40% es la confirmación de que ahí el fallo era **mi etiqueta y no el recuperador**: el sistema encontraba otra provisión, y en varios casos mejor que la que yo había puesto.
+
+`[v]` **Amenazas que quedan, declaradas.** Las preguntas las escribió un modelo a partir del texto objetivo, así que **no pueden preguntar algo que la provisión no contesta** — un usuario real sí, y eso hace al set más fácil que la realidad en una dirección que ni el solapamiento ni esta auditoría capturan. La banda de 0% de copia son solo 9 casos, así que su 33% es un indicio y no una cifra; lo que sostiene la conclusión es la distancia entre los extremos. Y el 81% de fidelidad es **mi** juicio sobre mis propias preguntas, leídas una por una pero por una sola persona.
 
 ---
 
