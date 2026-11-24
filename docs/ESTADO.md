@@ -2097,6 +2097,27 @@ documento  33->34  0.29 -> 0.37         0.45 -> 0.44      <- lo que cambio
 
 ---
 
+## Las épicas ①–⑤ quedan cerradas
+
+Al 24 de noviembre de 2026, con el tracker puesto al día: **39 issues cerrados, 13 abiertos** de trabajo real más los 5 del alcance condicional.
+
+| épica | estado | lo que la cierra |
+|---|---|---|
+| ① Corpus estructurado | ✅ | 14 issues · §M1–§M9 · 1.667 pasajes citables de 4 documentos base más 100 cosechados |
+| ② Grafo normativo | ✅ | 7 issues · §M8, §M15 · `data/graph/normativa.json` versionado, los dos escalafones separados |
+| ③ Recuperación | ✅ | 6 issues · §M10–§M19, §M32 · híbrido con tejido, filtro de escalafón, expansión por grafo |
+| ④ Resolución del caso | ✅ | 8 issues · §M25–§M30 · dos agentes, política de 11 reglas, dos tools; **MCP y supervisor afuera con su número** |
+| ⑤ Evaluación | ✅ | 10 issues · §M18–§M33 · set de 100 casos del grafo, cuatro brazos, las siete métricas de la rúbrica; **brazo A afuera** |
+| ⑥ Borde y seguridad | 🔴 **0 de 8** | el ítem 1 de la consigna (API) y el ítem 4 (seguridad) viven acá |
+| ⑦ Entrega | 🔴 **0 de 5** | informe, presentación, README, Docker, configs |
+| ⑧ Tramitador y acta | ⊘ condicional | declarado como mejora futura si no entra |
+
+**Lo que las cinco cerradas dejan afuera a propósito, cada cosa con su medición**: el brazo A de NotebookLM (§M32 demuestra lo mismo mejor y la consigna no lo pide), MCP (§M30, cero superficie de archivos verificada por AST), el supervisor (§M28, dos nodos fijos), `resolver_circuito` (§M25, 7 de 77 circuitos), el reintento (§M28, 3 correctas por 14 erradas), y el modelo redactando (§M28, no hay nada que redactar).
+
+**Y lo que dejan como deuda declarada**: la meta de `Recall@20 ≥ 0,85` no se alcanza (0,71), la abstención correcta no se puede medir con este set, y la capa procedimiento de licencias de salud está superada por el corpus (§F riesgo 1) — las tres van al informe como resultado y no como omisión.
+
+---
+
 ## La épica ④ queda cerrada
 
 | ítem | estado |
