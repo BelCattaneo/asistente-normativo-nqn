@@ -39,7 +39,13 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
-from evaluation.ranking import passage_ids, relevant_for  # noqa: E402
+from evaluation.ranking import (  # noqa: E402
+    delivered,
+    passage_ids,
+    relevant_by_text,
+    relevant_for,
+    text_of,
+)
 from evaluation.rubrica import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
@@ -52,6 +58,23 @@ RUNS = Path("data/evaluation/runs")
 #: Los cortes que la rúbrica pide. `@10` es lo que llega al redactor y `@20`
 #: es la meta que la lámina 44 fija para Recall — «≥ 0.85 @20».
 CUTS = (5, 10, 20)
+
+#: Las capas del corpus, y la frontera que el brazo B contra el C mide.
+#:
+#: `PARSED` son las tres capas que salieron de recuperar la estructura:
+#: una provisión por artículo e inciso, con su escalafón y su título.
+#: `RAW` es la capa cosechada, que son **páginas enteras** tal como
+#: `pdfplumber` las extrae, sin artículo y por lo tanto sin nodo.
+#:
+#: Y la capa cruda **ya tiene los dos documentos objetivo**: medido, 70
+#: páginas de `RegimenLicenciasJustificacionesFranquicias.pdf` y 28 de
+#: `EPCAPP-1.pdf`, que es donde viven los 99 objetivos del set. Así que el
+#: brazo B no necesita un corpus aparte: es el mismo índice, las mismas
+#: consultas y el mismo tejido, restringido a la otra representación de
+#: los mismos documentos. Dos corpus construidos por separado habrían
+#: metido el tokenizador, los vectores y el tejido como confounds.
+PARSED = ("regimen", "epcapp", "estatuto")
+RAW = ("cosechadas",)
 
 
 def arm_structure(
@@ -165,11 +188,91 @@ def arm_graph(
     }
 
 
+def arm_raw(
+    case: dict, graph: Graph, hybrid: Hybrid, names: list[str], texts: dict[str, str]
+) -> dict:
+    """Brazo B: RAG sobre los PDF crudos, sin nada de la estructura.
+
+    Páginas enteras como `pdfplumber` las entrega. No hay artículo, no hay
+    inciso, no hay escalafón —así que **tampoco hay filtro de escalafón**,
+    y eso no es un handicap que haya que corregir: la etiqueta de
+    escalafón sale del parseo, así que su ausencia es parte de lo que
+    recuperar la estructura compra.
+
+    Lo que **sí** se iguala es el presupuesto: `search` toma sus `PER_ARM`
+    candidatos desde dentro de lo que `keep` permite
+    (`rag/retrievers/hybrid.py:505-513`), así que el brazo no sale a
+    competir con menos.
+    """
+    found = hybrid.search(case["asked"], top=max(CUTS), keep=lambda r: r["corpus"] in RAW)
+    where = {id(record): i for i, record in enumerate(hybrid.records)}
+    return {"ranked": [names[where[id(f.record)]] for f in found]}
+
+
+def arm_parsed(
+    case: dict, graph: Graph, hybrid: Hybrid, names: list[str], texts: dict[str, str]
+) -> dict:
+    """El par del brazo B: las mismas consultas sobre la estructura sola.
+
+    Existe porque el brazo C ve el corpus entero —las 1.667, páginas
+    crudas incluidas— y entonces C contra B no mide la estructura sino la
+    estructura **más** las crudas contra las crudas solas. Acá cada brazo
+    ve una representación y nada más.
+
+    Sí lleva el filtro de escalafón, porque es lo que la estructura
+    habilita y el brazo B no puede tener.
+    """
+    escalafon = serves(case.get("escalafon"))
+    found = hybrid.search(
+        case["asked"],
+        top=max(CUTS),
+        keep=lambda r: r["corpus"] in PARSED and (escalafon is None or escalafon(r)),
+    )
+    where = {id(record): i for i, record in enumerate(hybrid.records)}
+    return {"ranked": [names[where[id(f.record)]] for f in found]}
+
+
 ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str], dict[str, str]], dict]] = {
+    "B-crudas": arm_raw,
+    "C3-parseadas": arm_parsed,
     "C-estructura": arm_structure,
     "C2-solo-nodos": arm_nodes,
     "D-estructura+grafo": arm_graph,
 }
+
+
+#: Con qué conjunto relevante se puntúa cada brazo, y **por qué no es uno
+#: solo**. Los tres brazos viejos cruzan por **nodo**, que es lo que §M11,
+#: §M14 y §M18 midieron y lo que el brazo del grafo puede nombrar. El
+#: brazo B recupera páginas crudas, que no tienen artículo y por lo tanto
+#: no tienen nodo: medirlo por nodo le daría cero en los 99 casos y la
+#: tesis quedaría «probada» por construcción.
+#:
+#: `[v]` Las dos nociones **coinciden en los 99 casos** sobre las capas
+#: parseadas, y no comparten punto ciego —una sale de los metadatos del
+#: parseo y la otra del texto—, así que `C3-parseadas` por texto es
+#: comparable con `C-estructura` por nodo salvo por el recorte del corpus,
+#: que es lo que se quiere aislar.
+BY_TEXT = ("B-crudas", "C3-parseadas")
+
+#: Lo que cada brazo por texto podía devolver, para calcular su relevancia
+#: adentro de eso. Un pasaje que el brazo no ve no es un relevante que no
+#: encontró.
+SEEN: dict[str, tuple[str, ...]] = {"B-crudas": RAW, "C3-parseadas": PARSED}
+
+
+def relevance(arm: str, case: dict, records: list[dict], names: list[str]) -> set[str]:
+    """El conjunto relevante del caso, en la moneda que el brazo puede pagar."""
+    wanted = case["expects"]["provision"]
+    if arm not in BY_TEXT:
+        return relevant_for(records, names, wanted)
+    layers = SEEN[arm]
+    return relevant_by_text(
+        records,
+        names,
+        text_of(records, wanted),
+        allowed=lambda r: r["corpus"] in layers,
+    )
 
 
 def report(rows: list[dict], arm: str) -> str:  # noqa: C901
@@ -180,7 +283,9 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
     título» comparte el 88% de sus palabras con la respuesta y la forma «por
     documento» el 24%. Un promedio las taparía.
     """
-    lines = [f"=== {arm}: {len(rows)} casos"]
+    moneda = "contención de texto" if arm in BY_TEXT else "identidad de nodo"
+    vistos = ", ".join(SEEN[arm]) if arm in SEEN else "el corpus entero"
+    lines = [f"=== {arm}: {len(rows)} casos · ve {vistos} · relevancia por {moneda}"]
     forms = sorted({r["form"] for r in rows}) + ["TOTAL"]
     header = "  ".join(f"R@{k}  nDCG@{k}" for k in CUTS)
     lines.append(f"    {'forma':16} {'n':>3}   {header}   MRR")
@@ -198,6 +303,13 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             + "  ".join(f"{c:>5}" for c in cells)
             + f"   {mean_mrr:.2f}"
         )
+    if any("chars@20" in r for r in rows):
+        # A igual `k` los brazos entregan unidades distintas, así que esta
+        # fila es la que hace comparable la de arriba.
+        cells = "  ".join(
+            f"@{k} {statistics.mean(r[f'chars@{k}'] for r in rows) / 1000:.1f}k" for k in CUTS
+        )
+        lines.append(f"    contexto entregado por consulta: {cells}")
     if any("ficha" in r for r in rows):
         # Las conversaciones aparte de las preguntas sueltas. Un caso que
         # espera un `pedir_dato` prueba **si el sistema pregunta**, y
@@ -281,13 +393,14 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
     graph, hybrid = load(), retriever()
     names = passage_ids(hybrid.records)
     texts = corpus_texts(hybrid.records)
+    sizes = delivered(hybrid.records, names)
     run = ARMS[arm]
     rows: list[dict] = []
     with cases_path.open(encoding="utf-8") as handle:
         cases = [json.loads(line) for line in handle if line.strip()]
 
     for case in cases:
-        relevant = relevant_for(hybrid.records, names, case["expects"]["provision"])
+        relevant = relevance(arm, case, hybrid.records, names)
         found = run(case, graph, hybrid, names, texts)
         row = {
             "id": case["id"],
@@ -299,6 +412,10 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
             **{f"precision@{k}": precision_at_k(found["ranked"], relevant, k) for k in CUTS},
             **{f"ndcg@{k}": ndcg_at_k(found["ranked"], relevant, k) for k in CUTS},
             **{f"hit@{k}": hit_rate_at_k(found["ranked"], relevant, k) for k in CUTS},
+            # Los caracteres que el brazo **entrega** en cada corte, porque
+            # los brazos no entregan la misma unidad y el presupuesto de un
+            # generador es de contexto y no de ítems.
+            **{f"chars@{k}": sum(sizes[n] for n in found["ranked"][:k]) for k in CUTS},
             **{k: v for k, v in found.items() if k != "ranked"},
         }
         rows.append(row)
