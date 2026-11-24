@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep determinismo run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep determinismo servir run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -103,6 +103,9 @@ determinismo: build-eval-set  ## Corre un brazo dos veces y exige que salga igua
 	@rm -f /tmp/determinismo-1.jsonl
 
 # --- comprobar ----------------------------------------------------------
+
+servir:  ## Levanta la API en http://127.0.0.1:8000 (VERIFICADOR=1 prende el modelo)
+	PYTHONPATH=src uv run uvicorn interfaces.api:serve --factory --host 127.0.0.1 --port 8000
 
 run-tests:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)
 	uv run pytest -q

@@ -136,3 +136,29 @@ def create_app(service: Servicio) -> FastAPI:
         )
 
     return app
+
+
+def serve() -> FastAPI:
+    """La app con el grafo y el corpus de verdad, para `uvicorn`.
+
+    Una función y no un `app = create_app(...)` de módulo: importar este
+    archivo no puede costar cargar un grafo y un modelo de embeddings, o
+    los tests de cualquier otra cosa lo pagan. `uvicorn` sabe llamar a una
+    factory con `--factory`.
+
+    El Verificador se prende por entorno —`VERIFICADOR=1`— y no por
+    omisión, porque cuesta 5,4 GB de memoria y el recorrido entero corre
+    sin él (§M28).
+    """
+    import os
+
+    from answer import retriever
+    from kg.build import load
+
+    return create_app(
+        Servicio(
+            graph=load(),
+            hybrid=retriever(),
+            verificador=os.environ.get("VERIFICADOR") == "1",
+        )
+    )
