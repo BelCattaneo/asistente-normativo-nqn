@@ -39,6 +39,7 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
+from evaluation.ranking import passage_ids, relevant_for  # noqa: E402
 from evaluation.rubrica import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
@@ -51,40 +52,6 @@ RUNS = Path("data/evaluation/runs")
 #: Los cortes que la rúbrica pide. `@10` es lo que llega al redactor y `@20`
 #: es la meta que la lámina 44 fija para Recall — «≥ 0.85 @20».
 CUTS = (5, 10, 20)
-
-
-def passage_ids(hybrid: Hybrid) -> list[str]:
-    """Un nombre **único** por pasaje, para que los rankings se comparen.
-
-    El nodo del grafo cuando lo identifica sin ambigüedad, y `capa:posición`
-    cuando no. Las dos mitades de esa condición hacen falta:
-
-    El nodo, porque el brazo D inyecta nombres de nodo en su ranking y tienen
-    que coincidir con el conjunto relevante.
-
-    Y la posición, porque **el nombre de nodo no siempre es único**: medido,
-    399 de los 1.667 pasajes comparten uno con otro, todos del Estatuto, y
-    `provision:Ley_14.473:168:-:reglamentacion` lo comparten **43** — esa
-    reglamentación son 43 ítems numerados y `provision_id` no tiene lugar
-    para el ítem. Hoy no afecta ninguna métrica porque los objetivos del set
-    son provisiones del Régimen y del EPCAPP, y cero ids relevantes
-    colisionan; mordería en cuanto el Estatuto entre al grafo, que es lo que
-    §F lista como el próximo trabajo.
-    """
-    names = [node_of(record) for record in hybrid.records]
-    once = {name for name in names if name and names.count(name) == 1}
-    return [
-        name if name in once else f"{record['corpus']}:{position}"
-        for position, (record, name) in enumerate(zip(hybrid.records, names, strict=True))
-    ]
-
-
-def relevant_for(case: dict, names: list[str], hybrid: Hybrid) -> set[str]:
-    """Los pasajes que **son** la provisión que el caso espera."""
-    wanted = case["expects"]["provision"]
-    return {
-        names[i] for i, record in enumerate(hybrid.records) if node_of(record) == wanted
-    }
 
 
 def arm_structure(
@@ -312,7 +279,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
     # lleva el reordenador, que §M19 midió partiendo a la mitad las
     # fichas equivocadas.
     graph, hybrid = load(), retriever()
-    names = passage_ids(hybrid)
+    names = passage_ids(hybrid.records)
     texts = corpus_texts(hybrid.records)
     run = ARMS[arm]
     rows: list[dict] = []
@@ -320,7 +287,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
         cases = [json.loads(line) for line in handle if line.strip()]
 
     for case in cases:
-        relevant = relevant_for(case, names, hybrid)
+        relevant = relevant_for(hybrid.records, names, case["expects"]["provision"])
         found = run(case, graph, hybrid, names, texts)
         row = {
             "id": case["id"],
