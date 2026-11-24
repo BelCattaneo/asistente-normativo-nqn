@@ -39,6 +39,7 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
+from evaluation.rubrica import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
@@ -86,7 +87,9 @@ def relevant_for(case: dict, names: list[str], hybrid: Hybrid) -> set[str]:
     }
 
 
-def arm_structure(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+def arm_structure(
+    case: dict, graph: Graph, hybrid: Hybrid, names: list[str], texts: dict[str, str]
+) -> dict:
     """Brazo C: el índice híbrido sobre la estructura recuperada.
 
     Pasa por `search` y no por `lexically`/`densely`/`fuse`/`weave` a mano,
@@ -101,7 +104,9 @@ def arm_structure(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) ->
     return {"ranked": [names[where[id(f.record)]] for f in found]}
 
 
-def arm_nodes(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+def arm_nodes(
+    case: dict, graph: Graph, hybrid: Hybrid, names: list[str], texts: dict[str, str]
+) -> dict:
     """Brazo C′: lo mismo, pero solo los pasajes que el grafo sostiene.
 
     Existe porque sin él la comparación C contra D mide **dos** cosas a la
@@ -131,7 +136,9 @@ def arm_nodes(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
     return {"ranked": ranked[: max(CUTS)]}
 
 
-def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dict:
+def arm_graph(
+    case: dict, graph: Graph, hybrid: Hybrid, names: list[str], texts: dict[str, str]
+) -> dict:
     """Brazo D: lo mismo, más lo que la clausura alcanza desde cada pasaje.
 
     Y además el resultado de la ficha, que es lo que mide §M17 y ninguna
@@ -182,11 +189,16 @@ def arm_graph(case: dict, graph: Graph, hybrid: Hybrid, names: list[str]) -> dic
         },
         "answerable": answerable(graph, case["expects"]["provision"], case["expects"]["sheet"]),
         "by_elimination": emitted.by_elimination,
+        # Las cuatro métricas de la rúbrica, por caso, para que `rubric`
+        # las pliegue. Van desde `emitted` y no desde `answer`: el punto
+        # de operación es `CONSIDERED`, y con `max(CUTS)` el sistema arma
+        # 96 fichas en vez de 77 y tres de los cuatro titulares cambian.
+        "rubrica": parts_of(graph, emitted, texts, case["expects"]),
         "notes": list(emitted.notes),
     }
 
 
-ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str]], dict]] = {
+ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str], dict[str, str]], dict]] = {
     "C-estructura": arm_structure,
     "C2-solo-nodos": arm_nodes,
     "D-estructura+grafo": arm_graph,
@@ -258,10 +270,33 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
                 f"contestadas {contestado} · difieren {sum(x['differs'] for x in c)} · "
                 f"sin contestar {sum(x['missing'] for x in c)} · fichas en blanco {vacias}"
             )
-        sin_respuesta = sum(1 for r in rows if not r.get("answerable", True))
+    if any("rubrica" in r for r in rows):
+        # Las cuatro de la lámina 44 que estaban computadas y sin nombre. El
+        # pliegue —y a qué población va condicionada cada una— lo decide
+        # `evaluation.rubrica.rubric`, no este script (regla 9).
+        four = rubric(rows)
         lines.append(
-            f"    abstención: {sin_respuesta} de {len(rows)} casos no son contestables, "
-            "así que las demás abstenciones son fallos y no aciertos"
+            f"    Context Recall      {four.coverage.rate:>4.0%}   "
+            f"{four.coverage.resolved}/{four.coverage.expected} columnas, "
+            "de las fichas que aciertan"
+        )
+        lines.append(
+            f"    Citación correcta   {four.cited.rate:>4.0%}   "
+            f"{four.cited.grounded}/{four.cited.checkable} valores sustantivos con número "
+            f"(piso: la hoja escribe 100% donde la norma dice «íntegra») · "
+            f"{four.cited.administrative} de columna administrativa · "
+            f"{four.cited.unverifiable} sin dígitos"
+        )
+        lines.append(
+            f"    Abstención correcta {four.abstained.rate:>4.0%}   "
+            f"{four.abstained.unanswerable}/{four.abstained.abstentions} abstenciones caen "
+            "en un caso no contestable — el set derivado no la puede medir, porque §M22 "
+            "verificó que los 99 lo son"
+        )
+        lines.append(
+            f"    Formato/contrato    {four.contract.rate:>4.0%}   "
+            f"{four.contract.built} fichas construidas · {four.contract.refused} que el "
+            f"contrato rechazó · {len(rows) - four.contract.asked} casos que nunca la pidieron"
         )
     missing = sum(1 for r in rows if not r["relevant"])
     if missing:
@@ -278,6 +313,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
     # fichas equivocadas.
     graph, hybrid = load(), retriever()
     names = passage_ids(hybrid)
+    texts = corpus_texts(hybrid.records)
     run = ARMS[arm]
     rows: list[dict] = []
     with cases_path.open(encoding="utf-8") as handle:
@@ -285,7 +321,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
 
     for case in cases:
         relevant = relevant_for(case, names, hybrid)
-        found = run(case, graph, hybrid, names)
+        found = run(case, graph, hybrid, names, texts)
         row = {
             "id": case["id"],
             "form": case["form"],
