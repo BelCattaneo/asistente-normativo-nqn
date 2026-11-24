@@ -8,14 +8,20 @@ interfaz todavía no existe y los números no pueden esperarla.
 Los cuatro brazos que el plan compromete, y en qué estado está cada uno:
 
   A  NotebookLM sobre los PDF crudos       manual, con transcripciones fechadas
-  B  RAG híbrido sobre los crudos          falta: necesita un corpus sin parsear
-  C  sobre la estructura recuperada        el índice híbrido, §M11
-  D  C + grafo                             `answer.resolve`, §M17
+  B  RAG híbrido sobre los crudos          ✅ §M32 — la capa cosechada
+  C3 sobre la estructura sola               ✅ §M32 — el par del brazo B
+  C  sobre el corpus entero                 el índice híbrido, §M11
+  D  C + grafo                              `answer.resolve`, §M17
 
-**Lo que la comparación mide es la tesis del proyecto**: C contra B es cuánto
+**Lo que la comparación mide es la tesis del proyecto**: B contra C3 es cuánto
 vale recuperar la estructura que el escaneo destruyó, y D contra C cuánto vale
-el grafo. Las dos están medidas por separado (§M11, §M14) y lo que falta es
-correrlas sobre el mismo set, con las mismas métricas, de una.
+el grafo.
+
+Y la comparación **no se lee a igual `k`**. Un pasaje parseado son 657
+caracteres y una página cruda 2.096, así que a igual `k` el brazo crudo entrega
+3,2 veces más texto: Recall@20 contra Recall@20 compara 47 KB contra 25 KB y
+llama empate a lo que no lo es. Medido en §M32, a igual contexto la estructura
+vale **+0,21 de recall**, y a igual recall vale **la mitad del contexto**.
 
 Para que los brazos sean comparables, **todos devuelven un ranking de
 pasajes**. El brazo D no es un recuperador —entrega un conjunto, no un
@@ -310,6 +316,11 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             f"@{k} {statistics.mean(r[f'chars@{k}'] for r in rows) / 1000:.1f}k" for k in CUTS
         )
         lines.append(f"    contexto entregado por consulta: {cells}")
+        if extra := sum(r.get("nodes@20", 0) for r in rows):
+            lines.append(
+                f"    y {extra} nodos del grafo que no son pasajes del corpus — su "
+                "contenido no son caracteres, así que no entran en la fila de arriba"
+            )
     if any("ficha" in r for r in rows):
         # Las conversaciones aparte de las preguntas sueltas. Un caso que
         # espera un `pedir_dato` prueba **si el sistema pregunta**, y
@@ -415,7 +426,17 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
             # Los caracteres que el brazo **entrega** en cada corte, porque
             # los brazos no entregan la misma unidad y el presupuesto de un
             # generador es de contexto y no de ítems.
-            **{f"chars@{k}": sum(sizes[n] for n in found["ranked"][:k]) for k in CUTS},
+            #
+            # `sizes.get(n, 0)` y no `sizes[n]`: el brazo del grafo inyecta
+            # nombres de nodo que **no son pasajes del corpus** —una hoja,
+            # un formulario, un procedimiento— y esos no entregan
+            # caracteres de corpus. Darles el largo de un pasaje sería
+            # inventarlo, así que se cuentan aparte y se informan.
+            **{f"chars@{k}": sum(sizes.get(n, 0) for n in found["ranked"][:k]) for k in CUTS},
+            **{
+                f"nodes@{k}": sum(1 for n in found["ranked"][:k] if n not in sizes)
+                for k in CUTS
+            },
             **{k: v for k, v in found.items() if k != "ranked"},
         }
         rows.append(row)
