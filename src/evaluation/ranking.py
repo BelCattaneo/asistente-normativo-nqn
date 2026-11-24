@@ -154,3 +154,61 @@ def relevant_by_text(
         if (allowed is None or allowed(record))
         and containment(wanted, shingles(record["text"])) >= enough
     }
+
+
+def text_of(records: list[dict], node: str) -> str:
+    """El texto del pasaje que **es** ese nodo, para buscarlo en otra capa.
+
+    Se busca y no se construye (regla 3): el objetivo de un caso es un
+    nombre de nodo, y el texto con el que hay que ir a buscarlo a la capa
+    cruda lo tiene el corpus.
+
+    Y lanza en los dos modos de falla, porque los dos son silenciosos. Que
+    el nodo no esté daría un conjunto relevante vacío, que lee igual que
+    «el brazo no encontró nada». Y que **dos pasajes compartan el nodo con
+    textos distintos** —399 de los 1.667 comparten nombre, los 43 ítems de
+    `provision:Ley_14.473:168:-:reglamentacion` entre ellos— dejaría que la
+    elección de cuál texto usar decida el resultado.
+    """
+    found = [record["text"] for record in records if node_of(record) == node]
+    if not found:
+        raise ValueError(f"{node} no está en el corpus: no hay texto con el que buscarlo")
+    if len({" ".join(words(text)) for text in found}) > 1:
+        raise ValueError(
+            f"{node} nombra {len(found)} pasajes con textos distintos, así que cuál se "
+            "use para buscar decidiría el conjunto relevante"
+        )
+    return found[0]
+
+
+def delivered(records: list[dict], names: list[str]) -> dict[str, int]:
+    """Nombre de pasaje → cuántos caracteres entrega.
+
+    Hace falta porque **los brazos no entregan la misma unidad**. Medido
+    sobre el corpus: un pasaje parseado son 657 caracteres y una página
+    cruda 2.096, así que a igual `k` el brazo crudo devuelve 3,2 veces más
+    texto. Recall@20 contra Recall@20 compara un brazo que entrega 42 KB
+    con uno que entrega 13 KB y llama empate a lo que no lo es.
+
+    El presupuesto que un generador tiene es de contexto, no de ítems, así
+    que la comparación que significa algo es recall **a igual cantidad de
+    caracteres**.
+
+    Depende de que `names` no repita, que es lo que `passage_ids`
+    garantiza. La primera versión de esto lo daba por hecho con un
+    `setdefault` —un pasaje repetido habría quedado con el largo del
+    primero y nadie se habría enterado—, y el test que lo cubría pasaba
+    por la razón equivocada: con `passage_ids` delante, dos registros del
+    mismo nodo ya salen con nombres distintos, así que la rama no se
+    ejecutaba nunca. Ahora es una guarda.
+    """
+    sizes = {
+        name: len(record["text"] or "")
+        for name, record in zip(names, records, strict=True)
+    }
+    if len(sizes) != len(names):
+        raise ValueError(
+            f"{len(names) - len(sizes)} pasajes comparten nombre, así que el contexto "
+            "entregado quedaría contado una sola vez y los brazos no serían comparables"
+        )
+    return sizes

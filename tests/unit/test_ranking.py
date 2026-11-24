@@ -10,12 +10,14 @@ cero con todo el pipeline funcionando.
 
 import pytest
 
-from evaluation.ranking import (
+from evaluation.ranking import (  # noqa: I001
     SHINGLE,
+    delivered,
     passage_ids,
     relevant_by_text,
     relevant_for,
     shingles,
+    text_of,
 )
 
 
@@ -192,3 +194,55 @@ def test_a_target_of_exactly_one_shingle_is_searchable():
     assert len(shingles(corto)) == 1
     records = [pagina(f"antes {corto} despues")]
     assert relevant_by_text(records, passage_ids(records), corto) == {"cosechadas:0"}
+
+
+def test_the_text_of_a_node_is_looked_up_and_not_rebuilt():
+    records = [passage(3, "a", text="veinte dias corridos por año calendario"), passage(7, "b")]
+    assert text_of(records, "provision:ANEXO_II:3:a").startswith("veinte dias")
+
+
+def test_a_node_that_is_not_in_the_corpus_stops_instead_of_matching_nothing():
+    """Un objetivo sin texto daría conjunto relevante vacío, que lee igual
+    que «el brazo no encontró nada»."""
+    with pytest.raises(ValueError, match="no está en el corpus"):
+        text_of([passage(3, "a")], "provision:ANEXO_II:99:z")
+
+
+def test_two_passages_sharing_a_node_with_different_texts_stop_the_run():
+    """Los 43 ítems de la reglamentación del art. 168 comparten nodo: elegir
+    cuál texto usar para buscar decidiría el conjunto relevante."""
+    records = [passage(168, text="el primer item"), passage(168, text="el segundo item")]
+    with pytest.raises(ValueError, match="textos distintos"):
+        text_of(records, "provision:ANEXO_II:168:-")
+
+
+def test_two_passages_sharing_a_node_with_the_same_text_are_not_a_conflict():
+    """Solo el espaciado del PDF las separa, y eso no es un desacuerdo."""
+    records = [passage(168, text="el mismo item"), passage(168, text="el  mismo\n item")]
+    assert text_of(records, "provision:ANEXO_II:168:-") == "el mismo item"
+
+
+def test_delivered_measures_the_text_each_passage_hands_back():
+    """Un pasaje parseado son 657 caracteres y una página cruda 2.096, así
+    que a igual `k` el brazo crudo entrega 3,2 veces más texto."""
+    records = [pagina("corto"), pagina("un texto bastante mas largo que el otro")]
+    sizes = delivered(records, passage_ids(records))
+    assert sizes == {"cosechadas:0": 5, "cosechadas:1": 39}
+
+
+def test_two_passages_with_the_same_name_stop_the_count():
+    """`passage_ids` garantiza que no pase, y por eso mismo la versión
+    anterior —un `setdefault`— era código muerto que habría contado el
+    contexto una sola vez sin decirlo. El test de antes pasaba porque
+    `passage_ids` ya los separaba, o sea que no probaba nada."""
+    records = [passage(168, text="el primero"), passage(168, text="el segundo")]
+    with pytest.raises(ValueError, match="comparten nombre"):
+        delivered(records, ["mismo", "mismo"])
+
+
+def test_passage_ids_never_hands_delivered_a_repeated_name():
+    """Y la contracara: con los nombres que `passage_ids` da, no hay
+    colisión que contar. Es el supuesto del que `delivered` depende."""
+    records = [passage(168), passage(168), pagina("una pagina"), {"corpus": "x"}]
+    names = passage_ids(records)
+    assert len(set(names)) == len(names)
