@@ -1,0 +1,216 @@
+"""Tests de la API: que el borde no decida nada y que no mienta.
+
+Lo que se cuida acá no es FastAPI —eso ya está testeado por FastAPI— sino
+las tres cosas que este borde puede romper y que el resto del sistema no
+puede ver:
+
+1. Que la validación sea **la del dominio** y no un esquema paralelo. Un
+   escalafón en minúscula tiene que morir en el contrato, no en un `if`.
+2. Que **la ficha viaje aunque el veredicto sea abstenerse**, que es el
+   contrato que `answer.py:134-141` ya fija y que una API «prolija»
+   rompería devolviendo 204 o un error.
+3. Que la trazabilidad llegue al cliente: sin `entrada` y `cita` la
+   respuesta no se puede auditar, que es el ítem 3 de la consigna.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+from fastapi.testclient import TestClient
+
+from interfaces.api import Servicio, create_app
+from kg.build import Graph
+from kg.vocabulary import Edge
+from rag.retrievers.hybrid import Retrieved
+
+NODES = {
+    "provision:ANEXO_II:6:g": {"kind": "provision"},
+    "sheet:M:63:0": {
+        "kind": "sheet",
+        "title": "LICENCIA POR MATRIMONIO DEL AGENTE",
+        "escalafon": "Docente",
+        "days": "Diez (10) días",
+        "paid": "Con sueldo",
+        "code": "21405",
+    },
+}
+GRAPH = Graph(
+    NODES, (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),)
+)
+
+
+@dataclass
+class Returning:
+    """Un `Hybrid` de juguete: devuelve lo que se le dio, sin modelo denso."""
+
+    records: list[dict]
+
+    def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
+        return 0.9
+
+    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+        kept = [r for r in self.records if keep is None or keep(r)]
+        return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
+
+
+def passage(article, inciso=None):
+    return {
+        "article": article, "inciso": inciso, "nature": "norma", "annex": "ANEXO II",
+        "corpus": "regimen", "text": "x", "escalafon": "Docente",
+    }
+
+
+@pytest.fixture
+def client() -> TestClient:
+    hybrid = Returning(records=[passage(6, "g")])
+    return TestClient(create_app(Servicio(graph=GRAPH, hybrid=hybrid)))
+
+
+# ----- que el borde no decida ------------------------------------------
+
+
+def test_the_verdict_comes_from_the_policy_and_not_from_the_endpoint(client):
+    """La regla que decidió viaja con su nombre, así que se puede cruzar
+    contra `policies.gate.RULES` sin leer la prosa."""
+    from policies.gate import RULES
+
+    answer = client.post("/consultar", json={"asked": "me caso, qué licencia tengo"})
+    assert answer.status_code == 200
+    body = answer.json()
+    assert body["regla"] in {rule.name for rule in RULES}
+    assert body["motivo"], "un veredicto sin motivo no se puede derivar a nadie"
+
+
+def test_the_ficha_travels_even_when_the_verdict_is_to_abstain(client):
+    """Es el contrato de `answer.py:134-141`, y una API que devolviera 204
+    o un error lo rompería: el veredicto gobierna si el sistema **actúa**,
+    no si el directivo puede leer.
+
+    El fixture **se abstiene a propósito**: su hoja no nombra una norma
+    vigente, así que la política cae en `sin_norma`. Afirmarlo sin
+    condición es lo que hace que el test pruebe algo — un `if decision !=
+    "emitir"` no afirmaría nada el día que el fixture empiece a emitir, y
+    es el mismo `or True` que este proyecto ya pagó dos veces.
+    """
+    answer = client.post("/consultar", json={"asked": "cuántos días por matrimonio"})
+    body = answer.json()
+    assert answer.status_code == 200
+    assert body["decision"] == "abstener_y_derivar"
+    assert body["regla"] == "sin_norma"
+    assert body["ficha"] is not None, "se abstuvo y además escondió la ficha"
+    assert body["ficha"]["licence"], "la ficha no dice de qué licencia habla"
+
+
+def test_the_answer_says_where_it_entered_and_what_it_looked_at(client):
+    """Sin esto la respuesta no se puede auditar, que es el ítem 3."""
+    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
+    assert body["entrada"], "una ficha sin nodo de entrada no se puede rastrear"
+    assert body["considerados"], "no dice qué pasajes miró"
+    assert body["recorrido"], "no dice qué nodos del grafo corrieron"
+
+
+def test_the_ficha_names_the_escalafon_its_fields_hold_under(client):
+    """`answered_for` es el supuesto bajo el que vale cada campo, y es el
+    fallo más peligroso del proyecto si se pierde en la serialización."""
+    body = client.post(
+        "/consultar", json={"asked": "licencia por matrimonio", "escalafon": "Docente"}
+    ).json()
+    assert body["ficha"]["answered_for"] == "Docente"
+
+
+# ----- que valide con el contrato del dominio --------------------------
+
+
+def test_an_escalafon_the_domain_does_not_know_is_refused_by_the_contract(client):
+    """`'docente'` en minúscula contra un corpus que guarda `'Docente'` es
+    un bug que el proyecto ya tuvo: `serves` lo aceptaba y no matcheaba
+    nada, y un resultado vacío se lee igual que una pregunta sin
+    respuesta. Acá muere en el contrato."""
+    assert client.post(
+        "/consultar", json={"asked": "x", "escalafon": "docente"}
+    ).status_code == 422
+
+
+def test_an_empty_question_is_refused(client):
+    """`Case.asked` tiene `min_length=1`: una consulta vacía no es una
+    consulta, y contestarla sería recuperar sobre la nada."""
+    assert client.post("/consultar", json={"asked": ""}).status_code == 422
+
+
+def test_a_request_with_no_question_at_all_is_refused(client):
+    assert client.post("/consultar", json={}).status_code == 422
+
+
+def test_the_columns_of_the_ficha_are_the_manual_s_own(client):
+    """Y no un esquema propio de la API, que derivaría del contrato."""
+    from rag.ingestion.record import LICENCE_FIELDS
+
+    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
+    devueltas = set(body["ficha"]["fields"]) | set(body["ficha"]["unanswered"])
+    assert devueltas <= set(LICENCE_FIELDS)
+
+
+# ----- salud -----------------------------------------------------------
+
+
+def test_health_tells_the_two_halves_apart(client):
+    """Sin grafo no hay clausura y sin corpus no hay recuperación, y un 500
+    en la primera consulta no distingue una cosa de la otra."""
+    body = client.get("/salud").json()
+    assert body["nodos"] == len(NODES)
+    assert body["pasajes"] == 1
+
+
+def test_health_says_whether_the_model_is_on(client):
+    """Prenderlo cuesta 5,4 GB, así que quien opera tiene que poder saber
+    si lo que contestó pasó por el modelo o no."""
+    assert client.get("/salud").json()["verificador"] is False
+    hybrid = Returning(records=[passage(6, "g")])
+    prendido = TestClient(
+        create_app(Servicio(graph=GRAPH, hybrid=hybrid, verificador=True))
+    )
+    assert prendido.get("/salud").json()["verificador"] is True
+
+
+# ----- que apagado signifique apagado ---------------------------------
+
+
+def nunca(*args, **kwargs):  # noqa: ANN002, ANN003, ANN201, ARG001
+    raise AssertionError("el modelo se consultó con el Verificador apagado")
+
+
+def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
+    """La propiedad de la que depende que la API arranque sin ollama.
+
+    Sin esto el test pasa igual con `ask=True` **porque el modelo
+    contesta**: medido, la suite tardaba 8,90 s en vez de 0,21 y nada se
+    ponía rojo. El mutante sobrevivía por su efecto y no por su
+    resultado, así que lo que hay que afirmar es que la llamada no
+    ocurre, no que la respuesta sea igual.
+    """
+    monkeypatch.setattr("agents.verificador.judges", nunca)
+    hybrid = Returning(records=[passage(6, "g")])
+    client = TestClient(create_app(Servicio(graph=GRAPH, hybrid=hybrid)))
+    assert client.post("/consultar", json={"asked": "licencia por matrimonio"}).status_code == 200
+
+
+def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
+    """Y la contracara, que es la única forma de que el test de arriba
+    signifique algo: si el modelo no se llamara nunca, los dos pasarían."""
+    llamadas: list[tuple] = []
+
+    def espia(question, titles, model=None):  # noqa: ANN001, ANN201
+        # `judges` devuelve `(contesta, motivo)`, y `None` no es «no»: es
+        # «el modelo no está o no contestó en el formato pedido»
+        # (`verificador.py:149-150`). El doble devuelve eso, que es lo
+        # que un verificador caído devuelve.
+        llamadas.append((question, tuple(titles)))
+        return None, "doble de test"
+
+    monkeypatch.setattr("agents.verificador.judges", espia)
+    hybrid = Returning(records=[passage(6, "g")])
+    client = TestClient(
+        create_app(Servicio(graph=GRAPH, hybrid=hybrid, verificador=True))
+    )
+    assert client.post("/consultar", json={"asked": "licencia por matrimonio"}).status_code == 200
+    assert llamadas, "el Verificador estaba prendido y no consultó el modelo"
