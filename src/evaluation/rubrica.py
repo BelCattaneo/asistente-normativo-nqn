@@ -18,13 +18,17 @@ nombre que la rúbrica usa, copiadas de `raglib`.
 
 Las cuatro se computan **en el punto de operación** —`CONSIDERED`, que
 §M19 fijó— y no con el presupuesto de ranking, y no es un detalle de
-prolijidad. Medido sobre los 99 casos, con 20 pasajes el sistema arma 96
-fichas y con 5 arma 77, y las cuatro métricas se mueven **en direcciones
-distintas**: Citación correcta sube de 64% a 70%, Context Recall baja de
-63% a 59%, las abstenciones pasan de 64 a 36 y las fichas que aciertan de
-49 a 56. Mezclar los dos cortes no reporta cuatro métricas del sistema:
-reporta cuatro números de dos sistemas distintos, y la elección del corte
-decide tres de los cuatro titulares.
+prolijidad. Medido sobre el set de 99 casos de §M31, con 20 pasajes el
+sistema arma 96 fichas y con 5 arma 77, y las cuatro métricas se mueven
+**en direcciones distintas**: Citación correcta sube de 64% a 70%,
+Context Recall baja de 63% a 59%, las abstenciones pasan de 64 a 36 y las
+fichas que aciertan de 49 a 56. Mezclar los dos cortes no reporta cuatro
+métricas del sistema: reporta cuatro números de dos sistemas distintos, y
+la elección del corte decide tres de los cuatro titulares.
+
+(Sobre el set de 100 de §M33, el punto de operación da 62% · 67% · 0/63 ·
+85 fichas. Las cifras del párrafo de arriba son las que sostienen la
+afirmación sobre el corte, y están las dos sobre el mismo set.)
 """
 
 from __future__ import annotations
@@ -68,10 +72,12 @@ DIGITS = re.compile(r"\d+")
 #:   no enuncia.
 #: - `status` y `day_kind` no traen dígitos nunca: medido, cero valores.
 #:
-#: Sin este corte la métrica da 34 de 214 (16%), y **175 de esas 214** son
-#: campos cuyo número la norma no tiene por qué contener: 38 de `code`, 38
-#: de `regulation`, 37 de `article`, 30 de `supported_by`, 24 de `level` y
-#: 8 de `notes`. Era la métrica decidiendo la conclusión por novena vez.
+#: Sin este corte la métrica daba 34 de 214 (16%) sobre el set de 99, y
+#: **175 de esas 214** eran campos cuyo número la norma no tiene por qué
+#: contener: 38 de `code`, 38 de `regulation`, 37 de `article`, 30 de
+#: `supported_by`, 24 de `level` y 8 de `notes`. Era la métrica decidiendo
+#: la conclusión por novena vez. Sobre el set de 100 el corte deja 42
+#: chequeables y 185 administrativos, con la misma forma.
 SUBSTANTIVE = ("days", "seniority", "if_exceeded", "paid")
 
 # Una columna mal escrita acá no fallaría: caería en `administrative` y la
@@ -123,7 +129,8 @@ class Cited:
     verificable así, y un valor de `SUBSTANTIVE` afuera tampoco.
 
     `[!]` **La tasa es un piso, y la diferencia tiene una causa medida.**
-    De los 14 campos que no fundan, uno solo es un misgrounded de verdad
+    De los 14 campos que no fundan —28 de 42 fundan— uno solo es un
+    misgrounded de verdad
     —`'… no inferior a seis (6) meses'` citando `ANEXO_II:3:-`, cuyo texto
     es el encabezado del artículo y no dice seis meses— y los otros cuatro
     valores distintos fallan por la forma y no por el fundamento:
@@ -133,9 +140,9 @@ class Cited:
       (`EPCAPP:62:-`). Es la misma afirmación en otra notación, y
       salvarla pide una tabla de sinónimos que no es mecánica.
     - La hoja escribe `un (1) año` y la norma *«un año»*. Leer el cardinal
-      en palabras **no lo arregla**: medido, rescata cero de 39, porque
-      «un/una» es el artículo indefinido y aceptarlo daría por fundado
-      cualquier texto.
+      en palabras **no lo arregla**: medido, rescata **cero** de los 39
+      chequeables que había al medirlo, porque «un/una» es el artículo
+      indefinido y aceptarlo daría por fundado cualquier texto.
     - `if_exceeded` trae `(Código 246 e1)` adentro de la prosa: un número
       administrativo en una columna sustantiva.
 
