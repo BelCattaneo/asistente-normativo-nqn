@@ -1959,7 +1959,7 @@ notes                     8      2  OBSERVACIONES — instrucciones operativas
 
 `[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando la columna `regulation`** (`kg/build.py:614-630`), así que el número del artículo citado sale de la misma cadena que se querría verificar. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
 
-Con el corte, **Citación correcta = 64% (25 de 39)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
+Con el corte, **Citación correcta = 67% (28 de 42)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
 
 `[v]` **Un cambio que la medición previa evitó.** De los 14 campos que no fundan, varios fallan porque la hoja escribe `un (1) año` y la norma *«un año»*. Parecía pedir leer el cardinal en palabras. Medido antes de escribirlo: **rescata cero de 39.** Los que faltan son el `1` —y «un/una» es el artículo indefinido, así que aceptarlo daría por fundado cualquier texto—, los porcentajes que la norma enuncia en prosa (*«percepción íntegra»*, *«la mitad de la remuneración»* en `EPCAPP:62:-`) y un `(Código 246 e1)` metido en la prosa de una columna sustantiva. La regla 6 pide escribir qué se vería si el instrumento estuviera roto; acá alcanzó con escribir qué se vería si el cambio sirviera.
 
@@ -1969,16 +1969,22 @@ Con el corte, **Citación correcta = 64% (25 de 39)**, y §M23 —que la midió 
 
 ```
                       top=5 (operación)   top=20 (ranking)
-Context Recall             63%  353/563       59%  379/642
-Citación correcta          64%   25/39        70%   50/71
-Abstención correcta         0%    0/64         0%    0/36
-Formato/contrato          100%   77 armadas  100%   96 armadas
-fichas que aciertan              49                 56
+Context Recall             62%  372/599       59%  379/642
+Citación correcta          67%   28/42        70%   50/71
+Abstención correcta         0%    0/63         0%    0/36
+Formato/contrato          100%   85 armadas  100%   96 armadas
+fichas que aciertan              52                 56
 ```
 
-**Abstención correcta = 0 de 64, y el cero es el hallazgo.** §M22 ya había verificado que los 99 casos son contestables —el set se construye leyendo `grounded_in`, así que la hoja esperada cuelga de la provisión esperada por construcción—, de modo que toda abstención sobre este set es un fallo. La métrica existe, corre, y lo que informa es que **este set no la puede medir**: medirla pide casos que no se deban contestar, y los que hay son las 8 preguntas fuera de dominio de §M22, donde la tasa es 8 de 8.
+`[!]` La columna de `top=20` quedó medida sobre el set de **99** casos y la de
+`top=5` sobre el de **100** — ver §M33, que explica por qué el set cambió. La
+conclusión de esta sección no depende de la segunda cifra sino de que las dos
+difieran, y el único caso agregado es de la forma `documento`, donde el corte
+de 20 ya rendía peor que el de 5.
 
-**Formato/contrato = 100%** no es un formato bien escrito: es `Ficha` negándose a construirse. 77 fichas pedidas, 0 rechazadas, 22 casos que nunca llegaron a pedirla por no tener entrada en el grafo. El 0 es el mismo de §M28 —con el filtro de escalafón puesto el contrato no frena nada; sin él frenaba 11—, y el denominador deja afuera los 22 a propósito: contarlos diría que el contrato rechazó algo que no vio.
+**Abstención correcta = 0 de 63, y el cero es el hallazgo.** §M22 ya había verificado que los casos del set son contestables —el set se construye leyendo `grounded_in`, así que la hoja esperada cuelga de la provisión esperada por construcción—, de modo que toda abstención sobre este set es un fallo. La métrica existe, corre, y lo que informa es que **este set no la puede medir**: medirla pide casos que no se deban contestar, y los que hay son las 8 preguntas fuera de dominio de §M22, donde la tasa es 8 de 8.
+
+**Formato/contrato = 100%** no es un formato bien escrito: es `Ficha` negándose a construirse. 85 fichas pedidas, 0 rechazadas, 15 casos que nunca llegaron a pedirla por no tener entrada en el grafo. El 0 es el mismo de §M28 —con el filtro de escalafón puesto el contrato no frena nada; sin él frenaba 11—, y el denominador deja afuera los 15 a propósito: contarlos diría que el contrato rechazó algo que no vio.
 
 `[v]` **14 de 14 mutantes muertos**, con dos que sobrevivieron primero y enseñaron algo:
 
@@ -2022,34 +2028,72 @@ Además la mejor página le saca al segundo lugar un margen que **nunca baja de 
 
 ```
                  R@5  nDCG@5   R@10  nDCG@10   R@20  nDCG@20   MRR
-B-crudas        0.47   0.39    0.51   0.40     0.70   0.45    0.39
-C3-parseadas    0.54   0.45    0.65   0.49     0.72   0.50    0.44
+B-crudas        0.49   0.41    0.54   0.42     0.72   0.47    0.40
+C3-parseadas    0.53   0.45    0.62   0.48     0.71   0.50    0.44
    por forma, R@20:    documento   nota   titulo
-   B-crudas                 0.29   0.64   1.00   <- gana en la forma literal
-   C3-parseadas             0.45   0.61   0.94
+   B-crudas                 0.37   0.64   1.00   <- gana en la forma literal
+   C3-parseadas             0.44   0.61   0.94
 ```
 
 **Pero el presupuesto de un generador es de contexto, no de ítems.** Con los caracteres que cada brazo efectivamente entrega:
 
 ```
 contexto entregado   B-crudas   C3-parseadas
-   ~6 KB                 —         0.54
-  ~12 KB               0.47        0.65
-  ~25 KB               0.51        0.72
-  ~47 KB               0.70          —
+  ~5,5 KB                —         0.53  (@5)
+ ~11 KB                0.49 (@5)   0.62  (@10)
+ ~24 KB                0.54 (@10)  0.71  (@20)
+ ~47 KB                0.72 (@20)    —
 ```
 
-**C3 alcanza con 25 KB el recall que B necesita 47 KB para alcanzar.** Recuperar la estructura vale **la mitad del contexto a igual recall, o +0,21 de recall a igual contexto**. Y el `R@20 = 1.00` de las crudas en la forma literal lo consigue entregando 47 KB, que es contexto que ningún generador local lee.
+**C3 alcanza con 24 KB el recall que B necesita 47 KB para alcanzar.** Recuperar la estructura vale **la mitad del contexto a igual recall, o entre +0,13 y +0,17 de recall a igual contexto**. Y el `R@20 = 1.00` de las crudas en la forma literal lo consigue entregando 47 KB, que es contexto que ningún generador local lee.
+
+`[!]` **La ventaja era +0,21 y bajó a +0,13–0,17 al regenerar el set** (§M33). El caso agregado no explica el cambio: lo explica que **diez preguntas de la forma `documento` cambiaron de texto** cuando la tool de formularios aprendió a sacarles el `Form. N* 003` del principio, y eso le dio al brazo crudo +8 puntos de R@20 en esa forma —0,29 a 0,37— sin mover al parseado. El número de formulario era un token del Manual que el corpus crudo no contiene, así que era ruido que arrastraba a BM25; sacarlo deja las palabras de contenido. **La conclusión no cambia de signo, y el margen es más chico de lo que decía.**
 
 `[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:505-513`), que es la lección de §M18.
 
-`[m]` **Y el brazo del grafo entrega 3,2 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,59` entregando **3,2 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,1 KB**. De sus 20 lugares, 1.174 de 1.980 son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
+`[m]` **Y el brazo del grafo entrega 3,4 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,61` entregando **3,4 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,2 KB**. De sus 20 lugares, la mayoría son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
 
 `[v]` **Un `setdefault` que era código muerto, y el test que pasaba por eso.** `delivered` sumaba el contexto con `sizes.setdefault(name, ...)` para tolerar nombres repetidos, y el test que lo cubría pasaba porque `passage_ids` **garantiza** que no se repitan: la rama no se ejecutaba nunca, y si algún día se ejecutara habría contado el contexto una sola vez sin decirlo. Es una guarda ahora.
 
-`[v]` **Lo que se movió de `scripts/` a `src/evaluation/`, por la regla 9.** `passage_ids` y `relevant_for` decidían el denominador de Recall@k, nDCG y MRR de los cuatro brazos y vivían en un script con cero tests. Ahora están en `evaluation/ranking.py` con 24 tests y 23 de 23 mutantes muertos, y la corrida del brazo D salió **idéntica byte a byte** antes y después del movimiento, que es lo que un movimiento tiene que hacer.
+`[v]` **Lo que se movió de `scripts/` a `src/evaluation/`, por la regla 9.** `passage_ids` y `relevant_for` decidían el denominador de Recall@k, nDCG y MRR de los cuatro brazos y vivían en un script con cero tests. Ahora están en `evaluation/ranking.py` con 24 tests y 23 de 23 mutantes muertos, y la corrida del brazo D salió **idéntica byte a byte** antes y después del movimiento, que es lo que un movimiento tiene que hacer — y esa misma igualdad byte a byte es la primera evidencia de determinismo que después cerró `#44` (§M33).
 
 Y el supuesto que `passage_ids` llevaba escrito en su docstring —*«cero ids relevantes colisionan»*— es una guarda que dispara: un objetivo cuyos pasajes colisionaron **detiene la corrida** en vez de puntuar cero. Sobre el corpus real no disparó, que es la confirmación que el docstring no daba.
+
+---
+
+### M33 — El set de evaluación estaba viejo, y la guarda que lo encontró es la de `#44`
+
+`[!]` **El hallazgo: `data/evaluation/cases.jsonl` no era lo que el grafo daba.** `#44` pide *«temperatura cero, semillas fijas y versiones de modelo pinneadas. Sin esto el sweep no es comparable entre corridas»*. Lo que rompía la comparabilidad no era ninguna de las tres: era que **el archivo del set había quedado atrás respecto del código del que sale**.
+
+La forma `documento` pregunta por un documento que la hoja exige, y el partido lo hace `tools.licencias.required_documents`. Cuando esa tool aprendió a sacar el `Form. N* 003` del principio —commit `5b1a4e8`, épica ④— **diez preguntas del set cambiaron de texto** y nadie regeneró el archivo:
+
+```
+antes: 'Form. N* 003 Certificado * Médico'
+ahora: 'Certificado * Médico'
+```
+
+Más una hoja que dejó de tener un documento único y dos que empezaron a tenerlo: **99 casos pasan a 100.**
+
+`[v]` **El generador no era el culpable, y hubo que descartarlo primero.** Corrido dos veces con `PYTHONHASHSEED=0` y una tercera con `12345`, los tres archivos salen **idénticos byte a byte**; `data/graph/normativa.json` y `data/processed/` estaban sin cambios. Así que el no-determinismo no estaba en el código: estaba en la relación entre un archivo versionado y la función que lo produce, que es la clase de error que la regla 2 nombra —**un supuesto que no es una guarda no existe**— y que no se puede ver leyendo, porque el archivo es correcto y el código es correcto.
+
+`[v]` **El testigo de la regla 6 hizo su trabajo.** Antes de rehacer las corridas quedó escrito qué se vería si lo que cambió no fuera el set: *«si se mueve la forma `titulo`, con sus 48 casos intactos, la causa es otra cosa»*. No se movió un decimal en ninguno de los tres brazos:
+
+```
+forma              B-crudas R@20        C3-parseadas R@20
+titulo     48      1.00 -> 1.00         0.94 -> 0.94      <- el testigo
+nota       18      0.64 -> 0.64         0.61 -> 0.61
+documento  33->34  0.29 -> 0.37         0.45 -> 0.44      <- lo que cambio
+```
+
+**Y el efecto no es parejo: el brazo crudo gana 8 puntos y el parseado no se mueve.** El número de formulario es un token del **Manual**, y el Manual no está en la capa cruda —medido, 0 páginas cosechadas de `Manual_de_procedimientos.pdf`—, así que `Form. N* 003` era ruido que arrastraba a BM25 hacia páginas con «Form» y dígitos. Sacarlo deja las palabras de contenido. Por eso la ventaja de la estructura de §M32 **baja de +0,21 a +0,13–0,17**: parte de ese margen no era estructura, era una pregunta mal formada.
+
+`[v]` **Lo que queda puesto para que no vuelva a pasar**, que es `#44` de verdad y no una declaración:
+
+- `tests/integration/test_cases_corpus.py` — tres guardas que **disparan en cada corrida**: que el set committeado sea el que el grafo da hoy (ids **y** texto de cada pregunta), que las etiquetas apunten a nodos que el grafo tiene, y que **las corridas guardadas cubran los mismos casos que el set**. La tercera ya salió roja en su primera ejecución, por las dos corridas que todavía no se habían rehecho.
+- `tests/unit/test_determinismo.py` — temperatura cero, que el redactor no importe ningún modelo, que los tres modelos estén pinneados a un nombre que no se mueve (`latest`, `main`, `nightly` prohibidos), que el mismo corpus dé el mismo ranking en dos recuperadores distintos, y un chequeo de AST que **falla si algún módulo de la ruta de ranking recorre un conjunto en un orden** —`for x in {…}`, `list(set(…))`, `tuple(set(…))`—, que es el único no-determinismo que Python mete por su cuenta entre procesos. Hoy no hay ninguno: `kg/query.py:135` ordena antes de devolver. El detector lleva su propio test con las tres formas, porque un detector que no detecta nada pasa igual (regla 8).
+- `make determinismo` — corre un brazo dos veces con `PYTHONHASHSEED=0` y exige que los JSONL salgan idénticos. Verificado: **«determinista: dos corridas, el mismo byte»**.
+
+`[i]` **Las secciones §M18 a §M32 dicen «los 99 casos» y así se quedan.** Eran los 99 que había, y reescribirlas sería falsificar lo que se midió. De §M33 en adelante el set son **100**, y los titulares vivos —§M31 y §M32— están rehechos sobre él con la corrección marcada.
 
 ---
 
