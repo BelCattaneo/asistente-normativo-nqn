@@ -10,7 +10,13 @@ cero con todo el pipeline funcionando.
 
 import pytest
 
-from evaluation.ranking import passage_ids, relevant_for
+from evaluation.ranking import (
+    SHINGLE,
+    passage_ids,
+    relevant_by_text,
+    relevant_for,
+    shingles,
+)
 
 
 def passage(article, inciso="-", *, annex="ANEXO_II", corpus="regimen", text="x"):
@@ -91,3 +97,98 @@ def test_the_guard_names_the_colliding_ids_so_it_can_be_acted_on():
     with pytest.raises(ValueError) as raised:
         relevant_for(records, names, "provision:ANEXO_II:168:-")
     assert "estatuto:0" in str(raised.value) and "estatuto:1" in str(raised.value)
+
+
+# ----- la relevancia por texto ----------------------------------------
+
+
+def pagina(text, *, corpus="cosechadas"):
+    """Una página cruda: texto y nada más, sin artículo ni nodo."""
+    return {"corpus": corpus, "text": text}
+
+
+PROVISION = (
+    "la licencia ordinaria para descanso anual se acordara por año calendario "
+    "vencido con goce integro de haberes"
+)
+
+
+def test_a_raw_page_that_contains_the_provision_is_relevant():
+    """Es el único criterio que el brazo B puede cumplir: sus páginas no
+    tienen artículo, así que no tienen nodo con el que cruzarlas."""
+    records = [pagina(f"encabezado de la pagina. {PROVISION}. y lo que sigue despues")]
+    got = relevant_by_text(records, passage_ids(records), PROVISION)
+    assert got == {"cosechadas:0"}
+
+
+def test_a_page_about_something_else_is_not_relevant():
+    records = [pagina("el agente que deba rendir examen presentara el certificado")]
+    assert relevant_by_text(records, passage_ids(records), PROVISION) == set()
+
+
+def test_containment_and_not_jaccard_so_a_long_page_is_not_punished():
+    """Una página de 2.000 caracteres que contiene una provisión de 450 la
+    contiene entera, y Jaccard la castigaría por el resto de la página —
+    que es justo lo que el brazo B tiene y el C no."""
+    relleno = " ".join(f"palabra{i}" for i in range(400))
+    records = [pagina(f"{relleno} {PROVISION} {relleno}")]
+    assert relevant_by_text(records, passage_ids(records), PROVISION) == {"cosechadas:0"}
+
+
+def test_a_page_with_half_the_provision_counts_and_with_a_third_does_not():
+    """El nivel medido: al 50% hay exactamente un relevante por caso en los
+    dos brazos, al 60% quedan 15 casos sin ninguno y al 40% entran los
+    vecinos. Un ítem con un tercio no es el que responde."""
+    partes = PROVISION.split()
+    mitad = pagina(" ".join(partes[: len(partes) // 2 + 3]))
+    tercio = pagina(" ".join(partes[: len(partes) // 3]))
+    assert relevant_by_text([mitad], passage_ids([mitad]), PROVISION)
+    assert not relevant_by_text([tercio], passage_ids([tercio]), PROVISION)
+
+
+def test_relevance_is_computed_inside_what_the_arm_could_return():
+    """Un pasaje que el brazo no ve no es un relevante que no encontró. Sin
+    esto Recall@k mediría cosas distintas en cada brazo."""
+    records = [pagina(PROVISION, corpus="cosechadas"), pagina(PROVISION, corpus="regimen")]
+    names = passage_ids(records)
+    solo_crudas = relevant_by_text(
+        records, names, PROVISION, allowed=lambda r: r["corpus"] == "cosechadas"
+    )
+    assert solo_crudas == {"cosechadas:0"}
+
+
+def test_the_shingles_survive_a_line_break_the_scan_put_elsewhere():
+    """Las dos copias del decreto están repaginadas, así que el texto llega
+    con los saltos en otro lugar. Comparar por palabras y no por caracteres
+    es lo que lo tolera."""
+    roto = PROVISION.replace(" ", "\n   ")
+    records = [pagina(roto)]
+    assert relevant_by_text(records, passage_ids(records), PROVISION) == {"cosechadas:0"}
+
+
+def test_a_target_shorter_than_a_shingle_stops_instead_of_matching_nothing():
+    """Sin n-grama no hay con qué buscar, y el conjunto relevante vacío
+    leería igual que «el brazo no encontró nada»."""
+    records = [pagina(PROVISION)]
+    with pytest.raises(ValueError, match="n-grama"):
+        relevant_by_text(records, passage_ids(records), "dos palabras")
+
+
+def test_single_words_in_common_are_not_enough_to_be_relevant():
+    """El solapamiento de palabras sueltas se acierta por azar entre dos
+    textos legales: todos dicen «el agente», «licencia», «haberes»."""
+    revuelto = " ".join(sorted(PROVISION.split()))
+    records = [pagina(revuelto)]
+    assert relevant_by_text(records, passage_ids(records), PROVISION) == set()
+
+
+def test_a_target_of_exactly_one_shingle_is_searchable():
+    """El borde: con `SHINGLE` palabras justas hay **un** n-grama, no cero.
+    Perderlo haría que la guarda frene un objetivo que sí se puede buscar,
+    y en los objetivos largos se come un n-grama de la contención sin que
+    nada lo diga.
+    """
+    corto = " ".join(f"palabra{i}" for i in range(SHINGLE))
+    assert len(shingles(corto)) == 1
+    records = [pagina(f"antes {corto} despues")]
+    assert relevant_by_text(records, passage_ids(records), corto) == {"cosechadas:0"}

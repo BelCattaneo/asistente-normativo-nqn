@@ -10,6 +10,9 @@ ahí.
 
 from __future__ import annotations
 
+import re
+from collections.abc import Callable
+
 from kg.build import node_of
 
 
@@ -58,3 +61,96 @@ def relevant_for(records: list[dict], names: list[str], provision: str) -> set[s
             "nombra nodos y no podría acertarle ninguno, y el recall diría cero"
         )
     return {names[i] for i in at}
+
+
+# ----- la relevancia por texto, que es la que compara los brazos --------
+#
+# `relevant_for` nombra el pasaje relevante por su **nodo**, y eso solo
+# existe en las capas parseadas. El brazo B recupera páginas crudas, que
+# no tienen artículo y por lo tanto no tienen nodo: medirlo con la
+# relevancia por nodo le daría cero en los 99 casos y la tesis quedaría
+# «probada» por construcción.
+#
+# Y las páginas no se pueden cruzar por número de página: medido, el
+# corpus tiene **dos escaneos distintos del mismo decreto bajo el mismo
+# nombre de archivo** —`data/raw/` tiene 66 páginas y 400 KB,
+# `data/raw/rrhh/` tiene 71 y 684 KB—, idénticos hasta la página 5 y
+# repaginados después. El número de página no es una coordenada
+# compartida.
+#
+# Lo que sí lo es: **el texto**. Un ítem es relevante si contiene la
+# provisión que el caso espera, y «contiene» se mide en 5-gramas de
+# palabra, que sobreviven al reflujo de columnas y no se pueden acertar
+# por azar como el solapamiento de palabras sueltas.
+
+#: El largo del n-grama. Cinco palabras seguidas no coinciden por
+#: casualidad entre dos textos distintos, y es corto como para sobrevivir
+#: a un salto de línea que el escaneo puso en otro lugar.
+SHINGLE = 5
+
+#: Cuánto de la provisión tiene que contener un ítem para ser el que la
+#: responde. **Medido, y el nivel no está en un borde**: al 50% hay
+#: exactamente un ítem relevante por caso en los dos brazos, los 99 de
+#: 99; al 60% quedan 15 casos sin ningún ítem relevante; y al 40% empiezan
+#: a entrar los vecinos —la provisión y su reglamentación se hacen eco— y
+#: 5 casos pasan a tener dos.
+#:
+#: Además la mejor página le saca al segundo lugar un margen que **nunca
+#: baja de 11%** (mediana 69%), así que el máximo no es un empate.
+#:
+#: `[v]` **Y reproduce la relevancia por nodo en los 99 casos.** Las dos
+#: no comparten punto ciego: una sale de los metadatos del parseo y la
+#: otra del texto. Coincidir en 99 de 99 es lo que hace creíble usarla
+#: donde la otra no llega.
+ENOUGH = 0.5
+
+
+def words(text: str) -> list[str]:
+    """El texto como lista de palabras, sin el espaciado que el PDF pone."""
+    return re.sub(r"\s+", " ", (text or "")).strip().lower().split()
+
+
+def shingles(text: str, n: int = SHINGLE) -> set[tuple[str, ...]]:
+    """Los n-gramas de palabra de un texto, como conjunto."""
+    seen = words(text)
+    return {tuple(seen[i : i + n]) for i in range(len(seen) - n + 1)}
+
+
+def containment(target: set[tuple[str, ...]], candidate: set[tuple[str, ...]]) -> float:
+    """Qué fracción de `target` está dentro de `candidate`.
+
+    Contención y no Jaccard: una página de 2.000 caracteres que contiene
+    una provisión de 450 la contiene **entera**, y Jaccard la castigaría
+    por el resto de la página, que es justamente lo que el brazo B tiene
+    y el C no.
+    """
+    return len(target & candidate) / len(target) if target else 0.0
+
+
+def relevant_by_text(
+    records: list[dict],
+    names: list[str],
+    target: str,
+    *,
+    allowed: Callable[[dict], bool] | None = None,
+    enough: float = ENOUGH,
+) -> set[str]:
+    """Los ítems que **contienen** la provisión esperada, dentro de un brazo.
+
+    `allowed` es el filtro del brazo, y la relevancia se calcula adentro
+    de lo que el brazo podía devolver: un pasaje que el brazo no ve no es
+    un relevante que no encontró. Sin eso, Recall@k mediría dos cosas
+    distintas en cada brazo y la comparación no significaría nada.
+    """
+    wanted = shingles(target)
+    if not wanted:
+        raise ValueError(
+            f"el texto objetivo tiene menos de {SHINGLE} palabras, así que no hay "
+            "n-grama con el que buscarlo y el conjunto relevante sería vacío"
+        )
+    return {
+        names[i]
+        for i, record in enumerate(records)
+        if (allowed is None or allowed(record))
+        and containment(wanted, shingles(record["text"])) >= enough
+    }
