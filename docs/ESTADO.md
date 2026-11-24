@@ -1987,6 +1987,72 @@ fichas que aciertan              49                 56
 
 ---
 
+### M32 — El brazo B, y la tesis medida: la estructura vale la mitad del contexto
+
+`[m]` **La comparación que el proyecto existe para hacer, por fin corrida.** El plan compromete cuatro brazos y el B —RAG sobre los PDF crudos— figuraba como *«falta: necesita un corpus sin parsear»*. No lo necesitaba: **las páginas crudas de los dos documentos objetivo ya estaban en el corpus.** Medido, la capa cosechada tiene 70 páginas de `RegimenLicenciasJustificacionesFranquicias.pdf` y 28 de `EPCAPP-1.pdf`, que es donde viven los 99 objetivos del set, y su texto **es** la extracción cruda de `pdfplumber`: de cinco páginas muestreadas, cuatro coinciden carácter por carácter con la extracción directa y la quinta difiere en 6 caracteres por el reflujo de dos columnas.
+
+Así que el brazo B es el **mismo índice, las mismas consultas y el mismo tejido**, restringido a la otra representación de los mismos documentos. Dos corpus construidos por separado habrían metido el tokenizador, los vectores y el tejido como confounds.
+
+`[v]` **Dos cosas hubo que resolver antes, y las dos eran trampas.**
+
+**La primera: el conjunto relevante.** `relevant_for` nombra el pasaje relevante por su **nodo**, y una página cruda no tiene artículo, así que no tiene nodo. Medir el brazo B con la relevancia por nodo le habría dado **cero en los 99 casos** y la tesis habría quedado «probada» por construcción. Y las páginas no se pueden cruzar por número de página, porque el corpus tiene **dos escaneos distintos del mismo decreto bajo el mismo nombre de archivo**:
+
+```
+data/raw/RegimenLicenciasJustificacionesFranquicias.pdf        66 pag · 400 KB
+data/raw/rrhh/RegimenLicenciasJustificacionesFranquicias.pdf   71 pag · 684 KB
+   identicos hasta la pagina 5 · repaginados despues · 13 paginas identicas con +5
+```
+
+Lo que sí es coordenada compartida es el **texto**: un ítem es relevante si contiene ≥50% de los 5-gramas de palabra de la provisión esperada. Cinco palabras seguidas no coinciden por azar, y sobreviven al salto de línea que el escaneo puso en otro lugar.
+
+**Y el nivel no está en un borde, medido antes de usarlo:**
+
+```
+nivel   paginas crudas relevantes por caso   provisiones parseadas por caso
+ 50%    1 en los 99                          1 en los 99
+ 60%    0 en 15 casos, 1 en 84               1 en los 99
+ 40%    1 en 96, 2 en 3                      1 en 94, 2 en 5   <- entran los vecinos
+```
+
+Además la mejor página le saca al segundo lugar un margen que **nunca baja de 11%** (mediana 69%), así que el máximo no es un empate, y solo 3 de 99 provisiones se reparten entre dos páginas.
+
+`[v]` **Y reproduce la relevancia por nodo en los 99 casos.** Las dos no comparten punto ciego —una sale de los metadatos del parseo, la otra del texto—, así que coincidir en 99 de 99 es lo que hace creíble usarla donde la otra no llega. Es lo contrario del error de *validación con supuesto compartido*.
+
+**La segunda trampa: los brazos no entregan la misma unidad.** Un pasaje parseado son **657 caracteres** y una página cruda **2.096**, así que a igual `k` el brazo crudo devuelve 3,2 veces más texto. Leído a igual `k` el resultado parece un empate, y en la forma de pregunta más literal parece una derrota:
+
+```
+                 R@5  nDCG@5   R@10  nDCG@10   R@20  nDCG@20   MRR
+B-crudas        0.47   0.39    0.51   0.40     0.70   0.45    0.39
+C3-parseadas    0.54   0.45    0.65   0.49     0.72   0.50    0.44
+   por forma, R@20:    documento   nota   titulo
+   B-crudas                 0.29   0.64   1.00   <- gana en la forma literal
+   C3-parseadas             0.45   0.61   0.94
+```
+
+**Pero el presupuesto de un generador es de contexto, no de ítems.** Con los caracteres que cada brazo efectivamente entrega:
+
+```
+contexto entregado   B-crudas   C3-parseadas
+   ~6 KB                 —         0.54
+  ~12 KB               0.47        0.65
+  ~25 KB               0.51        0.72
+  ~47 KB               0.70          —
+```
+
+**C3 alcanza con 25 KB el recall que B necesita 47 KB para alcanzar.** Recuperar la estructura vale **la mitad del contexto a igual recall, o +0,21 de recall a igual contexto**. Y el `R@20 = 1.00` de las crudas en la forma literal lo consigue entregando 47 KB, que es contexto que ningún generador local lee.
+
+`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:505-513`), que es la lección de §M18.
+
+`[m]` **Y el brazo del grafo entrega 3,2 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,59` entregando **3,2 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,1 KB**. De sus 20 lugares, 1.174 de 1.980 son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
+
+`[v]` **Un `setdefault` que era código muerto, y el test que pasaba por eso.** `delivered` sumaba el contexto con `sizes.setdefault(name, ...)` para tolerar nombres repetidos, y el test que lo cubría pasaba porque `passage_ids` **garantiza** que no se repitan: la rama no se ejecutaba nunca, y si algún día se ejecutara habría contado el contexto una sola vez sin decirlo. Es una guarda ahora.
+
+`[v]` **Lo que se movió de `scripts/` a `src/evaluation/`, por la regla 9.** `passage_ids` y `relevant_for` decidían el denominador de Recall@k, nDCG y MRR de los cuatro brazos y vivían en un script con cero tests. Ahora están en `evaluation/ranking.py` con 24 tests y 23 de 23 mutantes muertos, y la corrida del brazo D salió **idéntica byte a byte** antes y después del movimiento, que es lo que un movimiento tiene que hacer.
+
+Y el supuesto que `passage_ids` llevaba escrito en su docstring —*«cero ids relevantes colisionan»*— es una guarda que dispara: un objetivo cuyos pasajes colisionaron **detiene la corrida** en vez de puntuar cero. Sobre el corpus real no disparó, que es la confirmación que el docstring no daba.
+
+---
+
 ## La épica ④ queda cerrada
 
 | ítem | estado |
