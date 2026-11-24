@@ -1936,6 +1936,55 @@ Y no lo pide la consigna, que dice *«herramientas utilizadas y módulos princip
 
 `[v]` **Y lo que sí falta, que MCP no resuelve.** §8 pide un **injection guard** —«el corpus se trata como datos, nunca como instrucciones»— y eso sigue sin construir. MCP protege el canal **agente→tool**; el riesgo está en el canal **corpus→prompt**, porque el corpus pasó por OCR y por un modelo de visión. Hoy la superficie es chica y no es cero: el único punto donde texto del corpus entra a un prompt es el Verificador, y recibe **títulos de hoja**, que vienen del grafo y no del OCR crudo. Queda en §F como lo que corresponde hacer en lugar de MCP.
 
+### M31 — Las cuatro métricas sin nombre, y la novena vez que la métrica decidió la conclusión
+
+`[m]` **El problema no era que faltaran: estaban computadas y no se podían poner en una tabla.** Cuatro de las siete que la lámina 44 nombra vivían dispersas en mediciones del cuaderno con otro nombre. `src/evaluation/rubrica.py` las traduce, y la traducción queda escrita para que se pueda discutir.
+
+La primera corrida dio **Citación correcta = 16%** (34 de 214), y el número era falso. No por un error de cálculo: el *lookup* funciona —medido, **0 de 214 campos quedan sin texto que leer**— sino porque **175 de esos 214 campos son columnas cuyo número la norma no tiene por qué contener**:
+
+```
+columna         chequeables  funda  por qué entra o no
+days                     24     14  CANTIDAD DE DIAS — la norma la enuncia
+seniority                11      9  ANTIGÜEDAD REQUERIDA — la norma la enuncia
+if_exceeded               2      0  QUE PASA SI SUPERA LOS DIAS — la enuncia
+paid                      2      2  CON O SIN SUELDO — la enuncia
+--------------------------------------------------------------------
+code                     38      0  CODIGO A INFORMAR — '2403' es del Manual
+regulation               38      0  circular: la arista se parsea de esta columna
+article                  37      7  circular por la misma razón
+supported_by             30      0  'Form. N* 002' — formularios del Manual
+level                    24      0  el único dígito es «Adultos Ley 1429»
+notes                     8      2  OBSERVACIONES — instrucciones operativas
+```
+
+`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando la columna `regulation`** (`kg/build.py:614-630`), así que el número del artículo citado sale de la misma cadena que se querría verificar. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
+
+Con el corte, **Citación correcta = 64% (25 de 39)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
+
+`[v]` **Un cambio que la medición previa evitó.** De los 14 campos que no fundan, varios fallan porque la hoja escribe `un (1) año` y la norma *«un año»*. Parecía pedir leer el cardinal en palabras. Medido antes de escribirlo: **rescata cero de 39.** Los que faltan son el `1` —y «un/una» es el artículo indefinido, así que aceptarlo daría por fundado cualquier texto—, los porcentajes que la norma enuncia en prosa (*«percepción íntegra»*, *«la mitad de la remuneración»* en `EPCAPP:62:-`) y un `(Código 246 e1)` metido en la prosa de una columna sustantiva. La regla 6 pide escribir qué se vería si el instrumento estuviera roto; acá alcanzó con escribir qué se vería si el cambio sirviera.
+
+**De los 14, uno solo es un misgrounded de verdad**: `'…no inferior a seis (6) meses'` citando `provision:ANEXO_II:3:-`, cuyo texto es el encabezado del artículo —*«se acordará por año calendario vencido… de acuerdo con las siguientes normas»*— y no dice seis meses. Los otros son límites del instrumento con causa nombrada.
+
+`[m]` **Y el corte de recuperación decide tres de los cuatro titulares.** Las cuatro se computan en el punto de operación (`CONSIDERED = 5`, §M19) y no con el presupuesto de ranking, porque mezclarlos no reporta cuatro métricas del sistema sino cuatro números de dos sistemas:
+
+```
+                      top=5 (operación)   top=20 (ranking)
+Context Recall             63%  353/563       59%  379/642
+Citación correcta          64%   25/39        70%   50/71
+Abstención correcta         0%    0/64         0%    0/36
+Formato/contrato          100%   77 armadas  100%   96 armadas
+fichas que aciertan              49                 56
+```
+
+**Abstención correcta = 0 de 64, y el cero es el hallazgo.** §M22 ya había verificado que los 99 casos son contestables —el set se construye leyendo `grounded_in`, así que la hoja esperada cuelga de la provisión esperada por construcción—, de modo que toda abstención sobre este set es un fallo. La métrica existe, corre, y lo que informa es que **este set no la puede medir**: medirla pide casos que no se deban contestar, y los que hay son las 8 preguntas fuera de dominio de §M22, donde la tasa es 8 de 8.
+
+**Formato/contrato = 100%** no es un formato bien escrito: es `Ficha` negándose a construirse. 77 fichas pedidas, 0 rechazadas, 22 casos que nunca llegaron a pedirla por no tener entrada en el grafo. El 0 es el mismo de §M28 —con el filtro de escalafón puesto el contrato no frena nada; sin él frenaba 11—, y el denominador deja afuera los 22 a propósito: contarlos diría que el contrato rechazó algo que no vio.
+
+`[v]` **14 de 14 mutantes muertos**, con dos que sobrevivieron primero y enseñaron algo:
+
+- Mirar **solo el primer soporte** pasaba todos los tests. Y el primero es **siempre la hoja** (`kg/ficha.py:251` arma `tuple(from_sheets) + _grounds_of(...)`), que no tiene texto: el mutante habría dado 0% fundado en todo el set y habría seguido pareciendo una medición.
+- La guarda de `SUBSTANTIVE` no se podía matar con un test que afirma lo mismo que ella. Ejercerla pidió importar el módulo **fresco** con `LICENCE_FIELDS` parcheado: `importlib.reload` reemplaza el contenido del módulo cacheado y rompía 12 de los 30 tests, porque las funciones que los otros tests ya importaron resuelven `Cited` a la clase nueva.
+
 ---
 
 ## La épica ④ queda cerrada
@@ -2058,7 +2107,7 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
 3. **Darle nodos al Estatuto del Docente** `[m]` — la obra que §M14 cuantificó y §M15 ya hizo para el otro estatuto. De los 10 pasajes que el recuperador devuelve, **2 tienen nombre de nodo y no nodo**, y los 639 son todos del Estatuto. Pero §M15 enseña a esperar poco: sus 160 provisiones nuevas rindieron 17 aristas sobre 8 artículos distintos, así que **152 quedaron sin arista**. Lo que ampliar el grafo compra es recuperación, no clausura — y el Estatuto **ya es recuperable**, así que la ganancia sería menor que la del EPCAPP.
 
-4. **Métricas de agentes** — no existen porque los agentes no existen (épica ④). La lámina 5 pide «coherencia de decisiones, calidad del diálogo entre agentes, redundancia evitada, latencia», y la lámina 44 agrega **Abstención correcta** y **Faithfulness/Attribution**. Es la mitad de la sección «Evaluación» del informe que hoy está vacía.
+4. ~~**Métricas de agentes** — no existen porque los agentes no existen~~ `[!]` **Desactualizado: la épica ④ está cerrada y las cuatro de la lámina 44 están nombradas y corriendo (§M31).** Lo que sigue faltando es lo de la lámina 5 —«coherencia de decisiones, calidad del diálogo entre agentes, redundancia evitada, latencia»—, que mide el diálogo entre agentes y no la respuesta: con un solo Verificador y una política determinista, tres de esas cuatro no tienen sobre qué medirse. **Freshness** sigue sin medir y es la métrica del problema de vigencia.
 
 **Preguntas sin responder**
 
