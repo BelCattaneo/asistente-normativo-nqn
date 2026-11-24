@@ -380,8 +380,9 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         lines.append(
             f"    Abstención correcta {four.abstained.rate:>4.0%}   "
             f"{four.abstained.unanswerable}/{four.abstained.abstentions} abstenciones caen "
-            "en un caso no contestable — el set derivado no la puede medir, porque §M22 "
-            "verificó que los 99 lo son"
+            f"en un caso no contestable — el set derivado no la puede medir, porque los "
+            f"{len(rows)} casos salen de las aristas `grounded_in` y por construcción "
+            "todos lo son (§M22)"
         )
         lines.append(
             f"    Formato/contrato    {four.contract.rate:>4.0%}   "

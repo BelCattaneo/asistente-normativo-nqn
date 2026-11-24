@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep determinismo run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -87,7 +87,20 @@ measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la fic
 # Corre el set entero por los brazos que existen. Es el arnés de la épica ⑤:
 # los números del informe salen de acá y no de los andamios de §M11 a §M17.
 sweep: build-eval-set  ## Corre el set de 99 casos y saca las métricas (§M18)
-	PYTHONPATH=src uv run python scripts/sweep.py
+	PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py
+
+determinismo: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
+	@# La semilla de hash fija cierra el único no-determinismo que Python
+	@# mete por su cuenta: el orden de un conjunto de strings entre
+	@# procesos. Los tests de `test_determinismo.py` verifican que la ruta
+	@# de ranking no dependa de eso; esto lo verifica de punta a punta.
+	@PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py C3-parseadas >/dev/null
+	@cp data/evaluation/runs/C3-parseadas.jsonl /tmp/determinismo-1.jsonl
+	@PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py C3-parseadas >/dev/null
+	@diff -q /tmp/determinismo-1.jsonl data/evaluation/runs/C3-parseadas.jsonl \
+		&& echo "determinista: dos corridas, el mismo byte" \
+		|| (echo "NO DETERMINISTA: las dos corridas difieren"; exit 1)
+	@rm -f /tmp/determinismo-1.jsonl
 
 # --- comprobar ----------------------------------------------------------
 
