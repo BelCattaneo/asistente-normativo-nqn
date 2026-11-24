@@ -28,16 +28,65 @@ leer. `ficha: null` significa «no se pudo construir», que es otra cosa.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
+from pathlib import Path
 
 from fastapi import FastAPI
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from graphs.caso import run
 from kg.build import Graph
-from kg.ficha import Case, Ficha
+from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid
+
+#: La interfaz, al lado del código que la sirve. Un archivo y no una
+#: plantilla: `#46` pide *«HTML servido por FastAPI con los tokens de marca
+#: como variables CSS. Sin SPA»*, y una plantilla con motor sería una
+#: dependencia más para una página que no varía.
+#:
+#: **Sin nada de red**: ni CDN, ni fuente remota, ni framework. La
+#: presentación son quince minutos y un aula sin wifi deja una página en
+#: blanco; hay un test que lo fija.
+PAGE = Path(__file__).with_name("consulta.html")
+
+#: Por qué una columna quedó sin contestar, **dicho en castellano**.
+#:
+#: Traducir acá y no en `kg.ficha` es lo que deja las dos convenciones en
+#: pie: el dominio queda en inglés —identificadores, docstrings, motivos—
+#: y lo que el directivo lee queda en español. El borde es el único lugar
+#: donde las dos se tocan.
+#:
+#: Lo encontró **correr la aplicación**, no los tests: la ficha se veía en
+#: pantalla con «2 sheets disagree, and which governs is not settled» en
+#: la columna «Cantidad de días». Dieciocho tests de la API estaban en
+#: verde y ninguno miraba el idioma de ese texto.
+SPANISH = {
+    BLANK: "las hojas del Manual la dejan en blanco",
+    UNDOCUMENTED: "ninguna hoja del Manual documenta esta licencia",
+    DISAGREE: "{n} hojas del Manual no coinciden, y cuál rige no está resuelto",
+}
+
+#: El patrón para reconocer el motivo parametrizado sin parsear inglés.
+_DISAGREE = re.compile(re.escape(DISAGREE).replace(r"\{n\}", r"(\d+)"))
+
+
+def spanish(reason: str) -> str:
+    """El motivo en castellano, y **sin inventar uno** si no lo conoce.
+
+    Un motivo sin traducción vuelve tal cual en vez de desaparecer o
+    convertirse en una frase genérica: es la regla 10 del método —lo que
+    no se puede resolver se devuelve y se informa— y hace que el fallo se
+    vea en pantalla en vez de esconderse detrás de «no se pudo
+    determinar», que es indistinguible de una respuesta.
+    """
+    if directa := SPANISH.get(reason):
+        return directa
+    if hallado := _DISAGREE.fullmatch(reason):
+        return SPANISH[DISAGREE].format(n=hallado.group(1))
+    return reason
 
 
 class Respuesta(BaseModel):
@@ -57,6 +106,10 @@ class Respuesta(BaseModel):
     ficha: Ficha | None = Field(default=None, description="la ficha, aunque se abstenga")
     entrada: str | None = Field(default=None, description="el nodo por el que entró")
     considerados: tuple[str, ...] = Field(default=(), description="los nodos que miró")
+    sin_contestar: dict[str, str] = Field(
+        default_factory=dict,
+        description="columna → por qué no se pudo decir nada, en castellano",
+    )
     recorrido: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
 
 
@@ -108,6 +161,14 @@ def create_app(service: Servicio) -> FastAPI:
         version="0.1.0",
     )
 
+    # Leída una vez y no por petición: no cambia entre consultas, y un
+    # archivo que falta tiene que fallar al arrancar y no en la demo.
+    page = PAGE.read_text(encoding="utf-8")
+
+    @app.get("/", response_class=HTMLResponse, summary="La interfaz del directivo")
+    def interfaz() -> HTMLResponse:
+        return HTMLResponse(page)
+
     @app.get("/salud", response_model=Salud, summary="Si el sistema puede contestar")
     def salud() -> Salud:
         return Salud(
@@ -132,6 +193,14 @@ def create_app(service: Servicio) -> FastAPI:
             ficha=state.answer.ficha if state.answer else None,
             entrada=state.answer.entry if state.answer else None,
             considerados=state.answer.considered if state.answer else (),
+            sin_contestar={
+                column: spanish(reason)
+                for column, reason in (
+                    state.answer.ficha.unanswered
+                    if state.answer and state.answer.ficha
+                    else {}
+                ).items()
+            },
             recorrido=tuple(state.trace),
         )
 

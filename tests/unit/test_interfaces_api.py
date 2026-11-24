@@ -214,3 +214,105 @@ def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
     )
     assert client.post("/consultar", json={"asked": "licencia por matrimonio"}).status_code == 200
     assert llamadas, "el Verificador estaba prendido y no consultó el modelo"
+
+
+# ----- la interfaz -----------------------------------------------------
+
+
+def test_the_interface_is_served_and_is_html(client):
+    answer = client.get("/")
+    assert answer.status_code == 200
+    assert answer.headers["content-type"].startswith("text/html")
+    assert "<!doctype html>" in answer.text.lower()
+
+
+def test_the_interface_asks_nothing_from_the_network(client):
+    """Quince minutos de presentación en un aula sin wifi dejan una página
+    en blanco si hay un CDN. Nada de red: ni script, ni hoja de estilo, ni
+    fuente, ni imagen remota."""
+    page = client.get("/").text
+    for prohibido in ("http://", "https://", "//cdn", "googleapis", "unpkg", "jsdelivr"):
+        assert prohibido not in page, f"la interfaz pide {prohibido} a la red"
+
+
+def test_the_interface_posts_to_the_endpoint_that_exists(client):
+    """Si el endpoint se renombra, esto se pone rojo antes que la demo."""
+    page = client.get("/").text
+    assert '"/consultar"' in page
+    assert "/consultar" in {route.path for route in client.app.routes}
+
+
+def test_the_interface_names_the_twelve_columns_of_the_manual(client):
+    """Las etiquetas en español son las del propio Manual. Si se agrega una
+    columna al contrato y acá no, la ficha se muestra incompleta sin que
+    nada falle."""
+    from rag.ingestion.record import LICENCE_FIELDS
+
+    page = client.get("/").text
+    faltan = [col for col in LICENCE_FIELDS if f"{col}:" not in page]
+    assert not faltan, f"la interfaz no sabe mostrar {faltan}"
+
+
+def test_the_interface_has_a_word_for_each_decision_of_the_policy(client):
+    """Una decisión sin título se muestra con su nombre interno, que no es
+    castellano para un directivo."""
+    from policies.gate import Outcome
+
+    page = client.get("/").text
+    for outcome in Outcome:
+        assert f"{outcome.value}:" in page, f"la interfaz no sabe decir «{outcome.value}»"
+
+
+def test_the_interface_escapes_what_comes_from_the_corpus(client):
+    """El corpus pasó por OCR y por un modelo de visión, así que su texto
+    no es de confianza: va al DOM por `textContent` y no por `innerHTML`
+    directo. Es la mitad barata del guardia de inyección (#49)."""
+    page = client.get("/").text
+    assert "textContent" in page
+    assert "function escapar" in page
+
+
+# ----- que lo que el directivo lee esté en castellano ------------------
+
+
+def test_every_reason_the_ficha_can_give_has_a_spanish_rendering():
+    """La guarda que el defecto pide. Lo encontró **correr la app**, no los
+    tests: la ficha mostraba «2 sheets disagree, and which governs is not
+    settled» en la columna «Cantidad de días», con dieciocho tests en
+    verde y ninguno mirando el idioma.
+
+    Barre las constantes de `kg.ficha` en vez de listarlas acá: una cuarta
+    razón agregada allá se pone roja sola.
+    """
+    import kg.ficha as ficha
+    from interfaces.api import SPANISH
+
+    motivos = {v for k, v in vars(ficha).items() if k.isupper() and isinstance(v, str)}
+    assert motivos, "el barrido no encontró ninguna razón: el detector está roto"
+    faltan = motivos - set(SPANISH)
+    assert not faltan, f"estas razones salen en inglés a la pantalla: {faltan}"
+
+
+def test_an_untranslated_reason_comes_back_as_it_is_instead_of_vanishing():
+    """Regla 10: lo que no se puede resolver se devuelve y se informa. Una
+    frase genérica de relleno sería indistinguible de una respuesta."""
+    from interfaces.api import spanish
+
+    assert spanish("una razón que nadie tradujo") == "una razón que nadie tradujo"
+
+
+def test_the_disagreement_reason_keeps_how_many_sheets_disagreed(client):
+    """El número es la mitad del motivo: «2 hojas no coinciden» y «6 hojas
+    no coinciden» mandan al directivo a lugares distintos."""
+    from interfaces.api import spanish
+    from kg.ficha import DISAGREE
+
+    assert spanish(DISAGREE.format(n=7)).startswith("7 hojas")
+
+
+def test_the_answer_sends_the_reasons_already_in_spanish(client):
+    """De punta a punta: lo que sale por HTTP no tiene inglés adentro."""
+    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
+    assert body["sin_contestar"], "la ficha del fixture deja columnas sin contestar"
+    for motivo in body["sin_contestar"].values():
+        assert "sheets" not in motivo and "Manual documents" not in motivo, motivo

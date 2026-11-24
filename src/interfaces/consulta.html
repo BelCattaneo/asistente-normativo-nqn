@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Asistente normativo — Neuquén</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#fbfaf8; --panel:#fff; --ink:#1a1a1a; --muted:#5f5f5f; --line:#e3e0da;
+  --accent:#8a5a2b; --accent-soft:#f3ece3; --code-bg:#f5f3ef;
+  --warn-bg:#fdf5f3; --warn-line:#c0392b; --ok-bg:#f2f8f4; --ok-line:#2d6a4f;
+}
+*{box-sizing:border-box}
+body{background:var(--bg); color:var(--ink); margin:0; padding:0 20px 80px;
+     font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     -webkit-font-smoothing:antialiased}
+.wrap{max-width:900px; margin:0 auto}
+header{padding:40px 0 20px; border-bottom:2px solid var(--line); margin-bottom:28px}
+h1{font-size:26px; line-height:1.2; margin:0 0 8px; letter-spacing:-.4px}
+.sub{color:var(--muted); margin:0; font-size:15px}
+form{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px}
+label{display:block; font-size:13px; text-transform:uppercase; letter-spacing:.5px;
+      color:var(--muted); margin:14px 0 5px}
+label:first-of-type{margin-top:0}
+textarea,select{width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line);
+                border-radius:7px; background:var(--bg); color:var(--ink)}
+textarea{min-height:76px; resize:vertical}
+.fila{display:flex; gap:14px; flex-wrap:wrap}
+.fila>div{flex:1 1 180px}
+button{margin-top:18px; font:inherit; font-weight:600; padding:11px 22px; border:0;
+       border-radius:7px; background:var(--accent); color:#fff; cursor:pointer}
+button[disabled]{opacity:.55; cursor:progress}
+#salida{margin-top:28px}
+.veredicto{border-radius:10px; padding:16px 18px; border:1px solid var(--line);
+           background:var(--panel); margin-bottom:18px}
+.veredicto.emitir{background:var(--ok-bg); border-left:4px solid var(--ok-line)}
+.veredicto.pedir_dato{background:var(--accent-soft); border-left:4px solid var(--accent)}
+.veredicto.abstener_y_derivar{background:var(--warn-bg); border-left:4px solid var(--warn-line)}
+.veredicto h2{margin:0 0 6px; font-size:18px}
+.veredicto p{margin:0; color:var(--muted)}
+.regla{font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted)}
+table{border-collapse:collapse; width:100%; font-size:14px; background:var(--panel);
+      border:1px solid var(--line); border-radius:8px; overflow:hidden}
+th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
+   background:var(--code-bg)}
+tr:last-child td{border-bottom:0}
+td.col{white-space:nowrap; font-weight:600}
+.cita{display:block; margin-top:4px; font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
+      color:var(--muted)}
+.vacio{color:var(--muted); font-style:italic}
+h3{font-size:15px; margin:24px 0 8px; text-transform:uppercase; letter-spacing:.5px;
+   color:var(--muted)}
+.rastro{font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
+        background:var(--code-bg); border:1px solid var(--line); border-radius:7px; padding:10px 12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Asistente normativo</h1>
+  <p class="sub">Licencias del personal de escuelas de Neuquén. Toda respuesta cita el
+  artículo que la sostiene, y cuando no hay con qué sostenerla el sistema lo dice.</p>
+</header>
+
+<form id="consulta">
+  <label for="asked">La situación</label>
+  <textarea id="asked" name="asked" required
+    placeholder="Una docente titular se casa el mes que viene. ¿Qué licencia le corresponde y qué documentación tiene que presentar?"></textarea>
+  <div class="fila">
+    <div>
+      <label for="escalafon">Escalafón</label>
+      <select id="escalafon" name="escalafon">
+        <option value="">No lo sé — que lo pregunte</option>
+        <option value="Docente">Docente</option>
+        <option value="General">General</option>
+      </select>
+    </div>
+    <div>
+      <label for="situacion_de_revista">Situación de revista</label>
+      <select id="situacion_de_revista" name="situacion_de_revista">
+        <option value="">Sin especificar</option>
+        <option value="Titular">Titular</option>
+        <option value="Interino">Interino</option>
+        <option value="Suplente">Suplente</option>
+      </select>
+    </div>
+  </div>
+  <button type="submit">Consultar</button>
+</form>
+
+<div id="salida"></div>
+</div>
+
+<script>
+const TITULOS = {
+  emitir: "Esto es lo que corresponde",
+  pedir_dato: "Falta un dato para poder contestar",
+  abstener_y_derivar: "El sistema no contesta esto",
+};
+const COLUMNAS = {
+  article: "Artículo", code: "Código a informar", level: "Nivel y/o modalidad",
+  status: "Situación de revista", regulation: "Reglamentación vigente",
+  days: "Cantidad de días", day_kind: "Hábiles o corridos",
+  seniority: "Antigüedad requerida", if_exceeded: "Si supera los días",
+  supported_by: "Documentación que avala", paid: "Con o sin sueldo",
+  notes: "Observaciones",
+};
+const texto = (s) => String(s ?? "");
+
+function escapar(s) {
+  const d = document.createElement("div");
+  d.textContent = texto(s);
+  return d.innerHTML;
+}
+
+function tabla(ficha, sinContestar) {
+  const filas = [];
+  for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
+    const campo = ficha.fields[col];
+    // `sin_contestar` y no `ficha.unanswered`: el motivo del dominio está
+    // en inglés y el que la API traduce al castellano viene acá.
+    const porque = sinContestar[col];
+    if (campo) {
+      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(campo.value)}
+        <span class="cita">según ${campo.support.map(escapar).join(" · ")}</span></td></tr>`);
+    } else if (porque !== undefined) {
+      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td>
+        <td class="vacio">${escapar(porque)}</td></tr>`);
+    }
+  }
+  return `<table><thead><tr><th>Columna</th><th>Lo que dice la normativa</th></tr></thead>
+    <tbody>${filas.join("")}</tbody></table>`;
+}
+
+function pintar(r) {
+  const partes = [`<div class="veredicto ${escapar(r.decision)}">
+      <h2>${escapar(TITULOS[r.decision] || r.decision)}</h2>
+      <p>${escapar(r.motivo)}</p>
+      <p class="regla">regla: ${escapar(r.regla)}</p>
+    </div>`];
+  if (r.ficha) {
+    partes.push(tabla(r.ficha, r.sin_contestar || {}));
+    if (r.ficha.answered_for) {
+      partes.push(`<p class="sub">Vale para el escalafón
+        <strong>${escapar(r.ficha.answered_for)}</strong>, que es el supuesto bajo el que
+        cada campo de arriba se sostiene.</p>`);
+    }
+  }
+  if (r.entrada) {
+    partes.push(`<h3>De dónde sale</h3><div class="rastro">entró por ${escapar(r.entrada)}<br>
+      recorrido: ${r.recorrido.map(escapar).join(" → ")}</div>`);
+  }
+  document.getElementById("salida").innerHTML = partes.join("");
+}
+
+document.getElementById("consulta").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const boton = e.target.querySelector("button");
+  boton.disabled = true;
+  document.getElementById("salida").innerHTML = `<p class="sub">Buscando en la normativa…</p>`;
+  const datos = Object.fromEntries(
+    [...new FormData(e.target).entries()].filter(([, v]) => texto(v).trim() !== "")
+  );
+  try {
+    const respuesta = await fetch("/consultar", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(datos),
+    });
+    if (!respuesta.ok) {
+      const detalle = await respuesta.text();
+      document.getElementById("salida").innerHTML =
+        `<div class="veredicto abstener_y_derivar"><h2>La consulta no se pudo procesar</h2>
+         <p class="regla">${escapar(detalle).slice(0, 400)}</p></div>`;
+      return;
+    }
+    pintar(await respuesta.json());
+  } catch (error) {
+    document.getElementById("salida").innerHTML =
+      `<div class="veredicto abstener_y_derivar"><h2>No se pudo llegar al servidor</h2>
+       <p>${escapar(error.message)}</p></div>`;
+  } finally {
+    boton.disabled = false;
+  }
+});
+</script>
+</body>
+</html>

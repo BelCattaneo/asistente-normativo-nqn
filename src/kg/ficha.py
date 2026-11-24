@@ -31,6 +31,16 @@ from kg.build import Graph
 from kg.query import Closure
 from rag.ingestion.record import LICENCE_FIELDS, Escalafon
 
+#: Por qué una columna quedó sin contestar. Son tres y van con nombre
+#: porque **salen a la pantalla**: la convención del proyecto es código en
+#: inglés e interfaz en español, así que el borde las traduce
+#: (`interfaces/api.py`) y una guarda allá exige que ninguna quede sin
+#: traducir. Antes eran literales sueltos y el directivo leía
+#: «2 sheets disagree, and which governs is not settled» en la interfaz.
+BLANK = "the sheets leave it blank"
+UNDOCUMENTED = "no sheet of the Manual documents this"
+DISAGREE = "{n} sheets disagree, and which governs is not settled"
+
 
 class Case(BaseModel):
     """The situation a director brings, as far as it is known.
@@ -217,7 +227,7 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
         return Ficha(
             case=case,
             licence=found.entry,
-            unanswered=dict.fromkeys(LICENCE_FIELDS, "no sheet of the Manual documents this"),
+            unanswered=dict.fromkeys(LICENCE_FIELDS, UNDOCUMENTED),
         )
 
     # Si todas las hojas alcanzadas llevan el mismo título, no son varias
@@ -239,11 +249,9 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
 
         settled = _settle(said, one_licence)
         if not said:
-            unanswered[column] = "the sheets leave it blank"
+            unanswered[column] = BLANK
         elif settled is None:
-            unanswered[column] = (
-                f"{len(said)} sheets disagree, and which governs is not settled"
-            )
+            unanswered[column] = DISAGREE.format(n=len(said))
         else:
             value, from_sheets = settled
             fields[column] = Supported(
