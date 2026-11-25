@@ -7,6 +7,9 @@ scales be combined, and the two places where a wrong default would
 degrade the whole pipeline in silence.
 """
 
+from unittest import mock
+
+from rag.retrievers import hybrid
 from rag.retrievers.hybrid import (
     RETRIEVABLE,
     Hybrid,
@@ -538,34 +541,55 @@ def test_the_reranker_changes_the_order_it_is_given():
     assert [f.record["text"] for f in sin] != [f.record["text"] for f in con]
 
 
-def test_the_reranker_does_not_discard_the_woven_order():
-    """**#71.** `fuse` dice que BM25 y el denso no se pueden sumar porque
-    sus escalas no tienen unidades comunes, y los une por posición. El
-    logit del cross-encoder es una tercera escala sin unidades, así que
-    **reemplazar** con él el orden fundido y tejido es exactamente lo que
-    ese razonamiento prohíbe.
+def test_the_reranker_decides_the_order_and_may_drop_what_the_weave_put_first():
+    """**La conducta elegida, con su precio pegado.**
 
-    Medido sobre el corpus real: a la pregunta «un docente se casa,
-    cuántos días le corresponden», el objetivo queda 3º tras el tejido y
-    el reordenador —que puntúa los 30 candidatos en negativo— lo manda al
-    8º y fuera del top 5. Sin reordenador, la misma consulta devuelve la
-    ficha completa.
+    `RERANKER_DECIDES = True` deja que el cross-encoder mande, y eso
+    incluye **tirar** lo que el tejido había puesto primero. No es un
+    descuido: es lo que compra la precisión. Medido en §M35 sobre los 100
+    casos, decidir deja **8 fichas equivocadas** y opinar **15**, porque
+    decidir suprime entradas — 15 casos sin entrada en el grafo contra 4.
 
-    Acá eso está en chico: el reordenador pone último al que el tejido
-    puso primero. Con `fuse` sobrevive; con `replace` se cae.
+    Lo que cuesta está medido en el mismo lugar y este test lo nombra para
+    que nadie lo lea como una mejora gratis: son **5 respuestas correctas
+    menos**, y el caso real que las representa es «un docente se casa,
+    cuántos días le corresponden», donde el objetivo queda 3º tras el
+    tejido y el reordenador —que puntúa los 30 candidatos en negativo— lo
+    manda afuera del top 5.
+
+    Con `RERANKER_DECIDES = False` este test se pone rojo, que es la
+    propiedad que lo hace creíble: fija una conducta y no un invariante.
     """
     records = corpus_of(*[("a", f"licencia {i}") for i in range(5)])
     arriba = buscar(Dense(records, dense_order=[], reranker=None), top=5)[0].record["text"]
 
-    # El reordenador lo odia: le da el peor puntaje de los cinco, y por
-    # un margen enorme contra un pelotón apretado — que es la forma que
-    # el caso real tiene (30 candidatos entre -0,12 y -8,5).
+    # El reordenador lo odia: el peor puntaje de los cinco, por un margen
+    # enorme contra un pelotón apretado — la forma que tiene el caso real
+    # (30 candidatos entre -0,12 y -8,5).
     peor_el_primero = Flat([-9.0, -1.0, -1.1, -1.2, -1.3])
-    fundido = buscar(
-        Dense(records, dense_order=[], reranker=peor_el_primero), top=3
+    decidido = buscar(Dense(records, dense_order=[], reranker=peor_el_primero), top=3)
+    assert arriba not in [f.record["text"] for f in decidido], (
+        "el reordenador decide, así que lo que puntuó peor tiene que caerse"
     )
+
+
+def test_fusing_instead_is_implemented_and_keeps_what_the_weave_put_first():
+    """La otra conducta **existe y funciona**, y no está descartada: es la
+    forma que `fuse` permite —unir por posición, porque el logit del
+    cross-encoder es una tercera escala sin unidades—. Se eligió la otra
+    por lo que cuesta, no porque ésta no ande.
+
+    Que esté testeada es lo que hace que `RERANKER_DECIDES` sea una
+    decisión reversible con un número y no un camino de ida.
+    """
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(5)])
+    arriba = buscar(Dense(records, dense_order=[], reranker=None), top=5)[0].record["text"]
+    peor_el_primero = Flat([-9.0, -1.0, -1.1, -1.2, -1.3])
+
+    with mock.patch.object(hybrid, "RERANKER_DECIDES", False):
+        fundido = buscar(Dense(records, dense_order=[], reranker=peor_el_primero), top=3)
     assert arriba in [f.record["text"] for f in fundido], (
-        "el reordenador tiró lo que el tejido había puesto primero"
+        "opinando, el reordenador no puede tirar lo que el tejido puso primero"
     )
 
 
@@ -608,27 +632,50 @@ def test_search_returns_at_most_top_even_when_the_window_is_wider():
     assert len(Dense(records, dense_order=[]).search("licencia", top=3, window=8)) == 3
 
 
-def test_the_woven_order_wins_the_ties_and_not_the_reranker():
-    """`fuse` **no es simétrico**: lo dice su propio docstring, y el primer
+def test_an_exact_tie_in_score_keeps_the_woven_position():
+    """Decidir se implementa como una **ordenación estable** sobre el orden
+    tejido, así que dos candidatos con el mismo puntaje salen en el orden
+    en que el tejido los dejó.
+
+    No es un detalle de implementación: es lo único que queda del tejido
+    cuando el reordenador manda. En el corpus real casi nunca actúa —dos
+    logits del cross-encoder no empatan— y por eso está acá en chico y
+    allá no se puede medir.
+    """
+    records = corpus_of(("a", "licencia una"), ("a", "licencia otra"))
+    tejido = [f.record["text"]
+              for f in buscar(Dense(records, dense_order=[], reranker=None), top=2)]
+
+    sin_opinion = Flat([-1.0, -1.0])
+    salida = buscar(Dense(records, dense_order=[], reranker=sin_opinion), top=2)
+    assert [f.record["text"] for f in salida] == tejido, (
+        "con el puntaje empatado, el orden tejido es lo único que decide"
+    )
+
+
+def test_fusing_is_not_symmetric_and_the_weave_is_the_first_argument():
+    """De la otra conducta, y sigue siendo una decisión y no un detalle.
+
+    `fuse` **no es simétrico**: lo dice su propio docstring, y el primer
     argumento gana los empates porque el dict conserva el orden de
     inserción y `sorted` es estable.
 
     Con dos candidatos, el tejido diciendo [A, B] y el reordenador
-    prefiriendo B, los dos suman `1/61 + 1/62` y empatan **exactamente**.
-    Cuál gana es la diferencia entre `fuse(order, por_puntaje)` y
-    `fuse(por_puntaje, order)`, y es una decisión, no un detalle: con el
-    tejido primero, un reordenador sin opinión —el caso de #71, donde los
-    30 puntajes están dentro de 8 décimas— no mueve nada.
+    prefiriendo B por poco, los dos suman `1/61 + 1/62` y empatan
+    **exactamente**. Cuál gana es la diferencia entre
+    `fuse(order, por_puntaje)` y `fuse(por_puntaje, order)`: con el tejido
+    primero, un reordenador sin opinión —el caso de §M35, donde los 30
+    puntajes entran en 8 décimas— no mueve nada.
     """
     records = corpus_of(("a", "licencia una"), ("a", "licencia otra"))
-    solo = buscar(Dense(records, dense_order=[], reranker=None), top=2)
-    tejido = [f.record["text"] for f in solo]
+    tejido = [f.record["text"]
+              for f in buscar(Dense(records, dense_order=[], reranker=None), top=2)]
 
-    # El reordenador prefiere al segundo del tejido, por poco.
     prefiere_al_segundo = Flat([-1.0, -0.9])
-    fundido = buscar(
-        Dense(records, dense_order=[], reranker=prefiere_al_segundo), top=2
-    )
+    with mock.patch.object(hybrid, "RERANKER_DECIDES", False):
+        fundido = buscar(
+            Dense(records, dense_order=[], reranker=prefiere_al_segundo), top=2
+        )
     assert [f.record["text"] for f in fundido] == tejido, (
         "el reordenador ganó un empate que el orden tejido tenía que ganar"
     )

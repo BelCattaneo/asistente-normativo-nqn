@@ -85,6 +85,41 @@ RERANKER = "cross-encoder/mmarco-mMiniLMv2-L12-H384-v1"
 PER_ARM = 50
 WINDOW = 30
 
+#: Si el reordenador **decide** el orden final o solo opina sobre él.
+#:
+#: Es una decisión de producto, tomada con la tabla de §M35, y no un
+#: parámetro de tuning. Las tres conductas, sobre los 100 casos:
+#:
+#:     modo            acierta  FICHA EQUIVOCADA  sin entrada  precisión
+#:     decidiendo           52                 8           15        87%
+#:     opinando             57                15            4        79%
+#:     sin reordenador      55                21            1        72%
+#:
+#: **Decidiendo**, y el canje está medido: opinar compra 5 respuestas
+#: correctas al precio de **7 fichas equivocadas más**. Una ficha
+#: equivocada es una ficha completa y confiada de la licencia **que no
+#: corresponde**, en la mano de un directivo que la firma; un «sin
+#: entrada» es el sistema diciendo que no puede, y eso ya tiene su
+#: maquinaria —`interfaces/derivation.py` lo deriva a Dirección de
+#: Personal con el sello de vigencia—. Los 8 errores no tienen red; los
+#: 15 «no sé» sí.
+#:
+#: Es además la preferencia que el proyecto ya reveló dos veces: §M19
+#: eligió prender el reordenador justamente por partir a la mitad las
+#: fichas equivocadas, y `CONSIDERED = 5` se eligió porque informar a 20
+#: diría «32 fichas equivocadas» donde el sistema emite 10.
+#:
+#: `[!]` **Y el mecanismo sigue siendo el que `fuse` prohíbe**, a
+#: sabiendas. `fuse` une por posición porque las escalas de BM25 y del
+#: denso no tienen unidades comunes; el logit del cross-encoder es una
+#: tercera escala sin unidades, así que dejarlo mandar es exactamente lo
+#: que ese razonamiento no permite. Se elige igual porque la conducta que
+#: produce es la que el dominio pide, y la contradicción queda **elegida
+#: y escrita** en vez de accidental. Poner esto en `False` es la forma
+#: coherente de meter la opinión del reordenador, y cuesta 7 fichas
+#: equivocadas: está implementada y medida, no descartada.
+RERANKER_DECIDES = True
+
 #: Reciprocal rank fusion, as `raglib/fusion.py` has it. Kept at 60
 #: because that is the value the cátedra's code uses and nothing here
 #: measured a better one.
@@ -521,29 +556,16 @@ class Hybrid:
             pairs = [(question, self.records[i]["text"]) for i in order]
             scores = self.reranker.predict(pairs)
             said = dict(zip(order, (float(s) for s in scores), strict=True))
-            # **Fundido por posición, no reemplazado por el puntaje** —
-            # `fuse` da la razón tres funciones más arriba: BM25 y el denso
-            # no se pueden sumar porque sus escalas no tienen unidades
-            # comunes. El logit del cross-encoder es una tercera escala sin
-            # unidades, así que dejarlo pisar el orden fundido y tejido es
-            # exactamente lo que ese razonamiento prohíbe, y hasta #71 era
-            # lo que este método hacía.
-            #
-            # Medido sobre los 100 casos, aciertos de ficha:
-            #
-            #   reemplazando   52   titulo 42 · nota 3 · documento  7
-            #   fundiendo      57   titulo 41 · nota 5 · documento 11
-            #   sin reordenar  55   titulo 42 · nota 5 · documento  8
-            #
-            # Fundir cuesta **un** caso de la forma literal —la ganancia
-            # que §M19 midió se conserva— y baja «sin entrada en el grafo»
-            # de 15 a 4. Y que fundir gane a no reordenar dice que el
-            # reordenador aporta; que reemplazar pierda contra no
-            # reordenar dice que dejarlo mandar destruía más que eso.
-            #
-            # El orden tejido va primero porque `fuse` no es simétrico y
-            # el primero gana los empates.
-            ranked = [(i, said[i]) for i in fuse(order, sorted(order, key=lambda i: -said[i]))]
+            # Ordenar por puntaje es una **ordenación estable sobre el
+            # orden tejido**, así que un empate conserva la posición. En
+            # el corpus real eso casi nunca actúa —dos logits no empatan—
+            # y por eso decidir es decidir de verdad: `RERANKER_DECIDES`
+            # lleva la tabla que lo justifica y el precio que tiene.
+            by_score = sorted(order, key=lambda i: -said[i])
+            # Opinando, el orden tejido va **primero** porque `fuse` no es
+            # simétrico y el primero gana los empates.
+            chosen = by_score if RERANKER_DECIDES else fuse(order, by_score)
+            ranked = [(i, said[i]) for i in chosen]
         else:
             ranked = [(i, None) for i in order]
 
