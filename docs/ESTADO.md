@@ -2356,6 +2356,46 @@ que sí puede, en vez de devolver al directivo a la pregunta.
 
 ---
 
+### M38 — Los reparos no salían del sistema, y la señal más filosa mide el eje equivocado
+
+`[!]` **`resolve` calculaba «esta ficha puede ser de otra licencia» y el borde lo tiraba.** La nota
+existe en `answer.py`, §M17 la midió como la señal más filosa que hay y sin constante que calibrar
+—contestar desde la provisión encontrada acierta **25 de 26**, desde una sustituta **5 de 7**— y sus
+únicos lectores eran `draft()`, que el recorrido **no llama**, y el JSONL del barrido. `Reply` no
+tenía campo y la interfaz no la mencionaba: **el directivo recibía la ficha equivocada con la misma
+pinta y la misma confianza que una buena.**
+
+Lo mismo con `missing_conditions`, el chequeo del Verificador que no cuesta un modelo: se computa
+sobre el grafo y nadie lo lee.
+
+`[v]` **Arreglado** (`#87`): los dos viajan en `Reply`, se dicen en castellano en el borde y la
+interfaz los dibuja **arriba** de la ficha. Abajo de doce filas se pierden igual que descartados, y
+hay un test que compara las posiciones en la fuente para que nadie los mueva.
+
+`[v]` **Y se traducen sin identificadores de nodo.** `SUBSTITUTED` lleva `provision:ANEXO_II:6:h`
+adentro; mostrarle eso a un directivo es `#103`. Lo que el reparo comunica no es *cuál* nodo sino
+**que la respuesta puede no ser de la licencia que preguntó**, y eso se dice sin un solo id.
+
+`[!]` **Pero el reparo no cubre el caso más peligroso, y eso lo encontró correrlo.** Sobre el caso
+testigo del proyecto:
+
+```
+pregunta : «un docente de educación física … competencia de escalada»
+found    : provision:ANEXO_II:7:f:reglamentacion
+entry    : provision:ANEXO_II:7:f:reglamentacion     <- iguales
+by_elimination: False          notas: ()
+hoja     : LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS
+```
+
+**No hubo sustitución: matcheó mal desde el principio y todo lo de abajo quedó consistente.** La
+señal de §M17 mide *«tuve que sustituir»*; no mide *«acerté limpio y era otra cosa»*, que es
+exactamente la ficha completa y confiada de la licencia que no corresponde. El proyecto tenía su
+señal más filosa apuntando a un eje y el fallo ocurriendo en el otro.
+
+Qué sí lo caza está en §M39.
+
+---
+
 ---
 
 ## Las épicas ①–⑤ quedan cerradas
