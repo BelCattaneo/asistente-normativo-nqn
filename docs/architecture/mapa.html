@@ -339,6 +339,7 @@ make fetch-corpus        # baja los PDF
 make run-pipeline        # PDF → registros → grafo → invariantes
 make build-eval-set      # el set de evaluación
 make measure-answer      # qué contesta el sistema, de punta a punta
+make run-api             # la interfaz, en 127.0.0.1:8000
 make check-all           # lint + los 747 tests</code></pre>
 
 <p><code>make</code> solo, sin argumentos, lista todo lo que hay.</p>
@@ -370,12 +371,28 @@ make check-all           # lint + los 747 tests</code></pre>
 │   │   └── draw.py                 lo dibuja en mermaid
 │   ├── rag/retrievers/
 │   │   └── hybrid.py           <span class="muted">③ el índice híbrido: dónde lo dice</span>
-│   ├── evaluation/
-│   │   ├── cases.py                genera los 100 casos del set
-│   │   ├── sample.py               la muestra y qué es su objetivo
-│   │   ├── scoring.py              el veredicto de una ficha
-│   │   └── metrics.py              Recall@k · nDCG · MRR · Precision@k
-│   └── <b>answer.py</b>            <span class="muted">④ junta las dos mitades → Ficha</span>
+│   ├── <b>answer.py</b>           <span class="muted">④ junta las dos mitades → Ficha</span>
+│   ├── policies/gate.py        <span class="muted">⑤ la política: 11 reglas, ningún modelo</span>
+│   ├── agents/                 <span class="muted">⑤ quien juzga y quien redacta</span>
+│   │   ├── verifier.py             el Verificador, y el guardia de inyección
+│   │   └── draft.py                la respuesta fundada, sin modelo
+│   ├── tools/                  <span class="muted">⑤ lo que la norma calcula</span>
+│   │   ├── licences.py             días y antigüedad, los dos escalafones
+│   │   └── deadlines.py            cuándo vence y cuándo se vuelve
+│   ├── graphs/                 <span class="muted">⑤ el recorrido, sin supervisor</span>
+│   │   ├── flow.py                 Normativo → Verificador → Política
+│   │   └── langgraph_app.py        el mismo, con LangGraph
+│   ├── interfaces/             <span class="muted">⑥ el borde</span>
+│   │   ├── api.py                  cuatro endpoints
+│   │   ├── index.html              el chat
+│   │   └── derivation.py           lo que sale si el sistema se niega
+│   └── evaluation/             <span class="muted">el arnés que lo mide</span>
+│       ├── cases.py                genera los 100 casos del set
+│       ├── sample.py               la muestra y qué es su objetivo
+│       ├── scoring.py              el veredicto de una ficha
+│       ├── ranking.py              cómo se nombra un pasaje
+│       ├── metrics.py              Recall@k · nDCG · MRR · Precision@k
+│       └── rubric.py               cobertura · citación · abstención · contrato
 │
 ├── <b>data/</b>
 │   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
