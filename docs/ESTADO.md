@@ -2281,6 +2281,81 @@ respuesta primero, eco después  -> (True,  'corresponde')   <- gana el eco
 
 `[i]` **Dos cosas que esta revisión no mira**, y conviene que no se lean como «revisadas»: vulnerabilidades en las dependencias (no se corrió ningún escaneo) y la exposición de `ollama`, que no se revisó.
 
+### M37 — La decisión del reordenador, y la tabla que faltaba la vuelve fácil
+
+**Pregunta**: §M35 dejó tres conductas medidas y la elección sin hacer. Su tabla tenía los aciertos
+partidos por forma de pregunta pero **las fichas equivocadas solo en total**, y eso es justo lo que
+decide: el set es 48% de la forma `titulo`, que es la más fácil y la menos realista —sus preguntas son
+texto copiado de la hoja (§M21 §F)—. Si los errores de fundir cayeran ahí, el canje sería otro.
+
+`[m]` **Completada, la tabla no deja lugar a dudas:**
+
+```
+                 decidiendo (A)        opinando (B)
+forma        n   acierta  EQUIV.    acierta  EQUIV.
+titulo      48        42       4         41       5
+nota        18         3       2          5       4
+documento   34         7       2         11       6
+TOTAL      100        52       8         57      15
+```
+
+**Los 7 errores que fundir agrega caen casi todos en las formas realistas**: `documento` va de 2 a 6 y
+`nota` de 2 a 4; `titulo` solo de 4 a 5. Y sus 5 aciertos nuevos caen en las mismas: `documento` 7→11,
+`nota` 3→5, y `titulo` **pierde** uno.
+
+Leído sobre las 52 preguntas que no copian el título de la hoja:
+
+```
+                 acierta  EQUIVOCADA   precisión de lo emitido
+decidiendo (A)        10           4                      71%
+opinando  (B)         16          10                      62%
+```
+
+**Fundir compra 6 respuestas correctas al precio de 6 fichas equivocadas, en las preguntas que se
+parecen a las de verdad.** Una moneda al aire. Y las dos caras no valen lo mismo: una ficha
+equivocada es una ficha completa y confiada **de la licencia que no corresponde**, que el directivo
+firma; el caso que A no contesta cae en la derivación a Dirección de Personal con su sello (`#48`), que
+es maquinaria que existe. El error no tiene red; el «no sé» sí.
+
+`[v]` **Decidido: A, el reordenador decide el orden.** Está en `rag/retrievers/hybrid.py` como
+`RERANKER_DECIDES = True`, con la tabla y el precio en su propio comentario, y la conducta B queda
+**implementada y testeada** —no descartada— para que la decisión sea reversible con un número. 3 de 3
+mutantes muertos: dar vuelta la constante, romper el desempate estable, e invertir los argumentos de
+`fuse` ponen rojo un test cada uno.
+
+`[!]` **Y esto le devuelve la razón a la tabla original de §M31, que hoy mismo yo había marcado como
+vieja.** Sus cuatro titulares —cobertura 62%, citación 67%, abstención 0%, contrato 100% con 85 fichas—
+se midieron con **esta** conducta, que es la que se entrega. La corrección que escribí arriba en §M31
+es correcta y describe **la configuración rechazada**: queda ahí, marcada, porque el valor de esa nota
+no es el número sino lo que enseña —que un titular puede quedar viejo sin que nada lo contradiga a la
+vista, y que lo único que lo delata es volver a correr la medición—.
+
+`[!]` **Lo que sí no se sostiene, con cualquiera de las dos.** §M31 interpretaba su 67% diciendo *«el
+piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar»*, contra el 71% que
+§M23 leyó a mano. Con A vuelve a ser 67% y la frase vuelve a ser literalmente cierta — pero con B era
+78% y quedaba por encima. **Una frase que cambia de verdad según una constante de ordenamiento no
+describía una propiedad del instrumento**, así que se va igual: lo que se sostiene es que 28 de 42 y 45
+de 58 no son la misma pregunta.
+
+#### Qué costó la decisión, dicho como resultado
+
+El titular del informe es **52 de 100** y no 57. El precio está medido y hay que escribirlo: **5
+respuestas correctas menos y 11 casos más sin entrada en el grafo** (15 contra 4). Y §F riesgo 3 pone
+el contraargumento con número: **53,33% de abandono** en Tlaxcala ante sistemas que piden aclaración,
+así que abstenerse tampoco es gratis. La diferencia es que acá el que no contesta deriva a una persona
+que sí puede, en vez de devolver al directivo a la pregunta.
+
+#### Amenazas a la validez
+
+| | |
+|---|---|
+| El set sigue siendo 48% de la forma más fácil | **es el argumento de esta sección, no su defecto**: por eso la decisión se tomó mirando las otras 52 y no el total |
+| La partición por forma no es una partición por dificultad real | `documento` y `nota` son más difíciles **para este sistema**; que se parezcan a lo que un directivo escribe está apoyado en §M25 (el desempeño sube con cuánto copia la pregunta) y no medido con usuarios |
+| 52 casos es poco para una diferencia de 6 | cierto, y por eso la decisión **no se apoya en el margen** sino en que el canje es ~1:1 y las dos caras tienen costos distintos. Con el margen al revés la conclusión sería la misma |
+| `[i]` No se midió la latencia de las dos | el reordenador corre igual en las dos; lo único que cambia es cómo se lee su salida |
+
+---
+
 ---
 
 ## Las épicas ①–⑤ quedan cerradas
@@ -2359,6 +2434,8 @@ entrar en los días que quedan.
 **Sin fine-tuning.** Lo manda la consigna. Hay tres modelos y ninguno se entrena: embeddings, cross-encoder y generador. BM25 no es un modelo (es estadística en runtime) y la recuperación de estructura tampoco usa ninguno. Lo que se construye es el grafo normativo, los agentes, la lógica determinista y la evaluación.
 
 **Punto de operación del pipeline de respuesta** (M19): **reordenador prendido, 5 pasajes de entrada, `e5-base`**. Las tres cosas se midieron contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y no contra la ventana del reordenador, que era el criterio de §M10 y §M11. El resultado: de **25 fichas equivocadas a 8** sobre 99 casos, 85% de precisión contra 66%, sin agregar una línea de modelo. El precio son 21 abstenciones más, y §F riesgo 3 dice que preguntar cuesta.
+
+**Y cómo entra la opinión del reordenador** (M35, M37): **decidiendo el orden**, `RERANKER_DECIDES = True`. Es la cuarta cosa del punto de operación y estuvo implícita hasta que §M35 encontró que `search` ordenaba por el logit del cross-encoder descartando el orden fundido y tejido. Eso contradice lo que `fuse` tiene escrito —las escalas no tienen unidades comunes— y **se elige igual**, con el número: decidir deja **8 fichas equivocadas** y opinar **15**, y sobre las 52 preguntas que no copian el título de la hoja opinar compra 6 correctas por 6 equivocadas. La contradicción queda elegida y escrita en vez de accidental, y la otra conducta queda implementada y testeada para que volver atrás sea cambiar una constante.
 
 **Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. `[!]` **Esta decisión quedó corregida por §M19 y el texto anterior decía lo contrario.** §M10 eligió `e5-large` y §M11 dejó el reordenador apagado, las dos veces por **cuántos casos caen dentro de la ventana de 30**. §M19 remidió ambas contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y las dos se dieron vuelta. Lo que manda el código hoy: **`intfloat/multilingual-e5-base`** para el brazo denso (`rag/retrievers/hybrid.py:68`) y el **reordenador prendido** en el pipeline de respuesta (`answer.py:84`), `mmarco-mMiniLMv2-L12-H384-v1`. `Hybrid` lo sigue trayendo apagado por omisión (`hybrid.py:328`), que es lo correcto: quien use el recuperador solo no paga el cross-encoder, y quien arma una ficha sí. El valor de la etapa no es reordenar sino **elegir k de entre muchos**: con `window=5, top=5` reordena 5 y devuelve 5, y da exactamente la precisión de no tenerlo (66%). Por eso §M11 no lo vio — medía si el objetivo entraba en la ventana, que es justo lo que el reordenador no hace. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
 
