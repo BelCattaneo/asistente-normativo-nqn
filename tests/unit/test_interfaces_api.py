@@ -543,3 +543,13 @@ def test_asking_for_a_datum_says_what_changes_and_not_just_the_field(client):
 def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):
     """Confirmar a ciegas no es confirmar."""
     assert "cuerpo.notice" in client.get("/").text
+
+
+def test_the_logo_travels_inside_the_page_and_not_over_the_network(client):
+    """La firma va embebida como `data:` y no como archivo aparte: la
+    presentación puede ser en un aula sin red, y un logo que no carga es
+    lo primero que se ve roto."""
+    page = client.get("/").text
+    assert 'src="data:image/png;base64,' in page
+    assert "desarrollado por" in page
+    assert 'alt="Lawal"' in page

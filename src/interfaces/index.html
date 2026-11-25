@@ -7,117 +7,130 @@
 <style>
 :root{
   color-scheme: light;
-  /* La identidad del CPE: navy, verde, lima, celeste y crema. */
-  --navy:#2e3f4f; --navy-soft:#3c5064; --verde:#7ab35c; --lima:#c9ec4b;
-  --celeste:#74c7e8; --crema:#f7f2e7;
-  --bg:#f7f2e7; --panel:#fff; --ink:#22303d; --muted:#5f7183; --line:#dcd6c8;
-  --accent:var(--verde); --accent-soft:#eef5e8; --code-bg:#f1ede1;
-  /* El cuerpo queda claro a propósito: una ficha son doce filas de texto
-     legal y sobre fondo oscuro se vuelve ilegible. El navy va arriba. */
+  /* La identidad del campus del CPE, muestreada de
+     campusvirtual.neuquen.edu.ar: navy, verde, lima, celeste y crema. */
+  --navy:#2d3f4b; --navy-2:#3a5062; --verde:#86ba65; --lima:#cbfb51;
+  --celeste:#6cc5e8; --celeste-pal:#e7f6fb; --crema:#fef7e5;
+  --bg:#fef7e5; --panel:#fff; --ink:#2d3f4b; --muted:#64788a; --line:#e6eaed;
+  --accent:var(--verde); --accent-soft:#f0f7eb; --code-bg:#f4f1e6;
+  /* El cuerpo queda claro: una ficha son doce filas de texto legal y
+     sobre navy se vuelve ilegible. El navy va en la cabecera, en los
+     botones de acción y en tu burbuja, como en el campus. */
 }
 *{box-sizing:border-box}
 html,body{height:100%}
 body{background:var(--bg); color:var(--ink); margin:0;
-     font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
      -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; height:100vh}
 
-header{background:var(--navy); color:#fff; padding:16px 20px; position:relative;
+header{background:var(--navy); color:#fff; padding:18px 20px; position:relative;
        overflow:hidden}
-h1{font-size:17px; margin:0; letter-spacing:-.2px; font-weight:700; position:relative}
-h1 em{font-style:normal; color:var(--lima)}
-.sello{color:#b9c6d2; font-size:12px; margin:3px 0 0; position:relative}
-/* El motivo geométrico de la lámina, en CSS: cuartos de círculo y
-   cuadrados. Sin imágenes — la presentación puede ser en un aula sin
-   red, y hay un test que falla si algo sale a buscarse afuera. */
-.formas{position:absolute; top:0; right:0; height:100%; width:220px; display:flex;
-        opacity:.9}
-.formas i{display:block; width:25%; height:100%}
-.formas i:nth-child(1){background:
-  radial-gradient(circle at 100% 0, var(--verde) 68%, transparent 69%)}
-.formas i:nth-child(2){background:
-  radial-gradient(circle at 0 100%, var(--lima) 68%, transparent 69%)}
-.formas i:nth-child(3){background:var(--celeste)}
-.formas i:nth-child(4){background:
-  radial-gradient(circle at 0 0, var(--crema) 68%, transparent 69%)}
-@media (max-width:720px){ .formas{display:none} }
+.rotulo{font-size:11px; font-weight:700; letter-spacing:1.4px; color:var(--lima);
+        margin:0 0 5px; position:relative; text-transform:uppercase}
+h1{font-size:19px; margin:0; letter-spacing:-.3px; font-weight:700; position:relative}
+.sello{color:#a9bccb; font-size:12.5px; margin:4px 0 0; position:relative}
+/* La composición geométrica del campus: cuartos de círculo, círculos y
+   cuadrados sueltos, con el navy asomando entre medio. En CSS y sin
+   imágenes — la presentación puede ser en un aula sin red, y hay un test
+   que falla si algo sale a buscarse afuera. */
+.formas{position:absolute; top:0; right:16px; height:100%; width:170px;
+        display:grid; grid-template-columns:repeat(4,1fr); grid-template-rows:repeat(2,1fr)}
+.formas i{display:block}
+.formas i:nth-child(1){background:radial-gradient(circle at 100% 100%,var(--lima) 72%,transparent 73%)}
+.formas i:nth-child(2){background:var(--verde)}
+.formas i:nth-child(3){background:radial-gradient(circle at 50% 50%,var(--celeste) 46%,transparent 47%)}
+.formas i:nth-child(4){background:radial-gradient(circle at 0 100%,var(--crema) 72%,transparent 73%)}
+.formas i:nth-child(5){background:radial-gradient(circle at 50% 50%,var(--verde) 40%,transparent 41%)}
+.formas i:nth-child(6){background:radial-gradient(circle at 0 0,var(--lima) 72%,transparent 73%)}
+.formas i:nth-child(7){background:var(--navy)}
+.formas i:nth-child(8){background:radial-gradient(circle at 100% 0,var(--celeste) 72%,transparent 73%)}
+@media (max-width:760px){ .formas{display:none} }
 
 .wrap{max-width:860px; margin:0 auto; width:100%}
 
 body.vacio #charla{display:flex; align-items:center; justify-content:center}
 body.vacio footer{border-top:0; background:transparent}
 body.vacio #turnos{text-align:center}
-.arranque h2{font-size:28px; font-weight:700; letter-spacing:-.5px; margin:0 0 6px;
+.arranque h2{font-size:30px; font-weight:700; letter-spacing:-.6px; margin:0 0 8px;
              color:var(--navy)}
-.arranque p{color:var(--muted); margin:0 auto 20px; max-width:520px}
+.arranque p{color:var(--muted); margin:0 auto 22px; max-width:530px}
 .arranque .opciones{justify-content:center}
-#ayuda{max-width:620px; margin:18px auto 0; text-align:left; background:var(--panel);
-       border:1px solid var(--line); border-left:4px solid var(--verde);
-       border-radius:12px; padding:16px 18px; font-size:14px}
+#ayuda{max-width:640px; margin:20px auto 0; text-align:left; background:var(--celeste-pal);
+       border-left:4px solid var(--celeste); border-radius:10px; padding:16px 20px;
+       font-size:14.5px}
 #ayuda p{margin:0 0 10px}
 #ayuda p:last-child{margin:0}
 
-#charla{flex:1; overflow-y:auto; padding:24px 20px}
+#charla{flex:1; overflow-y:auto; padding:26px 20px}
 .turno{margin-bottom:22px; display:flex}
 .turno.yo{justify-content:flex-end}
-.burbuja{max-width:92%; padding:13px 16px; border-radius:14px; border:1px solid var(--line);
+.burbuja{max-width:92%; padding:15px 18px; border-radius:12px; border:1px solid var(--line);
          background:var(--panel)}
 .yo .burbuja{background:var(--navy); border-color:var(--navy); color:#fff;
-             border-bottom-right-radius:4px; max-width:72%}
+             max-width:72%}
 .yo .quien{color:#9fb3c4}
-.el .burbuja{border-bottom-left-radius:4px}
 /* Verde cuando contesta, celeste cuando pregunta, navy cuando se
    abstiene. **La abstención no es un error**: es el comportamiento que el
    proyecto existe para tener, y pintarla de rojo diría lo contrario. */
 .el .burbuja.emitir{border-left:4px solid var(--verde); background:var(--accent-soft)}
-.el .burbuja.pedir_dato{border-left:4px solid var(--celeste); background:#eef7fb}
+.el .burbuja.pedir_dato{border-left:4px solid var(--celeste); background:var(--celeste-pal)}
 .el .burbuja.abstener_y_derivar{border-left:4px solid var(--navy); background:#eef1f4}
-.quien{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
-       margin:0 0 6px; font-weight:600}
-.burbuja p{margin:0 0 8px}
+.quien{font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:var(--muted);
+       margin:0 0 7px; font-weight:700}
+/* El punto lima: el campus lo usa para marcar dónde estás parado. */
+.el .quien::before{content:"● "; color:var(--lima)}
+.burbuja p{margin:0 0 9px}
 .burbuja p:last-child{margin-bottom:0}
-.regla{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); margin-top:8px}
+.regla{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); margin-top:9px}
 
-table{border-collapse:collapse; width:100%; font-size:13.5px; margin:12px 0 4px;
-      background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden}
-th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top}
-th{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#fff;
-   background:var(--navy); font-weight:600}
+table{border-collapse:collapse; width:100%; font-size:13.5px; margin:14px 0 4px;
+      background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden}
+th,td{text-align:left; padding:8px 11px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#fff;
+   background:var(--navy); font-weight:700}
 tr:last-child td{border-bottom:0}
 td.col{white-space:nowrap; font-weight:600; width:1%; color:var(--navy)}
 .cita{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,monospace;
       color:var(--muted); word-break:break-all}
 .vacio{color:var(--muted); font-style:italic}
 
-.opciones{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
-button{font:inherit; font-size:14px; padding:8px 15px; border:1px solid var(--line);
-       border-radius:18px; background:var(--panel); color:var(--navy); cursor:pointer;
-       font-weight:500}
-button:hover{border-color:var(--verde); background:var(--accent-soft)}
+.opciones{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px}
+/* Los botones del campus son **píldoras navy con flecha**. La lima no se
+   usa de relleno: marca estado. */
+button{font:inherit; font-size:14px; padding:9px 17px; border:1px solid var(--navy);
+       border-radius:22px; background:var(--navy); color:#fff; cursor:pointer;
+       font-weight:600}
+button:hover{background:var(--navy-2); border-color:var(--navy-2)}
 button[disabled]{opacity:.5; cursor:progress}
-button.fuerte{background:var(--verde); border-color:var(--verde); color:#fff; font-weight:600}
-button.fuerte:hover{background:#6ba34d; border-color:#6ba34d; color:#fff}
+button.suave{background:var(--panel); color:var(--navy); border-color:var(--line)}
+button.suave:hover{background:var(--accent-soft); border-color:var(--verde); color:var(--navy)}
 
-details{margin-top:10px}
+details{margin-top:12px}
 summary{cursor:pointer; font-size:12.5px; color:var(--muted)}
 .rastro{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
-        background:var(--code-bg); border:1px solid var(--line); border-radius:7px;
-        padding:9px 11px; margin-top:7px; white-space:pre-wrap; overflow-x:auto}
+        background:var(--code-bg); border:1px solid var(--line); border-radius:8px;
+        padding:10px 12px; margin-top:8px; white-space:pre-wrap; overflow-x:auto}
 
-footer{border-top:1px solid var(--line); background:var(--panel); padding:14px 20px}
+footer{border-top:1px solid var(--line); background:var(--panel); padding:16px 20px}
 form{display:flex; gap:10px; align-items:flex-end}
-textarea{flex:1; font:inherit; padding:10px 13px; border:1px solid var(--line);
-         border-radius:11px; background:var(--bg); color:var(--ink); resize:none; min-height:44px;
+textarea{flex:1; font:inherit; padding:11px 14px; border:1px solid var(--line);
+         border-radius:12px; background:var(--bg); color:var(--ink); resize:none; min-height:46px;
          max-height:160px}
 textarea:focus{outline:2px solid var(--verde); outline-offset:1px; border-color:transparent}
-.pie{color:var(--muted); font-size:11.5px; margin:8px 0 0; text-align:center}
+.pie{color:var(--muted); font-size:11.5px; margin:11px 0 0; text-align:center;
+     display:flex; align-items:center; justify-content:center; gap:7px}
+/* El logo va embebido y no como archivo aparte: un aula sin red deja un
+   logo roto, y el test de «nada de red» lo exige. Son 7 KB. */
+.lawal{height:17px; width:auto; display:block; opacity:.9}
 </style>
 </head>
 <body class="vacio">
 
 <header>
-  <div class="formas"><i></i><i></i><i></i><i></i></div>
+  <div class="formas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
   <div class="wrap">
-  <h1>Asistente normativo <em>·</em> personal de escuelas de Neuquén</h1>
+  <p class="rotulo">Consejo Provincial de Educación · Neuquén</p>
+  <h1>Asistente normativo · personal de escuelas</h1>
   <p class="sello" id="sello">Toda respuesta cita el artículo que la sostiene.</p>
 </div></header>
 
@@ -127,9 +140,12 @@ textarea:focus{outline:2px solid var(--verde); outline-offset:1px; border-color:
   <form id="consulta">
     <textarea id="asked" rows="1" required
       placeholder="Una docente titular se casa el mes que viene, ¿qué licencia le corresponde?"></textarea>
-    <button type="submit" class="fuerte">Consultar</button>
+    <button type="submit">Consultar →</button>
   </form>
-  <p class="pie" id="estado"></p>
+  <p class="pie">
+    desarrollado por
+    <img src="data:image/png;base64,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" alt="Lawal" class="lawal">
+  </p>
 </div></footer>
 
 <script>
@@ -289,7 +305,7 @@ function contesta(r) {
     caja.className = "opciones";
     caja.innerHTML = `<p style="width:100%;margin:6px 0 0">${
       escapar(porque(r.changes) || pide.pregunta)}</p>` +
-      pide.valores.map((v) => `<button type="button" data-campo="${escapar(falta)}"
+      pide.valores.map((v) => `<button type="button" class="suave" data-campo="${escapar(falta)}"
         data-valor="${escapar(v)}">${escapar(v)}</button>`).join("");
     burbuja.appendChild(caja);
     caja.querySelectorAll("button").forEach((b) =>
@@ -302,7 +318,7 @@ function contesta(r) {
   if (r.decision === "abstener_y_derivar") {
     const caja = document.createElement("div");
     caja.className = "opciones";
-    caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal</button>`;
+    caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal →</button>`;
     burbuja.appendChild(caja);
     caja.querySelector("button").addEventListener("click", (e) => derivar(e.target));
   }
@@ -400,7 +416,7 @@ $("consulta").addEventListener("submit", (e) => {
     turno("el", "Asistente",
       `<p>No reconocí eso como ${escapar(PIDE)}. ${escapar(OPCIONES[PIDE].pregunta)}</p>
        <div class="opciones">${OPCIONES[PIDE].valores.map((v) =>
-         `<button type="button" data-valor="${escapar(v)}">${escapar(v)}</button>`).join("")}
+         `<button type="button" class="suave" data-valor="${escapar(v)}">${escapar(v)}</button>`).join("")}
        </div><p class="regla">O contame otra situación y arrancamos de nuevo.</p>`,
       "pedir_dato").querySelectorAll("button").forEach((b) =>
         b.addEventListener("click", () => responder(PIDE, b.dataset.valor)));
@@ -420,21 +436,21 @@ $("asked").addEventListener("keydown", (e) => {
 // El arranque: el estado del corpus y tres ejemplos, que es lo que hace
 // que alguien que abre esto por primera vez sepa qué preguntar.
 (async () => {
+  let estado = "";
   try {
     const salud = await (await fetch("/health")).json();
-    $("estado").textContent =
-      `${salud.nodes} nodos del grafo · ${salud.passages} pasajes · ` +
-      `verificador ${salud.verifier ? "prendido" : "apagado"}`;
-  } catch { /* el pie es informativo: sin él la consulta sigue andando */ }
+    estado = `<p class="regla">Leyendo ${salud.passages} pasajes sobre ${
+      salud.nodes} nodos del grafo.</p>`;
+  } catch { /* es informativo: sin él la consulta sigue andando igual */ }
   const chips = EJEMPLOS.map((q) =>
-    `<button type="button" data-q="${escapar(q)}">${escapar(q)}</button>`).join("");
+    `<button type="button" class="suave" data-q="${escapar(q)}">${escapar(q)}</button>`).join("");
   const arranque = document.createElement("div");
   arranque.className = "arranque";
   arranque.innerHTML = `<h2>¿Qué caso tenés?</h2>
     <p>Te digo qué corresponde y con qué artículo. Si no lo sé, lo digo.</p>
     <div class="opciones">${chips}
-      <button type="button" id="que-puedo">¿Qué puedo preguntar?</button></div>
-    <div id="ayuda" hidden>${AYUDA}</div>`;
+      <button type="button" class="suave" id="que-puedo">¿Qué puedo preguntar?</button></div>
+    <div id="ayuda" hidden>${AYUDA}${estado}</div>`;
   $("turnos").appendChild(arranque);
   arranque.querySelectorAll("button[data-q]").forEach((b) =>
     b.addEventListener("click", () => mandar(b.dataset.q)));
