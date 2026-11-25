@@ -53,7 +53,11 @@ td.col{white-space:nowrap; font-weight:600}
 h3{font-size:15px; margin:24px 0 8px; text-transform:uppercase; letter-spacing:.5px;
    color:var(--muted)}
 .rastro{font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
-        background:var(--code-bg); border:1px solid var(--line); border-radius:7px; padding:10px 12px}
+        background:var(--code-bg); border:1px solid var(--line); border-radius:7px;
+        padding:10px 12px; white-space:pre-wrap; overflow-x:auto}
+.derivar{margin-top:24px; padding:16px 18px; border:1px solid var(--line);
+         border-radius:10px; background:var(--panel)}
+.derivar p{margin:0 0 12px; color:var(--muted); font-size:14px}
 </style>
 </head>
 <body>
@@ -109,6 +113,10 @@ const COLUMNAS = {
 };
 const texto = (s) => String(s ?? "");
 
+//: El caso que se consultó, para que derivarlo mande **el mismo** y no lo
+//: que el formulario tenga cuando el directivo aprieta el botón.
+let ULTIMA = null;
+
 function escapar(s) {
   const d = document.createElement("div");
   d.textContent = texto(s);
@@ -152,7 +160,42 @@ function pintar(r) {
     partes.push(`<h3>De dónde sale</h3><div class="rastro">entró por ${escapar(r.entry)}<br>
       recorrido: ${r.trace.map(escapar).join(" → ")}</div>`);
   }
+  // El portón: el botón aparece **solo** cuando el sistema no contestó, y
+  // derivar es un segundo acto que el directivo pide. Leer no manda nada.
+  if (r.decision !== "emitir") {
+    partes.push(`<div class="derivar">
+      <p>El sistema no resolvió esta consulta. Podés derivarla a Dirección
+      de Personal con el caso, la norma consultada y el motivo.</p>
+      <button type="button" id="derivar">Derivar a Dirección de Personal</button>
+      <div id="derivado"></div></div>`);
+  }
   document.getElementById("salida").innerHTML = partes.join("");
+  const boton = document.getElementById("derivar");
+  if (boton) boton.addEventListener("click", () => derivar(boton));
+}
+
+async function derivar(boton) {
+  boton.disabled = true;
+  const destino = document.getElementById("derivado");
+  destino.textContent = "Derivando…";
+  try {
+    const respuesta = await fetch("/derive", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(ULTIMA),
+    });
+    const cuerpo = await respuesta.json();
+    if (!respuesta.ok) {
+      destino.innerHTML = `<p class="regla">${escapar(cuerpo.detail || "no se pudo derivar")}</p>`;
+      return;
+    }
+    // Se muestra lo que salió, no un «listo»: confirmar a ciegas no es
+    // confirmar, y el directivo tiene que poder ver qué mandó.
+    destino.innerHTML = `<p class="regla">${escapar(cuerpo.delivered)}</p>
+      <pre class="rastro">${escapar(cuerpo.notice)}</pre>`;
+  } catch (error) {
+    destino.innerHTML = `<p class="regla">${escapar(error.message)}</p>`;
+  }
 }
 
 document.getElementById("consulta").addEventListener("submit", async (e) => {
@@ -163,6 +206,7 @@ document.getElementById("consulta").addEventListener("submit", async (e) => {
   const datos = Object.fromEntries(
     [...new FormData(e.target).entries()].filter(([, v]) => texto(v).trim() !== "")
   );
+  ULTIMA = datos;
   try {
     const respuesta = await fetch("/consult", {
       method: "POST",

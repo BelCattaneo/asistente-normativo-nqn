@@ -54,9 +54,16 @@ class Returning:
 
 
 def passage(article, inciso=None):
+    """Un registro del corpus, **con su `source`**.
+
+    El `source` no es decoración del fixture: de ahí sale el sello de
+    vigencia, y `seal_of` se niega a sellar un corpus que no dice cuándo
+    se cosechó. Un fixture sin él describía un corpus que no existe.
+    """
     return {
         "article": article, "inciso": inciso, "nature": "norma", "annex": "ANEXO II",
         "corpus": "regimen", "text": "x", "escalafon": "Docente",
+        "source": {"document": "Regimen.pdf", "harvested_on": "2026-11-14"},
     }
 
 
@@ -337,3 +344,124 @@ def test_a_question_at_the_limit_still_goes_through(client):
     justo = {"asked": "licencia por matrimonio " * (ASKED_AT_MOST // 24)}
     assert len(justo["asked"]) <= ASKED_AT_MOST
     assert client.post("/consult", json=justo).status_code == 200
+
+
+# ----- el portón: nada sale sin que lo pidan (#47) ---------------------
+
+
+class Spied:
+    """Un destino que anota en vez de salir."""
+
+    def __init__(self):
+        self.sent: list = []
+
+    def deliver(self, notice):  # noqa: ANN001, ANN201
+        self.sent.append(notice)
+        return "doble de test"
+
+
+def served(outbox=None) -> tuple[TestClient, Spied]:
+    buzon = outbox or Spied()
+    hybrid = Returning(records=[passage(6, "g")])
+    return TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid, outbox=buzon))), buzon
+
+
+def test_reading_an_answer_never_sends_anything():
+    """La propiedad que `#47` pide por nombre: «no va en el camino de leer
+    una respuesta». Un `/consult` que derivara convertiría cada lectura en
+    un aviso a Dirección de Personal."""
+    client, buzon = served()
+    for _ in range(3):
+        client.post("/consult", json={"asked": "licencia por matrimonio"})
+    assert buzon.sent == [], "leer mandó algo"
+
+
+def test_deriving_is_a_second_act_that_the_director_has_to_ask_for():
+    client, buzon = served()
+    answer = client.post("/derive", json={"asked": "licencia por matrimonio"})
+    assert answer.status_code == 200
+    assert len(buzon.sent) == 1
+
+
+def test_what_was_sent_comes_back_so_the_director_sees_what_he_sent():
+    """Confirmar a ciegas no es confirmar."""
+    client, _ = served()
+    body = client.post("/derive", json={"asked": "licencia por matrimonio"}).json()
+    assert "no pudo resolver" in body["notice"]
+    assert "corpus cosechado" in body["notice"], "el aviso salió sin sello de vigencia"
+
+
+#: Un grafo donde la política **emite**: la hoja nombra la norma que la
+#: rige y la norma está vigente, así que `completa` gana. Hace falta
+#: aparte de `GRAPH` —que abstiene por `sin_norma`— porque un test sobre
+#: «qué pasa cuando emite» contra un grafo que abstiene no prueba nada, y
+#: condicionarlo con un `if` lo dejaría verde sin afirmar.
+EMITE = Graph(
+    {
+        **NODES,
+        "sheet:M:63:0": {**NODES["sheet:M:63:0"], "ruled_by": "norm:ley:1878:-"},
+        "norm:ley:1878:-": {"kind": "norm", "held": True},
+    },
+    GRAPH.edges,
+)
+
+
+def test_an_answer_the_system_could_give_is_refused_with_its_reason():
+    """Derivar lo que el sistema contestó le manda a Dirección de Personal
+    trabajo que no tiene que hacer. 409 y no 400: la petición está bien,
+    el estado del caso no admite derivarla."""
+    buzon = Spied()
+    hybrid = Returning(records=[passage(6, "g")])
+    client = TestClient(create_app(Service(graph=EMITE, hybrid=hybrid, outbox=buzon)))
+
+    emitio = client.post(
+        "/consult", json={"asked": "LICENCIA POR MATRIMONIO DEL AGENTE", "escalafon": "Docente"}
+    ).json()
+    assert emitio["decision"] == "emitir", f"el fixture no emite: {emitio['rule']}"
+
+    answer = client.post(
+        "/derive", json={"asked": "LICENCIA POR MATRIMONIO DEL AGENTE", "escalafon": "Docente"}
+    )
+    assert answer.status_code == 409
+    assert "no hay nada que derivar" in answer.json()["detail"]
+    assert buzon.sent == []
+
+
+def test_with_no_destination_configured_it_still_records(tmp_path):
+    """Por omisión no cruza el borde —mandar sin que nadie lo configure
+    sería mandar sin que nadie lo pida— pero tampoco se pierde."""
+    from interfaces.derivation import ToLedger
+
+    ledger = ToLedger(tmp_path / "d.jsonl")
+    client, _ = served(outbox=ledger)
+    client.post("/derive", json={"asked": "licencia por matrimonio"})
+    assert ledger.path.exists() and "sin_" in ledger.path.read_text(encoding="utf-8")
+
+
+def test_the_derivation_is_validated_by_the_same_contract_as_the_query():
+    """El mismo `Case`: un escalafón en minúscula no puede entrar por esta
+    puerta si no entra por la otra."""
+    client, buzon = served()
+    assert client.post("/derive", json={"asked": "x", "escalafon": "docente"}).status_code == 422
+    assert buzon.sent == []
+
+
+def test_the_interface_only_offers_to_derive_when_the_system_did_not_answer(client):
+    """El portón, visible: ofrecer derivar una respuesta que el sistema dio
+    invita a mandarle a Dirección de Personal trabajo que no tiene."""
+    page = client.get("/").text
+    assert 'r.decision !== "emitir"' in page
+    assert '"/derive"' in page
+
+
+def test_the_interface_derives_the_case_it_consulted_and_not_the_form(client):
+    """Si mandara el formulario al apretar el botón, un directivo que editó
+    la consulta después de leer derivaría algo que nunca consultó."""
+    page = client.get("/").text
+    assert "ULTIMA = datos" in page
+    assert "JSON.stringify(ULTIMA)" in page
+
+
+def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):
+    """Confirmar a ciegas no es confirmar."""
+    assert "cuerpo.notice" in client.get("/").text

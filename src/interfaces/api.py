@@ -32,11 +32,12 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from graphs.flow import run
+from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
 from kg.build import Graph
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from policies.gate import Outcome
@@ -128,6 +129,15 @@ class Health(BaseModel):
     verifier: bool = Field(description="si el juicio del modelo está prendido")
 
 
+class Derived(BaseModel):
+    """Lo que el directivo recibe después de confirmar la derivación."""
+
+    model_config = {"frozen": True}
+
+    delivered: str = Field(description="qué pasó con el envío, en una línea")
+    notice: str = Field(description="el aviso tal como salió, para que vea qué mandó")
+
+
 @dataclass(frozen=True)
 class Service:
     """El grafo y el índice, ya construidos, más la configuración.
@@ -146,6 +156,10 @@ class Service:
     #: GB de memoria y §M28 midió que el chequeo computado caza lo que el
     #: modelo no. Se prende por configuración, no por defecto.
     verifier: bool = False
+    #: Por dónde sale una derivación. Por omisión **al registro y a ningún
+    #: lado**: cruzar el borde pide configurar un destino, y un destino
+    #: por omisión sería mandar sin que nadie lo haya pedido.
+    outbox: Outbox | None = None
 
 
 def create_app(service: Service) -> FastAPI:
@@ -177,6 +191,11 @@ def create_app(service: Service) -> FastAPI:
             verifier=service.verifier,
         )
 
+    # El sello se calcula una vez: el corpus no cambia entre peticiones, y
+    # recalcularlo sería recorrer 1.667 pasajes por consulta.
+    seal: Seal = seal_of(service.hybrid.records)
+    outbox = service.outbox or ToLedger()
+
     @app.post("/consult", response_model=Reply, summary="Resolver un caso")
     def consult(case: Case) -> Reply:
         state = run(case, service.graph, service.hybrid, ask=service.verifier)
@@ -204,6 +223,51 @@ def create_app(service: Service) -> FastAPI:
             trace=tuple(state.trace),
         )
 
+    @app.post(
+        "/derive",
+        response_model=Derived,
+        summary="Derivar una consulta que el sistema no pudo contestar",
+    )
+    def derive(case: Case) -> Derived:
+        """El segundo acto, y **solo si el directivo lo pide**.
+
+        `#47` lo dice y el lab de la cátedra lo escribe igual: *«quien
+        aprueba es el directivo, después de ver la respuesta; no va en el
+        camino de leer una respuesta»*. Por eso es otro endpoint y no una
+        bandera de `/consult`: leer no puede tener un efecto, y un
+        `confirmar=true` que por omisión fuera `false` sería un efecto a
+        un parámetro de distancia.
+
+        Se resuelve de nuevo en vez de guardar el caso entre las dos
+        llamadas. Es seguro porque **la resolución es determinista**, y
+        eso está fijado: `tests/unit/test_determinismo.py` y
+        `make verify-determinism`, que corre un brazo dos veces y exige
+        los mismos bytes. Sin esa propiedad habría que guardar estado, y
+        el aviso podría no ser el que el directivo vio.
+        """
+        state = run(case, service.graph, service.hybrid, ask=service.verifier)
+        if state.verdict is None:
+            raise RuntimeError("el recorrido terminó sin veredicto de la política")
+        if state.verdict.emits:
+            # 409 y no 400: la petición está bien formada, es el estado del
+            # caso el que no admite derivarlo. Y el motivo va en el cuerpo
+            # porque «no se puede» sin el porqué manda a adivinar.
+            raise HTTPException(
+                status_code=409,
+                detail=(
+                    f"el sistema sí pudo contestar esta consulta (regla "
+                    f"«{state.verdict.rule}»), así que no hay nada que derivar"
+                ),
+            )
+        notice = derivation(
+            case,
+            state.verdict,
+            cited=state.answer.considered if state.answer else (),
+            seal=seal,
+            entry=state.answer.entry if state.answer else None,
+        )
+        return Derived(delivered=outbox.deliver(notice), notice=notice.as_text())
+
     return app
 
 
@@ -222,12 +286,17 @@ def serve() -> FastAPI:
     import os
 
     from answer import retriever
+    from interfaces.derivation import ToWebhook
     from kg.build import load
 
+    # Sin `DERIVE_TO` no se cruza el borde: solo queda anotado. Un destino
+    # por omisión sería mandar a algún lado sin que nadie lo haya puesto.
+    destino = os.environ.get("DERIVE_TO")
     return create_app(
         Service(
             graph=load(),
             hybrid=retriever(),
             verifier=os.environ.get("VERIFIER") == "1",
+            outbox=ToWebhook(destino) if destino else None,
         )
     )
