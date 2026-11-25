@@ -1,0 +1,81 @@
+"""Corre los casos escritos a mano contra el sistema entero y reporta.
+
+Veinte líneas que llaman y tabulan, como manda la regla 9: lo que decide
+—cargar, validar y puntuar— vive en `src/evaluation/real_cases.py` y
+lleva tests. Acá está lo que necesita grafo y modelos, que es lo que no
+se puede testear.
+
+    make check-casos-reales
+"""
+
+from __future__ import annotations
+
+import sys
+from collections import Counter
+from pathlib import Path
+
+sys.path.insert(0, "src")
+
+from answer import retriever  # noqa: E402
+from evaluation.real_cases import PASA, RealCase, check, load  # noqa: E402
+from evaluation.scoring import sheets_of  # noqa: E402
+from graphs.flow import run  # noqa: E402
+from kg.build import load as load_graph  # noqa: E402
+from kg.ficha import Case  # noqa: E402
+
+CASOS = Path("data/evaluation/casos_reales.jsonl")
+
+
+def ran(case: RealCase, graph, hybrid) -> tuple[str, str | None, str | None]:  # noqa: ANN001
+    """Lo que el directivo recibe: el veredicto **de la política**.
+
+    `state.verdict` y no `answer.verdict`: el segundo lo arma `resolve`
+    con la evidencia que tiene ahí, y el recorrido lo recalcula después
+    con lo que agregó el Verificador. El que se muestra es el del
+    recorrido, así que es el que hay que puntuar.
+    """
+    state = run(Case(asked=case.pregunta, escalafon=case.escalafon), graph, hybrid, ask=False)
+    ficha = state.answer.ficha if state.answer else None
+    titulos = sheets_of(graph, ficha.supports) if ficha else {}
+    dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
+    return state.verdict.outcome, (next(iter(titulos), None) if titulos else None), dias
+
+
+def main() -> int:
+    casos = load(CASOS)
+    graph, hybrid = load_graph(), retriever()
+    cuenta: Counter[str] = Counter()
+    circulares = 0
+
+    print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero\n")
+    for case in casos:
+        outcome, licencia, dias = ran(case, graph, hybrid)
+        resultado = check(case, outcome, licencia, dias)
+        cuenta[resultado] += 1
+        circulares += case.circular and resultado == PASA
+        marca = "  ok  " if resultado == PASA else f" {resultado} "
+        print(f"  [{marca:^22}] {case.pregunta[:62]}")
+        if resultado != PASA:
+            esperado = case.licencia or case.dato or "que no conteste"
+            print(f"       esperaba {esperado!r}")
+            print(f"       obtuvo   {outcome!r}" + (f" · {licencia!r}" if licencia else ""))
+
+    pasan = cuenta[PASA]
+    print(f"\n  pasan {pasan} de {len(casos)}")
+    for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
+        if etiqueta != PASA:
+            print(f"    {n:3}  {etiqueta}")
+    if circulares:
+        print(
+            f"\n  `[!]` {circulares} de los {pasan} que pasan tienen la expectativa sacada de "
+            "`licencias.json`,\n        que es el archivo que el sistema también lee: prueban que "
+            "la consulta llegue\n        a la hoja correcta, no que la hoja esté bien parseada."
+        )
+    # Informa y no corta, como `verify-corpus`: hoy casi todos fallan y un
+    # objetivo que nunca puede pasar enseña a ignorarlo. Se pone en 0 el
+    # día que la lista esté verde.
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

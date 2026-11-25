@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus harvest-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism run-api run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism check-casos-reales run-api run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -109,6 +109,13 @@ verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salg
 		&& echo "determinista: dos corridas, el mismo byte" \
 		|| (echo "NO DETERMINISTA: las dos corridas difieren"; exit 1)
 	@rm -f /tmp/determinismo-1.jsonl
+
+# Los casos escritos a mano, en el registro en que pregunta una persona.
+# No es una métrica: es la red de regresión. Informa y no corta, como
+# `verify-corpus`, porque hoy casi todos fallan y un objetivo que nunca
+# puede pasar enseña a ignorarlo.
+check-casos-reales: build-graph  ## Corre los casos a mano contra el recorrido entero
+	PYTHONPATH=src uv run python scripts/casos_reales.py
 
 # --- comprobar ----------------------------------------------------------
 

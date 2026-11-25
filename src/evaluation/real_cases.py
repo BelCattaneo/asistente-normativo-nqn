@@ -1,0 +1,124 @@
+"""Casos escritos a mano, en el registro en que pregunta una persona.
+
+**Por qué existen, si ya hay 100 casos.** Los 100 salen del grafo y sus
+preguntas son texto copiado de la hoja del Manual: §M21 §F lo advirtió y
+§M25 lo cuantificó —el acierto va del **33% cuando la pregunta no comparte
+una palabra** con la hoja al 89% cuando copia más de la mitad—. Medir con
+ellos dice cómo le va al sistema con preguntas que nadie hace.
+
+**Y por qué no alcanza el barrido.** `scripts/sweep.py` llama a `resolve()`
+y ahí termina; el producto sigue por el Verificador y la **política**, que
+es quien decide si emite, pregunta o se abstiene. Medido: de los 52
+aciertos que el barrido cuenta, **23 no llegan al directivo** porque la
+política se interpone. Estos casos corren el recorrido entero y leen
+`state.verdict`, que es lo que la persona ve.
+
+Esto **no es una métrica**: es una red de regresión. No produce un
+porcentaje para el informe, produce una lista de qué se rompió.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+#: Los tres desenlaces que un caso puede esperar. Cerrado a propósito: un
+#: `espera` que no esté acá es un error de tipeo en el archivo, y dejarlo
+#: pasar haría que el caso no se chequee y el set parezca más verde.
+RESPONDE, PREGUNTA, ABSTIENE = "responde", "pregunta", "abstiene"
+EXPECTATIVAS = (RESPONDE, PREGUNTA, ABSTIENE)
+
+#: Qué puede traer un caso. Una clave que no esté acá se rechaza en vez de
+#: ignorarse: es la misma regla que `data/transcriptions/celdas.json`, y
+#: existe porque un campo mal tipeado que se ignora en silencio es un
+#: chequeo que no corre.
+CLAVES = {"pregunta", "espera", "licencia", "dias", "dato", "escalafon", "fuente"}
+
+#: Marca de que la expectativa salió del **mismo archivo que lee el
+#: sistema**. Un caso así prueba que la consulta llegue a la hoja correcta
+#: y que la política decida bien —que es donde falla hoy— pero **no** que
+#: la hoja esté bien parseada: si el OCR leyó mal los días, el sistema y
+#: la expectativa se equivocan juntos. El reporte los cuenta aparte.
+CIRCULAR = "licencias.json"
+
+PASA = "pasa"
+NO_RESPONDE = "NO RESPONDE"
+LICENCIA_EQUIVOCADA = "LICENCIA EQUIVOCADA"
+DIAS_DISTINTOS = "DIAS DISTINTOS"
+NO_PREGUNTA = "NO PREGUNTA"
+NO_ABSTIENE = "NO ABSTIENE"
+
+
+@dataclass(frozen=True)
+class RealCase:
+    """Una pregunta y lo que tiene que pasar cuando se la hacen."""
+
+    pregunta: str
+    espera: str
+    fuente: str
+    licencia: str | None = None
+    dias: str | None = None
+    dato: str | None = None
+    escalafon: str | None = None
+
+    @property
+    def circular(self) -> bool:
+        """Si la expectativa salió del archivo que el sistema también lee."""
+        return self.fuente.startswith(CIRCULAR)
+
+
+def load(path: Path) -> list[RealCase]:
+    """Los casos del archivo, validados.
+
+    Falla al cargar y no al correr: un caso mal escrito tiene que romper
+    antes de que alguien lea un reporte que lo salteó.
+    """
+    casos: list[RealCase] = []
+    for numero, linea in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+        if not linea.strip():
+            continue
+        crudo = json.loads(linea)
+        if sobran := set(crudo) - CLAVES:
+            raise ValueError(f"línea {numero}: claves que no son del formato: {sorted(sobran)}")
+        if crudo.get("espera") not in EXPECTATIVAS:
+            raise ValueError(
+                f"línea {numero}: `espera` es {crudo.get('espera')!r} y tiene que ser "
+                f"uno de {EXPECTATIVAS}"
+            )
+        if not crudo.get("fuente"):
+            raise ValueError(
+                f"línea {numero}: falta `fuente`. De dónde salió la respuesta esperada "
+                "es la diferencia entre un test y una tautología"
+            )
+        if crudo["espera"] == RESPONDE and not crudo.get("licencia"):
+            raise ValueError(f"línea {numero}: `responde` sin decir qué licencia se espera")
+        if crudo["espera"] == PREGUNTA and not crudo.get("dato"):
+            raise ValueError(f"línea {numero}: `pregunta` sin decir qué dato se espera que pida")
+        casos.append(RealCase(**crudo))
+    if not casos:
+        raise ValueError(f"{path} no tiene un solo caso: el reporte saldría verde sin mirar nada")
+    return casos
+
+
+def check(case: RealCase, outcome: str, licence: str | None, days: str | None) -> str:
+    """Qué gana este caso, dado lo que el sistema efectivamente hizo.
+
+    Toma el desenlace ya extraído y no el estado del recorrido, para que
+    esto se pueda testear sin grafo ni modelos. Quién lo extrae es
+    `scripts/casos_reales.py`, que es el que sí los necesita.
+    """
+    if case.espera == ABSTIENE:
+        return PASA if outcome != "emitir" else NO_ABSTIENE
+    if case.espera == PREGUNTA:
+        return PASA if outcome == "pedir_dato" else NO_PREGUNTA
+    if outcome != "emitir":
+        return NO_RESPONDE
+    if (licence or "").strip().upper() != (case.licencia or "").strip().upper():
+        return LICENCIA_EQUIVOCADA
+    # Subcadena y no igualdad: los días vienen de un escaneo de 1995 y la
+    # hoja escribe «PIAR Noventa (90) días divididos en dos períodos». Lo
+    # que se fija es el número, que es lo que el directivo necesita.
+    if case.dias and case.dias not in (days or ""):
+        return DIAS_DISTINTOS
+    return PASA
