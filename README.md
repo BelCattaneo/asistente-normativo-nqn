@@ -490,3 +490,39 @@ La sección se escribió dos veces: la primera concluyó lo contrario midiendo c
 de 3B. El error no fue de cálculo — fue medir una técnica con el componente del que depende puesto
 en su peor valor, y la corrección es el hallazgo. Las 168 generaciones de los tres modelos están
 versionadas en `data/interim/hyde/`, así que `make measure-hyde` corre sin ollama.
+
+### De §M18 en adelante: el entregable, no el recuperador
+
+Las de arriba miden **etapas**. De §M18 en adelante lo que se mide es **lo que el directivo recibe**,
+y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle en `docs/ESTADO.md`:
+
+| | |
+|---|---|
+| §M18 | el set de 100 casos, y lo que el andamio de 42 estaba tapando: **38 de sus 42 preguntas eran de la forma más fácil** |
+| §M19 | el punto de operación —reordenador, 5 pasajes, `e5-base`— y tres decisiones que el criterio viejo había torcido |
+| §M20 | **el puntaje mismo, que era lo único sin tests.** Aceptaba la hoja del otro escalafón como acierto |
+| §M21 | una revisión externa, y qué sobrevivió a verificarla: una de sus críticas **falsificó un número nuestro** |
+| §M22 | el entregable medido por primera vez, y una abstención que es una decisión y no una falla |
+| §M23 | por qué la ficha salía a medias, y que **no era el recuperador** |
+| §M24 | las 42 abstenciones, una por una. **«Sin hoja» nunca significó que el Manual no documente la licencia** |
+| §M25 | 108 casos para el 81% del grafo, y **cuánto copia la pregunta medido como variable**: del 33% sin copiar nada al 89% copiando la mitad |
+| §M26 | `resolver_circuito()` **no se construye**, y por qué eso vale más que construirla |
+| §M27 | la política gobierna, y lo primero que midió fue **contra sí misma** |
+| §M28 | el Verificador, y el único lugar donde un LLM gana algo. **Seis cosas que el plan pedía no sobrevivieron** |
+| §M29 | el orden de las 11 reglas, y dos señales que **a propósito** no se alimentan |
+| §M30 | MCP queda afuera: el ataque del que defiende ya es imposible acá, verificado por AST |
+| §M31 | las cuatro métricas de la rúbrica que estaban computadas y **sin nombre** |
+| §M32 | **la tesis, medida**: recuperar la estructura vale la mitad del contexto a igual recall |
+| §M33 | el set de evaluación estaba viejo, y **la guarda que lo encontró es la de `#44`** |
+| §M34 | el guardia de inyección: **el canal era el protocolo, no el corpus** |
+| §M35 | el reordenador **pisaba** el orden tejido, y la configuración que teníamos era la peor de las tres |
+| §M36 | revisión de seguridad: cinco riesgos, **y el primero ya estaba advertido en §F** |
+
+**Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas. No es una
+anécdota: es el resultado metodológico que el informe lleva adelante, porque en siete de esas once la
+primera versión del número decía lo contrario de la segunda.
+
+`[!]` **Y un número de este README puede quedar viejo igual.** Los titulares de §M31 estuvieron cuatro
+días desactualizados sin que nada los contradijera a la vista: lo que los delató fue **volver a correr
+el barrido**, no releerlos. Para cualquier cifra que importe, la fuente es `docs/ESTADO.md` y el
+comando es `make sweep`.
