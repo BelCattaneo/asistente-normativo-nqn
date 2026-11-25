@@ -45,18 +45,6 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-#: Cómo entra la opinión del reordenador. **Está acá para medirse**
-#: (#71), no para que un llamador la configure:
-#:
-#:   "fuse"     el ranking del reordenador se funde con el orden tejido
-#:              por posición, con el mismo RRF que une los dos brazos
-#:   "replace"  el puntaje reemplaza el orden tejido — lo de antes de #71
-#:   "off"      no se reordena
-#:
-#: Cuando la medición elija uno, los otros dos se borran (regla 4: nada es
-#: provisorio para siempre).
-REORDER = "fuse"
-
 #: The dense arm. Asymmetric, and the prefixes are part of it, so they
 #: travel together: a name without its prefixes is an invitation to use it
 #: wrong.
@@ -493,14 +481,8 @@ class Hybrid:
         top: int = 10,
         window: int = WINDOW,
         keep: Callable[[dict], bool] | None = None,
-        rerank: str = REORDER,
     ) -> list[Retrieved]:
         """Both arms, fused, woven, reordered, and cut to `top`.
-
-        `rerank` says **how** the reranker's opinion enters, and its three
-        values exist to be measured against each other (#71), not as
-        configuration a caller tunes — cuando la medición elija uno, los
-        otros dos se borran.
 
         `keep` is a predicate on a record, and each arm takes its top
         `PER_ARM` **from inside** what the predicate allows — it is not a
@@ -535,22 +517,33 @@ class Hybrid:
         if not order:
             return []
 
-        if self.reranker is not None and rerank != "off":
+        if self.reranker is not None:
             pairs = [(question, self.records[i]["text"]) for i in order]
             scores = self.reranker.predict(pairs)
             said = dict(zip(order, (float(s) for s in scores), strict=True))
-            by_score = sorted(order, key=lambda i: -said[i])
-            if rerank == "replace":
-                # Lo de antes: el puntaje **reemplaza** el orden tejido.
-                ranked = [(i, said[i]) for i in by_score]
-            else:
-                # `fuse` por posición, que es lo que este módulo ya decidió
-                # para los dos brazos y por la misma razón: el logit del
-                # cross-encoder es una tercera escala sin unidades, y
-                # dejarla pisar el orden tejido es lo que `fuse` dice que
-                # no se hace. El orden tejido va primero porque `fuse` no
-                # es simétrico y gana los empates (#71).
-                ranked = [(i, said[i]) for i in fuse(order, by_score)]
+            # **Fundido por posición, no reemplazado por el puntaje** —
+            # `fuse` da la razón tres funciones más arriba: BM25 y el denso
+            # no se pueden sumar porque sus escalas no tienen unidades
+            # comunes. El logit del cross-encoder es una tercera escala sin
+            # unidades, así que dejarlo pisar el orden fundido y tejido es
+            # exactamente lo que ese razonamiento prohíbe, y hasta #71 era
+            # lo que este método hacía.
+            #
+            # Medido sobre los 100 casos, aciertos de ficha:
+            #
+            #   reemplazando   52   titulo 42 · nota 3 · documento  7
+            #   fundiendo      57   titulo 41 · nota 5 · documento 11
+            #   sin reordenar  55   titulo 42 · nota 5 · documento  8
+            #
+            # Fundir cuesta **un** caso de la forma literal —la ganancia
+            # que §M19 midió se conserva— y baja «sin entrada en el grafo»
+            # de 15 a 4. Y que fundir gane a no reordenar dice que el
+            # reordenador aporta; que reemplazar pierda contra no
+            # reordenar dice que dejarlo mandar destruía más que eso.
+            #
+            # El orden tejido va primero porque `fuse` no es simétrico y
+            # el primero gana los empates.
+            ranked = [(i, said[i]) for i in fuse(order, sorted(order, key=lambda i: -said[i]))]
         else:
             ranked = [(i, None) for i in order]
 

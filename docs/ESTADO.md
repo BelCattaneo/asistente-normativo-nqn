@@ -2099,6 +2099,56 @@ documento  33->34  0.29 -> 0.37         0.45 -> 0.44      <- lo que cambio
 
 ---
 
+### M35 — El reordenador pisaba el orden tejido, y la configuración que teníamos era la peor de las tres
+
+`[!]` **Lo encontró una pregunta, no una medición.** «¿Cómo puede ser que un RAG no identifique por cercanía de embeddings un *se casa* de un *matrimonio*?» El embedder sí lo identifica: ante *«un docente se casa, cuántos días le corresponden»*, el brazo denso trae **en el puesto 1** `provision:ANEXO_II:6:g` —*«g) Matrimonio: — Del agente: diez (10) días laborables»*—, con nodo en el grafo. El léxico trae 6 de 8 páginas cosechadas sin nodo.
+
+El fallo estaba después:
+
+```
+brazo denso      puesto 1      <- lo encuentra perfecto
+brazo lexico     no aparece
+tras la fusion   puesto 5
+tras el tejido   puesto 3      <- adentro de la ventana de 30
+search(top=5)    NO ESTA       <- lo saca el reordenador
+```
+
+`[v]` **Y no era un bug: era el método contradiciendo su propia razón escrita.** `fuse` dice, como su motivo de existir:
+
+> *«Por posición y no por puntaje **a propósito**: BM25 devuelve una suma no acotada y el denso un coseno en [−1,1]. **No hay forma honesta de sumarlos**, y toda normalización contrabandea un supuesto sobre sus distribuciones. **Las posiciones no tienen unidades.»**
+
+Y tres etapas después, `search` hacía exactamente eso: tomaba el logit del cross-encoder —una **tercera** escala sin unidades— y ordenaba solo por él, descartando el orden fundido y tejido entero. Dos floats nunca empatan, así que el desempate estable de Python nunca actuaba y la posición se perdía por completo.
+
+`[m]` **Por qué el reordenador acierta en un caso y arruina el otro:**
+
+| consulta | puntaje máximo | positivos | dónde queda el objetivo |
+|---|---|---|---|
+| `LICENCIA POR MATRIMONIO DEL AGENTE` | **+1,634** | 3 de 30 | **2º**, con +0,363 |
+| *«un docente se casa, cuántos días…»* | **−0,120** | **0 de 30** | 8º, con −2,395 |
+
+**Sabe cuándo sabe.** Con el título literal produce puntajes positivos y pone el objetivo segundo — es la ganancia que §M19 midió. Con la pregunta coloquial puntúa los 30 candidatos en negativo —no reconoce nada como relevante— y aun así emite un orden, con 1,1 de separación entre el primero y el objetivo. Ese orden es ruido, y pisaba un tejido donde el objetivo estaba tercero.
+
+`[m]` **Las tres configuraciones, sobre los 100 casos, partidas por forma** —partidas porque un promedio sobre un set que es 48% de la forma literal es lo que escondió esto durante diez mediciones:
+
+```
+modo            titulo  nota  documento   TOTAL   sin entrada
+reemplazando       42     3          7      52         15
+fundiendo          41     5         11      57          4
+sin reordenar      42     5          8      55          1
+```
+
+**La configuración que teníamos era la peor de las tres.** Fundir gana 5 aciertos netos, cuesta **un** caso de la forma literal —o sea que lo de §M19 se conserva— y baja «sin entrada en el grafo» de 15 a 4.
+
+Y el orden de los tres números es el diagnóstico: **fundir (57) > no reordenar (55)** dice que el reordenador aporta de verdad; **reemplazar (52) < no reordenar (55)** dice que dejarlo mandar destruía más de lo que sumaba. Apagarlo habría sido tirar información; el problema era *cómo* entraba.
+
+`[!]` **§M19 queda corregida, no reescrita.** Su conclusión —«el reordenador parte a la mitad las fichas equivocadas»— es cierta para la forma en que se midió. Lo que no se midió es que el mecanismo por el que se aplicaba costaba 5 aciertos netos en las otras dos formas. Es la **décima** vez que la métrica decide la conclusión.
+
+`[v]` **El arreglo no tiene números mágicos**: el ranking del reordenador se funde con el orden tejido usando el mismo `fuse`, que ya existía y ya estaba justificado para exactamente este problema. El orden tejido va primero porque `fuse` no es simétrico y el primero gana los empates — y eso tiene su test, porque con dos candidatos el empate es exacto y la decisión era mía y estaba sin defender. 4 de 4 mutantes muertos.
+
+`[v]` **Y una guarda que ya había pagado dos veces.** Escribiendo los tests volví a armar un corpus donde el término buscado estaba en la mitad de los documentos: BM25 le da IDF cero, `lexically` descarta el puntaje cero y `search` devuelve **vacío**, así que un test sobre el orden pasa o falla por una razón que no es la suya. Lo había documentado en un comentario y caí igual. Ahora es `buscar()`, que afirma que la búsqueda devolvió algo — un comentario no es una guarda.
+
+---
+
 ### M34 — El guardia de inyección: el canal era el protocolo, no el corpus
 
 `[v]` **El modelo que la cátedra usa no se puede bajar.** `Teoria2/Codigo/laboratorio_seguridad/injection_guard.py` monta `meta-llama/Llama-Prompt-Guard-2-86M` con umbral 0,5. Verificado contra el Hub: **`gated=manual`** —hay que pedir acceso y que lo aprueben a mano—, y su middleware cuelga de `AgentMiddleware` de langchain, que este proyecto no usa. Así que el guardia hubo que pensarlo, no copiarlo.

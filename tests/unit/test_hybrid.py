@@ -557,28 +557,26 @@ def test_the_reranker_does_not_discard_the_woven_order():
     records = corpus_of(*[("a", f"licencia {i}") for i in range(5)])
     arriba = buscar(Dense(records, dense_order=[], reranker=None), top=5)[0].record["text"]
 
-    # El reordenador lo odia: le da el peor puntaje de los cinco.
+    # El reordenador lo odia: le da el peor puntaje de los cinco, y por
+    # un margen enorme contra un pelotón apretado — que es la forma que
+    # el caso real tiene (30 candidatos entre -0,12 y -8,5).
     peor_el_primero = Flat([-9.0, -1.0, -1.1, -1.2, -1.3])
     fundido = buscar(
-        Dense(records, dense_order=[], reranker=peor_el_primero), top=3, rerank="fuse"
+        Dense(records, dense_order=[], reranker=peor_el_primero), top=3
     )
-    reemplazado = buscar(
-        Dense(records, dense_order=[], reranker=peor_el_primero), top=3, rerank="replace"
-    )
-    assert arriba in [f.record["text"] for f in fundido], "el fundido lo tiró igual"
-    assert arriba not in [f.record["text"] for f in reemplazado], (
-        "el reemplazo no lo tiró: el test no distingue las dos conductas"
+    assert arriba in [f.record["text"] for f in fundido], (
+        "el reordenador tiró lo que el tejido había puesto primero"
     )
 
 
-def test_turning_the_reranker_off_leaves_the_woven_order_untouched():
+def test_without_a_reranker_the_woven_order_is_what_comes_out():
+    """`Hybrid` lo deja apagado por omisión y `retriever()` lo prende: las
+    dos formas tienen que ser legibles, y sin reordenador lo que sale es
+    exactamente el orden que la fusión y el tejido produjeron."""
     records = corpus_of(*[("a", f"licencia {i}") for i in range(4)])
     sin = buscar(Dense(records, dense_order=[], reranker=None), top=4)
-    apagado = buscar(
-        Dense(records, dense_order=[], reranker=Backwards()), top=4, rerank="off"
-    )
-    assert [f.record["text"] for f in sin] == [f.record["text"] for f in apagado]
-    assert all(f.score is None for f in apagado)
+    assert all(f.score is None for f in sin)
+    assert [f.rank for f in sin] == [1, 2, 3, 4]
 
 
 def test_without_a_reranker_the_score_is_none_and_not_a_zero():
@@ -608,3 +606,29 @@ def test_search_never_returns_a_record_the_filter_excluded():
 def test_search_returns_at_most_top_even_when_the_window_is_wider():
     records = corpus_of(*[("a", f"licencia {i}") for i in range(8)])
     assert len(Dense(records, dense_order=[]).search("licencia", top=3, window=8)) == 3
+
+
+def test_the_woven_order_wins_the_ties_and_not_the_reranker():
+    """`fuse` **no es simétrico**: lo dice su propio docstring, y el primer
+    argumento gana los empates porque el dict conserva el orden de
+    inserción y `sorted` es estable.
+
+    Con dos candidatos, el tejido diciendo [A, B] y el reordenador
+    prefiriendo B, los dos suman `1/61 + 1/62` y empatan **exactamente**.
+    Cuál gana es la diferencia entre `fuse(order, por_puntaje)` y
+    `fuse(por_puntaje, order)`, y es una decisión, no un detalle: con el
+    tejido primero, un reordenador sin opinión —el caso de #71, donde los
+    30 puntajes están dentro de 8 décimas— no mueve nada.
+    """
+    records = corpus_of(("a", "licencia una"), ("a", "licencia otra"))
+    solo = buscar(Dense(records, dense_order=[], reranker=None), top=2)
+    tejido = [f.record["text"] for f in solo]
+
+    # El reordenador prefiere al segundo del tejido, por poco.
+    prefiere_al_segundo = Flat([-1.0, -0.9])
+    fundido = buscar(
+        Dense(records, dense_order=[], reranker=prefiere_al_segundo), top=2
+    )
+    assert [f.record["text"] for f in fundido] == tejido, (
+        "el reordenador ganó un empate que el orden tejido tenía que ganar"
+    )
