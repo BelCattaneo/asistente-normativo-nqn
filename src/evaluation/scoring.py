@@ -31,6 +31,7 @@ from dataclasses import dataclass
 
 from answer import Answer
 from kg.build import Graph
+from policies.gate import Outcome
 from rag.ingestion.record import LICENCE_FIELDS
 
 #: Right licence, wrong escalafón — its own verdict and not a plain miss.
@@ -243,3 +244,46 @@ def verdict_from_law(graph: Graph, answer: Answer, provision: str) -> str:
     if sheets_of(graph, answer.ficha.supports):
         return INVENTED
     return FROM_LAW
+
+
+# ----- los casos que esperan una pregunta ------------------------------
+#
+# 21 de los 100 casos no esperan una respuesta: esperan que el sistema
+# **pregunte**. Son los cuatro títulos que los dos escalafones documentan
+# —§M16 los midió, y en los cuatro difieren los días y la antigüedad—, y
+# el set se los manda **sin el escalafón** a propósito.
+#
+# Hasta acá se los puntuaba por su ficha, que es puntuar otra cosa: una
+# ficha correcta sobre un caso que había que repreguntar es una ficha de
+# una de las dos licencias, elegida sin saber cuál. El barrido lo decía
+# —«mide bien una pregunta que el caso nunca hizo»— y lo difería a que la
+# épica ④ pudiera preguntar. Ya puede.
+
+#: Preguntó, y por el dato que faltaba.
+ASKED = "pregunta lo que falta"
+#: Preguntó por otra cosa. Peor que no preguntar: manda al directivo a
+#: buscar un dato que no cambia la respuesta.
+ASKED_WRONG = "PREGUNTA OTRA COSA"
+#: **El peligroso.** Contestó un caso donde el escalafón decide, sin
+#: saberlo. §M16: en los cuatro títulos difieren los días y la
+#: antigüedad, así que contestar sin preguntar es acertar por azar.
+DID_NOT_ASK = "NO PREGUNTA — contesta igual"
+
+ASK_VERDICTS = (ASKED, ASKED_WRONG, DID_NOT_ASK, NO_ENTRY)
+
+
+def verdict_asking(answer: Answer, datum: str) -> str:
+    """Si el sistema pidió el dato que el caso esperaba que pidiera.
+
+    Lee **el veredicto de la política** y no la ficha: preguntar es una
+    decisión, y la ficha que se muestre al lado no la cambia. El plan lo
+    fija —«la ficha se muestra siempre, incluso cuando el veredicto es
+    abstenerse»— así que puntuar por la ficha mediría la otra mitad.
+    """
+    verdict = getattr(answer, "verdict", None)
+    if verdict is None or answer.entry is None:
+        return NO_ENTRY
+    gaps = tuple(verdict.evidence.decisive_gaps)
+    if verdict.outcome is not Outcome.ASK:
+        return DID_NOT_ASK
+    return ASKED if datum in gaps else ASKED_WRONG

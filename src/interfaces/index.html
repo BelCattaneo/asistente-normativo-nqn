@@ -7,9 +7,13 @@
 <style>
 :root{
   color-scheme: light;
-  --bg:#fbfaf8; --panel:#fff; --ink:#1a1a1a; --muted:#5f5f5f; --line:#e3e0da;
-  --accent:#8a5a2b; --accent-soft:#f3ece3; --code-bg:#f5f3ef;
-  --warn-bg:#fdf5f3; --warn-line:#c0392b; --ok-bg:#f2f8f4; --ok-line:#2d6a4f;
+  /* La identidad del CPE: navy, verde, lima, celeste y crema. */
+  --navy:#2e3f4f; --navy-soft:#3c5064; --verde:#7ab35c; --lima:#c9ec4b;
+  --celeste:#74c7e8; --crema:#f7f2e7;
+  --bg:#f7f2e7; --panel:#fff; --ink:#22303d; --muted:#5f7183; --line:#dcd6c8;
+  --accent:var(--verde); --accent-soft:#eef5e8; --code-bg:#f1ede1;
+  /* El cuerpo queda claro a propósito: una ficha son doce filas de texto
+     legal y sobre fondo oscuro se vuelve ilegible. El navy va arriba. */
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -17,40 +21,58 @@ body{background:var(--bg); color:var(--ink); margin:0;
      font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
      -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; height:100vh}
 
-/* Antes del primer turno la caja va al medio y no abajo: una conversación
-   vacía con el cursor en el pie es un formulario disfrazado. */
+header{background:var(--navy); color:#fff; padding:16px 20px; position:relative;
+       overflow:hidden}
+h1{font-size:17px; margin:0; letter-spacing:-.2px; font-weight:700; position:relative}
+h1 em{font-style:normal; color:var(--lima)}
+.sello{color:#b9c6d2; font-size:12px; margin:3px 0 0; position:relative}
+/* El motivo geométrico de la lámina, en CSS: cuartos de círculo y
+   cuadrados. Sin imágenes — la presentación puede ser en un aula sin
+   red, y hay un test que falla si algo sale a buscarse afuera. */
+.formas{position:absolute; top:0; right:0; height:100%; width:220px; display:flex;
+        opacity:.9}
+.formas i{display:block; width:25%; height:100%}
+.formas i:nth-child(1){background:
+  radial-gradient(circle at 100% 0, var(--verde) 68%, transparent 69%)}
+.formas i:nth-child(2){background:
+  radial-gradient(circle at 0 100%, var(--lima) 68%, transparent 69%)}
+.formas i:nth-child(3){background:var(--celeste)}
+.formas i:nth-child(4){background:
+  radial-gradient(circle at 0 0, var(--crema) 68%, transparent 69%)}
+@media (max-width:720px){ .formas{display:none} }
+
+.wrap{max-width:860px; margin:0 auto; width:100%}
+
 body.vacio #charla{display:flex; align-items:center; justify-content:center}
 body.vacio footer{border-top:0; background:transparent}
 body.vacio #turnos{text-align:center}
-.arranque h2{font-size:27px; font-weight:600; letter-spacing:-.5px; margin:0 0 6px}
+.arranque h2{font-size:28px; font-weight:700; letter-spacing:-.5px; margin:0 0 6px;
+             color:var(--navy)}
 .arranque p{color:var(--muted); margin:0 auto 20px; max-width:520px}
 .arranque .opciones{justify-content:center}
 #ayuda{max-width:620px; margin:18px auto 0; text-align:left; background:var(--panel);
-       border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-size:14px}
-#ayuda h3{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
-          margin:14px 0 6px}
-#ayuda h3:first-child{margin-top:0}
-#ayuda ul{margin:0; padding-left:18px; color:var(--muted)}
-#ayuda li{margin:3px 0}
-
-header{padding:14px 20px; border-bottom:1px solid var(--line); background:var(--panel)}
-.wrap{max-width:860px; margin:0 auto; width:100%}
-h1{font-size:17px; margin:0; letter-spacing:-.2px}
-.sello{color:var(--muted); font-size:12px; margin:3px 0 0}
+       border:1px solid var(--line); border-left:4px solid var(--verde);
+       border-radius:12px; padding:16px 18px; font-size:14px}
+#ayuda p{margin:0 0 10px}
+#ayuda p:last-child{margin:0}
 
 #charla{flex:1; overflow-y:auto; padding:24px 20px}
 .turno{margin-bottom:22px; display:flex}
 .turno.yo{justify-content:flex-end}
 .burbuja{max-width:92%; padding:13px 16px; border-radius:14px; border:1px solid var(--line);
          background:var(--panel)}
-.yo .burbuja{background:var(--accent-soft); border-color:#e0d3c2; border-bottom-right-radius:4px;
-             max-width:72%}
+.yo .burbuja{background:var(--navy); border-color:var(--navy); color:#fff;
+             border-bottom-right-radius:4px; max-width:72%}
+.yo .quien{color:#9fb3c4}
 .el .burbuja{border-bottom-left-radius:4px}
-.el .burbuja.emitir{background:var(--ok-bg); border-left:3px solid var(--ok-line)}
-.el .burbuja.pedir_dato{background:var(--accent-soft); border-left:3px solid var(--accent)}
-.el .burbuja.abstener_y_derivar{background:var(--warn-bg); border-left:3px solid var(--warn-line)}
+/* Verde cuando contesta, celeste cuando pregunta, navy cuando se
+   abstiene. **La abstención no es un error**: es el comportamiento que el
+   proyecto existe para tener, y pintarla de rojo diría lo contrario. */
+.el .burbuja.emitir{border-left:4px solid var(--verde); background:var(--accent-soft)}
+.el .burbuja.pedir_dato{border-left:4px solid var(--celeste); background:#eef7fb}
+.el .burbuja.abstener_y_derivar{border-left:4px solid var(--navy); background:#eef1f4}
 .quien{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
-       margin:0 0 6px}
+       margin:0 0 6px; font-weight:600}
 .burbuja p{margin:0 0 8px}
 .burbuja p:last-child{margin-bottom:0}
 .regla{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); margin-top:8px}
@@ -58,21 +80,22 @@ h1{font-size:17px; margin:0; letter-spacing:-.2px}
 table{border-collapse:collapse; width:100%; font-size:13.5px; margin:12px 0 4px;
       background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden}
 th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top}
-th{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
-   background:var(--code-bg)}
+th{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:#fff;
+   background:var(--navy); font-weight:600}
 tr:last-child td{border-bottom:0}
-td.col{white-space:nowrap; font-weight:600; width:1%}
+td.col{white-space:nowrap; font-weight:600; width:1%; color:var(--navy)}
 .cita{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,monospace;
       color:var(--muted); word-break:break-all}
 .vacio{color:var(--muted); font-style:italic}
 
 .opciones{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
 button{font:inherit; font-size:14px; padding:8px 15px; border:1px solid var(--line);
-       border-radius:18px; background:var(--panel); color:var(--ink); cursor:pointer}
-button:hover{border-color:var(--accent); color:var(--accent)}
+       border-radius:18px; background:var(--panel); color:var(--navy); cursor:pointer;
+       font-weight:500}
+button:hover{border-color:var(--verde); background:var(--accent-soft)}
 button[disabled]{opacity:.5; cursor:progress}
-button.fuerte{background:var(--accent); border-color:var(--accent); color:#fff}
-button.fuerte:hover{color:#fff; opacity:.9}
+button.fuerte{background:var(--verde); border-color:var(--verde); color:#fff; font-weight:600}
+button.fuerte:hover{background:#6ba34d; border-color:#6ba34d; color:#fff}
 
 details{margin-top:10px}
 summary{cursor:pointer; font-size:12.5px; color:var(--muted)}
@@ -85,13 +108,16 @@ form{display:flex; gap:10px; align-items:flex-end}
 textarea{flex:1; font:inherit; padding:10px 13px; border:1px solid var(--line);
          border-radius:11px; background:var(--bg); color:var(--ink); resize:none; min-height:44px;
          max-height:160px}
+textarea:focus{outline:2px solid var(--verde); outline-offset:1px; border-color:transparent}
 .pie{color:var(--muted); font-size:11.5px; margin:8px 0 0; text-align:center}
 </style>
 </head>
 <body class="vacio">
 
-<header><div class="wrap">
-  <h1>Asistente normativo — personal de escuelas de Neuquén</h1>
+<header>
+  <div class="formas"><i></i><i></i><i></i><i></i></div>
+  <div class="wrap">
+  <h1>Asistente normativo <em>·</em> personal de escuelas de Neuquén</h1>
   <p class="sello" id="sello">Toda respuesta cita el artículo que la sostiene.</p>
 </div></header>
 
