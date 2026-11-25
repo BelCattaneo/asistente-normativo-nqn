@@ -20,10 +20,23 @@ from answer import retriever  # noqa: E402
 from evaluation.real_cases import PASA, RealCase, check, load  # noqa: E402
 from evaluation.scoring import sheets_of  # noqa: E402
 from graphs.flow import run  # noqa: E402
+from interfaces.api import verifier_on  # noqa: E402
 from kg.build import load as load_graph  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 
 CASOS = Path("data/evaluation/casos_reales.jsonl")
+
+#: **Lo mismo que corre en producción, y no una conducta propia.**
+#:
+#: Este arnés nació con `ask=False` hardcodeado, y el día que §M39 prendió
+#: el Verificador por omisión pasó a medir una configuración que el
+#: producto no tiene. Es exactamente el defecto que `#82` le encontró al
+#: barrido —medir una capa antes de donde vive la experiencia— cometido
+#: acá horas después de escribirlo.
+#:
+#: Lee la misma variable que `interfaces.api.serve`, así que `VERIFIER=0`
+#: apaga las dos cosas a la vez y no se pueden desincronizar por descuido.
+VERIFICA = verifier_on()
 
 
 def ran(case: RealCase, graph, hybrid) -> tuple[str, tuple[str, ...], str | None]:  # noqa: ANN001
@@ -34,7 +47,7 @@ def ran(case: RealCase, graph, hybrid) -> tuple[str, tuple[str, ...], str | None
     con lo que agregó el Verificador. El que se muestra es el del
     recorrido, así que es el que hay que puntuar.
     """
-    state = run(Case(asked=case.pregunta, escalafon=case.escalafon), graph, hybrid, ask=False)
+    state = run(Case(asked=case.pregunta, escalafon=case.escalafon), graph, hybrid, ask=VERIFICA)
     ficha = state.answer.ficha if state.answer else None
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
@@ -47,7 +60,8 @@ def main() -> int:
     cuenta: Counter[str] = Counter()
     circulares = 0
 
-    print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero\n")
+    print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero"
+          f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     for case in casos:
         outcome, licencias, dias = ran(case, graph, hybrid)
         resultado = check(case, outcome, licencias, dias)

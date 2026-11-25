@@ -14,6 +14,7 @@ puede ver:
 """
 
 from dataclasses import dataclass
+from pathlib import Path
 
 import pytest
 from fastapi.testclient import TestClient
@@ -201,6 +202,39 @@ def test_the_verifier_is_on_by_default_because_it_halves_the_wrong_fichas():
 
     por_omision = next(f for f in fields(Service) if f.name == "verifier")
     assert por_omision.default is True
+
+
+def test_the_harness_and_the_product_read_the_same_switch():
+    """**La guarda de que el instrumento mida el producto.**
+
+    `scripts/casos_reales.py` nació con `ask=False` escrito a mano, y el
+    día que §M39 prendió el Verificador pasó a medir una configuración
+    que el producto no tiene — el mismo defecto que `#82` le encontró al
+    barrido, cometido horas después de escribirlo.
+
+    Ahora los dos llaman a `verifier_on()`. Esto fija que el arnés no
+    vuelva a decidirlo por su cuenta.
+    """
+    import ast
+
+    arbol = ast.parse(Path("scripts/casos_reales.py").read_text(encoding="utf-8"))
+    # Sobre el AST y no sobre el texto: el docstring de ese módulo **cuenta**
+    # que alguna vez tuvo `ask=False`, y un `in fuente` lo encuentra ahí y
+    # se pone rojo por una mención en prosa. Un chequeo que confunde el
+    # comentario con el código no es un chequeo.
+    fijos = [
+        n.lineno
+        for n in ast.walk(arbol)
+        if isinstance(n, ast.Call)
+        for kw in n.keywords
+        if kw.arg == "ask" and isinstance(kw.value, ast.Constant)
+    ]
+    assert not fijos, f"el arnés fija su propia configuración en la línea {fijos}"
+    assert "verifier_on" in {
+        n.id for n in ast.walk(arbol) if isinstance(n, ast.Name)
+    } | {
+        a.name for n in ast.walk(arbol) if isinstance(n, ast.ImportFrom) for a in n.names
+    }, "el arnés dejó de leer el interruptor del producto"
 
 
 def test_turning_the_verifier_off_takes_an_explicit_zero():

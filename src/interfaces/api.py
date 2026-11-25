@@ -28,6 +28,7 @@ leer. `ficha: null` significa «no se pudo construir», que es otra cosa.
 
 from __future__ import annotations
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -128,6 +129,22 @@ def in_spanish(reason: str) -> str:
     if hallado := _DISAGREE.fullmatch(reason):
         return IN_SPANISH[DISAGREE].format(n=hallado.group(1))
     return reason
+
+
+def verifier_on() -> bool:
+    """Si el Verificador consulta el modelo, leído del entorno.
+
+    **Una función y no dos lecturas de `os.environ`.** El arnés de casos
+    a mano tenía `ask=False` escrito a mano, y el día que §M39 prendió el
+    Verificador pasó a medir una configuración que el producto no tiene —
+    el mismo defecto que `#82` le encontró al barrido. Con esto no se
+    pueden desincronizar: `VERIFIER=0` apaga las dos cosas o ninguna.
+
+    `!= "0"` y no `== "1"`: prendido por omisión, y apagarlo pide
+    escribirlo. Una variable mal tipeada no puede apagar en silencio un
+    chequeo que parte a la mitad las fichas equivocadas.
+    """
+    return os.environ.get("VERIFIER") != "0"
 
 
 class Reply(BaseModel):
@@ -411,12 +428,11 @@ def serve() -> FastAPI:
     los tests de cualquier otra cosa lo pagan. `uvicorn` sabe llamar a una
     factory con `--factory`.
 
-    El Verificador se prende por entorno —`VERIFICADOR=1`— y no por
-    omisión, porque cuesta 5,4 GB de memoria y el recorrido entero corre
-    sin él (§M28).
+    El Verificador viene **prendido** y se apaga con `VERIFIER=0`
+    (§M39: parte a la mitad las fichas equivocadas, de 8 a 4 sobre 100
+    casos, al precio de una correcta). Sin `ollama` degrada solo, así que
+    prenderlo no obliga a tenerlo.
     """
-    import os
-
     from answer import retriever
     from interfaces.derivation import ToWebhook
     from kg.build import load
@@ -428,9 +444,7 @@ def serve() -> FastAPI:
         Service(
             graph=load(),
             hybrid=retriever(),
-            # `!= "0"` y no `== "1"`: prendido por omisión (§M39) y
-            # apagable explícitamente. Sin `ollama` degrada solo.
-            verifier=os.environ.get("VERIFIER") != "0",
+            verifier=verifier_on(),
             outbox=ToWebhook(destino) if destino else None,
         )
     )
