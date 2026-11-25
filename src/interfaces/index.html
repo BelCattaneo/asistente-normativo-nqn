@@ -131,6 +131,16 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
 /* El logo va embebido y no como archivo aparte: un aula sin red deja un
    logo roto, y el test de «nada de red» lo exige. Son 7 KB. */
 .lawal{height:17px; width:auto; display:block; opacity:.9}
+  /* Los tres puntos del indicador, desfasados. `prefers-reduced-motion`
+     lo apaga: una animación que no se puede desactivar es una barrera. */
+  .esperando i{display:inline-block; width:4px; height:4px; border-radius:50%;
+               background:var(--muted); margin-left:4px; animation:late 1.1s infinite ease-in-out}
+  .esperando i:nth-child(2){animation-delay:.18s}
+  .esperando i:nth-child(3){animation-delay:.36s}
+  @keyframes late{0%,70%,100%{opacity:.25; transform:translateY(0)}
+                  35%{opacity:1; transform:translateY(-3px)}}
+  @media (prefers-reduced-motion:reduce){ .esperando i{animation:none; opacity:.6} }
+
   /* Un reparo no es una nota al pie: es lo que puede estar mal en lo que
      el directivo está por firmar. Barra ámbar y arriba de la ficha. */
   .reparo{background:#fef7e5;border-left:4px solid #d08700;border-radius:0 8px 8px 0;
@@ -254,6 +264,20 @@ function vaciaYRepetida(ficha, razones) {
   if (Object.keys(ficha.fields || {}).length) return null;
   const motivos = new Set(Object.values(razones || {}));
   return motivos.size === 1 ? [...motivos][0] : null;
+}
+
+//: Un indicador que **se mueve**, porque un texto quieto no distingue
+//: «está pensando» de «se colgó» (`#79`). Y la espera es real: el
+//: reordenador suma ~1,5 s y con el Verificador prendido entra
+//: `gemma2:9b` encima.
+//:
+//: Tres puntos y no una barra de progreso: el sistema **no sabe** cuánto
+//: falta, y una barra que avanza sola es una afirmación falsa sobre algo
+//: que el directivo no puede verificar. Las etapas sí existen y se
+//: podrían mostrar de verdad, pero hoy llegan todas juntas al final —
+//: eso es el ticket del streaming, no éste.
+function esperar(texto) {
+  return `<p class="regla esperando">${escapar(texto)}<i></i><i></i><i></i></p>`;
 }
 
 function tabla(ficha, razones) {
@@ -388,7 +412,7 @@ function contesta(r) {
 
 async function preguntar(caso) {
   CASO = caso;
-  const esperando = turno("el", "Asistente", `<p class="regla">Buscando en la normativa…</p>`);
+  const esperando = turno("el", "Asistente", esperar("Buscando en la normativa"));
   try {
     const respuesta = await fetch("/consult", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -425,7 +449,7 @@ function entendido(dicho) {
 
 async function derivar(boton, caso) {
   boton.disabled = true;
-  const fila = turno("el", "Asistente", `<p class="regla">Derivando…</p>`);
+  const fila = turno("el", "Asistente", esperar("Derivando"));
   try {
     const respuesta = await fetch("/derive", {
       method: "POST", headers: { "Content-Type": "application/json" },

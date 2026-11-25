@@ -828,3 +828,21 @@ def test_the_interface_does_not_draw_twelve_rows_saying_the_same_thing(client):
     cuerpo = page[page.index("function tabla("):]
     cuerpo = cuerpo[: cuerpo.index("\n}")]
     assert "vaciaYRepetida" in cuerpo, "la tabla se dibuja sin preguntar si es toda igual"
+
+
+def test_the_interface_shows_something_that_moves_while_it_waits(client):
+    """**`#79`.** «Buscando en la normativa…» era texto quieto, y un texto
+    quieto no distingue «está pensando» de «se colgó». La espera es real:
+    el reordenador suma ~1,5 s (§M19) y con el Verificador prendido entra
+    `gemma2:9b` encima.
+
+    **Tres puntos y no una barra de progreso**: el sistema no sabe cuánto
+    falta, y una barra que avanza sola afirma algo que nadie puede
+    verificar.
+    """
+    page = client.get("/").text
+    assert "@keyframes" in page, "no hay una sola animación en toda la interfaz"
+    assert "function esperar" in page
+    assert "prefers-reduced-motion" in page, (
+        "una animación que no se puede desactivar es una barrera de accesibilidad"
+    )
