@@ -35,7 +35,8 @@ La tesis del informe conviene que sea la de §C3 y no «hicimos un asistente»: 
 | diagrama | `docs/architecture/arquitectura.html` §2, en SVG — las siete capas y el flujo entre ellas |
 | descripción | el mismo archivo, §3 a §9, una sección por capa |
 | alcance | §1 del mismo archivo: qué normativa entra, cuál se cosecha, cuál queda afuera |
-| falta | **el diagrama tiene el pipeline de recuperación al día pero el de agentes describe un diseño todavía no construido.** Hay que marcar en el informe qué capas están implementadas y cuáles son diseño |
+| lo que la página corrige de sí misma | **§6 y §7 llevan nota marcada**: el supervisor y MCP eran plan y la medición los descartó (§M28, §M30). El informe tiene que describir **lo construido** —dos agentes, tres nodos, ninguno coordinador— y puede usar el plan descartado como evidencia de método |
+| falta | nada de redacción. Las siete capas están construidas; la única que no cierra entera es la de seguridad, por el control de acceso (`#50`) |
 
 ### 3 · Implementación técnica: herramientas y módulos principales
 
@@ -48,16 +49,18 @@ La tesis del informe conviene que sea la de §C3 y no «hicimos un asistente»: 
 
 ### 4 · Evaluación: métricas de modelos, agentes y RAG
 
-La sección más fuerte y la más incompleta a la vez.
+La sección más fuerte, y ya no la más incompleta: las siete métricas de la rúbrica corren y **tres de ellas informan un resultado negativo**, que es lo que hay que animarse a escribir.
 
 | | |
 |---|---|
-| **RAG** | `ESTADO.md` §D, mediciones **M1 a M20**. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. Las que conviene nombrar: §M14 compone las dos mitades; §M15 descubrió que el escalafón general no tenía norma; **§M19 fija el punto de operación** (25 fichas erradas → 8 de 99, 85% de precisión, sin agregar una línea de modelo); y **§M20 es la auditoría del instrumento**, que encontró el puntaje aceptando la hoja del otro escalafón |
+| **RAG** | `ESTADO.md` §D, mediciones **M1 a M36**. Cada una con su método, su resultado y **su tabla de amenazas a la validez auditada una por una**. Las que conviene nombrar: §M14 compone las dos mitades; §M15 descubrió que el escalafón general no tenía norma; **§M19 fija el punto de operación** y **§M35 lo vuelve a abrir** —el reordenador pisaba el orden tejido, y las tres configuraciones dan tres informes distintos—; y **§M20 es la auditoría del instrumento**, que encontró el puntaje aceptando la hoja del otro escalafón |
+| **la tesis del proyecto, medida** | **§M32**: recuperar la estructura vale *la mitad del contexto a igual recall*, con el brazo crudo como control. Es lo que convierte «parseamos bien los PDF» en un resultado y no en una tarea |
 | **modelos** | §M3, §M4, §M5 (los dos cross-encoders) y §M10 (los cinco embedders). **Citar §M10 junto con §M19**: §M10 ordenó los embedders por separación controlada y §M19 los remidió contra lo que el sistema produce, dándolos vuelta. Las dos juntas **son** el hallazgo metodológico; §M10 sola afirma lo contrario de lo que el código hace |
 | **lo que la rúbrica pide por nombre** | lámina 43: `per_doc_cap`, citas `[source, p. X]`, Precision@k, Recall@k, nDCG, MRR. Lámina 44: la lista completa en seis familias, incluido `Weighted/RRF gain`, que §M11 reporta |
 | **agentes** | **épica ④ cerrada.** Tres tools deterministas con property-based tests (`src/tools/`), la política como 11 reglas declarativas con su orden medido (`src/policies/gate.py`, §M29), el grafo `Normativo → Verificador → Política` sin supervisor y con halting acotado (`src/graphs/`, §M28), y la respuesta fundada **sin modelo**. Dos ítems quedaron afuera con su número: `resolver_circuito` (§M26, 7 de 77 circuitos) y MCP (§M30, cero superficie de archivo que defender). **Lo que más vale contar: seis cosas que el plan pedía no sobrevivieron a medirlas** |
-| **la respuesta del LLM** | **vacío.** Faithfulness/Attribution, Hallucination rate, Abstención correcta y Citación correcta son de la lámina 44 y salen de #36 y #43 |
-| falta | las dos filas vacías, y el set de 70-80 preguntas de #36 del que salen |
+| **la respuesta del LLM** | **las cuatro están nombradas y corriendo** (§M31, `src/evaluation/rubric.py`): Context Recall, Citación correcta, Abstención correcta y Formato/contrato. Dos de ellas informan un resultado incómodo y hay que contarlo como tal: **Abstención correcta = 0 de 57 porque este set no la puede medir**, y **Formato/contrato = 100% porque `Ficha` se niega a construirse**, no porque el formato esté bien escrito |
+| **seguridad — el ítem 4** | §M34 (el guardia de inyección, con su control) y §M36 (la revisión entera: cinco riesgos, tres sin arreglar). **No tiene sección propia en el índice de la consigna**: va en Implementación técnica o en Arquitectura, y conviene decidirlo antes de escribir para que no quede repartido en las dos |
+| falta | **nada que medir; falta elegir.** §M31 está corregido al punto de operación de hoy, y ahí está el problema: los cuatro titulares valen distinto con el reordenador fundiendo (57 aciertos, 79% de precisión) que reemplazando (52, 87%). **El informe no puede publicar los dos** |
 
 Lo que conviene destacar de esta sección, porque es lo que no se ve en un informe corriente: **hay hallazgos que contradicen decisiones propias anteriores y están documentados como tales** — el lematizado que se retiró, el reordenador que no gana un caso en tres corridas, y el objetivo de medición mal definido que sobreestimaba todas las variantes (§M11).
 
@@ -68,21 +71,27 @@ Lo que conviene destacar de esta sección, porque es lo que no se ve en un infor
 | qué dejó cada etapa | `docs/architecture/epica-1.html` (el corpus: 1.670 registros, 86 licencias) y `epica-2.html` (el grafo: qué une y qué deja a la vista) |
 | el resultado que más vale | `epica-2.html` §3: cuántas hojas descansan en una norma que el corpus no tiene — se puede contar por primera vez |
 | el ejemplo punta a punta | **ya existe**: `src/answer.py` con `make measure-answer` devuelve la ficha completa con el pasaje por el que entró y lo que la clausura alcanzó (§M17). Para la presentación conviene uno que **acierta** y uno que **abstiene**, porque abstenerse bien es un resultado y no una falla |
+| el producto, que ahora se puede mostrar | `make run-api` y la interfaz: un chat donde el directivo escribe el caso en prosa y **el sistema pregunta lo que falta diciendo qué cambia sin ese dato**. Es la diferencia entre un pipeline y algo que un equipo directivo usa, y no estaba en este guion porque no existía |
+| el recorrido de un caso, paso por paso | `docs/architecture/mapa.html` — un caso real con el puesto del pasaje correcto en cada una de las ocho etapas. Es el mejor material para la sección, porque muestra el sistema **fallando** y explica por qué |
+| la abstención que cruza el borde | `src/interfaces/derivation.py`: cuando la política se abstiene, el aviso a Dirección de Personal con el caso, la regla y **el sello de vigencia**. Es el opcional de la consigna y es la respuesta a «¿y si no sabe?» |
 
 ### 6 · Conclusiones y posibles mejoras futuras
 
 | | |
 |---|---|
 | material | `ESTADO.md` §F: riesgos, preguntas sin responder, recorte de alcance y **mediciones pendientes** |
-| mejoras futuras concretas | §F «Mediciones pendientes»: HyDE y las estrategias de consulta de la lámina 28, la expansión por grafo, las métricas de agentes. Y en §E, el barrido de cinco embedders que se recortó y el tercer agente (Tramitador, épica ⑧) |
-| falta | **escribirla.** Es la única sección que es puramente de redacción, y conviene al final |
+| mejoras futuras concretas | §F «Mediciones pendientes»: query rewriting y decomposition (las otras dos de la lámina 28), darle nodos al Estatuto del Docente, y **Freshness**, que es la métrica del problema de vigencia y sigue sin medir. En §E, el barrido de cinco embedders que se recortó y el Tramitador (épica ⑧) |
+| mejoras futuras que son deuda y no idea | **`#50` control de acceso** —autorización durante la recuperación y no solo en el borde— y **`#51` event-sourcing con replay**, los dos de la épica ⑥ y los dos sin hacer. Y **los tres refuerzos de seguridad que §M36 deja diseñados y sin escribir**: lista blanca de esquema en el webhook, no persistir el texto de la consulta, redactar identificadores. Van acá con su razón, no omitidos |
+| **contestar desde la ley** | la mejora futura más grande y la menos visible: **231 de las 284 provisiones del grafo no tienen hoja**, así que el sistema las encuentra y las declina. §M24 dejó los casos y el scoring; falta el camino de respuesta. Es lo que haría que la herramienta sirva para la normativa de personal entera y no solo para lo que el Manual tabula |
+| falta | **escribirla.** Es la única sección puramente de redacción, y conviene al final |
 
 ### 7 · Planificación del equipo
 
 | | |
 |---|---|
-| material | `arquitectura.html` §13 «Plan: épicas y tareas», más los issues del repo con su estado |
-| falta | solo aplica si la entrega es grupal |
+| material | `arquitectura.html` §13 «Plan: épicas y tareas», y el estado real en `ESTADO.md` §«Las épicas ①–⑤ quedan cerradas» más la tabla de la épica ⑥ |
+| el tracker | 57 issues cerrados **con su evidencia escrita** y 14 abiertos: 5 del alcance condicional (épica ⑧), 5 de la entrega (épica ⑦) y 2 de deuda declarada (`#50`, `#51`) |
+| falta | solo aplica si la entrega es grupal. Si no lo es, el material igual sirve: la tabla de épicas con qué cerró cada una **es** la planificación ejecutada |
 
 ## Para la presentación de 15 minutos
 
@@ -96,10 +105,17 @@ Pide otra cosa que el informe: *«los resultados más relevantes»* y *«cómo l
 
 ## Lo que hay que haber hecho antes de escribirlo
 
-En orden de dependencia, no de esfuerzo:
+`[v]` **Los cuatro prerrequisitos de la versión anterior de esta lista están cerrados**: `#26` el filtro por escalafón, `#27` la expansión por grafo, `#36` el set derivado del corpus y `#43` las métricas de la rúbrica. Lo que queda no es construcción.
 
-1. **#26 y #27** — el filtro por escalafón y la expansión por grafo. Sin eso no hay ejemplo punta a punta (sección 5) ni medición del grafo (sección 4).
-2. **#36** — el set de 70-80 preguntas con etiqueta derivable. Es de donde salen todos los números definitivos de la sección 4.
-3. **Épica ④** — los agentes, sin los cuales media sección 4 queda vacía y el ítem 2 de la lámina 5 no está cumplido.
-4. **#43** — las nueve métricas de la lámina 44.
+1. **Decidir el punto de operación del reordenador** (§M35). No es una tarea de media hora de código: es elegir qué sistema se entrega, y de eso dependen los cuatro titulares de la sección 4. **Es lo único que bloquea escribir.**
+2. **Decidir dónde va la seguridad** en el índice de siete secciones que pide la consigna, porque el ítem 4 no tiene sección propia y partirlo entre Arquitectura e Implementación lo deja contado a medias.
+3. **Cerrar `#50` y `#51` como mejora futura con su razón escrita**, para que la sección 6 los nombre como deuda declarada y no aparezcan como huecos.
+
+Y una regla para escribirlo, que sale de haber corregido §M31 hoy: **todo número del informe se toma de `ESTADO.md` en el momento de escribirlo, no de memoria.** Los titulares de §M31 estaban cuatro días viejos y seguían pareciendo correctos porque nada los contradecía a la vista; lo que los delató fue volver a correr el barrido, no leerlos.
+
+## Lo que este guion no cubre y el informe sí necesita
+
+- **El producto.** Las siete secciones de la consigna no tienen un lugar obvio para «esto es lo que ve un directivo», y es lo que vuelve el trabajo aplicable. Va en Resultados, con capturas de la interfaz: el caso en prosa, la pregunta de un solo dato, la ficha con sus citas, y la derivación.
+- **El corpus como resultado y no como insumo.** 104 PDF escaneados de 1973 a 2026 convertidos en 1.667 pasajes citables es la mitad del trabajo del proyecto y en el índice de la consigna no tiene renglón. §M32 le da el número que lo vuelve un resultado: **la mitad del contexto a igual recall**.
+- **Que el alcance no es «licencias».** El corpus cubre derechos, deberes, régimen disciplinario, ingreso, estabilidad y egreso, los dos escalafones y 100 normas de RRHH. Lo que hoy se **tabula** son las licencias, porque es lo que el Manual tabula; lo que el sistema **encuentra** es mucho más, y 231 de las 284 provisiones del grafo son normativa sin hoja que hoy se encuentra y se declina (§M24).
 
