@@ -2204,6 +2204,51 @@ respuesta primero, eco después  -> (True,  'corresponde')   <- gana el eco
 
 **Un atacante puede suprimir una razón de abstención sobre su propia consulta, y lo que recibe lo sigue armando el grafo.** Eso es lo que se declara en el informe, y es la diferencia entre un riesgo acotado y uno desconocido.
 
+### M36 — Revisión de seguridad: cinco riesgos, y el primero ya estaba advertido acá
+
+`[v]` **Lo que está cubierto, con su evidencia** — conviene decirlo antes que lo que falta:
+
+| | cómo |
+|---|---|
+| validación de entradas | el contrato del dominio y no un `if`: `escalafon` es un `Literal` de dos valores, así que `"docente"` en minúscula muere en el contrato |
+| tamaño de entrada | `ASKED_AT_MOST = 2000`, sacado del dato — la consulta más larga del set son 200 caracteres |
+| inyección de prompt | §M34: entrada delimitada y declarada como dato, marcadores del protocolo rechazados, veredicto contradictorio = sin juicio |
+| XSS en la interfaz | las tres interpolaciones que no llaman `escapar` directo lo hacen por `.map(escapar)` o sobre filas ya escapadas |
+| superficie de archivos en tools | §M30, verificado por AST: ni `open`, ni `os`, ni `subprocess`, ni `urlopen` |
+| validación de salidas | `Ficha` se niega a construirse: 0 de 100 rechazos con el filtro de escalafón puesto, 11 sin él |
+
+`[!]` **① Datos de salud en texto plano, en disco. Y §F lo había advertido.** El registro de derivaciones guarda la consulta **tal como el directivo la escribió**. Verificado corriéndolo:
+
+```json
+{"asked": "una docente con cancer de mama necesita licencia, DNI 20123456", …}
+```
+
+§F riesgo 2 lo tiene escrito desde antes de que esto existiera: *«El `Art. 4°` son licencias por enfermedad, largo tratamiento, maternidad. Loguear casos reales implica guardar datos de salud de docentes identificables. **O no se persiste el contenido de los casos, o se anonimiza antes de escribir. Esto ES el ítem de seguridad**, no un detalle suyo.»* El `ToLedger` de §M34 hace exactamente lo que esa nota advertía. Que el archivo esté gitignoreado no es protección.
+
+`[v]` **② `urlopen` acepta `file://`.** Verificado empíricamente: `urllib.request.urlopen("file:///…")` lee el archivo local. `ToWebhook` no valida el esquema de `DERIVE_TO`, así que un destino mal configurado —o puesto por otro— convierte la salida del sistema en una lectura de disco, o en un POST a cualquier host interno.
+
+`[v]` **③ Cero autenticación.** Medido: **0** referencias a `Depends`, `api_key` o `Authorization` en `interfaces/api.py`. Quien alcance el puerto consulta y **deriva**, o sea que puede disparar la acción que cruza el borde. Hoy lo salva que `make run-api` bindea a `127.0.0.1`, pero eso vive en el Makefile y no en el código: `serve()` no controla el host.
+
+`[i]` **④ Sin límite de frecuencia.** El tamaño está acotado; la frecuencia no. Cada consulta cuesta un embedding más 30 pares de cross-encoder.
+
+`[i]` **⑤ Lo que sale, sale entero.** El aviso al webhook lleva la consulta textual. Es el propósito —derivar a una persona— pero significa que todo lo que un directivo escriba va al endpoint configurado.
+
+**Los refuerzos, por costo**, en el orden en que conviene hacerlos:
+
+```
+1  lista blanca de esquema en ToWebhook (solo http/https)        3 líneas
+2  no persistir el texto en el registro: guardar regla, nodos    ~1 h
+   y un digest; el texto va al webhook, que es quien lo necesita
+3  redactar números de documento antes de escribir o enviar      ~1 h
+4  token de entorno en /derive: leer es gratis, actuar no        ~30 min
+5  bindear a 127.0.0.1 desde el código, no desde el Makefile     15 min
+6  límite de frecuencia en proceso                               ~30 min
+```
+
+`[!]` **El 3 no se puede hacer sin medirlo primero.** DNI y CUIL son patrones regulares, pero el texto legal está lleno de números —decretos `1429/73`, resoluciones `0411/26`, artículos, conteos de días— y un patrón que los pise borra la respuesta. La regla 6bis ya cobró esto una vez: el heurístico de auditoría dio **32 falsos positivos de 35**. La medición que corresponde —aplicar cada patrón candidato a los 1.667 pasajes y contar— **quedó sin correr**. Y nombres no se intentan: ahí un heurístico es peor que nada.
+
+`[i]` **Dos cosas que esta revisión no mira**, y conviene que no se lean como «revisadas»: vulnerabilidades en las dependencias (no se corrió ningún escaneo) y la exposición de `ollama`, que no se revisó.
+
 ---
 
 ## Las épicas ①–⑤ quedan cerradas
