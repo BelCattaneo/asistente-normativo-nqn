@@ -130,12 +130,16 @@ que viene, ¿cuántos días le corresponden?»— y si falta un dato el sistema 
 cambia sin él**, en una línea, en vez de pedirle que llene un campo. La ficha aparece recién cuando
 hay algo fundado que mostrar, con la cita al lado de cada columna.
 
-Dos variables de entorno, las dos apagadas por omisión:
+Dos variables de entorno, y **no están las dos apagadas**:
 
-| variable | qué prende | por qué no viene prendida |
+| variable | qué hace | por omisión |
 |---|---|---|
-| `VERIFIER=1` | el chequeo del Verificador con `gemma2:9b` por ollama | son 5,4 GB y el sistema contesta sin él (§M28) |
-| `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
+| `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — §M39 lo midió partiendo a la mitad las fichas equivocadas, de 8 a 4 sobre 100 casos, al precio de una respuesta correcta |
+| `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | sin destino: un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
+
+`[v]` **Y prenderlo no obliga a tener ollama.** Si el modelo no está, el Verificador devuelve «sin
+juicio» —que **no** es «no»— y el sistema contesta exactamente como antes. La degradación se anota en
+el recorrido como `verificador(sin juicio)`, así que se ve en «De dónde sale» en vez de suponerse.
 
 Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
 de abajo, no la acción que la consigna pide.

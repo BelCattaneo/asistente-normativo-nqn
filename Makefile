@@ -119,7 +119,7 @@ check-casos-reales: build-graph  ## Corre los casos a mano contra el recorrido e
 
 # --- comprobar ----------------------------------------------------------
 
-run-api:  ## Levanta la API (VERIFIER=1 prende el modelo · DERIVE_TO=<url> cruza el borde)
+run-api:  ## Levanta la API (VERIFIER=0 apaga el modelo · DERIVE_TO=<url> cruza el borde)
 	PYTHONPATH=src uv run uvicorn interfaces.api:serve --factory --host 127.0.0.1 --port 8000
 
 run-tests:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)

@@ -2396,6 +2396,80 @@ Qué sí lo caza está en §M39.
 
 ---
 
+### M39 — El Verificador sí caza lo que §M38 dejó pasar, y se prende
+
+**Pregunta**: §M38 dejó que la señal del proyecto mide *«tuve que sustituir»* y el fallo peligroso es
+*«acerté limpio y era otra cosa»*. ¿Hay algo que vea el segundo?
+
+`[m]` **Sí, y estaba construido y apagado.** `judges(pregunta, títulos)` recibe exactamente lo que
+hace falta. Con control de las dos caras:
+
+```
+escalada          + hoja de ESTUDIOS CIENTIFICOS   -> NO  «No menciona competencias deportivas.»
+matrimonio agente + hoja de MATRIMONIO DEL AGENTE  -> SÍ  «La licencia es por matrimonio del agente.»
+hijo de maestra   + hoja de MATRIMONIO DEL AGENTE  -> NO  «No se refiere a un familiar del agente.»
+hijo de maestra   + hoja de MATRIMONIO DE HIJOS    -> SÍ  «Se refiere a matrimonio de hijos.»
+```
+
+Las dos últimas son la ambigüedad del `Art. 6° g)` —un inciso que funda dos hojas— **resuelta, y con
+el motivo escrito**.
+
+`[m]` **Y sobre los 100, leyendo lo que el directivo recibe:**
+
+```
+                entrega  acierta  FICHA EQUIVOCADA  precisión
+apagado              37       29                 8        78%
+prendido             32       28                 4        88%
+```
+
+**Parte a la mitad el único modo de falla que el proyecto declara inaceptable, y cuesta una respuesta
+correcta.** Es el mejor canje medido acá: §M37 midió el reordenador costando 6 equivocadas por 0
+correctas, y éste gana 4 por 1.
+
+`[v]` **Decidido: prendido por omisión** (`Service.verifier = True`, `VERIFIER=0` lo apaga). 3 de 3
+mutantes muertos sobre la decisión y su variable.
+
+`[v]` **Y prenderlo no obliga a tener `ollama`.** `judges` devuelve `None` cuando el modelo no está,
+la regla exige `is False`, y el sistema degrada **exactamente** a la conducta anterior. El recorrido
+lo anota como `verificador(sin juicio)`, así que la degradación se ve.
+
+`[!]` **§M28 no queda corregida: medía otro chequeo.** Su *«caza 0 de 8»* es sobre la **completitud**
+—si faltan artículos condicionantes—, no sobre si la ficha contesta lo preguntado. Las dos cosas
+conviven y la segunda nunca se había medido. Lo que §M28 sí deja en pie es que el chequeo computado
+no alcanza.
+
+#### El modo de falla que introduce, que hay que nombrar
+
+Prenderlo **abstiene donde correspondía preguntar**. Sobre los 8 casos a mano el marcador bajó de 2 a
+1, y el caso perdido es:
+
+```
+«cuantos dias de licencia te dan por casamiento?»
+  apagado  -> falta_dato_determinante · pedir_dato        <- correcto
+  prendido -> no_contesta_lo_preguntado · abstener        <- el modelo dijo
+              «No hay licencias por casamiento en las fichas.»
+```
+
+Dos causas: la regla `no_contesta_lo_preguntado` corre **antes** que `falta_dato_determinante`, y el
+modelo **no cruzó «casamiento» con «matrimonio»** — el mismo agujero de vocabulario coloquial que
+§M35 encontró en el reordenador, más chico pero presente en 9B.
+
+`[i]` Intercambiar las dos reglas recupera ese caso y **no mueve nada sobre los 100**. Pero eso no es
+evidencia de que sea gratis: **la métrica de los 100 mete `pedir_dato` y `abstener` en la misma bolsa
+de «no entrega»**, así que es ciega justo a lo que el cambio hace. Queda sin decidir, apoyado en un
+solo caso, hasta que el set a mano tenga más conversación.
+
+#### Amenazas a la validez
+
+| | |
+|---|---|
+| El modelo podría no ser reproducible | **no es el caso**: la configuración prendida se corrió en dos scripts independientes y dio idéntico —32/28/4— con `TEMPERATURE = 0.0` pinneado |
+| 8 casos a mano es poco | cierto, y por eso el movimiento 2→1 se reporta como **un caso con su causa**, no como una tasa |
+| La métrica de los 100 no distingue preguntar de abstenerse | **es el hallazgo del párrafo anterior**, y limita qué se puede concluir del orden de reglas, no del Verificador |
+| `[i]` No se midió la latencia | son ~1 s por consulta con `gemma2:9b` local, sin medir con rigor |
+
+---
+
 ---
 
 ## Las épicas ①–⑤ quedan cerradas
