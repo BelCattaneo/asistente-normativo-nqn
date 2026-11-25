@@ -242,7 +242,23 @@ function turno(quien, nombre, html, clase = "") {
   return fila;
 }
 
+//: Cuando **ninguna** columna se pudo contestar y todas dan el mismo
+//: motivo, la tabla no agrega información: la esconde. Doce filas
+//: diciendo «ninguna hoja del Manual documenta esta licencia» son una
+//: pantalla entera para comunicar una frase que ya está escrita arriba,
+//: y el directivo scrollea doce veces para enterarse de nada (`#78`).
+//:
+//: La tabla vale cuando las columnas **difieren**: algunas contestadas,
+//: otras con su propio motivo. Eso es lo que esta función decide.
+function vaciaYRepetida(ficha, razones) {
+  if (Object.keys(ficha.fields || {}).length) return null;
+  const motivos = new Set(Object.values(razones || {}));
+  return motivos.size === 1 ? [...motivos][0] : null;
+}
+
 function tabla(ficha, razones) {
+  const unico = vaciaYRepetida(ficha, razones);
+  if (unico) return `<p class="vacio">${escapar(unico)}</p>`;
   const filas = [];
   for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
     const campo = ficha.fields[col];

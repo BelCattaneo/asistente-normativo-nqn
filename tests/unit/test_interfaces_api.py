@@ -813,3 +813,18 @@ def test_the_derive_button_carries_the_case_it_was_drawn_for(client):
     assert "CASO" not in cuerpo, "derivar volvió a leer el caso global al hacer clic"
     assert "JSON.stringify(caso)" in cuerpo, "derivar no manda el caso que recibió"
     assert "const suyo = CASO" in page, "el botón ya no captura el caso que le toca"
+
+
+def test_the_interface_does_not_draw_twelve_rows_saying_the_same_thing(client):
+    """**`#78`.** Ante `sin_hoja` la ficha vuelve con las doce columnas
+    repitiendo «ninguna hoja del Manual documenta esta licencia» — una
+    pantalla entera para una frase que ya está escrita arriba.
+
+    La tabla sirve cuando las columnas **difieren**. Cuando todas dan el
+    mismo motivo y ninguna se contestó, va la frase sola.
+    """
+    page = client.get("/").text
+    assert "function vaciaYRepetida" in page
+    cuerpo = page[page.index("function tabla("):]
+    cuerpo = cuerpo[: cuerpo.index("\n}")]
+    assert "vaciaYRepetida" in cuerpo, "la tabla se dibuja sin preguntar si es toda igual"
