@@ -9,6 +9,7 @@ degrade the whole pipeline in silence.
 
 from rag.retrievers.hybrid import (
     RETRIEVABLE,
+    Hybrid,
     Retrieved,
     fuse,
     load_corpus,
@@ -379,3 +380,146 @@ def test_the_two_escalafones_are_not_interchangeable():
     docente, general = serves("Docente"), serves("General")
     only_general = {"escalafon": "General"}
     assert general(only_general) and not docente(only_general)
+
+
+# ----- `search`, que es la única puerta de producción -------------------
+#
+# `answer.py:209` es la única llamada: todo —las mediciones, los cuatro
+# brazos, la API— pasa por acá. Y hasta esta sección los **dos** tests que
+# la tocaban disparaban sus guardas y salían antes de ejecutar el cuerpo,
+# así que la fusión, el tejido, el corte de ventana y el reordenador no
+# los corría nadie. Medido con coverage: `hybrid.py` al 68%, y las líneas
+# sin cubrir eran justo esas.
+#
+# El brazo denso se dobla porque pide un modelo de 1 GB. Todo lo demás
+# —BM25, `fuse`, `weave`, el corte, el reordenador— corre de verdad.
+
+
+class Dense(Hybrid):
+    """Un `Hybrid` con el brazo denso puesto a mano.
+
+    Subclase y no `monkeypatch`: así `search` llama al brazo por el mismo
+    camino que en producción, y un cambio de firma rompe el test en vez
+    de que el doble lo tape.
+    """
+
+    def __init__(self, records, dense_order, reranker=None):  # noqa: ANN001
+        super().__init__(records=records, cache=None)
+        self._dense_order = dense_order
+        self._fake_reranker = reranker
+
+    def densely(self, question, top=10, allowed=None):  # noqa: ANN001, ANN201, ARG002
+        kept = [i for i in self._dense_order if allowed is None or i in allowed]
+        return kept[:top]
+
+    @property
+    def reranker(self):  # noqa: ANN201
+        return self._fake_reranker
+
+
+#: Documentos que **no** mencionan lo que se busca. Hacen falta: BM25 le
+#: da IDF cero a un término que está en todos los documentos, y
+#: `lexically` descarta el puntaje cero —«un cero significa ningún
+#: término en común»—. Sin distractores, un corpus donde todo matchea
+#: devuelve **vacío**, y un test escrito sin saberlo falla por una razón
+#: que no es la suya. Pasó al escribir esta sección.
+NOISE = [{"corpus": "ruido", "text": f"nada que ver {i}"} for i in range(6)]
+
+
+def corpus_of(*pairs: tuple[str, str]) -> list[dict]:
+    """Registros `(capa, texto)` más los distractores que BM25 necesita.
+
+    Aparte de `layered`, que da capa y texto iguales: acá el texto tiene
+    que ser distinto de la capa para que BM25 tenga qué puntuar.
+    """
+    return [{"corpus": capa, "text": texto} for capa, texto in pairs] + NOISE
+
+
+def test_search_returns_what_both_arms_found_and_says_which_found_it():
+    """`found_by` no es decoración: es lo que el `RRF gain` de la rúbrica
+    necesita reportado, y lo que dice si un brazo se gana su latencia."""
+    records = corpus_of(("a", "licencia por matrimonio"), ("a", "antigüedad del agente"))
+    found = Dense(records, dense_order=[1]).search("licencia", top=2)
+    por_texto = {f.record["text"]: f.found_by for f in found}
+    assert por_texto["licencia por matrimonio"] == ("bm25",)
+    assert por_texto["antigüedad del agente"] == ("denso",)
+
+
+def test_a_passage_both_arms_find_is_credited_to_both():
+    records = corpus_of(("a", "licencia por matrimonio"), ("a", "otra cosa"))
+    found = Dense(records, dense_order=[0]).search("licencia", top=2)
+    assert found[0].found_by == ("bm25", "denso")
+
+
+def test_search_weaves_the_layers_instead_of_letting_one_take_the_window():
+    """El tejido es lo que impide que la capa cosechada —744 páginas
+    enteras contra 124 provisiones— se lleve la ventana por largo."""
+    records = corpus_of(
+        ("cosechadas", "licencia licencia licencia licencia"),
+        ("cosechadas", "licencia licencia licencia"),
+        ("cosechadas", "licencia licencia"),
+        ("regimen", "licencia"),
+    )
+    found = Dense(records, dense_order=[]).search("licencia", top=4)
+    capas = [f.record["corpus"] for f in found]
+    assert capas[:2] == ["cosechadas", "regimen"], (
+        f"la otra capa no entró segunda: {capas}"
+    )
+
+
+def test_the_window_cuts_before_the_reranker_reads():
+    """La ventana es el presupuesto del reordenador, y que corte **antes**
+    es lo que hace que `WINDOW` signifique algo."""
+    leidos: list[tuple[str, str]] = []
+
+    class Spy:
+        def predict(self, pairs):  # noqa: ANN001, ANN201
+            leidos.extend(pairs)
+            return [0.0] * len(pairs)
+
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(10)])
+    Dense(records, dense_order=[], reranker=Spy()).search("licencia", top=2, window=3)
+    assert len(leidos) == 3, f"el reordenador leyó {len(leidos)} y la ventana era 3"
+
+
+def test_the_reranker_reorders_and_the_rank_follows():
+    """Si el `rank` no siguiera al reordenamiento, el consumidor leería el
+    orden del reordenador con los números de la fusión."""
+
+    class Backwards:
+        def predict(self, pairs):  # noqa: ANN001, ANN201
+            return list(range(len(pairs)))  # el último, el mejor
+
+    records = corpus_of(("a", "licencia uno"), ("a", "licencia dos"))
+    found = Dense(records, dense_order=[], reranker=Backwards()).search("licencia", top=2)
+    assert [f.rank for f in found] == [1, 2]
+    assert found[0].score is not None and found[0].score >= found[1].score
+
+
+def test_without_a_reranker_the_score_is_none_and_not_a_zero():
+    """Un cero es un puntaje; `None` es «no hubo reordenador». Confundirlos
+    haría que una corrida sin reordenador parezca una con todo en cero."""
+    records = corpus_of(("a", "licencia"))
+    assert Dense(records, dense_order=[]).search("licencia", top=1)[0].score is None
+
+
+def test_search_never_returns_a_record_the_filter_excluded():
+    """Lo que este test **no** prueba: que el filtro achique *adentro* de
+    cada brazo y no después. Con `PER_ARM` mayor que el corpus los dos
+    caminos dan lo mismo, así que esa propiedad está fijada un nivel más
+    abajo, en `test_the_lexical_arm_picks_its_best_from_inside_the_filter`,
+    que le pasa `allowed` al brazo y cuenta qué eligió.
+
+    Lo que sí prueba: que `search` honre el filtro de punta a punta, que
+    es el fallo que mandaría la hoja del escalafón equivocado.
+    """
+    records = corpus_of(("a", "licencia buena"), ("b", "licencia vetada"))
+    found = Dense(records, dense_order=[1]).search(
+        "licencia", top=2, keep=lambda r: r["corpus"] == "a"
+    )
+    assert [f.record["text"] for f in found] == ["licencia buena"]
+
+
+def test_search_returns_at_most_top_even_when_the_window_is_wider():
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(8)])
+    assert len(Dense(records, dense_order=[]).search("licencia", top=3, window=8)) == 3
