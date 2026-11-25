@@ -195,9 +195,30 @@ def both_escalafones(graph: Graph) -> set[str]:
     import unicodedata
 
     def key(title: str) -> str:
+        """El título sin tildes, sin puntuación y sin espacios de más.
+
+        `[!]` **Cortaba a 46 caracteres y eso fusionaba licencias
+        distintas.** Medido sobre las 86 hojas: con el corte, 5 grupos de
+        títulos genuinamente distintos caían en una sola clave —las
+        **cinco** variantes de `LICENCIA POR INCOMPATIBILIDAD AL SER
+        DESIGNADO…` (horas cátedra nivel técnico, horas cátedra
+        totalizadas, cargo directivo, cargo no dependiente, cargo no
+        directivo) eran una—; sin el corte quedan 2, y los 2 son los que
+        **sí** son la misma licencia con una tilde de diferencia
+        (`COMPLICACION`/`COMPLICACIÓN`, `PAIS`/`PAÍS`), que es justo lo
+        que el plegado de tildes existe para unir.
+
+        Sacarlo **no cambia la salida de hoy** —los dos dan los mismos 4
+        títulos, medido— porque los 5 grupos fusionados son todos de un
+        solo escalafón y nunca llegaban a la condición. Era un error
+        latente: el día que una de esas incompatibilidades se documente
+        en los dos escalafones, el sistema pediría el escalafón en una
+        licencia que no lo necesita, y §F riesgo 3 midió que preguntar
+        cuesta el 53% de los usuarios.
+        """
         bare = unicodedata.normalize("NFD", (title or "").upper())
         folded = "".join(c for c in bare if unicodedata.category(c) != "Mn")
-        return " ".join(re.sub(r"[^A-Z0-9 ]", " ", folded).split())[:46]
+        return " ".join(re.sub(r"[^A-Z0-9 ]", " ", folded).split())
 
     seen: dict[str, set[str | None]] = defaultdict(set)
     titles: dict[str, set[str]] = defaultdict(set)

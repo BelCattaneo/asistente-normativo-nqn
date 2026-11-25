@@ -8,7 +8,12 @@ puntúa con el criterio equivocado y el error no se ve en ningún total.
 
 import pytest
 
-from evaluation.cases import from_law, save_from_law, without_question
+from evaluation.cases import (
+    both_escalafones,
+    from_law,
+    save_from_law,
+    without_question,
+)
 from kg.build import Graph
 from kg.vocabulary import Edge
 
@@ -110,3 +115,83 @@ def test_the_report_says_how_much_the_questions_copy(tmp_path):
     assert "copia del texto" in said
     assert "ninguna en 1 casos" in said
     assert "más de la mitad en 1" in said
+
+
+# ----- quién tiene que preguntar el escalafón -------------------------
+#
+# `both_escalafones` decide cuáles casos del set son **conversaciones**:
+# 21 de los 100. No tenía un solo test, y su normalización de títulos
+# cortaba a 46 caracteres, que fusionaba cinco grupos de licencias
+# distintas (§M35).
+
+
+def sheet(title: str, escalafon: str | None) -> dict:
+    return {"kind": "sheet", "title": title, "escalafon": escalafon}
+
+
+def graph_of(*sheets: dict) -> Graph:
+    return Graph({f"sheet:M:{i}:0": s for i, s in enumerate(sheets)}, ())
+
+
+def test_a_title_both_escalafones_document_has_to_be_asked():
+    """§M16 §D midió cuatro, y los días y la antigüedad difieren en los
+    cuatro: `LICENCIA POR ADOPCION` son 45 días para un docente y 60 para
+    un administrativo."""
+    got = both_escalafones(
+        graph_of(sheet("LICENCIA POR ADOPCION", "Docente"),
+                 sheet("LICENCIA POR ADOPCION", "General"))
+    )
+    assert got == {"LICENCIA POR ADOPCION"}
+
+
+def test_a_title_only_one_escalafon_documents_is_not_asked():
+    """Preguntar donde no hace falta cuesta: §F riesgo 3 midió 53% de
+    abandono en las aclaraciones."""
+    got = both_escalafones(
+        graph_of(sheet("LICENCIA POR MATRIMONIO", "Docente"),
+                 sheet("LICENCIA POR ADOPCION", "General"))
+    )
+    assert got == set()
+
+
+def test_the_same_title_with_and_without_an_accent_is_the_same_licence():
+    """Es para lo que el plegado existe: medido, de las 86 hojas los dos
+    únicos pares que fusiona a largo completo son de tilde."""
+    got = both_escalafones(
+        graph_of(sheet("LICENCIA POR COMPLICACION DE EMBARAZO", "Docente"),
+                 sheet("LICENCIA POR COMPLICACIÓN DE EMBARAZO", "General"))
+    )
+    assert len(got) == 2, "no reconoció que son la misma licencia"
+
+
+def test_two_licences_that_agree_in_their_first_words_are_not_the_same():
+    """El error que §M35 sacó: cortar a 46 caracteres hacía una sola clave
+    de las cinco variantes de `LICENCIA POR INCOMPATIBILIDAD AL SER
+    DESIGNADO…`, que son licencias distintas con artículos distintos."""
+    largo = "LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN "
+    got = both_escalafones(
+        graph_of(sheet(largo + "HORAS CATEDRA TOTALIZADAS", "Docente"),
+                 sheet(largo + "UN CARGO DIRECTIVO DE NIVEL MEDIO", "General"))
+    )
+    assert got == set(), f"fusionó dos licencias distintas: {got}"
+
+
+def test_a_sheet_with_no_escalafon_does_not_make_a_title_ambiguous():
+    """Un `None` no es un tercer escalafón: la hoja sin etiquetar no dice
+    que la licencia exista en los dos."""
+    got = both_escalafones(
+        graph_of(sheet("LICENCIA POR ADOPCION", "Docente"),
+                 sheet("LICENCIA POR ADOPCION", None))
+    )
+    assert got == set()
+
+
+def test_nodes_that_are_not_sheets_are_ignored():
+    graph = Graph(
+        {
+            "provision:A:1:-": {"kind": "provision", "title": "X", "escalafon": "Docente"},
+            "sheet:M:0:0": sheet("X", "General"),
+        },
+        (),
+    )
+    assert both_escalafones(graph) == set()
