@@ -359,7 +359,13 @@ function contesta(r) {
     caja.className = "opciones";
     caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal →</button>`;
     burbuja.appendChild(caja);
-    caja.querySelector("button").addEventListener("click", (e) => derivar(e.target));
+    // **El caso se captura acá y no se lee al hacer clic.** `CASO` es uno
+    // solo y cada consulta lo pisa; un botón de un turno anterior leía el
+    // caso de la consulta **posterior** y derivaba a Dirección de Personal
+    // algo que el directivo nunca miró. Cruza el borde, así que mandar el
+    // equivocado no se arregla después (`#84`).
+    const suyo = CASO;
+    caja.querySelector("button").addEventListener("click", (e) => derivar(e.target, suyo));
   }
   $("charla").scrollTop = $("charla").scrollHeight;
 }
@@ -401,13 +407,13 @@ function entendido(dicho) {
   return (OPCIONES[PIDE].valores.find((v) => plegado(v) === plegado(dicho))) || null;
 }
 
-async function derivar(boton) {
+async function derivar(boton, caso) {
   boton.disabled = true;
   const fila = turno("el", "Asistente", `<p class="regla">Derivando…</p>`);
   try {
     const respuesta = await fetch("/derive", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(CASO),
+      body: JSON.stringify(caso),
     });
     const cuerpo = await respuesta.json();
     fila.remove();

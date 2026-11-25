@@ -558,10 +558,18 @@ def test_the_question_does_not_quote_the_scanned_values(client):
 
 def test_the_interface_derives_the_case_it_consulted_and_not_what_is_typed(client):
     """Si mandara lo que hay en la caja al apretar el botón, un directivo
-    que empezó a escribir otra cosa derivaría algo que nunca consultó."""
+    que empezó a escribir otra cosa derivaría algo que nunca consultó.
+
+    Fija **la propiedad y no el mecanismo**: la versión anterior exigía
+    `JSON.stringify(CASO)` textual, y se puso roja cuando `#84` cambió
+    justamente ese global por el caso capturado —que cumple lo mismo
+    mejor—. Un test que fija la implementación bloquea el arreglo.
+    """
     page = client.get("/").text
-    assert "CASO = caso" in page
-    assert "JSON.stringify(CASO)" in page
+    cuerpo = page[page.index("async function derivar("):]
+    cuerpo = cuerpo[: cuerpo.index("\n}")]
+    assert 'asked").value' not in cuerpo, "derivar lee la caja de texto"
+    assert "/derive" in cuerpo and "JSON.stringify" in cuerpo
 
 
 def test_the_interface_has_no_fields_to_pick_from_before_asking(client):
@@ -784,3 +792,24 @@ def test_the_interface_warns_about_conditions_it_could_not_check(client):
     «la licencia existe» en «existe sólo para justas internacionales»."""
     page = client.get("/").text
     assert "r.missing_conditions" in page
+
+
+def test_the_derive_button_carries_the_case_it_was_drawn_for(client):
+    """**`#84`: derivar cruza el borde, así que mandar el equivocado no se
+    arregla después.**
+
+    `CASO` es un único global y cada consulta lo pisa. `derivar()` lo leía
+    **en el momento del clic**, así que un botón de un turno anterior
+    mandaba a Dirección de Personal el caso de la consulta posterior — uno
+    que el directivo nunca vio ni aprobó, lo cual también rompe el HITL de
+    `#47`.
+
+    Se fija sobre la fuente: `derivar` recibe el caso por parámetro y no
+    lee el global.
+    """
+    page = client.get("/").text
+    cuerpo = page[page.index("async function derivar("):]
+    cuerpo = cuerpo[: cuerpo.index("\n}")]
+    assert "CASO" not in cuerpo, "derivar volvió a leer el caso global al hacer clic"
+    assert "JSON.stringify(caso)" in cuerpo, "derivar no manda el caso que recibió"
+    assert "const suyo = CASO" in page, "el botón ya no captura el caso que le toca"
