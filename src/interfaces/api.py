@@ -40,6 +40,7 @@ from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
 from kg.build import Graph, ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
+from kg.query import closure
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid
 
@@ -219,13 +220,18 @@ def create_app(service: Service) -> FastAPI:
         Se calcula acá y no en `Evidence` a propósito: la política decide
         **si** falta un dato, y con qué palabras se pide es del borde.
         """
-        if not state.answer or not state.answer.ficha:
+        if not state.answer or not state.answer.entry:
             return {}
+        # **Del cierre y no de `ficha.supports`.** Los supports salen solo
+        # de los campos contestados, y el caso que hay que explicar es
+        # justamente aquel donde **ninguna** columna se pudo contestar
+        # porque las dos hojas discrepan — ahí supports está vacío y esto
+        # devolvía `{}` justo cuando más tenía que decir algo. Es el mismo
+        # error que `answer._evidence` tenía, en un segundo lugar.
         ambiguos = ambiguous_titles(service.graph)
-        for node in state.answer.ficha.supports:
-            attrs = service.graph.nodes.get(node, {})
-            titulo = attrs.get("title")
-            if attrs.get("kind") == "sheet" and titulo in ambiguos:
+        for node in sorted(closure(service.graph, state.answer.entry).of("sheet")):
+            titulo = service.graph.nodes.get(node, {}).get("title")
+            if titulo in ambiguos:
                 return differs_between(service.graph, titulo)
         return {}
 

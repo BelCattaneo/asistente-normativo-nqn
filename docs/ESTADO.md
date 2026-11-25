@@ -2137,13 +2137,28 @@ fundiendo          41     5         11      57          4
 sin reordenar      42     5          8      55          1
 ```
 
-**La configuración que teníamos era la peor de las tres.** Fundir gana 5 aciertos netos, cuesta **un** caso de la forma literal —o sea que lo de §M19 se conserva— y baja «sin entrada en el grafo» de 15 a 4.
+`[!]` **Esa tabla sola dice lo que yo quería que dijera, y es la trampa de siempre.** La primera versión de esta sección concluía «la configuración que teníamos era la peor de las tres», mirando solo los aciertos. Con **todos** los veredictos, la conclusión se da vuelta:
 
-Y el orden de los tres números es el diagnóstico: **fundir (57) > no reordenar (55)** dice que el reordenador aporta de verdad; **reemplazar (52) < no reordenar (55)** dice que dejarlo mandar destruía más de lo que sumaba. Apagarlo habría sido tirar información; el problema era *cómo* entraba.
+```
+modo          acierta  FICHA EQUIVOCADA  sin hoja  sin entrada   precisión
+reemplazando       52                 8        25           15        87%
+fundiendo          57                15        24            4        79%
+sin reordenar      55                21        23            1        72%
+```
 
-`[!]` **§M19 queda corregida, no reescrita.** Su conclusión —«el reordenador parte a la mitad las fichas equivocadas»— es cierta para la forma en que se midió. Lo que no se midió es que el mecanismo por el que se aplicaba costaba 5 aciertos netos en las otras dos formas. Es la **décima** vez que la métrica decide la conclusión.
+**Por aciertos, reemplazar era la peor; por fichas equivocadas era la mejor, por lejos.** Fundir compra 5 respuestas correctas al precio de **7 fichas equivocadas más** en la mano de un directivo.
 
-`[v]` **El arreglo no tiene números mágicos**: el ranking del reordenador se funde con el orden tejido usando el mismo `fuse`, que ya existía y ya estaba justificado para exactamente este problema. El orden tejido va primero porque `fuse` no es simétrico y el primero gana los empates — y eso tiene su test, porque con dos candidatos el empate es exacto y la decisión era mía y estaba sin defender. 4 de 4 mutantes muertos.
+Y el patrón es coherente: reemplazar es el más **conservador** —tira recuperaciones, así que menos casos llegan a una ficha y menos de las que llegan están mal—. Fundir y apagar destapan entradas, y más entradas son más aciertos **y** más errores. El reordenador no mejora el orden: **suprime**.
+
+`[!]` **Lo que esto le hace a §M19 es confirmarla, no corregirla.** Su argumento era que el reordenador parte a la mitad las fichas equivocadas, y los tres números lo sostienen: 8, 15, 21. La decisión de operar en `CONSIDERED = 5` dice lo mismo —*«informarla a 20 diría que el sistema emite 32 fichas equivocadas cuando en su configuración emite 10»*—, así que **la preferencia revelada del proyecto es precisión sobre cobertura**.
+
+Por ese criterio, fundir es un retroceso y la undécima vez que la métrica decide la conclusión — esta vez cometida acá, eligiendo la métrica que favorecía el cambio propuesto.
+
+`[!]` **§M19 no queda corregida: queda confirmada.** Lo que sí queda establecido, y no estaba, es **cómo** el reordenador consigue esa mitad: suprimiendo entradas. Eso tiene un costo medido —15 casos sin entrada contra 1 sin reordenar— y saberlo convierte la elección en un trade explícito en vez de una ganancia gratis.
+
+`[v]` **El mecanismo sigue estando mal aunque la conducta se prefiera.** Que `search` ordene por el logit del cross-encoder descartando el orden fundido y tejido contradice lo que `fuse` tiene escrito, y eso es cierto con cualquiera de las tres configuraciones. Fundir con `fuse` es la forma correcta de meter la opinión del reordenador; **cuál de las dos conductas se quiere es una decisión de producto**, y la mide esta tabla, no la elige el código.
+
+`[v]` El arreglo no tiene números mágicos y tiene sus tests: el orden tejido va primero porque `fuse` no es simétrico y el primero gana los empates, lo cual era una decisión mía sin defender y ahora está fijada con un empate exacto. 4 de 4 mutantes muertos.
 
 `[v]` **Y una guarda que ya había pagado dos veces.** Escribiendo los tests volví a armar un corpus donde el término buscado estaba en la mitad de los documentos: BM25 le da IDF cero, `lexically` descarta el puntaje cero y `search` devuelve **vacío**, así que un test sobre el orden pasa o falla por una razón que no es la suya. Lo había documentado en un comentario y caí igual. Ahora es `buscar()`, que afirma que la búsqueda devolvió algo — un comentario no es una guarda.
 

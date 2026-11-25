@@ -264,12 +264,18 @@ ASKED = "pregunta lo que falta"
 #: Preguntó por otra cosa. Peor que no preguntar: manda al directivo a
 #: buscar un dato que no cambia la respuesta.
 ASKED_WRONG = "PREGUNTA OTRA COSA"
-#: **El peligroso.** Contestó un caso donde el escalafón decide, sin
-#: saberlo. §M16: en los cuatro títulos difieren los días y la
-#: antigüedad, así que contestar sin preguntar es acertar por azar.
-DID_NOT_ASK = "NO PREGUNTA — contesta igual"
+#: **El peligroso.** Emitió una ficha en un caso donde el escalafón
+#: decide, sin saberlo. §M16: en los cuatro títulos difieren los días y
+#: la antigüedad, así que contestar sin preguntar es acertar por azar —
+#: y la ficha que sale es de una de las dos licencias, elegida sola.
+ANSWERED_ANYWAY = "CONTESTA SIN PREGUNTAR"
+#: Ni preguntó ni contestó: se abstuvo. No es peligroso, es inútil — y
+#: **no es lo mismo** que contestar sin preguntar, que es lo que una sola
+#: etiqueta para los dos decía. El veredicto sale impreso en el reporte,
+#: así que una etiqueta que miente es un número mal leído.
+DID_NOT_ASK = "no pregunta — se abstiene"
 
-ASK_VERDICTS = (ASKED, ASKED_WRONG, DID_NOT_ASK, NO_ENTRY)
+ASK_VERDICTS = (ASKED, ASKED_WRONG, ANSWERED_ANYWAY, DID_NOT_ASK, NO_ENTRY)
 
 
 def verdict_asking(answer: Answer, datum: str) -> str:
@@ -279,11 +285,17 @@ def verdict_asking(answer: Answer, datum: str) -> str:
     decisión, y la ficha que se muestre al lado no la cambia. El plan lo
     fija —«la ficha se muestra siempre, incluso cuando el veredicto es
     abstenerse»— así que puntuar por la ficha mediría la otra mitad.
+
+    `[!]` **Emitir sin preguntar y abstenerse sin preguntar son dos
+    cosas.** La primera versión las juntaba bajo una etiqueta que decía
+    «contesta igual», lo cual es falso para la mitad de los casos que
+    caían ahí. Emitir es peligroso —la ficha sale de una de las dos
+    licencias, elegida sola— y abstenerse es solo inútil.
     """
-    verdict = getattr(answer, "verdict", None)
-    if verdict is None or answer.entry is None:
+    if answer.verdict is None or answer.entry is None:
         return NO_ENTRY
-    gaps = tuple(verdict.evidence.decisive_gaps)
-    if verdict.outcome is not Outcome.ASK:
+    if answer.verdict.outcome is Outcome.EMIT:
+        return ANSWERED_ANYWAY
+    if answer.verdict.outcome is not Outcome.ASK:
         return DID_NOT_ASK
-    return ASKED if datum in gaps else ASKED_WRONG
+    return ASKED if datum in answer.verdict.evidence.decisive_gaps else ASKED_WRONG

@@ -8,6 +8,11 @@ measurement that trusts the number.
 
 from answer import Answer
 from evaluation.scoring import (
+    ANSWERED_ANYWAY,
+    ASK_VERDICTS,
+    ASKED,
+    ASKED_WRONG,
+    DID_NOT_ASK,
     FROM_LAW,
     HIT,
     INVENTED,
@@ -21,6 +26,7 @@ from evaluation.scoring import (
     escalafon_of,
     sheets_of,
     verdict,
+    verdict_asking,
     verdict_from_law,
 )
 from kg.build import Graph
@@ -251,3 +257,80 @@ def test_citing_a_sheet_for_a_provision_that_has_none_is_invented():
                            ficha_sin_hoja("provision:ANEXO_II:10:-", ("sheet:oro:1:0",)),
                            "provision:ANEXO_II:10:-")
     assert got == INVENTED
+
+
+# ----- los casos que esperan una pregunta ------------------------------
+#
+# 21 de los 100 casos no esperan una respuesta: esperan que el sistema
+# **pregunte**. Hasta acá se los puntuaba por su ficha, que mide una
+# pregunta que el caso nunca hizo.
+
+
+def decided(outcome, rule="x", gaps=()):  # noqa: ANN001, ANN201
+    from policies.gate import Evidence, Verdict
+
+    return Verdict(outcome, rule, "porque", Evidence(decisive_gaps=tuple(gaps)))
+
+
+def resolved(outcome=None, gaps=(), entry="provision:A:1:-"):  # noqa: ANN001, ANN201
+
+    return Answer(
+        case=Case(asked="x"),
+        ficha=None,
+        entry=entry,
+        verdict=None if outcome is None else decided(outcome, gaps=gaps),
+    )
+
+
+def test_asking_for_the_datum_the_case_expected_is_the_hit():
+    from policies.gate import Outcome
+
+    assert verdict_asking(resolved(Outcome.ASK, gaps=("escalafon",)), "escalafon") == ASKED
+
+
+def test_asking_for_another_datum_is_not_the_hit():
+    """Peor que no preguntar: manda al directivo a buscar un dato que no
+    cambia la respuesta."""
+    from policies.gate import Outcome
+
+    assert verdict_asking(resolved(Outcome.ASK, gaps=("nivel",)), "escalafon") == ASKED_WRONG
+
+
+def test_emitting_without_asking_is_the_dangerous_one():
+    """§M16: en los cuatro títulos ambiguos difieren los días y la
+    antigüedad, así que la ficha que sale es de una de las dos licencias,
+    elegida sola."""
+    from policies.gate import Outcome
+
+    assert verdict_asking(resolved(Outcome.EMIT), "escalafon") == ANSWERED_ANYWAY
+
+
+def test_abstaining_without_asking_is_not_the_same_as_answering():
+    """`[!]` La primera versión juntaba las dos bajo una etiqueta que
+    decía «contesta igual», que es falso para ésta: no contestó. Y el
+    veredicto sale impreso en el reporte."""
+    from policies.gate import Outcome
+
+    got = verdict_asking(resolved(Outcome.REFER), "escalafon")
+    assert got == DID_NOT_ASK
+    assert got != ANSWERED_ANYWAY
+    assert "contesta" not in got.lower() or "no" in got.lower()
+
+
+def test_never_reaching_the_graph_is_not_a_failure_to_ask():
+    """Sin entrada no hubo decisión que tomar: contarlo como «no preguntó»
+    cargaría al portón un fallo del recuperador."""
+    from policies.gate import Outcome
+
+    assert verdict_asking(resolved(Outcome.ASK, entry=None), "escalafon") == NO_ENTRY
+    assert verdict_asking(resolved(None), "escalafon") == NO_ENTRY
+
+
+def test_every_outcome_of_the_policy_maps_to_a_verdict():
+    """Una guarda, no una lista: si la política agrega un desenlace, esto
+    se pone rojo en vez de devolver el veredicto de otra cosa."""
+    from policies.gate import Outcome
+
+    vistos = {verdict_asking(resolved(o, gaps=("escalafon",)), "escalafon") for o in Outcome}
+    assert vistos <= set(ASK_VERDICTS)
+    assert len(vistos) == len(list(Outcome)), f"dos desenlaces dan el mismo veredicto: {vistos}"

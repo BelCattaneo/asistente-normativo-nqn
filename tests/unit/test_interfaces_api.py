@@ -553,3 +553,62 @@ def test_the_logo_travels_inside_the_page_and_not_over_the_network(client):
     assert 'src="data:image/png;base64,' in page
     assert "desarrollado por" in page
     assert 'alt="Lawal"' in page
+
+
+# ----- qué cambia según el dato que falta ------------------------------
+
+
+AMBIGUA = Graph(
+    {
+        "provision:ANEXO_II:6:g": {"kind": "provision"},
+        "sheet:D:1:0": {
+            "kind": "sheet", "title": "LICENCIA POR ADOPCION", "escalafon": "Docente",
+            "days": "Cuarenta y cinco (45) días", "seniority": "Sin requisito",
+        },
+        "sheet:G:2:0": {
+            "kind": "sheet", "title": "LICENCIA POR ADOPCION", "escalafon": "General",
+            "days": "Sesenta (60) dias", "seniority": "Diez (10) meses",
+        },
+    },
+    (
+        Edge("grounded_in", "sheet:D:1:0", "provision:ANEXO_II:6:g", "l.json"),
+        Edge("grounded_in", "sheet:G:2:0", "provision:ANEXO_II:6:g", "l.json"),
+    ),
+)
+
+
+def ambigua() -> TestClient:
+    hybrid = Returning(records=[passage(6, "g")])
+    return TestClient(create_app(Service(graph=AMBIGUA, hybrid=hybrid)))
+
+
+def test_when_it_asks_it_says_what_changes_without_the_datum():
+    """Sin esto la interfaz solo puede exigir un campo. §M16 midió que en
+    los cuatro títulos ambiguos difieren los días y la antigüedad, así que
+    hay algo concreto que decir."""
+    body = ambigua().post("/consult", json={"asked": "LICENCIA POR ADOPCION"}).json()
+    assert body["asks_for"] == ["escalafon"]
+    assert set(body["changes"]) == {"days", "seniority"}
+    assert body["changes"]["days"] == {
+        "Docente": "Cuarenta y cinco (45) días", "General": "Sesenta (60) dias"
+    }
+
+
+def test_a_case_that_does_not_need_a_datum_says_nothing_changes():
+    """Mandar las diferencias cuando no se pregunta nada haría que la
+    interfaz ofrezca opciones sobre una respuesta ya dada."""
+    body = ambigua().post(
+        "/consult", json={"asked": "LICENCIA POR ADOPCION", "escalafon": "Docente"}
+    ).json()
+    assert body["asks_for"] == []
+    assert body["changes"] == {}
+
+
+def test_only_the_columns_the_norm_states_are_offered_as_a_reason():
+    """`code` y `level` difieren entre escalafones por daño del OCR —
+    medido, `2273 Con sueldo 22731 | Sin sueldo` contra `244d1`— y
+    ofrecerlas como motivo sería justificar la pregunta con basura."""
+    from rag.ingestion.record import STATED_BY_THE_NORM
+
+    body = ambigua().post("/consult", json={"asked": "LICENCIA POR ADOPCION"}).json()
+    assert set(body["changes"]) <= set(STATED_BY_THE_NORM)

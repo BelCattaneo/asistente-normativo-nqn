@@ -323,11 +323,18 @@ def _evidence(
       sin fuente, que es el fallo que todo esto evita. Queda como dato a
       conseguir (§B4).
     """
-    sheets = [
-        node
-        for node in ficha.supports
-        if graph.nodes.get(node, {}).get("kind") == "sheet"
-    ]
+    # **Del cierre y no de `ficha.supports`.** Los supports salen solo de
+    # los campos **contestados**, así que una ficha donde las doce
+    # columnas dicen «dos hojas no coinciden» tiene supports vacío — y
+    # entonces `has_sheet` daba falso y la política contestaba
+    # «ninguna hoja del Manual documenta esto», que es **otra cosa** y
+    # además es mentira: dos la documentan y discrepan.
+    #
+    # Medido sobre los 100 casos: no ocurre hoy, los 24 `sin_hoja` no
+    # alcanzan ninguna hoja de verdad. Lo que lo evitaba era que al menos
+    # una de las doce columnas siempre coincide — un supuesto que nadie
+    # escribió. Leer el cierre lo vuelve cierto por construcción.
+    sheets = sorted(closure(graph, entry).of("sheet"))
     ruling = next(
         (graph.nodes[sheet].get("ruled_by") for sheet in sheets
          if graph.nodes[sheet].get("ruled_by")),
