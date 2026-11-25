@@ -159,11 +159,11 @@ laborables</code>. Fijate que la pregunta <b>no comparte una sola palabra</b> co
 <tr><td>⑥</td><td>ventana de 30</td><td><span class="ok">puesto 5</span></td>
 <td>Pasa cómodo. La ventana queda <b>10 de cada capa</b>, que es lo que el tejido garantiza.</td></tr>
 
-<tr><td>⑦</td><td>reordenador <span class="muted">cross-encoder</span></td><td><span class="warn">puesto 12</span></td>
-<td><b>Acá se pierde.</b> Reordena los 30 y lo manda al 12.</td></tr>
+<tr><td>⑦</td><td>reordenador <span class="muted">cross-encoder</span></td><td><span class="warn">puesto 16</span></td>
+<td><b>Acá se pierde.</b> Reordena los 30 y lo manda al 16.</td></tr>
 
 <tr><td>⑧</td><td>corte en 5</td><td><span class="warn">afuera</span></td>
-<td>Entran los puestos 1 a 5. El correcto estaba en el 12.</td></tr>
+<td>Entran los puestos 1 a 5. El correcto estaba en el 16.</td></tr>
 </tbody></table></div>
 
 <div class="why">
@@ -189,15 +189,21 @@ autoridad competente</code> y devolvió una ficha con <b>0 de 12 columnas contes
 contestó. Y eso es mejor que inventar.</p>
 
 <div class="warn">
-<p><b>Este recorrido se volvió a correr el 25 de noviembre y el puesto cambió: era 16 y ahora es 12.</b>
-Lo movió §M35, que encontró que el reordenador <b>pisaba</b> el orden tejido en vez de fundirse con él
-—reemplazaba el ranking por su propio puntaje, y el tejido por capas que la etapa ⑤ garantiza se
-perdía ahí—. Hoy se funde por posición, y el pasaje correcto sube cuatro puestos. <b>Sigue afuera del
-corte de 5</b>, así que la conclusión de este recorrido no cambia: el sistema abstiene en este caso.
-Lo que cambió es cuánto le falta.</p>
-<p>Y el canje tampoco es el mismo. Fundiendo, el sistema acierta <b>57 de 100</b> con <b>15</b> fichas
-equivocadas; reemplazando acertaba 52 con <b>8</b>. <b>Cuál de los dos se entrega está sin decidir</b>,
-y es la decisión que más mueve los números del informe (§M35).</p>
+<p><b>Este puesto fue 16, pasó a 12, y volvió a 16 — y el viaje es lo interesante.</b> §M35 encontró
+que el reordenador <b>pisaba</b> el orden tejido en vez de fundirse con él: reemplazaba el ranking por
+su propio puntaje, y el tejido por capas que la etapa ⑤ garantiza se perdía ahí. Arreglado para que
+fundiera, este pasaje subió al 12 — <b>seguía afuera del corte de 5</b>, así que este recorrido
+terminaba igual.</p>
+<p>Y después se volvió atrás <b>a propósito</b>. Fundiendo, el sistema acierta 57 de 100 con <b>15</b>
+fichas equivocadas; decidiendo acierta 52 con <b>8</b>. Sobre las 52 preguntas que no copian el título
+de la hoja —las que se parecen a lo que un directivo escribe— fundir compra 6 respuestas correctas al
+precio de <b>6 equivocadas</b>: una moneda al aire donde una cara es «el directivo firma la licencia
+que no corresponde» y la otra es «el sistema deriva a Dirección de Personal». Se eligió
+<b>decidir</b>, y este caso es una de las 5 respuestas correctas que eso cuesta (§M37).</p>
+<p><b>Así que el pasaje de Matrimonio queda afuera por una decisión y no por un error.</b> Es la
+diferencia entre un sistema que falla y uno que elige dónde fallar — y la constante que lo invierte
+es una sola, con la tabla pegada al lado: <code>RERANKER_DECIDES</code> en
+<code>rag/retrievers/hybrid.py</code>.</p>
 </div>
 
 <div class="why">
@@ -446,9 +452,10 @@ make check-all           # lint + los 747 tests</code></pre>
 </tbody></table></div>
 
 <div class="warn">
-<p><b>Lo que hoy contesta el sistema, sobre el set real de 100 casos:</b> <b>57 devuelven la ficha correcta</b>, <b>15 devuelven una ficha completa de la licencia equivocada</b>, 24 encuentran la norma y no tienen hoja que tramitarla, y 4 no tienen entrada en el grafo. Y depende muchísimo de cómo se pregunte: si la pregunta repite el título de la hoja acierta <b>41 de 48</b>, y si viene por el documento requerido —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— acierta <b>11 de 34</b>.</p>
+<p><b>Lo que hoy contesta el sistema, sobre el set real de 100 casos:</b> <b>52 devuelven la ficha correcta</b>, <b>8 devuelven una ficha completa de la licencia equivocada</b>, 25 encuentran la norma y no tienen hoja que tramitarla, y 15 no tienen entrada en el grafo. Y depende muchísimo de cómo se pregunte: si la pregunta repite el título de la hoja acierta <b>42 de 48</b>, y si viene por el documento requerido —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— acierta <b>7 de 34</b>.</p>
+<p><b>Esa última cifra es el resultado honesto del proyecto</b>, y no la primera: 42 de 48 mide preguntas que copian el título de la hoja, que ningún directivo escribe. 7 de 34 mide la pregunta al revés —tengo el papel, qué licencia es—, y ahí el sistema acierta uno de cada cinco. El promedio de 52 vive entre las dos y el informe tiene que decir de qué está hecho.</p>
 <p>Un andamio anterior de 42 casos decía 33 ✓ y 4 ✗, y <b>no estaba mal medido sino mal muestreado</b>: 38 de sus 42 preguntas eran de la forma más fácil. Las fichas equivocadas son el modo de falla que importa, y ningún componente las detecta porque cada uno hizo bien lo suyo — <b>lo único que está mal es cuál</b>. Todo en <code>ESTADO.md</code> §M18.</p>
-<p><b>Y estos números tienen una configuración pegada, que todavía no está decidida.</b> Con el reordenador <i>fundiendo</i> —lo que está puesto hoy— son 57 aciertos y 15 fichas equivocadas, 79% de precisión sobre lo que emite. Con el reordenador <i>reemplazando</i> son 52 y 8, <b>87%</b>. Las dos configuraciones están medidas enteras en §M35 y el informe no puede publicar las dos.</p>
+<p><b>Y estos números tienen una configuración pegada, que ya está decidida.</b> El reordenador <i>decide</i> el orden: 52 aciertos, 8 fichas equivocadas, <b>87% de precisión</b> sobre lo que emite. Fundiendo serían 57 y 15 (79%), y se descartó porque sobre las 52 preguntas que no copian el título de la hoja el canje es 6 correctas por 6 equivocadas. La otra conducta queda implementada y testeada, así que volver atrás es cambiar una constante y volver a correr <code>make sweep</code> (§M35, §M37).</p>
 </div>
 
 <footer>
