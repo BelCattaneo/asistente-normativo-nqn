@@ -26,7 +26,7 @@ from kg.ficha import Case  # noqa: E402
 CASOS = Path("data/evaluation/casos_reales.jsonl")
 
 
-def ran(case: RealCase, graph, hybrid) -> tuple[str, str | None, str | None]:  # noqa: ANN001
+def ran(case: RealCase, graph, hybrid) -> tuple[str, tuple[str, ...], str | None]:  # noqa: ANN001
     """Lo que el directivo recibe: el veredicto **de la política**.
 
     `state.verdict` y no `answer.verdict`: el segundo lo arma `resolve`
@@ -38,7 +38,7 @@ def ran(case: RealCase, graph, hybrid) -> tuple[str, str | None, str | None]:  #
     ficha = state.answer.ficha if state.answer else None
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
-    return state.verdict.outcome, (next(iter(titulos), None) if titulos else None), dias
+    return state.verdict.outcome, tuple(titulos), dias
 
 
 def main() -> int:
@@ -49,8 +49,8 @@ def main() -> int:
 
     print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero\n")
     for case in casos:
-        outcome, licencia, dias = ran(case, graph, hybrid)
-        resultado = check(case, outcome, licencia, dias)
+        outcome, licencias, dias = ran(case, graph, hybrid)
+        resultado = check(case, outcome, licencias, dias)
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
         marca = "  ok  " if resultado == PASA else f" {resultado} "
@@ -58,7 +58,7 @@ def main() -> int:
         if resultado != PASA:
             esperado = case.licencia or case.dato or "que no conteste"
             print(f"       esperaba {esperado!r}")
-            print(f"       obtuvo   {outcome!r}" + (f" · {licencia!r}" if licencia else ""))
+            print(f"       obtuvo   {outcome!r}" + (f" · {list(licencias)}" if licencias else ""))
 
     pasan = cuenta[PASA]
     print(f"\n  pasan {pasan} de {len(casos)}")

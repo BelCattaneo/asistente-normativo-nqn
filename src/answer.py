@@ -179,7 +179,8 @@ class Answer:
 
 
 def resolve(
-    case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED
+    case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED,
+    among: int | None = None,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
 
@@ -216,12 +217,32 @@ def resolve(
             verdict=decide(Evidence(affinity=close)),
         )
 
-    passages = tuple(hybrid.search(case.asked, top=top, keep=keep))
+    # **Dos presupuestos y no uno.** `top` es cuánto contexto se cita;
+    # `among` es entre cuántos pasajes se busca la puerta de entrada al
+    # grafo. Son preguntas distintas y `CONSIDERED` las contestaba a las
+    # dos por accidente.
+    #
+    # La diferencia no es teórica: de los 1.667 pasajes recuperables solo
+    # **284 tienen nodo** —el Estatuto aporta 639 sin uno solo (`#99`)—, y
+    # el tejido reparte turnos por capa, así que el corte de 5 se llena de
+    # capas que no pueden ser entrada. Trazado sobre el placeholder de la
+    # propia interfaz —«una docente titular se casa…»— los 5 que entran
+    # son `estatuto` y cuatro `cosechadas`, **cero con nodo**, y la
+    # provisión correcta está en el puesto 15 de una ventana ya pagada.
+    #
+    # `None` conserva la conducta medida por §M19 y no es un default
+    # provisorio: lo que lo cambie tiene que traer su número contra
+    # `make check-casos-reales` y contra los 100 (`#101`).
+    passages = tuple(hybrid.search(case.asked, top=max(top, among or top), keep=keep))
     considered: list[str] = []
     for found in passages:
         name = node_of(found.record)
         if name and name in graph.nodes and name not in considered:
             considered.append(name)
+    # Lo que se **cita** sigue siendo `top`: ampliar la búsqueda de la
+    # entrada no amplía el contexto que el directivo lee ni el que el
+    # Verificador chequea.
+    passages = passages[:top]
 
     if not considered:
         return Answer(

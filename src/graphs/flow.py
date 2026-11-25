@@ -67,14 +67,15 @@ class State:
     trace: list[str] = field(default_factory=list)
 
 
-def normative(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDERED) -> State:
+def normative(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDERED,
+              among: int | None = None) -> State:
     """Recupera, mapea al grafo, entra y llena la ficha.
 
     Es `answer.resolve`, que ya existe y ya está medido. El agente no es
     código nuevo: es el nombre que el plan le da a esta etapa.
     """
-    state.answer = resolve(state.case, graph, hybrid, top=top)
-    state.trace.append(f"normativo(top={top})")
+    state.answer = resolve(state.case, graph, hybrid, top=top, among=among)
+    state.trace.append(f"normativo(top={top}" + (f", entre={among})" if among else ")"))
     return state
 
 
@@ -129,6 +130,7 @@ def run(
     *,
     budget: int = RETRIES,
     ask: bool = True,
+    among: int | None = None,
 ) -> State:
     """El recorrido entero, con sus dos aristas condicionales.
 
@@ -139,9 +141,9 @@ def run(
     dar el mismo estado — hay un test que lo fija.
     """
     state = State(case=case)
-    state = normative(state, graph, hybrid)
+    state = normative(state, graph, hybrid, among=among)
     while retries(state, budget):
         state.tries += 1
-        state = normative(state, graph, hybrid, top=WIDER)
+        state = normative(state, graph, hybrid, top=WIDER, among=among)
     state = verifier(state, graph, ask=ask)
     return policy(state)

@@ -48,6 +48,14 @@ LICENCIA_EQUIVOCADA = "LICENCIA EQUIVOCADA"
 DIAS_DISTINTOS = "DIAS DISTINTOS"
 NO_PREGUNTA = "NO PREGUNTA"
 NO_ABSTIENE = "NO ABSTIENE"
+#: La ficha salió citando **más de una hoja**. No es la licencia
+#: equivocada y no es un acierto: es el sistema sin poder desambiguar y
+#: emitiendo igual. Pasa cuando una sola provisión funda dos hojas —el
+#: `Art. 6° g)` del Régimen cubre el matrimonio del agente **y** el de
+#: sus hijos en un inciso— y entonces `Ficha` deja los días vacíos
+#: porque las dos hojas discrepan. Merece su propia etiqueta porque se
+#: arregla en otro lado que una licencia errada.
+AMBIGUA = "DOS HOJAS A LA VEZ"
 
 
 @dataclass(frozen=True)
@@ -101,7 +109,20 @@ def load(path: Path) -> list[RealCase]:
     return casos
 
 
-def check(case: RealCase, outcome: str, licence: str | None, days: str | None) -> str:
+def same_licence(dicho: str, esperado: str) -> bool:
+    """Si dos títulos nombran la misma licencia.
+
+    El Manual escribe la hoja Docente como la General más un paréntesis
+    —`… (Con goce de haberes)`—, así que exigir igualdad exacta mide la
+    maquetación del impreso de 1995 y no el sistema. `scoring.py` ya tiene
+    esta misma tolerancia en `_same_licence`, y este módulo la necesitaba
+    y no la tenía: marcaba como errada una respuesta correcta.
+    """
+    a, b = dicho.strip().upper(), esperado.strip().upper()
+    return a.startswith(b) or b.startswith(a)
+
+
+def check(case: RealCase, outcome: str, licences: tuple[str, ...], days: str | None) -> str:
     """Qué gana este caso, dado lo que el sistema efectivamente hizo.
 
     Toma el desenlace ya extraído y no el estado del recorrido, para que
@@ -114,7 +135,12 @@ def check(case: RealCase, outcome: str, licence: str | None, days: str | None) -
         return PASA if outcome == "pedir_dato" else NO_PREGUNTA
     if outcome != "emitir":
         return NO_RESPONDE
-    if (licence or "").strip().upper() != (case.licencia or "").strip().upper():
+    # Más de una hoja no es «la primera»: tomar la primera y compararla
+    # era el segundo defecto de este arnés, y convertía una ambigüedad sin
+    # resolver en un acierto o en una licencia errada según el orden.
+    if len(licences) > 1:
+        return AMBIGUA
+    if not licences or not same_licence(licences[0], case.licencia or ""):
         return LICENCIA_EQUIVOCADA
     # Subcadena y no igualdad: los días vienen de un escaneo de 1995 y la
     # hoja escribe «PIAR Noventa (90) días divididos en dos períodos». Lo

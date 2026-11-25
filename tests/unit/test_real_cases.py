@@ -14,6 +14,7 @@ import pytest
 
 from evaluation.real_cases import (
     ABSTIENE,
+    AMBIGUA,
     DIAS_DISTINTOS,
     LICENCIA_EQUIVOCADA,
     NO_ABSTIENE,
@@ -92,53 +93,53 @@ def responde(**extra) -> RealCase:
 
 
 def test_the_right_licence_emitted_passes():
-    assert check(responde(), "emitir", "LICENCIA POR MATRIMONIO DEL AGENTE", None) == PASA
+    assert check(responde(), "emitir", ("LICENCIA POR MATRIMONIO DEL AGENTE",), None) == PASA
 
 
 def test_abstaining_when_an_answer_was_expected_is_not_a_pass():
     """Es el caso mayoritario hoy y el que no se puede perdonar: el
     sistema se calla donde el Manual tiene la respuesta."""
-    assert check(responde(), "abstener_y_derivar", None, None) == NO_RESPONDE
+    assert check(responde(), "abstener_y_derivar", (), None) == NO_RESPONDE
 
 
 def test_emitting_the_neighbouring_licence_is_its_own_failure():
     """Separado de `NO RESPONDE` porque se arregla en otro lado y duele
     distinto: acá el directivo recibe una ficha completa y citada de la
     licencia que no es."""
-    assert check(responde(), "emitir", "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",
+    assert check(responde(), "emitir", ("LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",),
                  None) == LICENCIA_EQUIVOCADA
 
 
 def test_the_right_licence_with_the_wrong_days_is_caught():
-    assert check(responde(dias="10"), "emitir", "LICENCIA POR MATRIMONIO DEL AGENTE",
+    assert check(responde(dias="10"), "emitir", ("LICENCIA POR MATRIMONIO DEL AGENTE",),
                  "Dos (2) días") == DIAS_DISTINTOS
 
 
 def test_the_days_are_matched_by_substring_because_the_sheet_is_a_1995_scan():
     """La hoja escribe «PIAR Noventa (90) días divididos en dos períodos».
     Exigir igualdad exacta mediría el OCR y no el sistema."""
-    assert check(responde(dias="90"), "emitir", "LICENCIA POR MATRIMONIO DEL AGENTE",
+    assert check(responde(dias="90"), "emitir", ("LICENCIA POR MATRIMONIO DEL AGENTE",),
                  "PIAR Noventa (90) días divididos en dos períodos") == PASA
 
 
 def test_the_licence_is_compared_case_and_space_insensitively():
-    assert check(responde(), "emitir", "  licencia por matrimonio del agente ", None) == PASA
+    assert check(responde(), "emitir", ("  licencia por matrimonio del agente ",), None) == PASA
 
 
 def test_expecting_a_question_passes_only_when_it_asks():
     pide = RealCase(pregunta="q", espera=PREGUNTA, dato="escalafon", fuente="f")
-    assert check(pide, "pedir_dato", None, None) == PASA
-    assert check(pide, "emitir", "cualquiera", None) == NO_PREGUNTA
-    assert check(pide, "abstener_y_derivar", None, None) == NO_PREGUNTA
+    assert check(pide, "pedir_dato", (), None) == PASA
+    assert check(pide, "emitir", ("cualquiera",), None) == NO_PREGUNTA
+    assert check(pide, "abstener_y_derivar", (), None) == NO_PREGUNTA
 
 
 def test_expecting_an_abstention_fails_only_when_it_answers():
     """Abstenerse y preguntar son las dos formas de no comprometerse, y
     para un caso fuera de dominio las dos están bien."""
     fuera = RealCase(pregunta="q", espera=ABSTIENE, fuente="f")
-    assert check(fuera, "abstener_y_derivar", None, None) == PASA
-    assert check(fuera, "pedir_dato", None, None) == PASA
-    assert check(fuera, "emitir", "cualquiera", None) == NO_ABSTIENE
+    assert check(fuera, "abstener_y_derivar", (), None) == PASA
+    assert check(fuera, "pedir_dato", (), None) == PASA
+    assert check(fuera, "emitir", ("cualquiera",), None) == NO_ABSTIENE
 
 
 # ----- el archivo que se versiona es válido -----------------------------
@@ -161,3 +162,20 @@ def test_the_set_is_not_all_circular():
     lo que lo convierte en una muestra y no en un eco."""
     casos = load(CASOS)
     assert any(not c.circular for c in casos), "todas las expectativas salen de licencias.json"
+
+
+def test_citing_two_sheets_at_once_is_its_own_verdict():
+    """El `Art. 6° g)` funda la hoja del matrimonio del agente **y** la de
+    sus hijos, así que entrar por él alcanza las dos y `Ficha` deja los
+    días vacíos. Tomar la primera y compararla —lo que este arnés hacía—
+    convertía eso en acierto o en licencia errada según el orden."""
+    dos = ("LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
+           "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE (Con goce de haberes)")
+    assert check(responde(), "emitir", dos, None) == AMBIGUA
+
+
+def test_the_sheet_suffix_of_the_docente_column_is_tolerated():
+    """El Manual escribe la hoja Docente como la General más un paréntesis.
+    Exigir igualdad exacta medía la maquetación de 1995."""
+    assert check(responde(), "emitir",
+                 ("LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",), None) == PASA
