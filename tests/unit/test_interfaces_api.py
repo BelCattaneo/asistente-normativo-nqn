@@ -69,8 +69,16 @@ def passage(article, inciso=None):
 
 @pytest.fixture
 def client() -> TestClient:
+    """**`verifier=False` explícito y no por omisión.**
+
+    Desde §M39 el default de producción es prendido, y heredarlo acá
+    pondría a toda la suite a hablar con `gemma2:9b`. Ya pasó una vez y
+    está medido en el test de más abajo: 8,90 s en vez de 0,21 y nada en
+    rojo. Un test unitario que depende de 5,4 GB instalados no es un test
+    unitario.
+    """
     hybrid = Returning(records=[passage(6, "g")])
-    return TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid)))
+    return TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=False)))
 
 
 # ----- que el borde no decida ------------------------------------------
@@ -179,6 +187,47 @@ def test_health_says_whether_the_model_is_on(client):
     assert prendido.get("/health").json()["verifier"] is True
 
 
+def test_the_verifier_is_on_by_default_because_it_halves_the_wrong_fichas():
+    """§M39: sobre los 100 casos, prendido entrega 32 con **4** fichas
+    equivocadas y apagado entrega 37 con **8**. Parte a la mitad el único
+    modo de falla que el proyecto declara inaceptable, al precio de una
+    respuesta correcta.
+
+    Estuvo apagado porque §M28 midió que el chequeo **de completitud**
+    caza 0 de 8 — otro chequeo. Este test fija la decisión para que nadie
+    la revierta por el docstring viejo.
+    """
+    from dataclasses import fields
+
+    por_omision = next(f for f in fields(Service) if f.name == "verifier")
+    assert por_omision.default is True
+
+
+def test_turning_the_verifier_off_takes_an_explicit_zero():
+    """`VERIFIER=0` y no «cualquier cosa que no sea 1». Una variable mal
+    tipeada no puede apagar en silencio un chequeo que parte a la mitad
+    las fichas equivocadas."""
+    import os
+    from unittest import mock
+
+    from interfaces.api import serve
+
+    leido = {}
+
+    def espia(service, **kwargs):  # noqa: ANN001, ANN003, ANN202
+        leido["service"] = service
+        return mock.MagicMock()
+
+    with mock.patch("interfaces.api.create_app", espia), \
+         mock.patch("kg.build.load", return_value=GRAPH), \
+         mock.patch("answer.retriever", return_value=Returning(records=[passage(6, "g")])):
+        for valor, esperado in (("0", False), ("1", True), ("", True), (None, True)):
+            entorno = {} if valor is None else {"VERIFIER": valor}
+            with mock.patch.dict(os.environ, entorno, clear=True):
+                serve()
+            assert leido["service"].verifier is esperado, f"VERIFIER={valor!r}"
+
+
 # ----- que apagado signifique apagado ---------------------------------
 
 
@@ -197,7 +246,7 @@ def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
     """
     monkeypatch.setattr("agents.verifier.judges", nunca)
     hybrid = Returning(records=[passage(6, "g")])
-    client = TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid)))
+    client = TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=False)))
     assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
 
 
@@ -363,7 +412,8 @@ class Spied:
 def served(outbox=None) -> tuple[TestClient, Spied]:
     buzon = outbox or Spied()
     hybrid = Returning(records=[passage(6, "g")])
-    return TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid, outbox=buzon))), buzon
+    servicio = Service(graph=GRAPH, hybrid=hybrid, outbox=buzon, verifier=False)
+    return TestClient(create_app(servicio)), buzon
 
 
 def test_reading_an_answer_never_sends_anything():
@@ -412,7 +462,8 @@ def test_an_answer_the_system_could_give_is_refused_with_its_reason():
     el estado del caso no admite derivarla."""
     buzon = Spied()
     hybrid = Returning(records=[passage(6, "g")])
-    client = TestClient(create_app(Service(graph=EMITE, hybrid=hybrid, outbox=buzon)))
+    servicio = Service(graph=EMITE, hybrid=hybrid, outbox=buzon, verifier=False)
+    client = TestClient(create_app(servicio))
 
     emitio = client.post(
         "/consult", json={"asked": "LICENCIA POR MATRIMONIO DEL AGENTE", "escalafon": "Docente"}
@@ -579,7 +630,7 @@ AMBIGUA = Graph(
 
 def ambigua() -> TestClient:
     hybrid = Returning(records=[passage(6, "g")])
-    return TestClient(create_app(Service(graph=AMBIGUA, hybrid=hybrid)))
+    return TestClient(create_app(Service(graph=AMBIGUA, hybrid=hybrid, verifier=False)))
 
 
 def test_when_it_asks_it_says_what_changes_without_the_datum():

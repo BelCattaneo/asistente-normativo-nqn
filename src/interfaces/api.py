@@ -224,13 +224,30 @@ class Service:
 
     graph: Graph
     hybrid: Hybrid
-    #: Si el Verificador consulta el modelo. **Apagado por omisión**, y es
-    #: una decisión y no un atajo: `run(..., ask=False)` corre el recorrido
-    #: entero —los dos agentes, las dos aristas, la política— sin tocar
-    #: `gemma2:9b` (`agents/verifier.py:107-108`). Prenderlo cuesta 5,4
-    #: GB de memoria y §M28 midió que el chequeo computado caza lo que el
-    #: modelo no. Se prende por configuración, no por defecto.
-    verifier: bool = False
+    #: Si el Verificador consulta el modelo. **Prendido por omisión desde
+    #: §M39**, y el cambio lo decidió una medición.
+    #:
+    #: Estuvo apagado porque §M28 midió que el chequeo **de completitud**
+    #: caza 0 de 8 — cierto, y de otro chequeo. El que sí importa es si la
+    #: ficha contesta lo que se preguntó, y sobre los 100 casos, entregado
+    #: al directivo:
+    #:
+    #:     apagado   entrega 37 · acierta 29 · EQUIVOCADA 8 · precisión 78%
+    #:     prendido  entrega 32 · acierta 28 · EQUIVOCADA 4 · precisión 88%
+    #:
+    #: **Parte a la mitad las fichas equivocadas y cuesta una respuesta
+    #: correcta.** Es el mejor canje medido en el proyecto: el reordenador
+    #: (§M37) costaba 6 equivocadas por 0 correctas.
+    #:
+    #: `[v]` **Y prenderlo es seguro sin `ollama`.** `judges` devuelve
+    #: `None` cuando el modelo no está, la regla exige `is False`, y el
+    #: sistema degrada exactamente a la conducta anterior. El recorrido lo
+    #: anota como `verificador(sin juicio)` en el `trace`, así que la
+    #: degradación se ve y no se supone.
+    #:
+    #: Se apaga con `VERIFIER=0`, que es lo que hacen las mediciones que
+    #: quieren el pipeline sin modelo.
+    verifier: bool = True
     #: Por dónde sale una derivación. Por omisión **al registro y a ningún
     #: lado**: cruzar el borde pide configurar un destino, y un destino
     #: por omisión sería mandar sin que nadie lo haya pedido.
@@ -411,7 +428,9 @@ def serve() -> FastAPI:
         Service(
             graph=load(),
             hybrid=retriever(),
-            verifier=os.environ.get("VERIFIER") == "1",
+            # `!= "0"` y no `== "1"`: prendido por omisión (§M39) y
+            # apagable explícitamente. Sin `ollama` degrada solo.
+            verifier=os.environ.get("VERIFIER") != "0",
             outbox=ToWebhook(destino) if destino else None,
         )
     )
