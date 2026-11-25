@@ -60,7 +60,8 @@ La sección más fuerte, y ya no la más incompleta: las siete métricas de la r
 | **agentes** | **épica ④ cerrada.** Tres tools deterministas con property-based tests (`src/tools/`), la política como 11 reglas declarativas con su orden medido (`src/policies/gate.py`, §M29), el grafo `Normativo → Verificador → Política` sin supervisor y con halting acotado (`src/graphs/`, §M28), y la respuesta fundada **sin modelo**. Dos ítems quedaron afuera con su número: `resolver_circuito` (§M26, 7 de 77 circuitos) y MCP (§M30, cero superficie de archivo que defender). **Lo que más vale contar: seis cosas que el plan pedía no sobrevivieron a medirlas** |
 | **la respuesta del LLM** | **las cuatro están nombradas y corriendo** (§M31, `src/evaluation/rubric.py`): Context Recall, Citación correcta, Abstención correcta y Formato/contrato. Dos de ellas informan un resultado incómodo y hay que contarlo como tal: **Abstención correcta = 0 de 57 porque este set no la puede medir**, y **Formato/contrato = 100% porque `Ficha` se niega a construirse**, no porque el formato esté bien escrito |
 | **seguridad — el ítem 4** | §M34 (el guardia de inyección, con su control) y §M36 (la revisión entera: cinco riesgos, tres sin arreglar). **No tiene sección propia en el índice de la consigna**: va en Implementación técnica o en Arquitectura, y conviene decidirlo antes de escribir para que no quede repartido en las dos |
-| falta | **nada que medir; falta elegir.** §M31 está corregido al punto de operación de hoy, y ahí está el problema: los cuatro titulares valen distinto con el reordenador fundiendo (57 aciertos, 79% de precisión) que reemplazando (52, 87%). **El informe no puede publicar los dos** |
+| `[v]` **el punto de operación** | **decidido** (§M37): el reordenador **decide** el orden, y los cuatro titulares de §M31 son los que rigen — 52 aciertos, 8 fichas equivocadas, 87% de precisión, cobertura 62%, citación 67%. La configuración alternativa queda en el informe como el canje que se evaluó y se rechazó, con su tabla |
+| falta | **nada.** Esta sección se puede escribir |
 
 Lo que conviene destacar de esta sección, porque es lo que no se ve en un informe corriente: **hay hallazgos que contradicen decisiones propias anteriores y están documentados como tales** — el lematizado que se retiró, el reordenador que no gana un caso en tres corridas, y el objetivo de medición mal definido que sobreestimaba todas las variantes (§M11).
 
@@ -107,7 +108,7 @@ Pide otra cosa que el informe: *«los resultados más relevantes»* y *«cómo l
 
 `[v]` **Los cuatro prerrequisitos de la versión anterior de esta lista están cerrados**: `#26` el filtro por escalafón, `#27` la expansión por grafo, `#36` el set derivado del corpus y `#43` las métricas de la rúbrica. Lo que queda no es construcción.
 
-1. **Decidir el punto de operación del reordenador** (§M35). No es una tarea de media hora de código: es elegir qué sistema se entrega, y de eso dependen los cuatro titulares de la sección 4. **Es lo único que bloquea escribir.**
+1. ~~**Decidir el punto de operación del reordenador**~~ — **hecho** (§M37). El reordenador decide el orden, y el titular del informe es **52 de 100 con 87% de precisión**. La tabla por forma de pregunta es lo que lo resolvió, y conviene que vaya al informe: es el mejor ejemplo de una decisión de producto tomada con un número.
 2. **Decidir dónde va la seguridad** en el índice de siete secciones que pide la consigna, porque el ítem 4 no tiene sección propia y partirlo entre Arquitectura e Implementación lo deja contado a medias.
 3. **Cerrar `#50` y `#51` como mejora futura con su razón escrita**, para que la sección 6 los nombre como deuda declarada y no aparezcan como huecos.
 

@@ -18,6 +18,8 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 | 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
 | 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, corridas por `scripts/sweep.py` sobre 100 casos | ✅ con **dos resultados negativos declarados** |
 
+**Lo que el sistema contesta hoy, sobre los 100 casos**: **52 fichas correctas, 8 de la licencia equivocada** —87% de precisión sobre lo que emite—, 25 que encuentran la norma y no tienen hoja, y 15 sin entrada en el grafo, que se derivan. El punto de operación que lo produce está decidido y escrito: reordenador prendido y **decidiendo el orden**, 5 pasajes de entrada, `e5-base` (§M19, §M35, §M37). La configuración alternativa acierta 5 más y se equivoca 7 más, está implementada y testeada, y se descartó con el número.
+
 **Y uno de los dos opcionales**: la acción final disparada automáticamente, en
 `src/interfaces/derivation.py` — un webhook, no SMTP, porque mandar mail pide credenciales y este
 repositorio no es lugar para las credenciales de nadie. El modelo CNN/ViT preexistente **queda
@@ -517,6 +519,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M34 | el guardia de inyección: **el canal era el protocolo, no el corpus** |
 | §M35 | el reordenador **pisaba** el orden tejido, y la configuración que teníamos era la peor de las tres |
 | §M36 | revisión de seguridad: cinco riesgos, **y el primero ya estaba advertido en §F** |
+| §M37 | la decisión del reordenador, y la tabla que faltaba: **precisión sobre cobertura, 87% contra 79%** |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
