@@ -95,6 +95,20 @@ AFFINITY = FLOOR
 #: reescribir un mensaje.
 REFUSED = "the ficha refused to answer this case"
 
+#: Los dos reparos que `resolve` sabe levantar, **como constantes y no
+#: como prosa suelta**. Son el mismo movimiento que `BLANK`, `UNDOCUMENTED`
+#: y `DISAGREE` en `kg/ficha.py`: el borde los reconoce para decirlos en
+#: castellano sin parsear inglés, y `#87` existe porque hasta ahora no
+#: llegaban al borde en absoluto.
+NO_SHEET_REACHED = (
+    "no closure from the retrieved passages reaches a sheet of the Manual, "
+    "so the ficha says what the law says and nothing about the procedure"
+)
+SUBSTITUTED = (
+    "no sheet of the Manual is grounded in {found}, which is what the question "
+    "matched; this ficha is about {entry} instead and may be the wrong licence"
+)
+
 
 def retriever() -> Hybrid:
     """The retriever **as the answer pipeline uses it**, with the reranker on.
@@ -267,10 +281,7 @@ def resolve(
         # comes back with every column saying no sheet documents this,
         # which is a different thing from a licence with no conditions.
         entry = found
-        notes.append(
-            "no closure from the retrieved passages reaches a sheet of the Manual, "
-            "so the ficha says what the law says and nothing about the procedure"
-        )
+        notes.append(NO_SHEET_REACHED)
     elif entry != found:
         # The thing the question matched has no sheet, so the ficha is
         # about a neighbour. Measured in §M17: three of the four questions
@@ -279,10 +290,7 @@ def resolve(
         # corpus does not hold (§M9) — and substituting silently is how
         # «un profesor convocado a un torneo» came back with the form for
         # scientific research, complete and wrong.
-        notes.append(
-            f"no sheet of the Manual is grounded in {found}, which is what the question "
-            f"matched; this ficha is about {entry} instead and may be the wrong licence"
-        )
+        notes.append(SUBSTITUTED.format(found=found, entry=entry))
 
     try:
         ficha = fill(graph, closure(graph, entry), case)

@@ -612,3 +612,65 @@ def test_only_the_columns_the_norm_states_are_offered_as_a_reason():
 
     body = ambigua().post("/consult", json={"asked": "LICENCIA POR ADOPCION"}).json()
     assert set(body["changes"]) <= set(STATED_BY_THE_NORM)
+
+
+# ----- los reparos llegan al borde (#87) -------------------------------
+
+
+def test_every_warning_resolve_can_raise_has_a_spanish_rendering():
+    """La misma guarda que las razones de la ficha, para los reparos.
+
+    `resolve` sabe levantar dos y los dos pasan por la API. Si alguien
+    agrega un tercero en `answer.py` y no lo traduce, esto se pone rojo
+    en vez de mandarle inglés al directivo.
+    """
+    import answer
+    from interfaces.api import _WARNINGS
+
+    reparos = {
+        v for k, v in vars(answer).items()
+        if k in ("NO_SHEET_REACHED", "SUBSTITUTED") and isinstance(v, str)
+    }
+    assert len(reparos) == 2, "el barrido no encontró los dos reparos: está roto"
+    assert not reparos - set(_WARNINGS), "hay un reparo que sale en inglés"
+
+
+def test_the_substitution_warning_carries_no_node_identifiers():
+    """`SUBSTITUTED` lleva `provision:ANEXO_II:6:h` adentro, y un
+    identificador interno no es una cita (`#103`). Lo que el reparo tiene
+    que comunicar es **que la ficha puede no ser de la licencia que se
+    preguntó**, y eso se dice sin un solo id."""
+    from answer import SUBSTITUTED
+    from interfaces.api import warning_in_spanish
+
+    dicho = warning_in_spanish(
+        SUBSTITUTED.format(found="provision:ANEXO_II:6:h", entry="sheet:Manual:43:0")
+    )
+    assert "provision:" not in dicho and "sheet:" not in dicho
+    assert "puede no ser de la licencia" in dicho
+
+
+def test_an_untranslated_warning_comes_back_instead_of_being_swallowed():
+    """Regla 10, y `#87` por otra puerta: un reparo que el borde no supo
+    traducir sigue siendo un reparo. Tragárselo es volver al defecto."""
+    from interfaces.api import warning_in_spanish
+
+    assert warning_in_spanish("un reparo nuevo") == "un reparo nuevo"
+
+
+def test_the_reply_carries_the_conditions_the_verifier_found_missing():
+    """El chequeo computado del Verificador —gratis, sobre el grafo— tenía
+    como único lector a `draft()`, que el recorrido no llama. Es el
+    `Art. 7° h)` que convierte «la licencia existe» en «existe solo para
+    justas internacionales»."""
+    from interfaces.api import Reply
+
+    assert "missing_conditions" in Reply.model_fields
+    assert "notes" in Reply.model_fields
+
+
+def test_the_endpoint_sends_the_warnings_it_was_given(client):
+    """Que los campos existan no es que viajen: hasta `#87` `resolve` los
+    calculaba y el borde los descartaba."""
+    cuerpo = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    assert "notes" in cuerpo and "missing_conditions" in cuerpo

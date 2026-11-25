@@ -131,6 +131,10 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
 /* El logo va embebido y no como archivo aparte: un aula sin red deja un
    logo roto, y el test de «nada de red» lo exige. Son 7 KB. */
 .lawal{height:17px; width:auto; display:block; opacity:.9}
+  /* Un reparo no es una nota al pie: es lo que puede estar mal en lo que
+     el directivo está por firmar. Barra ámbar y arriba de la ficha. */
+  .reparo{background:#fef7e5;border-left:4px solid #d08700;border-radius:0 8px 8px 0;
+          padding:10px 13px;margin:10px 0;line-height:1.45}
 </style>
 </head>
 <body class="vacio">
@@ -277,6 +281,16 @@ function porque(changes) {
   return `Acá ${nombres} ${cambian} según el puesto. ¿Es docente o personal general?`;
 }
 
+//: Un reparo: lo que el sistema sabe que puede estar mal en lo que acaba
+//: de decir. Negrita con `**` porque el texto viene del borde en
+//: castellano y escaparlo entero mataría el énfasis que señala la parte
+//: que hay que leer sí o sí.
+function reparo(texto) {
+  const partido = escapar(texto).split("**");
+  const html = partido.map((t, i) => (i % 2 ? `<strong>${t}</strong>` : t)).join("");
+  return `<p class="reparo">${html}</p>`;
+}
+
 function contesta(r) {
   // **Cuando pregunta, solo pregunta.** Mostrar la ficha a medio llenar
   // mientras se pide el dato que falta es pedirle al directivo que lea
@@ -285,6 +299,22 @@ function contesta(r) {
   const pregunta = r.decision === "pedir_dato";
   const partes = [`<p><strong>${escapar(TITULOS[r.decision] || r.decision)}</strong></p>`];
   if (!pregunta) partes.push(`<p>${escapar(r.reason)}</p>`);
+
+  // **Los reparos van ARRIBA de la ficha y no adentro.** Hasta #87 el
+  // sistema calculaba «esta ficha puede ser de otra licencia», lo medía
+  // —§M17: desde la provisión encontrada acierta 25 de 26; desde una
+  // sustituta, 5 de 7— y lo descartaba en el borde. El directivo recibía
+  // la ficha equivocada con la misma pinta que una buena. Abajo de doce
+  // filas se pierde igual que descartado.
+  if (!pregunta) {
+    for (const nota of (r.notes || [])) partes.push(reparo(nota));
+    if ((r.missing_conditions || []).length) {
+      partes.push(reparo("**Esta licencia tiene condiciones que no pude verificar.** " +
+        "El Manual la concede, y hay artículos que la condicionan que no entraron en lo " +
+        "que leí — conviene mirarlos antes de resolver."));
+    }
+  }
+
   if (r.ficha && !pregunta) {
     partes.push(tabla(r.ficha, r.reasons || {}));
     if (r.ficha.answered_for) {

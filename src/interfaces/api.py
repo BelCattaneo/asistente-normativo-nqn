@@ -36,6 +36,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
+from answer import NO_SHEET_REACHED, SUBSTITUTED
 from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
 from kg.build import Graph, ambiguous_titles, differs_between
@@ -73,6 +74,44 @@ IN_SPANISH = {
 
 #: El patrón para reconocer el motivo parametrizado sin parsear inglés.
 _DISAGREE = re.compile(re.escape(DISAGREE).replace(r"\{n\}", r"(\d+)"))
+
+#: Los reparos de `resolve`, en castellano y **sin nombres de nodo**.
+#:
+#: `SUBSTITUTED` lleva `provision:ANEXO_II:6:h` adentro, y mostrarle eso a
+#: un directivo es el bug que `#103` describe: un identificador interno no
+#: es una cita. Lo que el reparo tiene que comunicar no es *cuál* nodo,
+#: es **que la respuesta puede no ser de la licencia que preguntó** — y
+#: eso se dice sin un solo id.
+_WARNINGS = {
+    NO_SHEET_REACHED: (
+        "Encontré la norma pero **ninguna hoja del Manual documenta su trámite**, "
+        "así que esto es lo que dice la ley y nada del procedimiento."
+    ),
+    SUBSTITUTED: (
+        "**Esta ficha puede no ser de la licencia que preguntaste.** Ninguna hoja del "
+        "Manual se funda en lo que tu consulta encontró, así que respondí desde una "
+        "licencia vecina. Conviene verificar el artículo antes de firmar."
+    ),
+}
+#: `SUBSTITUTED` se formatea con dos nodos, así que no se puede buscar por
+#: igualdad. Se lo reconoce por su forma, igual que a `DISAGREE`.
+_SUBSTITUTED = re.compile(
+    re.escape(SUBSTITUTED).replace(r"\{found\}", r".+").replace(r"\{entry\}", r".+")
+)
+
+
+def warning_in_spanish(note: str) -> str:
+    """Un reparo en castellano, y **el inglés tal cual si no lo conoce**.
+
+    Devolver el original y no una cadena vacía: un reparo que el borde no
+    supo traducir sigue siendo un reparo, y tragárselo sería volver a
+    `#87` por otra puerta.
+    """
+    if directo := _WARNINGS.get(note):
+        return directo
+    if _SUBSTITUTED.fullmatch(note):
+        return _WARNINGS[SUBSTITUTED]
+    return note
 
 
 def in_spanish(reason: str) -> str:
@@ -125,6 +164,29 @@ class Reply(BaseModel):
         description="qué cambia según el dato que falta, para poder justificar la pregunta",
     )
     trace: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
+    #: **Los reparos, que son lo contrario de depuración.** `resolve`
+    #: detecta cuándo la ficha no es de la provisión que la pregunta
+    #: matcheó y lo escribe; hasta `#87` eso no salía de la API y el
+    #: directivo recibía esa ficha con la misma pinta y la misma
+    #: confianza que una fundada en lo que preguntó.
+    #:
+    #: §M17 midió que es la señal más filosa que hay y sin constante que
+    #: calibrar: contestar desde la provisión encontrada acierta **25 de
+    #: 26**; desde una sustituta, **5 de 7**. Y el propio código nombra
+    #: este caso como el fallo más peligroso del proyecto — *«substituting
+    #: silently is how "un profesor convocado a un torneo" came back with
+    #: the form for scientific research, complete and wrong»*.
+    notes: tuple[str, ...] = Field(
+        default=(), description="por qué esta respuesta puede no ser la que se preguntó"
+    )
+    #: Los artículos que **condicionan** la entrada y no están en el
+    #: soporte de la ficha. El Verificador los computa sobre el grafo y
+    #: no cuesta un modelo; su único lector era `draft()`, que el
+    #: recorrido no llama. Es el `Art. 7° h)` que convierte «la licencia
+    #: existe» en «existe solo para justas internacionales».
+    missing_conditions: tuple[str, ...] = Field(
+        default=(), description="artículos que condicionan y no están en el soporte"
+    )
 
 
 class Health(BaseModel):
@@ -271,6 +333,9 @@ def create_app(service: Service) -> FastAPI:
                 ).items()
             },
             trace=tuple(state.trace),
+            notes=tuple(warning_in_spanish(n) for n in state.answer.notes)
+            if state.answer else (),
+            missing_conditions=state.checked.missing_conditions if state.checked else (),
         )
 
     @app.post(
