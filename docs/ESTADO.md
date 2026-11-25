@@ -1976,6 +1976,38 @@ Formato/contrato          100%   85 armadas  100%   96 armadas
 fichas que aciertan              52                 56
 ```
 
+`[!]` **Esa columna de `top=5` quedó vieja cuando §M35 cambió el reordenador, y la corrección mueve
+tres de los cuatro titulares.** Los números de arriba se midieron con el reordenador **reemplazando**
+el orden tejido; el código de hoy lo **funde**. Recorrido el set de nuevo —y la corrida salió byte a
+byte idéntica a la que `33616e8` ya tenía versionada, que es `#44` sosteniéndose—:
+
+```
+                      §M31 original   al punto de operación de hoy
+Context Recall             62%  372/599      58%  381/655
+Citación correcta          67%   28/42       78%   45/58
+Abstención correcta         0%    0/63        0%    0/57
+Formato/contrato          100%   85 armadas 100%   96 armadas
+fichas que aciertan              52                57
+FICHA EQUIVOCADA                  8                15
+```
+
+**Y el titular que se da vuelta no es ninguno de esos cuatro: es la frase que los interpretaba.**
+Arriba está escrito que *«el piso mecánico queda por debajo de la lectura humana, que es donde tiene
+que quedar»*, comparando 67% contra el 71% que §M23 leyó a mano. Con 78% el piso mecánico queda
+**por encima**, así que esa frase era una racionalización de un número y no una propiedad del
+instrumento. Lo que sí se sostiene es lo de abajo: las dos miden cosas distintas y 45 de 58 valores
+no es la misma pregunta que 28 de 42.
+
+**Cobertura baja y citación sube, y eso es coherente.** Fundir trae 5 fichas correctas más y 7
+equivocadas más: el denominador de cobertura crece con fichas que aciertan la licencia pero llenan
+menos columnas —381 de 655 contra 372 de 599—, y el de citación se enriquece con valores que **sí**
+fundan. No son dos resultados, es uno: el reordenador fundido **acierta más seguido y más flojo**.
+
+`[!]` **Esto es lo que vuelve urgente la decisión del reordenador y no un detalle de §M35.** Los
+cuatro titulares de la rúbrica —el ítem 7 de la consigna— tienen un valor distinto en cada una de las
+dos configuraciones, y el informe no puede publicar los dos. La elección está en §M35 y sigue siendo
+del proyecto: `fundiendo` da **57 aciertos con 79% de precisión**, `reemplazando` da **52 con 87%**.
+
 `[!]` La columna de `top=20` quedó medida sobre el set de **99** casos y la de
 `top=5` sobre el de **100** — ver §M33, que explica por qué el set cambió. La
 conclusión de esta sección no depende de la segunda cifra sino de que las dos

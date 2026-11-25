@@ -6,6 +6,29 @@ Sistema de consulta sobre normativa del Consejo Provincial de Educación del Neu
 Dada una situación administrativa concreta, responde qué licencia corresponde, bajo qué
 condiciones y con qué fundamento normativo, citando artículo e inciso.
 
+## Los siete ítems de la consigna, y dónde está cada uno
+
+| # | ítem | dónde | estado |
+|---|---|---|---|
+| 1 | API funcional | `src/interfaces/api.py` — FastAPI, cuatro endpoints; la interfaz en `src/interfaces/index.html` | ✅ |
+| 2 | ≥ 2 agentes con comunicación dinámica | `src/agents/verifier.py` juzga lo que resuelve `src/answer.py`; el recorrido en `src/graphs/flow.py` y el mismo con LangGraph en `src/graphs/langgraph_app.py` | ✅ **sin supervisor**, con su medición (§M28) |
+| 3 | RAG retriever-ranker con trazabilidad | `src/rag/retrievers/hybrid.py` — BM25 + denso, RRF, tejido por capa, cross-encoder. La trazabilidad es el contrato de `src/kg/ficha.py`: **un campo sin soporte no existe** | ✅ |
+| 4 | Seguridad | filtrado de entrada y validación de salida en `src/agents/verifier.py:145-189` (§M34); revisión completa en §M36 | 🟡 **control de acceso no está** — `#50`, declarado |
+| 5 | Flujo de datos completo y modular | la cadena pasa por disco: cada etapa deja su archivo y se corre sola desde `src/rag/ingestion/cli.py` | ✅ |
+| 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
+| 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, corridas por `scripts/sweep.py` sobre 100 casos | ✅ con **dos resultados negativos declarados** |
+
+**Y uno de los dos opcionales**: la acción final disparada automáticamente, en
+`src/interfaces/derivation.py` — un webhook, no SMTP, porque mandar mail pide credenciales y este
+repositorio no es lugar para las credenciales de nadie. El modelo CNN/ViT preexistente **queda
+afuera**: se evaluó para los diagramas de carriles y la medición lo descartó (ver abajo).
+
+`[!]` **Lo que no se alcanzó, que va como resultado y no como omisión**: la meta de `Recall@20 ≥ 0,85`
+quedó en **0,71**; la **abstención correcta no se puede medir con este set**, porque sus 100 casos son
+contestables por construcción (§M31); y la **capa procedimiento de las licencias de salud está
+superada por el corpus** — el Manual de 1995 manda un formulario en papel donde el CPE hoy pide SISO
+y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres están escritas.
+
 ## Documentación
 
 - `docs/architecture/mapa.html` — **el mapa: qué hace cada archivo, en qué orden corren y qué
@@ -23,31 +46,112 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 
 ## Puesta en marcha
 
-`make` solo lista los atajos; cada receta es la línea que habría que escribir a mano.
+### Qué trae el clon y qué hay que construir
+
+El repositorio **no versiona el corpus**: 104 PDF escaneados son 56 MB y se bajan de la fuente, que
+es donde tienen autoridad. Lo que sí viene en git es todo lo que permite **leer los resultados sin
+reconstruir nada**:
+
+| viene en el clon | hay que construirlo |
+|---|---|
+| `data/graph/normativa.json` — el grafo entero, una arista por línea | `data/raw/*.pdf` — los 4 documentos base |
+| `data/evaluation/cases.jsonl` — los 100 casos de evaluación | `data/raw/rrhh/*.pdf` — las 100 normas cosechadas |
+| `data/evaluation/runs/*.jsonl` — las corridas de los cuatro brazos | `data/processed/*.json` — los 1.667 pasajes citables |
+| `data/interim/hyde/` — las 168 generaciones de §M12 | `data/interim/` — las dos pasadas de OCR |
+| `data/transcriptions/` — lo que una persona leyó de la hoja | |
+
+**El grafo está versionado a propósito y el corpus no** — sus errores son silenciosos y un diff de
+git es lo único que convierte una arista perdida en algo que alguien lee.
+
+### La cadena, de cero
 
     make install-deps                  # uv sync
     brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
-    make fetch-corpus ocr-corpus       # baja los PDF y les rehace la capa de texto
-    make run-pipeline                  # parse-corpus -> build-graph -> verify-corpus
-    make measure-retrieval             # qué aporta cada etapa del recuperador (§M11)
-    make check-all                     # ruff y los tests, antes de un commit
+    make fetch-corpus                  # los 4 PDF de la base -> data/raw/
+    make harvest-corpus                # las ~100 normas del índice de RRHH -> data/raw/rrhh/
+    make ocr-corpus                    # rehace la capa de texto de lo que vino escaneado
+    make run-pipeline                  # parse-corpus -> build-graph -> build-eval-set -> verify-corpus
+    make run-api                       # la interfaz en http://127.0.0.1:8000
 
-Los nombres son **verbo y después objeto**. Un verbo suelto no alcanza: `build` a secas parece
-claro hasta que entra Docker y hay dos cosas que construir. Nombrando el objeto, `build-graph` y
-`build-image` conviven y se leen como se dicen.
+`[!]` **`harvest-corpus` no es opcional y durante un tiempo el README no lo decía.** `fetch-corpus`
+baja **cuatro** PDF, y el **EPCAPP** —el estatuto del escalafón General, 160 pasajes— no es uno de
+ellos: entra con la cosecha, porque ahí fue donde apareció (`src/rag/ingestion/sources.py:36`).
+Saltear la cosecha deja un corpus que parsea, construye grafo y contesta, **con el escalafón General
+vacío**. Es exactamente la falla que §M15 encontró y arregló, y volver a provocarla es gratis.
 
-Y el equivalente a mano:
+### Sin bajar el corpus
+
+    make run-unit-tests                # los 687 que no necesitan los PDF
+    make sweep                         # vuelve a sacar las métricas de las corridas versionadas
+
+Los de `tests/integration/` **se saltean solos** si falta el corpus, así que `make run-tests` sobre un
+clon limpio pasa en verde sin haber mirado un PDF. Eso es cómodo y es una trampa: un verde que no
+corrió nada se parece a un verde.
+
+### Y el equivalente a mano
+
+`make` solo lista los atajos; cada receta es la línea que habría que escribir a mano.
 
     uv sync
-    brew install tesseract-lang        # el paquete `spa`, necesario para re-OCRizar el Manual
+    brew install tesseract-lang
     ./scripts/fetch_corpus.sh data/raw
+    PYTHONPATH=src uv run python -m rag.ingestion.cli harvest
     ./scripts/reocr_manual.sh          # rehace la capa de texto del Manual (24 s, +25% palabras)
-    ./scripts/reocr_harvested.sh       # lo mismo para las 36 normas cosechadas que vienen escaneadas
+    ./scripts/reocr_harvested.sh       # lo mismo para las 38 cosechadas que vienen escaneadas
+    PYTHONPATH=src uv run python -m rag.ingestion.cli build
+    PYTHONPATH=src uv run python -m rag.ingestion.cli graph
+    PYTHONPATH=src uv run uvicorn interfaces.api:serve --factory --port 8000
+
+Los nombres de los atajos son **verbo y después objeto**. Un verbo suelto no alcanza: `build` a secas
+parece claro hasta que entra Docker y hay dos cosas que construir. Nombrando el objeto, `build-graph`
+y `build-image` conviven y se leen como se dicen.
+
+### Medir
+
+Cada medición del documento de estado tiene su atajo, y **todas dependen del grafo** porque sus
+preguntas salen de las aristas `grounded_in`: un grafo viejo da un set viejo sin avisar.
+
+    make measure-retrieval             # qué aporta cada etapa del recuperador (§M11)
+    make measure-hyde                  # HyDE y las consultas hipotéticas (§M12) — corre sin ollama
+    make measure-both                  # el índice compuesto con el grafo (§M14)
+    make measure-escalafon             # el filtro por escalafón (§M16)
+    make measure-answer                # de la pregunta a la ficha (§M17)
+    make sweep                         # los 100 casos y las siete métricas de la rúbrica (§M18, §M31)
+    make verify-determinism            # corre un brazo dos veces y exige el mismo byte (#44)
+
+## La interfaz
+
+    make run-api                       # http://127.0.0.1:8000
+
+Es **un chat y no un formulario**: el directivo escribe el caso en prosa —«una docente se casa el mes
+que viene, ¿cuántos días le corresponden?»— y si falta un dato el sistema **lo pregunta diciendo qué
+cambia sin él**, en una línea, en vez de pedirle que llene un campo. La ficha aparece recién cuando
+hay algo fundado que mostrar, con la cita al lado de cada columna.
+
+Dos variables de entorno, las dos apagadas por omisión:
+
+| variable | qué prende | por qué no viene prendida |
+|---|---|---|
+| `VERIFIER=1` | el chequeo del Verificador con `gemma2:9b` por ollama | son 5,4 GB y el sistema contesta sin él (§M28) |
+| `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
+
+Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
+de abajo, no la acción que la consigna pide.
+
+`[!]` **Ese registro guarda la consulta tal como se tipeó**, y las consultas de licencia traen datos
+de salud. Está medido y sin arreglar: §M36 lo detalla y `docs/ESTADO.md` §F riesgo 2 lo había
+advertido antes de que el registro existiera. **No apuntarlo a nada real todavía.**
 
 ## Cómo está armado el código
 
-La ingesta es una cadena: **PDF → columnas → registros por artículo → validación**. Cada
-eslabón es un módulo con su test, y se componen desde una CLI; no hay un script monolítico.
+Seis bloques, y la cadena entera pasa por disco: **PDF → registros → los dos almacenes → ficha →
+decisión → borde**. Cada eslabón es un módulo con su test y se puede correr solo; no hay un script
+monolítico, y cada etapa es auditable por separado porque dejó su archivo.
+
+**La decisión que más pesa no está en el recuperador.** Es una línea de `src/answer.py`: por qué nodo
+entrar a la clausura. Entrar por el primer pasaje que resulta ser un nodo contesta desde la hoja
+equivocada **11 veces de 38**; entrar por el primero cuya clausura alcanza una hoja, **3** (§M17).
+Ninguna etapa del recuperador mueve tanto.
 
     src/rag/ingestion/columns.py   detecta el canal entre columnas y asigna texto a cada lado
     src/rag/ingestion/patterns.py  las formas con que el decreto nombra sus propias partes
@@ -72,7 +176,20 @@ eslabón es un módulo con su test, y se componen desde una CLI; no hay un scrip
     src/evaluation/cases.py        genera el set de evaluación desde el grafo, con su respuesta esperada
     src/evaluation/sample.py       de dónde sale una muestra y qué cuenta como su objetivo
     src/evaluation/scoring.py      el veredicto de una ficha: acierto, licencia errada, otro escalafón, abstención
-    src/evaluation/metrics.py      las métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— y dónde cae el primer acierto
+    src/rag/retrievers/hybrid.py   el recuperador: léxico y denso, fundidos, después tejidos por capa
+    src/policies/gate.py           la política: del estado del caso a una decisión, 11 reglas y sin modelo
+    src/agents/verifier.py         el Verificador: juzga el trabajo del Normativo y no se lo cree
+    src/agents/draft.py            la respuesta fundada en prosa breve, **sin modelo** (§M28)
+    src/tools/licences.py          lo que la norma calcula, calculado y no generado: días y antigüedad
+    src/tools/deadlines.py         fechas: cuándo vence un plazo y cuándo se vuelve al trabajo
+    src/graphs/flow.py             el recorrido del caso: Normativo -> Verificador -> Política, sin supervisor
+    src/graphs/langgraph_app.py    el mismo recorrido armado con LangGraph, que es lo que la rúbrica nombra
+    src/interfaces/api.py          la API: una consulta entra, una ficha fundada sale
+    src/interfaces/derivation.py   lo que sale del sistema cuando el sistema se niega a contestar
+    src/interfaces/index.html      la interfaz: un chat, sin un solo campo para elegir
+    src/evaluation/metrics.py      Recall@k, nDCG, MRR, Precision@k, y dónde cae el primer acierto
+    src/evaluation/rubric.py       las otras cuatro de la lámina 44: cobertura, citación, abstención, contrato
+    src/evaluation/ranking.py      cómo se nombra un pasaje y cuáles son los relevantes de un caso
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico

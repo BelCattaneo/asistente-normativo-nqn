@@ -15,7 +15,7 @@
 PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
-.PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
+.PHONY: help install-deps fetch-corpus harvest-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
         run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism run-api run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
@@ -29,6 +29,14 @@ install-deps:  ## Instala dependencias de Python (tesseract-lang se instala apar
 
 fetch-corpus:  ## Baja los cuatro PDF de la base a data/raw/
 	./scripts/fetch_corpus.sh data/raw
+
+# Separado de `fetch-corpus` porque son dos fuentes distintas: cuatro URL
+# fijas contra un índice de 14 subpáginas que se recorre. Pero **no es
+# opcional**: el EPCAPP, que es el estatuto del escalafón General, llega
+# acá y no en los cuatro de la base (`sources.py:36`). Saltearlo deja un
+# corpus que contesta con el escalafón General vacío.
+harvest-corpus:  ## ~100 normas del índice de RRHH -> data/raw/rrhh/
+	$(PY) harvest
 
 ocr-corpus:  ## Rehace la capa de texto del Manual y de lo cosechado que viene escaneado
 	./scripts/reocr_manual.sh
@@ -86,7 +94,7 @@ measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la fic
 
 # Corre el set entero por los brazos que existen. Es el arnés de la épica ⑤:
 # los números del informe salen de acá y no de los andamios de §M11 a §M17.
-sweep: build-eval-set  ## Corre el set de 99 casos y saca las métricas (§M18)
+sweep: build-eval-set  ## Corre el set de 100 casos y saca las métricas (§M18, §M31)
 	PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py
 
 verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
