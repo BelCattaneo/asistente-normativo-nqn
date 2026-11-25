@@ -450,16 +450,94 @@ def test_the_interface_only_offers_to_derive_when_the_system_did_not_answer(clie
     """El portón, visible: ofrecer derivar una respuesta que el sistema dio
     invita a mandarle a Dirección de Personal trabajo que no tiene."""
     page = client.get("/").text
-    assert 'r.decision !== "emitir"' in page
+    assert 'r.decision === "abstener_y_derivar"' in page
     assert '"/derive"' in page
 
 
-def test_the_interface_derives_the_case_it_consulted_and_not_the_form(client):
-    """Si mandara el formulario al apretar el botón, un directivo que editó
-    la consulta después de leer derivaría algo que nunca consultó."""
+def test_while_it_is_asking_it_only_asks(client):
+    """Mostrar la ficha a medio llenar mientras se pide el dato que falta
+    es pedirle al directivo que lea doce filas —ocho «no coinciden»— para
+    contestar una pregunta de dos opciones. La ficha es la respuesta."""
     page = client.get("/").text
-    assert "ULTIMA = datos" in page
-    assert "JSON.stringify(ULTIMA)" in page
+    assert 'const pregunta = r.decision === "pedir_dato"' in page
+    assert "if (r.ficha && !pregunta)" in page
+
+
+def test_the_question_does_not_quote_the_scanned_values(client):
+    """Citarlos salía «PIAR Noventa (90) días divididos en dos períodos»:
+    el valor viene de un escaneo de 1995 y la basura del OCR convierte la
+    explicación en ruido."""
+    page = client.get("/").text
+    assert "const nombres = cuales.map" in page
+
+
+def test_the_interface_derives_the_case_it_consulted_and_not_what_is_typed(client):
+    """Si mandara lo que hay en la caja al apretar el botón, un directivo
+    que empezó a escribir otra cosa derivaría algo que nunca consultó."""
+    page = client.get("/").text
+    assert "CASO = caso" in page
+    assert "JSON.stringify(CASO)" in page
+
+
+def test_the_interface_has_no_fields_to_pick_from_before_asking(client):
+    """El directivo manda la situación en prosa; si falta un dato, el
+    sistema lo pregunta. Un desplegable de escalafón delante le pide algo
+    que todavía no sabe que importa — y para la mitad de las licencias no
+    importa."""
+    page = client.get("/").text
+    assert "<select" not in page, "la interfaz tiene campos para elegir"
+    assert page.count("<textarea") == 1, "hay más de un campo de entrada"
+
+
+def test_a_typed_answer_continues_the_case_instead_of_starting_another(client):
+    """Si el sistema pregunta el escalafón y el directivo escribe
+    «docente» en la caja, eso es **la respuesta**: mandar un caso nuevo
+    con la palabra suelta pierde todo lo que había contado."""
+    page = client.get("/").text
+    assert "function entendido" in page
+    assert "responder(PIDE," in page
+
+
+def test_the_interface_does_not_guess_the_missing_datum(client):
+    """Reconoce los valores del dominio y nada más. Que un portero sea
+    escalafón General lo sabe el Manual, no una heurística de la
+    interfaz, y adivinarlo es el fallo que `answered_for` impide."""
+    page = client.get("/").text
+    assert "No reconocí eso como" in page
+
+
+def test_the_interface_shows_examples_and_what_it_does(client):
+    """Alguien que abre esto por primera vez tiene que saber qué
+    preguntar sin que se lo expliquen."""
+    page = client.get("/").text
+    assert "EJEMPLOS" in page
+    assert "¿Qué caso tenés?" in page
+    assert "¿Qué puedo preguntar?" in page
+
+
+def test_the_help_says_what_it_covers_beyond_licences(client):
+    """El sistema lee el EPCAPP entero y el Estatuto del Docente, no solo
+    el Régimen de Licencias. Prometer menos de lo que hace manda al
+    directivo a buscar en otro lado algo que está acá."""
+    page = client.get("/").text
+    for cubre in ("EPCAPP", "Estatuto del Docente", "RRHH"):
+        assert cubre in page, cubre
+
+
+def test_the_help_says_what_it_does_not_do(client):
+    """Y lo que no: para las 255 provisiones sin hoja encuentra la norma y
+    se abstiene. Prometerlo entero sería el modo de falla que el proyecto
+    existe para evitar."""
+    assert "del trámite no sé nada" in client.get("/").text
+
+
+def test_asking_for_a_datum_says_what_changes_and_not_just_the_field(client):
+    """«Necesito el escalafón» es un formulario. «Acá la antigüedad cambia
+    según el puesto» es alguien explicando por qué no puede contestar
+    todavía, y §M16 midió que cambia de verdad en las cuatro."""
+    page = client.get("/").text
+    assert "function porque" in page
+    assert "según el puesto. ¿Es docente o personal general?" in page
 
 
 def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):

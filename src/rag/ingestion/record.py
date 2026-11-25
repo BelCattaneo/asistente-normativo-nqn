@@ -350,6 +350,25 @@ LICENCE_FIELDS = (
     "day_kind", "seniority", "if_exceeded", "supported_by", "paid", "notes",
 )
 
+#: Las columnas que **enuncian una regla de la norma**, y no administración
+#: del Manual ni un puntero a ella. Sus encabezados lo dicen: CANTIDAD DE
+#: DIAS, ANTIGÜEDAD REQUERIDA, QUE PASA SI SUPERA LOS DIAS, CON O SIN
+#: SUELDO — cada una nombra algo que el decreto escribe.
+#:
+#: Viven acá, al lado de `LICENCE_FIELDS`, porque **dos lugares las
+#: necesitan y por la misma razón**: `evaluation.rubric` para no contar
+#: como mal citado un número que la norma no tiene por qué contener, y
+#: `kg.build.differs_between` para justificar en una línea por qué hace
+#: falta el escalafón. Definirlas dos veces es el `derived()` de nuevo.
+#:
+#: Las otras ocho quedan afuera por medición, no por gusto: `code` es el
+#: código del CPE, `level` tiene «Ley 1429» como único dígito,
+#: `supported_by` son formularios del Manual, `article` y `regulation` son
+#: punteros —y la arista `grounded_in` se construye parseando
+#: `regulation`, así que chequearlos sería circular—, `notes` es una
+#: columna de comentario, y `status` y `day_kind` no traen dígitos nunca.
+STATED_BY_THE_NORM = ("days", "seniority", "if_exceeded", "paid")
+
 
 class Procedure(Cited):
     """The swimlane below a licence table, and whether it has been read.

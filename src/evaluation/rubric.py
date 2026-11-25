@@ -40,7 +40,7 @@ from dataclasses import dataclass
 from answer import REFUSED, Answer
 from evaluation.scoring import HIT, Columns, answerable, columns
 from kg.build import Graph, node_of
-from rag.ingestion.record import LICENCE_FIELDS
+from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM
 
 #: Dígitos sueltos de un valor. `Veintiocho (28) días` tiene el 28 escrito
 #: dos veces, en palabra y en número, y solo la segunda se puede buscar.
@@ -48,41 +48,18 @@ DIGITS = re.compile(r"\d+")
 
 #: Las columnas del Manual cuyo número **la norma enuncia**, y por eso las
 #: únicas donde «¿está en la provisión que cita?» es una pregunta con
-#: sentido. Los encabezados son los del propio Manual
-#: (`rag/ingestion/record.py:269-274`): CANTIDAD DE DIAS, ANTIGÜEDAD
-#: REQUERIDA, QUE PASA SI SUPERA LOS DIAS, CON O SIN SUELDO. Cada una
-#: nombra una regla que el decreto escribe.
-#:
-#: Las otras ocho quedan afuera por una razón medida, no por conveniencia
-#: —y afuera significa **reportadas aparte**, no descartadas:
-#:
-#: - `article` y `regulation` son punteros a la norma, y chequearlos sería
-#:   circular: la arista `grounded_in` **se construye parseando la columna
-#:   `regulation`** (`kg/build.py:614-630`), así que el número del artículo
-#:   citado sale de la misma cadena que se querría verificar. Es el
-#:   confound de §M28 otra vez.
-#: - `code`, `level` y `supported_by` son administración del Manual: los
-#:   valores medidos son `'2252'` (CODIGO A INFORMAR), `'… Adultos Ley
-#:   1429 …'` (NIVEL Y/O MODALIDAD, donde el único dígito es el nombre de
-#:   una ley) y `'Form. N* 002'` (DOCUMENTACION QUE AVALA). Un decreto no
-#:   tiene por qué contener el código con que el CPE lo informa.
-#: - `notes` es OBSERVACIONES, columna de comentario: sus cuatro valores
-#:   con dígitos son instrucciones operativas —«no podrá usufructuarse
-#:   hasta tanto el Establecimiento reciba la comunicación»— que la norma
-#:   no enuncia.
-#: - `status` y `day_kind` no traen dígitos nunca: medido, cero valores.
+#: sentido. Viven en `rag.ingestion.record`, al lado de `LICENCE_FIELDS`,
+#: porque `kg.build.differs_between` las necesita por la misma razón y
+#: definirlas dos veces es el `derived()` de nuevo. El porqué de cada
+#: exclusión está allá.
 #:
 #: Sin este corte la métrica daba 34 de 214 (16%) sobre el set de 99, y
 #: **175 de esas 214** eran campos cuyo número la norma no tiene por qué
-#: contener: 38 de `code`, 38 de `regulation`, 37 de `article`, 30 de
-#: `supported_by`, 24 de `level` y 8 de `notes`. Era la métrica decidiendo
-#: la conclusión por novena vez. Sobre el set de 100 el corte deja 42
-#: chequeables y 185 administrativos, con la misma forma.
-SUBSTANTIVE = ("days", "seniority", "if_exceeded", "paid")
+#: contener. Era la métrica decidiendo la conclusión por novena vez.
+SUBSTANTIVE = STATED_BY_THE_NORM
 
-# Una columna mal escrita acá no fallaría: caería en `administrative` y la
-# métrica seguiría dando un número, más chico y sin decir por qué. Así que
-# la pertenencia es una guarda que dispara al importar y no un comentario.
+# Una columna mal escrita allá no fallaría acá: caería en `administrative`
+# y la métrica seguiría dando un número, más chico y sin decir por qué.
 if _unknown := set(SUBSTANTIVE) - set(LICENCE_FIELDS):
     raise ValueError(f"SUBSTANTIVE nombra columnas que el Manual no tabula: {_unknown}")
 

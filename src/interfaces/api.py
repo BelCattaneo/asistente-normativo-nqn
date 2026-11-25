@@ -38,7 +38,7 @@ from pydantic import BaseModel, Field
 
 from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
-from kg.build import Graph
+from kg.build import Graph, ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid
@@ -110,6 +110,18 @@ class Reply(BaseModel):
     reasons: dict[str, str] = Field(
         default_factory=dict,
         description="columna → por qué no se pudo decir nada, en castellano",
+    )
+    asks_for: tuple[str, ...] = Field(
+        default=(),
+        description="qué datos faltan, cuando la decisión es pedirlos",
+    )
+    seal: str = Field(
+        default="",
+        description="de cuándo es el corpus que contestó esto",
+    )
+    changes: dict[str, dict[str, str]] = Field(
+        default_factory=dict,
+        description="qué cambia según el dato que falta, para poder justificar la pregunta",
     )
     trace: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
 
@@ -196,6 +208,27 @@ def create_app(service: Service) -> FastAPI:
     seal: Seal = seal_of(service.hybrid.records)
     outbox = service.outbox or ToLedger()
 
+    def why_it_asks(state) -> dict[str, dict[str, str]]:  # noqa: ANN001
+        """Qué cambia según el escalafón, para la licencia que se encontró.
+
+        Sin esto la interfaz solo puede exigir un campo. Con esto puede
+        decir *«la antigüedad cambia: sin requisito para docente, diez
+        meses para el general»*, que es la diferencia entre un formulario
+        y alguien explicando por qué todavía no puede contestar.
+
+        Se calcula acá y no en `Evidence` a propósito: la política decide
+        **si** falta un dato, y con qué palabras se pide es del borde.
+        """
+        if not state.answer or not state.answer.ficha:
+            return {}
+        ambiguos = ambiguous_titles(service.graph)
+        for node in state.answer.ficha.supports:
+            attrs = service.graph.nodes.get(node, {})
+            titulo = attrs.get("title")
+            if attrs.get("kind") == "sheet" and titulo in ambiguos:
+                return differs_between(service.graph, titulo)
+        return {}
+
     @app.post("/consult", response_model=Reply, summary="Resolver un caso")
     def consult(case: Case) -> Reply:
         state = run(case, service.graph, service.hybrid, ask=service.verifier)
@@ -209,6 +242,17 @@ def create_app(service: Service) -> FastAPI:
             decision=state.verdict.outcome,
             rule=state.verdict.rule,
             reason=state.verdict.because,
+            # Qué dato falta, y no solo que falta alguno: sin esto la
+            # interfaz sabe que tiene que preguntar y no sabe qué, así que
+            # el `pedir_dato` de la política no se puede atender. Son los
+            # `decisive_gaps` que `answer._evidence` ya calcula.
+            asks_for=state.verdict.evidence.decisive_gaps,
+            # §F dejó de tratarlo como adorno: el corpus base es de 1973 y
+            # está superado para los procedimientos de salud, así que una
+            # respuesta sin fecha de cosecha es una que no se puede fechar
+            # después. Iba solo en la derivación; va en todas.
+            seal=str(seal),
+            changes=why_it_asks(state) if state.verdict.evidence.decisive_gaps else {},
             ficha=state.answer.ficha if state.answer else None,
             entry=state.answer.entry if state.answer else None,
             considered=state.answer.considered if state.answer else (),

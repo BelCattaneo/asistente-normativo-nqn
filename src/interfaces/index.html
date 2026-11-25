@@ -12,96 +12,105 @@
   --warn-bg:#fdf5f3; --warn-line:#c0392b; --ok-bg:#f2f8f4; --ok-line:#2d6a4f;
 }
 *{box-sizing:border-box}
-body{background:var(--bg); color:var(--ink); margin:0; padding:0 20px 80px;
-     font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-     -webkit-font-smoothing:antialiased}
-.wrap{max-width:900px; margin:0 auto}
-header{padding:40px 0 20px; border-bottom:2px solid var(--line); margin-bottom:28px}
-h1{font-size:26px; line-height:1.2; margin:0 0 8px; letter-spacing:-.4px}
-.sub{color:var(--muted); margin:0; font-size:15px}
-form{background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:20px}
-label{display:block; font-size:13px; text-transform:uppercase; letter-spacing:.5px;
-      color:var(--muted); margin:14px 0 5px}
-label:first-of-type{margin-top:0}
-textarea,select{width:100%; font:inherit; padding:10px 12px; border:1px solid var(--line);
-                border-radius:7px; background:var(--bg); color:var(--ink)}
-textarea{min-height:76px; resize:vertical}
-.fila{display:flex; gap:14px; flex-wrap:wrap}
-.fila>div{flex:1 1 180px}
-button{margin-top:18px; font:inherit; font-weight:600; padding:11px 22px; border:0;
-       border-radius:7px; background:var(--accent); color:#fff; cursor:pointer}
-button[disabled]{opacity:.55; cursor:progress}
-#salida{margin-top:28px}
-.veredicto{border-radius:10px; padding:16px 18px; border:1px solid var(--line);
-           background:var(--panel); margin-bottom:18px}
-.veredicto.emitir{background:var(--ok-bg); border-left:4px solid var(--ok-line)}
-.veredicto.pedir_dato{background:var(--accent-soft); border-left:4px solid var(--accent)}
-.veredicto.abstener_y_derivar{background:var(--warn-bg); border-left:4px solid var(--warn-line)}
-.veredicto h2{margin:0 0 6px; font-size:18px}
-.veredicto p{margin:0; color:var(--muted)}
-.regla{font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted)}
-table{border-collapse:collapse; width:100%; font-size:14px; background:var(--panel);
-      border:1px solid var(--line); border-radius:8px; overflow:hidden}
-th,td{text-align:left; padding:9px 12px; border-bottom:1px solid var(--line); vertical-align:top}
-th{font-size:12px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
+html,body{height:100%}
+body{background:var(--bg); color:var(--ink); margin:0;
+     font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+     -webkit-font-smoothing:antialiased; display:flex; flex-direction:column; height:100vh}
+
+/* Antes del primer turno la caja va al medio y no abajo: una conversación
+   vacía con el cursor en el pie es un formulario disfrazado. */
+body.vacio #charla{display:flex; align-items:center; justify-content:center}
+body.vacio footer{border-top:0; background:transparent}
+body.vacio #turnos{text-align:center}
+.arranque h2{font-size:27px; font-weight:600; letter-spacing:-.5px; margin:0 0 6px}
+.arranque p{color:var(--muted); margin:0 auto 20px; max-width:520px}
+.arranque .opciones{justify-content:center}
+#ayuda{max-width:620px; margin:18px auto 0; text-align:left; background:var(--panel);
+       border:1px solid var(--line); border-radius:12px; padding:16px 18px; font-size:14px}
+#ayuda h3{font-size:12px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
+          margin:14px 0 6px}
+#ayuda h3:first-child{margin-top:0}
+#ayuda ul{margin:0; padding-left:18px; color:var(--muted)}
+#ayuda li{margin:3px 0}
+
+header{padding:14px 20px; border-bottom:1px solid var(--line); background:var(--panel)}
+.wrap{max-width:860px; margin:0 auto; width:100%}
+h1{font-size:17px; margin:0; letter-spacing:-.2px}
+.sello{color:var(--muted); font-size:12px; margin:3px 0 0}
+
+#charla{flex:1; overflow-y:auto; padding:24px 20px}
+.turno{margin-bottom:22px; display:flex}
+.turno.yo{justify-content:flex-end}
+.burbuja{max-width:92%; padding:13px 16px; border-radius:14px; border:1px solid var(--line);
+         background:var(--panel)}
+.yo .burbuja{background:var(--accent-soft); border-color:#e0d3c2; border-bottom-right-radius:4px;
+             max-width:72%}
+.el .burbuja{border-bottom-left-radius:4px}
+.el .burbuja.emitir{background:var(--ok-bg); border-left:3px solid var(--ok-line)}
+.el .burbuja.pedir_dato{background:var(--accent-soft); border-left:3px solid var(--accent)}
+.el .burbuja.abstener_y_derivar{background:var(--warn-bg); border-left:3px solid var(--warn-line)}
+.quien{font-size:11px; text-transform:uppercase; letter-spacing:.6px; color:var(--muted);
+       margin:0 0 6px}
+.burbuja p{margin:0 0 8px}
+.burbuja p:last-child{margin-bottom:0}
+.regla{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); margin-top:8px}
+
+table{border-collapse:collapse; width:100%; font-size:13.5px; margin:12px 0 4px;
+      background:var(--panel); border:1px solid var(--line); border-radius:8px; overflow:hidden}
+th,td{text-align:left; padding:7px 10px; border-bottom:1px solid var(--line); vertical-align:top}
+th{font-size:11px; text-transform:uppercase; letter-spacing:.5px; color:var(--muted);
    background:var(--code-bg)}
 tr:last-child td{border-bottom:0}
-td.col{white-space:nowrap; font-weight:600}
-.cita{display:block; margin-top:4px; font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace;
-      color:var(--muted)}
+td.col{white-space:nowrap; font-weight:600; width:1%}
+.cita{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,monospace;
+      color:var(--muted); word-break:break-all}
 .vacio{color:var(--muted); font-style:italic}
-h3{font-size:15px; margin:24px 0 8px; text-transform:uppercase; letter-spacing:.5px;
-   color:var(--muted)}
-.rastro{font:12px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
+
+.opciones{display:flex; gap:8px; flex-wrap:wrap; margin-top:10px}
+button{font:inherit; font-size:14px; padding:8px 15px; border:1px solid var(--line);
+       border-radius:18px; background:var(--panel); color:var(--ink); cursor:pointer}
+button:hover{border-color:var(--accent); color:var(--accent)}
+button[disabled]{opacity:.5; cursor:progress}
+button.fuerte{background:var(--accent); border-color:var(--accent); color:#fff}
+button.fuerte:hover{color:#fff; opacity:.9}
+
+details{margin-top:10px}
+summary{cursor:pointer; font-size:12.5px; color:var(--muted)}
+.rastro{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
         background:var(--code-bg); border:1px solid var(--line); border-radius:7px;
-        padding:10px 12px; white-space:pre-wrap; overflow-x:auto}
-.derivar{margin-top:24px; padding:16px 18px; border:1px solid var(--line);
-         border-radius:10px; background:var(--panel)}
-.derivar p{margin:0 0 12px; color:var(--muted); font-size:14px}
+        padding:9px 11px; margin-top:7px; white-space:pre-wrap; overflow-x:auto}
+
+footer{border-top:1px solid var(--line); background:var(--panel); padding:14px 20px}
+form{display:flex; gap:10px; align-items:flex-end}
+textarea{flex:1; font:inherit; padding:10px 13px; border:1px solid var(--line);
+         border-radius:11px; background:var(--bg); color:var(--ink); resize:none; min-height:44px;
+         max-height:160px}
+.pie{color:var(--muted); font-size:11.5px; margin:8px 0 0; text-align:center}
 </style>
 </head>
-<body>
-<div class="wrap">
-<header>
-  <h1>Asistente normativo</h1>
-  <p class="sub">Licencias del personal de escuelas de Neuquén. Toda respuesta cita el
-  artículo que la sostiene, y cuando no hay con qué sostenerla el sistema lo dice.</p>
-</header>
+<body class="vacio">
 
-<form id="consulta">
-  <label for="asked">La situación</label>
-  <textarea id="asked" name="asked" required
-    placeholder="Una docente titular se casa el mes que viene. ¿Qué licencia le corresponde y qué documentación tiene que presentar?"></textarea>
-  <div class="fila">
-    <div>
-      <label for="escalafon">Escalafón</label>
-      <select id="escalafon" name="escalafon">
-        <option value="">No lo sé — que lo pregunte</option>
-        <option value="Docente">Docente</option>
-        <option value="General">General</option>
-      </select>
-    </div>
-    <div>
-      <label for="situacion_de_revista">Situación de revista</label>
-      <select id="situacion_de_revista" name="situacion_de_revista">
-        <option value="">Sin especificar</option>
-        <option value="Titular">Titular</option>
-        <option value="Interino">Interino</option>
-        <option value="Suplente">Suplente</option>
-      </select>
-    </div>
-  </div>
-  <button type="submit">Consultar</button>
-</form>
+<header><div class="wrap">
+  <h1>Asistente normativo — personal de escuelas de Neuquén</h1>
+  <p class="sello" id="sello">Toda respuesta cita el artículo que la sostiene.</p>
+</div></header>
 
-<div id="salida"></div>
-</div>
+<main id="charla"><div class="wrap" id="turnos"></div></main>
+
+<footer><div class="wrap">
+  <form id="consulta">
+    <textarea id="asked" rows="1" required
+      placeholder="Una docente titular se casa el mes que viene, ¿qué licencia le corresponde?"></textarea>
+    <button type="submit" class="fuerte">Consultar</button>
+  </form>
+  <p class="pie" id="estado"></p>
+</div></footer>
 
 <script>
 const TITULOS = {
   emitir: "Esto es lo que corresponde",
-  pedir_dato: "Falta un dato para poder contestar",
-  abstener_y_derivar: "El sistema no contesta esto",
+  pedir_dato: "Necesito un dato más",
+  abstener_y_derivar: "No contesto esto",
 };
 const COLUMNAS = {
   article: "Artículo", code: "Código a informar", level: "Nivel y/o modalidad",
@@ -111,11 +120,56 @@ const COLUMNAS = {
   supported_by: "Documentación que avala", paid: "Con o sin sueldo",
   notes: "Observaciones",
 };
-const texto = (s) => String(s ?? "");
+//: Qué ofrecer cuando el sistema pide un dato. Las opciones son las del
+//: dominio —`Escalafon` es un `Literal` de dos valores— así que se
+//: eligen y no se escriben: un «docente» en minúscula lo rechaza el
+//: contrato, y hacérselo descubrir al directivo sería grosero.
+const OPCIONES = {
+  escalafon: { pregunta: "¿De qué escalafón es la persona?",
+               valores: ["Docente", "General"] },
+};
+//: Ejemplos **medidos**, no elegidos a gusto: cada uno se corrió contra
+//: el corpus real y muestra una cosa distinta del sistema — el primero
+//: dispara la repregunta, el segundo emite la ficha entera, el tercero
+//: cae fuera de lo que el Manual documenta y el sistema lo dice.
+const EJEMPLOS = [
+  "LICENCIA POR MATERNIDAD",
+  "LICENCIA POR MATRIMONIO DEL AGENTE",
+  "régimen disciplinario del personal",
+];
 
-//: El caso que se consultó, para que derivarlo mande **el mismo** y no lo
-//: que el formulario tenga cuando el directivo aprieta el botón.
-let ULTIMA = null;
+//: Qué cubre y qué devuelve, en seis líneas. La versión larga —tres
+//: secciones y doce ítems— era ilegible: nadie lee una lista antes de
+//: preguntar algo.
+const AYUDA = `
+  <p>Leo el <strong>Régimen de Licencias</strong> (Dto. 1.429/73), el
+  <strong>EPCAPP</strong> —licencias, derechos, deberes, ingreso, estabilidad,
+  régimen disciplinario—, el <strong>Estatuto del Docente</strong> y
+  <strong>100 normas de RRHH</strong> del CPE.</p>
+  <p>De lo que el <strong>Manual tabula</strong> te doy la ficha entera: días,
+  antigüedad, documentación, con o sin sueldo, y el artículo de cada campo.
+  Del resto te digo la norma y te aviso que del trámite no sé nada.</p>
+  <p class="regla">Contame el caso como se lo contarías a alguien de Personal.</p>`;
+
+//: El caso acumulado. Una conversación es **un caso que se completa**, no
+//: una pregunta por turno: cuando el directivo contesta el escalafón, se
+//: vuelve a preguntar lo mismo con un dato más. Es lo que hace que el
+//: `pedir_dato` de la política sirva para algo.
+let CASO = null;
+
+//: El dato que el sistema está esperando, si está esperando alguno.
+//: Sin esto, un directivo al que le preguntan el escalafón y escribe
+//: «docente» en la caja manda **un caso nuevo** con la palabra suelta y
+//: pierde lo que había contado. Una conversación es un caso que se
+//: completa, y esto es lo que la hace una.
+let PIDE = null;
+
+const texto = (s) => String(s ?? "");
+const $ = (id) => document.getElementById(id);
+
+//: Sin tildes y en minúscula, para reconocer lo que el directivo tipeó.
+//: El mismo plegado que el resto del sistema, y por la misma razón.
+const plegado = (s) => texto(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().trim();
 
 function escapar(s) {
   const d = document.createElement("div");
@@ -123,12 +177,20 @@ function escapar(s) {
   return d.innerHTML;
 }
 
+function turno(quien, nombre, html, clase = "") {
+  const fila = document.createElement("div");
+  fila.className = `turno ${quien}`;
+  fila.innerHTML = `<div class="burbuja ${clase}">
+    <p class="quien">${escapar(nombre)}</p>${html}</div>`;
+  $("turnos").appendChild(fila);
+  $("charla").scrollTop = $("charla").scrollHeight;
+  return fila;
+}
+
 function tabla(ficha, razones) {
   const filas = [];
   for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
     const campo = ficha.fields[col];
-    // `reasons` y no `ficha.unanswered`: el motivo del dominio está
-    // en inglés y el que la API traduce al castellano viene acá.
     const porque = razones[col];
     if (campo) {
       filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(campo.value)}
@@ -142,93 +204,219 @@ function tabla(ficha, razones) {
     <tbody>${filas.join("")}</tbody></table>`;
 }
 
-function pintar(r) {
-  const partes = [`<div class="veredicto ${escapar(r.decision)}">
-      <h2>${escapar(TITULOS[r.decision] || r.decision)}</h2>
-      <p>${escapar(r.reason)}</p>
-      <p class="regla">regla: ${escapar(r.rule)}</p>
-    </div>`];
-  if (r.ficha) {
+//: Lo que de verdad cambia, en una línea. Elige **una** columna y no las
+//: lista todas: tres diferencias en una burbuja es la lista ilegible otra
+//: vez. El orden es el de lo que un directivo pregunta —primero los días,
+//: después la antigüedad.
+const PRIMERO = ["days", "seniority", "if_exceeded", "paid"];
+const COMO_CAMBIA = {
+  days: "la cantidad de días", seniority: "la antigüedad que se exige",
+  if_exceeded: "qué pasa si se superan los días", paid: "si es con o sin sueldo",
+};
+
+function porque(changes) {
+  // **Nombra qué cambia y no cita los valores.** Citarlos fue el primer
+  // intento y salía «PIAR Noventa (90) días divididos en dos períodos»:
+  // el valor viene de un escaneo de 1995 y la basura del OCR convierte la
+  // explicación en ruido. El detalle está en la ficha; acá va el motivo.
+  const cuales = PRIMERO.filter((c) => changes && changes[c]).slice(0, 2);
+  if (!cuales.length) return null;
+  const nombres = cuales.map((c) => COMO_CAMBIA[c]).join(" y ");
+  const cambian = cuales.length > 1 ? "cambian" : "cambia";
+  return `Acá ${nombres} ${cambian} según el puesto. ¿Es docente o personal general?`;
+}
+
+function contesta(r) {
+  // **Cuando pregunta, solo pregunta.** Mostrar la ficha a medio llenar
+  // mientras se pide el dato que falta es pedirle al directivo que lea
+  // doce filas —ocho de ellas «no coinciden»— para después contestar una
+  // pregunta de dos opciones. La ficha es la respuesta, y todavía no hay.
+  const pregunta = r.decision === "pedir_dato";
+  const partes = [`<p><strong>${escapar(TITULOS[r.decision] || r.decision)}</strong></p>`];
+  if (!pregunta) partes.push(`<p>${escapar(r.reason)}</p>`);
+  if (r.ficha && !pregunta) {
     partes.push(tabla(r.ficha, r.reasons || {}));
     if (r.ficha.answered_for) {
-      partes.push(`<p class="sub">Vale para el escalafón
+      partes.push(`<p class="regla">Vale para el escalafón
         <strong>${escapar(r.ficha.answered_for)}</strong>, que es el supuesto bajo el que
-        cada campo de arriba se sostiene.</p>`);
+        cada campo se sostiene.</p>`);
     }
   }
-  if (r.entry) {
-    partes.push(`<h3>De dónde sale</h3><div class="rastro">entró por ${escapar(r.entry)}<br>
-      recorrido: ${r.trace.map(escapar).join(" → ")}</div>`);
+  if (r.entry && !pregunta) {
+    partes.push(`<details><summary>De dónde sale</summary><div class="rastro">entró por ${
+      escapar(r.entry)}\nrecorrido: ${r.trace.map(escapar).join(" → ")}\n${
+      escapar(r.seal)}</div></details>`);
   }
-  // El portón: el botón aparece **solo** cuando el sistema no contestó, y
-  // derivar es un segundo acto que el directivo pide. Leer no manda nada.
-  if (r.decision !== "emitir") {
-    partes.push(`<div class="derivar">
-      <p>El sistema no resolvió esta consulta. Podés derivarla a Dirección
-      de Personal con el caso, la norma consultada y el motivo.</p>
-      <button type="button" id="derivar">Derivar a Dirección de Personal</button>
-      <div id="derivado"></div></div>`);
+  if (!pregunta) partes.push(`<p class="regla">regla: ${escapar(r.rule)}</p>`);
+
+  const fila = turno("el", "Asistente", partes.join(""), r.decision);
+  const burbuja = fila.querySelector(".burbuja");
+  PIDE = (r.asks_for || []).find((campo) => OPCIONES[campo]) || null;
+
+  // El sistema preguntó: una línea con el porqué concreto, y el turno
+  // siguiente. Pedir «escalafón» a secas es un formulario; decir qué
+  // cambia es explicar por qué todavía no se puede contestar.
+  for (const falta of r.asks_for || []) {
+    const pide = OPCIONES[falta];
+    if (!pide) continue;
+    const caja = document.createElement("div");
+    caja.className = "opciones";
+    caja.innerHTML = `<p style="width:100%;margin:6px 0 0">${
+      escapar(porque(r.changes) || pide.pregunta)}</p>` +
+      pide.valores.map((v) => `<button type="button" data-campo="${escapar(falta)}"
+        data-valor="${escapar(v)}">${escapar(v)}</button>`).join("");
+    burbuja.appendChild(caja);
+    caja.querySelectorAll("button").forEach((b) =>
+      b.addEventListener("click", () => responder(b.dataset.campo, b.dataset.valor)));
   }
-  document.getElementById("salida").innerHTML = partes.join("");
-  const boton = document.getElementById("derivar");
-  if (boton) boton.addEventListener("click", () => derivar(boton));
+
+  // Derivar solo cuando **se abstuvo**, no cuando está preguntando:
+  // ofrecerlo mientras espera una respuesta de dos opciones invita a
+  // mandarle a Dirección de Personal algo que se resuelve con un clic.
+  if (r.decision === "abstener_y_derivar") {
+    const caja = document.createElement("div");
+    caja.className = "opciones";
+    caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal</button>`;
+    burbuja.appendChild(caja);
+    caja.querySelector("button").addEventListener("click", (e) => derivar(e.target));
+  }
+  $("charla").scrollTop = $("charla").scrollHeight;
+}
+
+async function preguntar(caso) {
+  CASO = caso;
+  const esperando = turno("el", "Asistente", `<p class="regla">Buscando en la normativa…</p>`);
+  try {
+    const respuesta = await fetch("/consult", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(caso),
+    });
+    esperando.remove();
+    const cuerpo = await respuesta.json();
+    if (!respuesta.ok) {
+      turno("el", "Asistente",
+            `<p>La consulta no se pudo procesar.</p><p class="regla">${
+              escapar(JSON.stringify(cuerpo.detail)).slice(0, 300)}</p>`,
+            "abstener_y_derivar");
+      return;
+    }
+    contesta(cuerpo);
+  } catch (error) {
+    esperando.remove();
+    turno("el", "Asistente", `<p>No se pudo llegar al servidor.</p>
+      <p class="regla">${escapar(error.message)}</p>`, "abstener_y_derivar");
+  }
+}
+
+function responder(campo, valor) {
+  turno("yo", "Vos", `<p>${escapar(valor)}</p>`);
+  PIDE = null;
+  preguntar({ ...CASO, [campo]: valor });
+}
+
+// Qué valor del dominio dijo el directivo, o nada.
+function entendido(dicho) {
+  if (!PIDE) return null;
+  return (OPCIONES[PIDE].valores.find((v) => plegado(v) === plegado(dicho))) || null;
 }
 
 async function derivar(boton) {
   boton.disabled = true;
-  const destino = document.getElementById("derivado");
-  destino.textContent = "Derivando…";
+  const fila = turno("el", "Asistente", `<p class="regla">Derivando…</p>`);
   try {
     const respuesta = await fetch("/derive", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(ULTIMA),
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(CASO),
     });
     const cuerpo = await respuesta.json();
+    fila.remove();
     if (!respuesta.ok) {
-      destino.innerHTML = `<p class="regla">${escapar(cuerpo.detail || "no se pudo derivar")}</p>`;
+      turno("el", "Asistente", `<p class="regla">${escapar(cuerpo.detail)}</p>`);
       return;
     }
-    // Se muestra lo que salió, no un «listo»: confirmar a ciegas no es
+    // Se muestra lo que salió y no un «listo»: confirmar a ciegas no es
     // confirmar, y el directivo tiene que poder ver qué mandó.
-    destino.innerHTML = `<p class="regla">${escapar(cuerpo.delivered)}</p>
-      <pre class="rastro">${escapar(cuerpo.notice)}</pre>`;
+    turno("el", "Asistente", `<p>Derivado.</p><p class="regla">${escapar(cuerpo.delivered)}</p>
+      <details open><summary>Lo que salió</summary>
+      <div class="rastro">${escapar(cuerpo.notice)}</div></details>`);
   } catch (error) {
-    destino.innerHTML = `<p class="regla">${escapar(error.message)}</p>`;
+    fila.remove();
+    turno("el", "Asistente", `<p class="regla">${escapar(error.message)}</p>`);
   }
 }
 
-document.getElementById("consulta").addEventListener("submit", async (e) => {
+function mandar(dicho) {
+  document.body.classList.remove("vacio");
+  const arranque = document.querySelector(".arranque");
+  if (arranque) arranque.remove();
+  turno("yo", "Vos", `<p>${escapar(dicho)}</p>`);
+  preguntar({ asked: dicho });
+}
+
+$("consulta").addEventListener("submit", (e) => {
   e.preventDefault();
-  const boton = e.target.querySelector("button");
-  boton.disabled = true;
-  document.getElementById("salida").innerHTML = `<p class="sub">Buscando en la normativa…</p>`;
-  const datos = Object.fromEntries(
-    [...new FormData(e.target).entries()].filter(([, v]) => texto(v).trim() !== "")
-  );
-  ULTIMA = datos;
-  try {
-    const respuesta = await fetch("/consult", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(datos),
-    });
-    if (!respuesta.ok) {
-      const detalle = await respuesta.text();
-      document.getElementById("salida").innerHTML =
-        `<div class="veredicto abstener_y_derivar"><h2>La consulta no se pudo procesar</h2>
-         <p class="regla">${escapar(detalle).slice(0, 400)}</p></div>`;
-      return;
-    }
-    pintar(await respuesta.json());
-  } catch (error) {
-    document.getElementById("salida").innerHTML =
-      `<div class="veredicto abstener_y_derivar"><h2>No se pudo llegar al servidor</h2>
-       <p>${escapar(error.message)}</p></div>`;
-  } finally {
-    boton.disabled = false;
+  const dicho = $("asked").value.trim();
+  if (!dicho) return;
+  $("asked").value = "";
+
+  // Si el sistema estaba preguntando, lo tipeado es **la respuesta** y no
+  // un caso nuevo. Se reconoce contra los valores del dominio y no se
+  // adivina: que un portero sea escalafón General lo sabe el Manual, no
+  // una heurística de la interfaz, y adivinar acá es el fallo que
+  // `Ficha.answered_for` existe para impedir.
+  const valor = entendido(dicho);
+  if (valor) {
+    responder(PIDE, valor);
+    return;
+  }
+  if (PIDE) {
+    turno("yo", "Vos", `<p>${escapar(dicho)}</p>`);
+    turno("el", "Asistente",
+      `<p>No reconocí eso como ${escapar(PIDE)}. ${escapar(OPCIONES[PIDE].pregunta)}</p>
+       <div class="opciones">${OPCIONES[PIDE].valores.map((v) =>
+         `<button type="button" data-valor="${escapar(v)}">${escapar(v)}</button>`).join("")}
+       </div><p class="regla">O contame otra situación y arrancamos de nuevo.</p>`,
+      "pedir_dato").querySelectorAll("button").forEach((b) =>
+        b.addEventListener("click", () => responder(PIDE, b.dataset.valor)));
+    return;
+  }
+
+  mandar(dicho);
+});
+
+$("asked").addEventListener("keydown", (e) => {
+  if (e.key === "Enter" && !e.shiftKey) {
+    e.preventDefault();
+    $("consulta").requestSubmit();
   }
 });
+
+// El arranque: el estado del corpus y tres ejemplos, que es lo que hace
+// que alguien que abre esto por primera vez sepa qué preguntar.
+(async () => {
+  try {
+    const salud = await (await fetch("/health")).json();
+    $("estado").textContent =
+      `${salud.nodes} nodos del grafo · ${salud.passages} pasajes · ` +
+      `verificador ${salud.verifier ? "prendido" : "apagado"}`;
+  } catch { /* el pie es informativo: sin él la consulta sigue andando */ }
+  const chips = EJEMPLOS.map((q) =>
+    `<button type="button" data-q="${escapar(q)}">${escapar(q)}</button>`).join("");
+  const arranque = document.createElement("div");
+  arranque.className = "arranque";
+  arranque.innerHTML = `<h2>¿Qué caso tenés?</h2>
+    <p>Te digo qué corresponde y con qué artículo. Si no lo sé, lo digo.</p>
+    <div class="opciones">${chips}
+      <button type="button" id="que-puedo">¿Qué puedo preguntar?</button></div>
+    <div id="ayuda" hidden>${AYUDA}</div>`;
+  $("turnos").appendChild(arranque);
+  arranque.querySelectorAll("button[data-q]").forEach((b) =>
+    b.addEventListener("click", () => mandar(b.dataset.q)));
+  $("que-puedo").addEventListener("click", () => {
+    const caja = $("ayuda");
+    caja.hidden = !caja.hidden;
+  });
+})();
 </script>
 </body>
 </html>

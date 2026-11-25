@@ -24,7 +24,7 @@ from pathlib import Path
 
 from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
-from rag.ingestion.record import LICENCE_FIELDS
+from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
 CORPUS = Path("data/processed")
@@ -778,3 +778,39 @@ def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) 
             if identity == ruling:
                 nodes[sheet]["ruled_by"] = name
     return edges
+
+
+def differs_between(graph: Graph, title: str) -> dict[str, dict[str, str]]:
+    """Qué columnas cambian entre los dos escalafones, para esa licencia.
+
+    Existe para que **preguntar el escalafón se pueda justificar en una
+    línea** en vez de exigir un campo. Medido sobre `LICENCIA POR
+    MATERNIDAD`: los días son los mismos —noventa— y lo que cambia es la
+    antigüedad, «sin requisito» contra «diez meses continuos». Un sistema
+    que pide el dato sin decir eso es un formulario; uno que lo dice está
+    explicando por qué no puede contestar todavía.
+
+    Devuelve columna → escalafón → valor, **solo** de las columnas que
+    difieren. Las que coinciden no justifican la pregunta y nombrarlas
+    sería ruido: §M16 midió que de 69 títulos solo 4 difieren en algo.
+
+    Y solo mira las que **enuncian una regla de la norma**
+    (`STATED_BY_THE_NORM`). Medido sobre `MATERNIDAD`, las doce difieren,
+    pero diez de esas diferencias son el OCR —`code` da `244d1` contra
+    `2273 Con sueldo 22731 | Sin sueldo`, `level` da `---`— y ofrecerlas
+    como motivo sería justificar la pregunta con basura de escaneo.
+    """
+    said: dict[str, dict[str, str]] = {}
+    for node in graph.nodes.values():
+        if node.get("kind") != "sheet" or node.get("title") != title:
+            continue
+        if not (escalafon := node.get("escalafon")):
+            continue
+        for column in STATED_BY_THE_NORM:
+            if value := node.get(column):
+                said.setdefault(column, {}).setdefault(escalafon, str(value).strip())
+    return {
+        column: por_escalafon
+        for column, por_escalafon in said.items()
+        if len(por_escalafon) > 1 and len(set(por_escalafon.values())) > 1
+    }
