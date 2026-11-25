@@ -116,6 +116,16 @@ def retriever() -> Hybrid:
     **the question decided the answer** — §M10's controlled separation
     ordered the embedders backwards, and §M12's generator size reversed
     HyDE — and that is a finding for the report and not only a setting.
+
+    `[!]` **Those numbers are §M19's, and §M19 measured the reranker
+    *replacing* the woven order.** `search` now fuses it by position
+    (§M35), which is a different component: over the 100-case set it
+    scores **57 right fichas and 15 wrong (79% precision)** against
+    replacing's 52 and 8 (**87%**) and no reranking's 55 and 21 (72%).
+    The conclusion above survives in shape —the reranker still buys entry
+    precision— but the trade is not the one written here, and **which of
+    the two configurations ships is undecided**. Read §M35 before quoting
+    any of these figures.
     """
     return Hybrid(reranker=RERANKER)
 
