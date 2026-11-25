@@ -518,9 +518,11 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M35 | el reordenador **pisaba** el orden tejido, y la configuración que teníamos era la peor de las tres |
 | §M36 | revisión de seguridad: cinco riesgos, **y el primero ya estaba advertido en §F** |
 
-**Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas. No es una
-anécdota: es el resultado metodológico que el informe lleva adelante, porque en siete de esas once la
-primera versión del número decía lo contrario de la segunda.
+**Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
+—la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
+el resultado metodológico que el informe lleva adelante. Y la numeración misma se corrigió una vez:
+lo que se había celebrado como *«séptima vez, y la primera a favor»* era **la octava, y en contra**
+(`docs/ESTADO.md:1855`).
 
 `[!]` **Y un número de este README puede quedar viejo igual.** Los titulares de §M31 estuvieron cuatro
 días desactualizados sin que nada los contradijera a la vista: lo que los delató fue **volver a correr
