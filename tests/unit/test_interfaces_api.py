@@ -18,7 +18,7 @@ from dataclasses import dataclass
 import pytest
 from fastapi.testclient import TestClient
 
-from interfaces.api import Servicio, create_app
+from interfaces.api import Service, create_app
 from kg.build import Graph
 from kg.vocabulary import Edge
 from rag.retrievers.hybrid import Retrieved
@@ -63,7 +63,7 @@ def passage(article, inciso=None):
 @pytest.fixture
 def client() -> TestClient:
     hybrid = Returning(records=[passage(6, "g")])
-    return TestClient(create_app(Servicio(graph=GRAPH, hybrid=hybrid)))
+    return TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid)))
 
 
 # ----- que el borde no decida ------------------------------------------
@@ -74,11 +74,11 @@ def test_the_verdict_comes_from_the_policy_and_not_from_the_endpoint(client):
     contra `policies.gate.RULES` sin leer la prosa."""
     from policies.gate import RULES
 
-    answer = client.post("/consultar", json={"asked": "me caso, qué licencia tengo"})
+    answer = client.post("/consult", json={"asked": "me caso, qué licencia tengo"})
     assert answer.status_code == 200
     body = answer.json()
-    assert body["regla"] in {rule.name for rule in RULES}
-    assert body["motivo"], "un veredicto sin motivo no se puede derivar a nadie"
+    assert body["rule"] in {rule.name for rule in RULES}
+    assert body["reason"], "un veredicto sin motivo no se puede derivar a nadie"
 
 
 def test_the_ficha_travels_even_when_the_verdict_is_to_abstain(client):
@@ -92,28 +92,28 @@ def test_the_ficha_travels_even_when_the_verdict_is_to_abstain(client):
     "emitir"` no afirmaría nada el día que el fixture empiece a emitir, y
     es el mismo `or True` que este proyecto ya pagó dos veces.
     """
-    answer = client.post("/consultar", json={"asked": "cuántos días por matrimonio"})
+    answer = client.post("/consult", json={"asked": "cuántos días por matrimonio"})
     body = answer.json()
     assert answer.status_code == 200
     assert body["decision"] == "abstener_y_derivar"
-    assert body["regla"] == "sin_norma"
+    assert body["rule"] == "sin_norma"
     assert body["ficha"] is not None, "se abstuvo y además escondió la ficha"
     assert body["ficha"]["licence"], "la ficha no dice de qué licencia habla"
 
 
 def test_the_answer_says_where_it_entered_and_what_it_looked_at(client):
     """Sin esto la respuesta no se puede auditar, que es el ítem 3."""
-    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
-    assert body["entrada"], "una ficha sin nodo de entrada no se puede rastrear"
-    assert body["considerados"], "no dice qué pasajes miró"
-    assert body["recorrido"], "no dice qué nodos del grafo corrieron"
+    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    assert body["entry"], "una ficha sin nodo de entrada no se puede rastrear"
+    assert body["considered"], "no dice qué pasajes miró"
+    assert body["trace"], "no dice qué nodos del grafo corrieron"
 
 
 def test_the_ficha_names_the_escalafon_its_fields_hold_under(client):
     """`answered_for` es el supuesto bajo el que vale cada campo, y es el
     fallo más peligroso del proyecto si se pierde en la serialización."""
     body = client.post(
-        "/consultar", json={"asked": "licencia por matrimonio", "escalafon": "Docente"}
+        "/consult", json={"asked": "licencia por matrimonio", "escalafon": "Docente"}
     ).json()
     assert body["ficha"]["answered_for"] == "Docente"
 
@@ -127,25 +127,25 @@ def test_an_escalafon_the_domain_does_not_know_is_refused_by_the_contract(client
     nada, y un resultado vacío se lee igual que una pregunta sin
     respuesta. Acá muere en el contrato."""
     assert client.post(
-        "/consultar", json={"asked": "x", "escalafon": "docente"}
+        "/consult", json={"asked": "x", "escalafon": "docente"}
     ).status_code == 422
 
 
 def test_an_empty_question_is_refused(client):
     """`Case.asked` tiene `min_length=1`: una consulta vacía no es una
     consulta, y contestarla sería recuperar sobre la nada."""
-    assert client.post("/consultar", json={"asked": ""}).status_code == 422
+    assert client.post("/consult", json={"asked": ""}).status_code == 422
 
 
 def test_a_request_with_no_question_at_all_is_refused(client):
-    assert client.post("/consultar", json={}).status_code == 422
+    assert client.post("/consult", json={}).status_code == 422
 
 
 def test_the_columns_of_the_ficha_are_the_manual_s_own(client):
     """Y no un esquema propio de la API, que derivaría del contrato."""
     from rag.ingestion.record import LICENCE_FIELDS
 
-    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
+    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
     devueltas = set(body["ficha"]["fields"]) | set(body["ficha"]["unanswered"])
     assert devueltas <= set(LICENCE_FIELDS)
 
@@ -156,20 +156,20 @@ def test_the_columns_of_the_ficha_are_the_manual_s_own(client):
 def test_health_tells_the_two_halves_apart(client):
     """Sin grafo no hay clausura y sin corpus no hay recuperación, y un 500
     en la primera consulta no distingue una cosa de la otra."""
-    body = client.get("/salud").json()
-    assert body["nodos"] == len(NODES)
-    assert body["pasajes"] == 1
+    body = client.get("/health").json()
+    assert body["nodes"] == len(NODES)
+    assert body["passages"] == 1
 
 
 def test_health_says_whether_the_model_is_on(client):
     """Prenderlo cuesta 5,4 GB, así que quien opera tiene que poder saber
     si lo que contestó pasó por el modelo o no."""
-    assert client.get("/salud").json()["verificador"] is False
+    assert client.get("/health").json()["verifier"] is False
     hybrid = Returning(records=[passage(6, "g")])
     prendido = TestClient(
-        create_app(Servicio(graph=GRAPH, hybrid=hybrid, verificador=True))
+        create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=True))
     )
-    assert prendido.get("/salud").json()["verificador"] is True
+    assert prendido.get("/health").json()["verifier"] is True
 
 
 # ----- que apagado signifique apagado ---------------------------------
@@ -190,8 +190,8 @@ def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
     """
     monkeypatch.setattr("agents.verificador.judges", nunca)
     hybrid = Returning(records=[passage(6, "g")])
-    client = TestClient(create_app(Servicio(graph=GRAPH, hybrid=hybrid)))
-    assert client.post("/consultar", json={"asked": "licencia por matrimonio"}).status_code == 200
+    client = TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid)))
+    assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
 
 
 def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
@@ -210,9 +210,9 @@ def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
     monkeypatch.setattr("agents.verificador.judges", espia)
     hybrid = Returning(records=[passage(6, "g")])
     client = TestClient(
-        create_app(Servicio(graph=GRAPH, hybrid=hybrid, verificador=True))
+        create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=True))
     )
-    assert client.post("/consultar", json={"asked": "licencia por matrimonio"}).status_code == 200
+    assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
     assert llamadas, "el Verificador estaba prendido y no consultó el modelo"
 
 
@@ -238,8 +238,8 @@ def test_the_interface_asks_nothing_from_the_network(client):
 def test_the_interface_posts_to_the_endpoint_that_exists(client):
     """Si el endpoint se renombra, esto se pone rojo antes que la demo."""
     page = client.get("/").text
-    assert '"/consultar"' in page
-    assert "/consultar" in {route.path for route in client.app.routes}
+    assert '"/consult"' in page
+    assert "/consult" in {route.path for route in client.app.routes}
 
 
 def test_the_interface_names_the_twelve_columns_of_the_manual(client):
@@ -285,34 +285,34 @@ def test_every_reason_the_ficha_can_give_has_a_spanish_rendering():
     razón agregada allá se pone roja sola.
     """
     import kg.ficha as ficha
-    from interfaces.api import SPANISH
+    from interfaces.api import IN_SPANISH
 
     motivos = {v for k, v in vars(ficha).items() if k.isupper() and isinstance(v, str)}
     assert motivos, "el barrido no encontró ninguna razón: el detector está roto"
-    faltan = motivos - set(SPANISH)
+    faltan = motivos - set(IN_SPANISH)
     assert not faltan, f"estas razones salen en inglés a la pantalla: {faltan}"
 
 
 def test_an_untranslated_reason_comes_back_as_it_is_instead_of_vanishing():
     """Regla 10: lo que no se puede resolver se devuelve y se informa. Una
     frase genérica de relleno sería indistinguible de una respuesta."""
-    from interfaces.api import spanish
+    from interfaces.api import in_spanish
 
-    assert spanish("una razón que nadie tradujo") == "una razón que nadie tradujo"
+    assert in_spanish("una razón que nadie tradujo") == "una razón que nadie tradujo"
 
 
 def test_the_disagreement_reason_keeps_how_many_sheets_disagreed(client):
     """El número es la mitad del motivo: «2 hojas no coinciden» y «6 hojas
     no coinciden» mandan al directivo a lugares distintos."""
-    from interfaces.api import spanish
+    from interfaces.api import in_spanish
     from kg.ficha import DISAGREE
 
-    assert spanish(DISAGREE.format(n=7)).startswith("7 hojas")
+    assert in_spanish(DISAGREE.format(n=7)).startswith("7 hojas")
 
 
 def test_the_answer_sends_the_reasons_already_in_spanish(client):
     """De punta a punta: lo que sale por HTTP no tiene inglés adentro."""
-    body = client.post("/consultar", json={"asked": "licencia por matrimonio"}).json()
-    assert body["sin_contestar"], "la ficha del fixture deja columnas sin contestar"
-    for motivo in body["sin_contestar"].values():
+    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    assert body["reasons"], "la ficha del fixture deja columnas sin contestar"
+    for motivo in body["reasons"].values():
         assert "sheets" not in motivo and "Manual documents" not in motivo, motivo

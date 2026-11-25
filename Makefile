@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep determinismo servir run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism run-api run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -89,7 +89,7 @@ measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la fic
 sweep: build-eval-set  ## Corre el set de 99 casos y saca las métricas (§M18)
 	PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py
 
-determinismo: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
+verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
 	@# La semilla de hash fija cierra el único no-determinismo que Python
 	@# mete por su cuenta: el orden de un conjunto de strings entre
 	@# procesos. Los tests de `test_determinismo.py` verifican que la ruta
@@ -104,7 +104,7 @@ determinismo: build-eval-set  ## Corre un brazo dos veces y exige que salga igua
 
 # --- comprobar ----------------------------------------------------------
 
-servir:  ## Levanta la API en http://127.0.0.1:8000 (VERIFICADOR=1 prende el modelo)
+run-api:  ## Levanta la API en http://127.0.0.1:8000 (VERIFICADOR=1 prende el modelo)
 	PYTHONPATH=src uv run uvicorn interfaces.api:serve --factory --host 127.0.0.1 --port 8000
 
 run-tests:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)

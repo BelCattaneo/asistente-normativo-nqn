@@ -63,7 +63,7 @@ PAGE = Path(__file__).with_name("consulta.html")
 #: pantalla con «2 sheets disagree, and which governs is not settled» en
 #: la columna «Cantidad de días». Dieciocho tests de la API estaban en
 #: verde y ninguno miraba el idioma de ese texto.
-SPANISH = {
+IN_SPANISH = {
     BLANK: "las hojas del Manual la dejan en blanco",
     UNDOCUMENTED: "ninguna hoja del Manual documenta esta licencia",
     DISAGREE: "{n} hojas del Manual no coinciden, y cuál rige no está resuelto",
@@ -73,7 +73,7 @@ SPANISH = {
 _DISAGREE = re.compile(re.escape(DISAGREE).replace(r"\{n\}", r"(\d+)"))
 
 
-def spanish(reason: str) -> str:
+def in_spanish(reason: str) -> str:
     """El motivo en castellano, y **sin inventar uno** si no lo conoce.
 
     Un motivo sin traducción vuelve tal cual en vez de desaparecer o
@@ -82,14 +82,14 @@ def spanish(reason: str) -> str:
     vea en pantalla en vez de esconderse detrás de «no se pudo
     determinar», que es indistinguible de una respuesta.
     """
-    if directa := SPANISH.get(reason):
+    if directa := IN_SPANISH.get(reason):
         return directa
     if hallado := _DISAGREE.fullmatch(reason):
-        return SPANISH[DISAGREE].format(n=hallado.group(1))
+        return IN_SPANISH[DISAGREE].format(n=hallado.group(1))
     return reason
 
 
-class Respuesta(BaseModel):
+class Reply(BaseModel):
     """Lo que el directivo recibe, y de dónde sale cada parte.
 
     `cita` y `entrada` no son salida de depuración: son la respuesta a
@@ -101,19 +101,19 @@ class Respuesta(BaseModel):
     model_config = {"frozen": True}
 
     decision: Outcome = Field(description="si el sistema emite, pregunta o deriva")
-    regla: str = Field(description="qué regla de la política decidió")
-    motivo: str = Field(description="por qué, redactado para el directivo")
+    rule: str = Field(description="qué regla de la política decidió")
+    reason: str = Field(description="por qué, redactado para el directivo")
     ficha: Ficha | None = Field(default=None, description="la ficha, aunque se abstenga")
-    entrada: str | None = Field(default=None, description="el nodo por el que entró")
-    considerados: tuple[str, ...] = Field(default=(), description="los nodos que miró")
-    sin_contestar: dict[str, str] = Field(
+    entry: str | None = Field(default=None, description="el nodo por el que entró")
+    considered: tuple[str, ...] = Field(default=(), description="los nodos que miró")
+    reasons: dict[str, str] = Field(
         default_factory=dict,
         description="columna → por qué no se pudo decir nada, en castellano",
     )
-    recorrido: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
+    trace: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
 
 
-class Salud(BaseModel):
+class Health(BaseModel):
     """Si el sistema puede contestar, y con qué.
 
     Existe porque las dos mitades fallan distinto: sin grafo no hay
@@ -123,13 +123,13 @@ class Salud(BaseModel):
 
     model_config = {"frozen": True}
 
-    nodos: int = Field(description="nodos del grafo normativo")
-    pasajes: int = Field(description="pasajes recuperables del corpus")
-    verificador: bool = Field(description="si el juicio del modelo está prendido")
+    nodes: int = Field(description="nodos del grafo normativo")
+    passages: int = Field(description="pasajes recuperables del corpus")
+    verifier: bool = Field(description="si el juicio del modelo está prendido")
 
 
 @dataclass(frozen=True)
-class Servicio:
+class Service:
     """El grafo y el índice, ya construidos, más la configuración.
 
     Un objeto y no tres variables de módulo: una app de test y la app real
@@ -145,10 +145,10 @@ class Servicio:
     #: `gemma2:9b` (`agents/verificador.py:107-108`). Prenderlo cuesta 5,4
     #: GB de memoria y §M28 midió que el chequeo computado caza lo que el
     #: modelo no. Se prende por configuración, no por defecto.
-    verificador: bool = False
+    verifier: bool = False
 
 
-def create_app(service: Servicio) -> FastAPI:
+def create_app(service: Service) -> FastAPI:
     """La app, con el servicio inyectado.
 
     Inyectado y no cargado acá: `load()` y `retriever()` leen disco y
@@ -166,42 +166,42 @@ def create_app(service: Servicio) -> FastAPI:
     page = PAGE.read_text(encoding="utf-8")
 
     @app.get("/", response_class=HTMLResponse, summary="La interfaz del directivo")
-    def interfaz() -> HTMLResponse:
+    def index() -> HTMLResponse:
         return HTMLResponse(page)
 
-    @app.get("/salud", response_model=Salud, summary="Si el sistema puede contestar")
-    def salud() -> Salud:
-        return Salud(
-            nodos=len(service.graph.nodes),
-            pasajes=len(service.hybrid.records),
-            verificador=service.verificador,
+    @app.get("/health", response_model=Health, summary="Si el sistema puede contestar")
+    def health() -> Health:
+        return Health(
+            nodes=len(service.graph.nodes),
+            passages=len(service.hybrid.records),
+            verifier=service.verifier,
         )
 
-    @app.post("/consultar", response_model=Respuesta, summary="Resolver un caso")
-    def consultar(case: Case) -> Respuesta:
-        state = run(case, service.graph, service.hybrid, ask=service.verificador)
+    @app.post("/consult", response_model=Reply, summary="Resolver un caso")
+    def consult(case: Case) -> Reply:
+        state = run(case, service.graph, service.hybrid, ask=service.verifier)
         # `state.verdict` nunca es `None` después de `run`: `politica` es el
         # último nodo del recorrido y siempre asigna (`graphs/caso.py:112`).
         # La guarda está igual porque un recorrido que cambie de forma
         # devolvería un 500 sin decir qué le faltó.
         if state.verdict is None:
             raise RuntimeError("el recorrido terminó sin veredicto de la política")
-        return Respuesta(
+        return Reply(
             decision=state.verdict.outcome,
-            regla=state.verdict.rule,
-            motivo=state.verdict.because,
+            rule=state.verdict.rule,
+            reason=state.verdict.because,
             ficha=state.answer.ficha if state.answer else None,
-            entrada=state.answer.entry if state.answer else None,
-            considerados=state.answer.considered if state.answer else (),
-            sin_contestar={
-                column: spanish(reason)
+            entry=state.answer.entry if state.answer else None,
+            considered=state.answer.considered if state.answer else (),
+            reasons={
+                column: in_spanish(reason)
                 for column, reason in (
                     state.answer.ficha.unanswered
                     if state.answer and state.answer.ficha
                     else {}
                 ).items()
             },
-            recorrido=tuple(state.trace),
+            trace=tuple(state.trace),
         )
 
     return app
@@ -225,9 +225,9 @@ def serve() -> FastAPI:
     from kg.build import load
 
     return create_app(
-        Servicio(
+        Service(
             graph=load(),
             hybrid=retriever(),
-            verificador=os.environ.get("VERIFICADOR") == "1",
+            verifier=os.environ.get("VERIFICADOR") == "1",
         )
     )

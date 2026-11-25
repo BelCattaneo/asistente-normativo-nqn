@@ -115,13 +115,13 @@ function escapar(s) {
   return d.innerHTML;
 }
 
-function tabla(ficha, sinContestar) {
+function tabla(ficha, razones) {
   const filas = [];
   for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
     const campo = ficha.fields[col];
-    // `sin_contestar` y no `ficha.unanswered`: el motivo del dominio está
+    // `reasons` y no `ficha.unanswered`: el motivo del dominio está
     // en inglés y el que la API traduce al castellano viene acá.
-    const porque = sinContestar[col];
+    const porque = razones[col];
     if (campo) {
       filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(campo.value)}
         <span class="cita">según ${campo.support.map(escapar).join(" · ")}</span></td></tr>`);
@@ -137,20 +137,20 @@ function tabla(ficha, sinContestar) {
 function pintar(r) {
   const partes = [`<div class="veredicto ${escapar(r.decision)}">
       <h2>${escapar(TITULOS[r.decision] || r.decision)}</h2>
-      <p>${escapar(r.motivo)}</p>
-      <p class="regla">regla: ${escapar(r.regla)}</p>
+      <p>${escapar(r.reason)}</p>
+      <p class="regla">regla: ${escapar(r.rule)}</p>
     </div>`];
   if (r.ficha) {
-    partes.push(tabla(r.ficha, r.sin_contestar || {}));
+    partes.push(tabla(r.ficha, r.reasons || {}));
     if (r.ficha.answered_for) {
       partes.push(`<p class="sub">Vale para el escalafón
         <strong>${escapar(r.ficha.answered_for)}</strong>, que es el supuesto bajo el que
         cada campo de arriba se sostiene.</p>`);
     }
   }
-  if (r.entrada) {
-    partes.push(`<h3>De dónde sale</h3><div class="rastro">entró por ${escapar(r.entrada)}<br>
-      recorrido: ${r.recorrido.map(escapar).join(" → ")}</div>`);
+  if (r.entry) {
+    partes.push(`<h3>De dónde sale</h3><div class="rastro">entró por ${escapar(r.entry)}<br>
+      recorrido: ${r.trace.map(escapar).join(" → ")}</div>`);
   }
   document.getElementById("salida").innerHTML = partes.join("");
 }
@@ -164,7 +164,7 @@ document.getElementById("consulta").addEventListener("submit", async (e) => {
     [...new FormData(e.target).entries()].filter(([, v]) => texto(v).trim() !== "")
   );
   try {
-    const respuesta = await fetch("/consultar", {
+    const respuesta = await fetch("/consult", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(datos),

@@ -7,7 +7,7 @@ es que §M32 diga que la estructura vale +0,21 de recall cuando lo que
 cambió entre las dos corridas fue el orden de iteración de un conjunto.
 
 Lo que no se puede testear acá es la corrida entera —son minutos—, así
-que eso va como `make determinismo`, que corre un brazo dos veces y
+que eso va como `make verify-determinism`, que corre un brazo dos veces y
 difiere los JSONL. Acá van las tres propiedades de las que depende.
 """
 
