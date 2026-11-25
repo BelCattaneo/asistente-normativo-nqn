@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>22 archivos de código, 6.956 líneas, 369 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>37 archivos de código, 10.765 líneas, 747 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -116,7 +116,7 @@
   <path class="d" d="M668,204 V236 H540 V266" />
   <rect x="300" y="340" width="238" height="76" rx="9" fill="#fbfaf8" stroke="#c9c3ba" stroke-width="1.3" stroke-dasharray="4 4"/>
   <text class="t" x="316" y="366">SET DE EVALUACIÓN</text>
-  <text class="s" x="316" y="386">99 casos derivados del grafo</text>
+  <text class="s" x="316" y="386">100 casos derivados del grafo</text>
   <text class="m" x="316" y="406">make build-eval-set</text>
   <path class="d" d="M568,330 H546 V378 H542"/>
 </svg>
@@ -159,11 +159,11 @@ laborables</code>. Fijate que la pregunta <b>no comparte una sola palabra</b> co
 <tr><td>⑥</td><td>ventana de 30</td><td><span class="ok">puesto 5</span></td>
 <td>Pasa cómodo. La ventana queda <b>10 de cada capa</b>, que es lo que el tejido garantiza.</td></tr>
 
-<tr><td>⑦</td><td>reordenador <span class="muted">cross-encoder</span></td><td><span class="warn">puesto 16</span></td>
-<td><b>Acá se pierde.</b> Reordena los 30 y lo manda al 16.</td></tr>
+<tr><td>⑦</td><td>reordenador <span class="muted">cross-encoder</span></td><td><span class="warn">puesto 12</span></td>
+<td><b>Acá se pierde.</b> Reordena los 30 y lo manda al 12.</td></tr>
 
 <tr><td>⑧</td><td>corte en 5</td><td><span class="warn">afuera</span></td>
-<td>Entran los puestos 1 a 5. El correcto estaba en el 16.</td></tr>
+<td>Entran los puestos 1 a 5. El correcto estaba en el 12.</td></tr>
 </tbody></table></div>
 
 <div class="why">
@@ -188,24 +188,42 @@ que es la separación de 0,446 que §M4 midió en español, llegando río abajo.
 autoridad competente</code> y devolvió una ficha con <b>0 de 12 columnas contestadas</b>. No contestó mal: no
 contestó. Y eso es mejor que inventar.</p>
 
+<div class="warn">
+<p><b>Este recorrido se volvió a correr el 25 de noviembre y el puesto cambió: era 16 y ahora es 12.</b>
+Lo movió §M35, que encontró que el reordenador <b>pisaba</b> el orden tejido en vez de fundirse con él
+—reemplazaba el ranking por su propio puntaje, y el tejido por capas que la etapa ⑤ garantiza se
+perdía ahí—. Hoy se funde por posición, y el pasaje correcto sube cuatro puestos. <b>Sigue afuera del
+corte de 5</b>, así que la conclusión de este recorrido no cambia: el sistema abstiene en este caso.
+Lo que cambió es cuánto le falta.</p>
+<p>Y el canje tampoco es el mismo. Fundiendo, el sistema acierta <b>57 de 100</b> con <b>15</b> fichas
+equivocadas; reemplazando acertaba 52 con <b>8</b>. <b>Cuál de los dos se entrega está sin decidir</b>,
+y es la decisión que más mueve los números del informe (§M35).</p>
+</div>
+
 <div class="why">
 <p><b>Esto no contradice la decisión de prender el reordenador — la explica.</b> §M19 lo midió subiendo la
-precisión de <b>66% a 85%</b> sobre 99 casos, y dejó anotado que el precio eran <b>4 respuestas correctas y 21
-abstenciones más</b>. <b>Este caso es una de esas 4.</b> El reordenador compra precisión abstiéndose más seguido,
+precisión de <b>66% a 85%</b> sobre los 99 casos que había entonces, y dejó anotado que el precio eran
+<b>4 respuestas correctas y 21 abstenciones más</b>. <b>Este caso es una de esas 4.</b> El reordenador compra precisión abstiéndose más seguido,
 y así se ve desde adentro: el sistema prefiere no contestar antes que arriesgar la licencia equivocada. Para
 un directivo que va a firmar, ése es el canje correcto — pero es un canje, no una mejora gratis.</p>
 </div>
 
-<h2><span class="n">§2</span>Los cuatro bloques</h2>
+<h2><span class="n">§2</span>Los seis bloques</h2>
 
 <div class="scroll"><table>
 <thead><tr><th>bloque</th><th>archivos</th><th>qué hace</th></tr></thead>
 <tbody>
-<tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>12 archivos · 3.487 líneas</td><td>Convierte 104 PDF en <b>1.730 registros citables</b>. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
-<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.476 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
-<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>508 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
-<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>198 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>Es la pieza más chica y la que más decide.</b></td></tr>
+<tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>13 archivos · 4.656 líneas</td><td>Convierte 104 PDF en <b>1.730 registros citables</b>. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
+<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.710 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
+<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>558 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
+<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>359 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
+<tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>7 archivos · 1.443 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
+<tr><td><b>⑥ Borde</b><br><span class="muted">lo que ve el directivo</span></td><td><code>src/interfaces/</code><br>3 archivos · 558 líneas</td><td>La API, el chat, y <b>lo que sale del sistema cuando el sistema se niega a contestar</b>: el aviso a Dirección de Personal con el caso, la regla y el sello de vigencia.</td></tr>
 </tbody></table></div>
+
+<p class="muted">Y <code>src/evaluation/</code> —6 archivos, 1.481 líneas— no es un bloque de la cadena: es el
+arnés que la mide. Vive en <code>src/</code> y no en <code>scripts/</code> por una razón pagada: lo que decide
+una medición lleva tests, y cuando no los llevaba ahí vivían todos los errores de medición.</p>
 
 <h2><span class="n">§3</span>Archivo por archivo</h2>
 
@@ -271,7 +289,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <tr><td><code>data/processed/indice.json</code></td><td>92 entradas del índice temático</td></tr>
 <tr><td><code>data/processed/cosechadas.json</code></td><td>744 páginas de las ~100 normas bajadas</td></tr>
 <tr><td><code>data/graph/normativa.json</code></td><td>568 nodos y 437 aristas, <b>versionado en git</b> para poder leer un diff</td></tr>
-<tr><td><code>data/evaluation/cases.jsonl</code></td><td>99 casos de evaluación, uno por línea</td></tr>
+<tr><td><code>data/evaluation/cases.jsonl</code></td><td>100 casos de evaluación, uno por línea</td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§5</span>Lo que no es código</h2>
@@ -284,7 +302,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <tr><td><code>docs/architecture/arquitectura.html</code></td><td>El diagrama y las siete capas, con el por qué de cada decisión técnica.</td></tr>
 <tr><td><code>docs/architecture/epica-1.html</code> · <code>epica-2.html</code></td><td>Qué dejó cada épica cerrada.</td></tr>
 <tr><td><code>scripts/measurements/M*.py</code></td><td>Los scripts que sustentan los números. <code>M11</code> el recuperador, <code>M12</code> HyDE, <code>M14</code> índice+grafo, <code>M16</code> el escalafón, <code>M17</code> punta a punta.</td></tr>
-<tr><td><code>tests/unit/</code> · <code>tests/integration/</code></td><td>369 tests. Los de <code>integration</code> necesitan los PDF bajados y <b>se saltean solos</b> si no están.</td></tr>
+<tr><td><code>tests/unit/</code> · <code>tests/integration/</code></td><td>747 tests. Los de <code>integration</code> necesitan los PDF bajados y <b>se saltean solos</b> si no están.</td></tr>
 <tr><td><code>Makefile</code></td><td>Los atajos, en orden. <b>Verbo y después objeto</b>: <code>parse-corpus</code>, <code>build-graph</code>, <code>measure-answer</code>.</td></tr>
 </tbody></table></div>
 
@@ -295,7 +313,7 @@ make fetch-corpus        # baja los PDF
 make run-pipeline        # PDF → registros → grafo → invariantes
 make build-eval-set      # el set de evaluación
 make measure-answer      # qué contesta el sistema, de punta a punta
-make check-all           # lint + los 369 tests</code></pre>
+make check-all           # lint + los 747 tests</code></pre>
 
 <p><code>make</code> solo, sin argumentos, lista todo lo que hay.</p>
 
@@ -327,7 +345,7 @@ make check-all           # lint + los 369 tests</code></pre>
 │   ├── rag/retrievers/
 │   │   └── hybrid.py           <span class="muted">③ el índice híbrido: dónde lo dice</span>
 │   ├── evaluation/
-│   │   ├── cases.py                genera los 99 casos del set
+│   │   ├── cases.py                genera los 100 casos del set
 │   │   ├── sample.py               la muestra y qué es su objetivo
 │   │   ├── scoring.py              el veredicto de una ficha
 │   │   └── metrics.py              Recall@k · nDCG · MRR · Precision@k
@@ -337,7 +355,7 @@ make check-all           # lint + los 369 tests</code></pre>
 │   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
 │   ├── processed/                  7 JSON · 1.730 registros citables
 │   ├── graph/normativa.json        568 nodos · <b>versionado en git</b>
-│   ├── evaluation/cases.jsonl      99 casos de evaluación
+│   ├── evaluation/cases.jsonl      100 casos de evaluación
 │   └── interim/                    caché de vectores y de HyDE
 │
 ├── <b>docs/</b>
@@ -378,15 +396,16 @@ make check-all           # lint + los 369 tests</code></pre>
 <tr><td><b>① Corpus</b></td><td><b>cerrada</b></td><td>70 de 77 carriles sin transcribir — mecánico, los recortes están listos</td></tr>
 <tr><td><b>② Grafo</b></td><td><b>cerrada</b></td><td>—</td></tr>
 <tr><td><b>③ Recuperación</b></td><td><b>cerrada</b></td><td>—</td></tr>
-<tr><td><b>④ Resolución del caso</b></td><td>sin empezar</td><td>las tools deterministas, los dos agentes y el motor de política. 8 tareas</td></tr>
-<tr><td><b>⑤ Evaluación</b></td><td><b>en curso</b></td><td>el set está (99 casos), el <code>sweep.py</code> y las métricas de la rúbrica también. Faltan los <b>brazos A y B</b> — NotebookLM y el RAG sobre los PDF sin parsear, que es la comparación central de la tesis</td></tr>
-<tr><td><b>⑥ Borde y seguridad</b></td><td>sin empezar</td><td>FastAPI, HITL, derivación</td></tr>
-<tr><td><b>⑦ Informe</b></td><td>en paralelo</td><td>se cosecha de <code>ESTADO.md</code>; el guion está en <code>INFORME.md</code></td></tr>
+<tr><td><b>④ Resolución del caso</b></td><td><b>cerrada</b></td><td>dos tools con property-based tests, <b>dos</b> agentes y <b>ningún supervisor</b>, política de 11 reglas. Seis cosas que el plan pedía no sobrevivieron a medirlas (§M25–§M30)</td></tr>
+<tr><td><b>⑤ Evaluación</b></td><td><b>cerrada</b></td><td>set de 100 casos, cuatro brazos y las siete métricas de la rúbrica. El <b>brazo B</b> está y es la tesis medida (§M32); el <b>brazo A</b> —NotebookLM— quedó afuera porque B demuestra lo mismo mejor y la consigna no lo pide</td></tr>
+<tr><td><b>⑥ Borde y seguridad</b></td><td><b>6 de 8</b></td><td>API, interfaz de chat, compuerta HITL, derivación con sello y guardia de inyección medido. Quedan <code>#50</code> control de acceso y <code>#51</code> event-sourcing, los dos como deuda declarada</td></tr>
+<tr><td><b>⑦ Entrega</b></td><td><b>0 de 5</b></td><td>informe, presentación, README, Docker, configs. Se cosecha de <code>ESTADO.md</code>; el guion está en <code>INFORME.md</code></td></tr>
 </tbody></table></div>
 
 <div class="warn">
-<p><b>Lo que hoy contesta el sistema, sobre el set real de 99 casos:</b> <b>49 devuelven la ficha correcta</b>, <b>25 devuelven una ficha completa de la licencia equivocada</b> y 25 dicen que no pueden. Y depende muchísimo de cómo se pregunte: si la pregunta repite el título de la hoja acierta 39 de 48, y si viene por el documento requerido —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— acierta 7 de 33.</p>
-<p>Un andamio anterior de 42 casos decía 33 ✓ y 4 ✗, y <b>no estaba mal medido sino mal muestreado</b>: 38 de sus 42 preguntas eran de la forma más fácil. Las 25 equivocadas son el trabajo de la épica ④, y ningún componente las detecta porque cada uno hizo bien lo suyo — <b>lo único que está mal es cuál</b>. Todo en <code>ESTADO.md</code> §M18.</p>
+<p><b>Lo que hoy contesta el sistema, sobre el set real de 100 casos:</b> <b>57 devuelven la ficha correcta</b>, <b>15 devuelven una ficha completa de la licencia equivocada</b>, 24 encuentran la norma y no tienen hoja que tramitarla, y 4 no tienen entrada en el grafo. Y depende muchísimo de cómo se pregunte: si la pregunta repite el título de la hoja acierta <b>41 de 48</b>, y si viene por el documento requerido —«tengo la constancia del Comité Olímpico, ¿qué licencia es?»— acierta <b>11 de 34</b>.</p>
+<p>Un andamio anterior de 42 casos decía 33 ✓ y 4 ✗, y <b>no estaba mal medido sino mal muestreado</b>: 38 de sus 42 preguntas eran de la forma más fácil. Las fichas equivocadas son el modo de falla que importa, y ningún componente las detecta porque cada uno hizo bien lo suyo — <b>lo único que está mal es cuál</b>. Todo en <code>ESTADO.md</code> §M18.</p>
+<p><b>Y estos números tienen una configuración pegada, que todavía no está decidida.</b> Con el reordenador <i>fundiendo</i> —lo que está puesto hoy— son 57 aciertos y 15 fichas equivocadas, 79% de precisión sobre lo que emite. Con el reordenador <i>reemplazando</i> son 52 y 8, <b>87%</b>. Las dos configuraciones están medidas enteras en §M35 y el informe no puede publicar las dos.</p>
 </div>
 
 <footer>
