@@ -76,3 +76,60 @@ def test_a_case_only_declares_what_something_can_read():
     Ver `Case.missing` y su medición."""
     assert "escalafon" in attributes(Case)
     assert Case(asked="x").missing == ("escalafon",)
+
+
+# ----- lo mismo implementado dos veces, atado ------------------------
+#
+# Este proyecto ya pagó un `derived()` implementado dos veces con el
+# mismo docstring y tipos de retorno distintos: al arreglar uno, el otro
+# quedó con el bug. Lo que sigue no refactoriza nada — ata las parejas
+# que hoy coinciden, para que separarse cueste un test rojo.
+
+
+#: Texto como el que el corpus tiene de verdad: tildes, eñe, grados,
+#: puntuación de cita y el daño del OCR.
+PLEGADOS = (
+    "DÍAS Corridos",
+    "Año calendario vencido",
+    "Art. 6° inc. h)",
+    "veinte (20) días",
+    "CÓMPUTO de la ANTIGÜEDAD",
+    "Certificado * Médico",
+    "niño ÑANDÚ",
+    "",
+)
+
+
+def test_the_ficha_folds_exactly_like_the_retriever_tokenises():
+    """`kg.ficha.folded` dice ser «el mismo plegado que usa el tokenizador
+    del recuperador», y lo es — pero son **dos implementaciones**.
+
+    Y `tokenize` ya cambió una vez: §M11 le agregó lematizado y después lo
+    sacó midiendo que costaba un caso de 24. Si vuelve a cambiar, el
+    `_settle` de la ficha deja de comparar lo mismo y **nada falla**.
+    """
+    from kg.ficha import folded
+    from rag.retrievers.hybrid import tokenize
+
+    for texto in PLEGADOS:
+        assert folded(texto) == frozenset(tokenize(texto)), texto
+
+
+def test_the_two_coverages_of_evaluation_are_the_same_number():
+    """`Columns.coverage` y `Coverage.rate` viven en el mismo paquete con
+    nombres parecidos y calculan la misma razón por dos caminos. Hoy
+    coinciden por construcción —`rubric.coverage` se arma desde
+    `columns`—, y esto es lo que hace que separarse cueste rojo."""
+    from evaluation.rubric import Coverage
+    from evaluation.scoring import Columns
+
+    # `answered` distinto de `exact` a propósito: con los dos iguales el
+    # test pasa aunque la propiedad mida la columna equivocada, que es
+    # exactamente el pase vacío que esta sección existe para evitar.
+    # Medido: con `answered=exact` el mutante sobrevivía.
+    for expected, answered, exact in ((12, 10, 7), (0, 0, 0), (3, 3, 3), (9, 4, 0)):
+        columns = Columns(
+            expected=expected, answered=answered, exact=exact,
+            differs=answered - exact, missing=expected - exact, spurious=0,
+        )
+        assert columns.coverage == Coverage(expected=expected, resolved=exact).rate
