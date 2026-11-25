@@ -62,7 +62,7 @@
 
   <!-- registros -->
   <rect x="396" y="180" width="128" height="90" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
-  <text class="t" x="410" y="206">1.730</text>
+  <text class="t" x="410" y="206">1.667</text>
   <text class="s" x="410" y="224">registros</text>
   <text class="s" x="410" y="240">citables</text>
   <text class="m" x="410" y="260">7 JSON</text>
@@ -213,7 +213,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <div class="scroll"><table>
 <thead><tr><th>bloque</th><th>archivos</th><th>qué hace</th></tr></thead>
 <tbody>
-<tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>13 archivos · 4.656 líneas</td><td>Convierte 104 PDF en <b>1.730 registros citables</b>. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
+<tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>13 archivos · 4.656 líneas</td><td>Convierte 104 PDF en <b>1.667 pasajes citables</b> —1.922 registros contando las 86 hojas, las 92 entradas del índice y los 77 carriles, que no son pasajes—. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
 <tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.710 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
 <tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>558 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
 <tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>359 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
@@ -396,7 +396,7 @@ make check-all           # lint + los 747 tests</code></pre>
 │
 ├── <b>data/</b>
 │   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
-│   ├── processed/                  7 JSON · 1.730 registros citables
+│   ├── processed/                  7 JSON · 1.667 pasajes + 255 registros
 │   ├── graph/normativa.json        568 nodos · <b>versionado en git</b>
 │   ├── evaluation/cases.jsonl      100 casos de evaluación
 │   └── interim/                    caché de vectores y de HyDE

@@ -68,7 +68,7 @@ Lo que conviene destacar de esta sección, porque es lo que no se ve en un infor
 
 | | |
 |---|---|
-| qué dejó cada etapa | `docs/architecture/epica-1.html` (el corpus: 1.670 registros, 86 licencias) y `epica-2.html` (el grafo: qué une y qué deja a la vista) |
+| qué dejó cada etapa | `docs/architecture/epica-1.html` (el corpus: 1.667 pasajes citables, 86 licencias) y `epica-2.html` (el grafo: qué une y qué deja a la vista) |
 | el resultado que más vale | `epica-2.html` §3: cuántas hojas descansan en una norma que el corpus no tiene — se puede contar por primera vez |
 | el ejemplo punta a punta | **ya existe**: `src/answer.py` con `make measure-answer` devuelve la ficha completa con el pasaje por el que entró y lo que la clausura alcanzó (§M17). Para la presentación conviene uno que **acierta** y uno que **abstiene**, porque abstenerse bien es un resultado y no una falla |
 | el producto, que ahora se puede mostrar | `make run-api` y la interfaz: un chat donde el directivo escribe el caso en prosa y **el sistema pregunta lo que falta diciendo qué cambia sin ese dato**. Es la diferencia entre un pipeline y algo que un equipo directivo usa, y no estaba en este guion porque no existía |

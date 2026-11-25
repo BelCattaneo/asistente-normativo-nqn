@@ -838,7 +838,7 @@ volumes: { qdrant_data: }</code></pre>
 
 <h3>① Corpus estructurado <span class="muted">· entregada</span></h3>
 <p class="muted"><b>Entrega:</b> los datos con los que trabaja todo lo demás · <b>Construye:</b> bloque 1 del diagrama</p>
-<p><b>1.670 registros citables desde 104 PDF</b>, y los cinco archivos vuelven a validar contra su modelo: 124 pasajes del Régimen (2 marcados), 639 del Estatuto, <b>86 licencias</b> campo por campo, 77 procedimientos y 744 páginas cosechadas.</p>
+<p><b>1.667 pasajes citables desde 104 PDF</b>, y los siete archivos vuelven a validar contra su modelo: 124 pasajes del Régimen (2 marcados), 639 del Estatuto, <b>160 del EPCAPP</b> —el escalafón General, que §M15 encontró sin norma—, 744 páginas cosechadas, más <b>86 licencias</b> campo por campo, 92 entradas del índice temático y 77 procedimientos, que son nodos del grafo y no pasajes buscables.</p>
 <ul>
 <li><s>Instalar el paquete de español de tesseract</s> — hecho; el re-OCR corre con <code>ocrmypdf --force-ocr -l spa</code> y recupera +25% de palabras en el tomo I</li>
 <li><code>fetch_corpus.sh</code>: descarga la base de cuatro PDF, verifica HTTP 200 y recuento de páginas. El quinto, el EPCAPP, lo trae <code>cli harvest</code></li>
