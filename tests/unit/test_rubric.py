@@ -18,7 +18,7 @@ dieron un resultado falso una vez:
 import pytest
 
 from answer import REFUSED, Answer
-from evaluation.rubrica import (
+from evaluation.rubric import (
     SUBSTANTIVE,
     Abstained,
     Cited,
@@ -82,14 +82,14 @@ def test_a_column_name_the_manual_does_not_tabulate_stops_the_import(monkeypatch
     """
     import importlib.util
 
-    import evaluation.rubrica as module
+    import evaluation.rubric as module
 
     # Un módulo **fresco** y no `reload`: recargar reemplaza el contenido
     # del módulo cacheado, y entonces las funciones que los otros tests ya
     # importaron resuelven `Cited` a una clase nueva y dejan de comparar
     # igual contra la que ellos tienen. Medido: rompía 12 de 30.
     monkeypatch.setattr("rag.ingestion.record.LICENCE_FIELDS", ("days",))
-    spec = importlib.util.spec_from_file_location("rubrica_fresca", module.__file__)
+    spec = importlib.util.spec_from_file_location("rubric_fresh", module.__file__)
     with pytest.raises(ValueError, match="no tabula"):
         spec.loader.exec_module(importlib.util.module_from_spec(spec))
 
@@ -302,7 +302,7 @@ def row(verdict_name: str, **parts) -> dict:
         ),
         0,
     )
-    return {"ficha": verdict_name, "rubrica": base | parts}
+    return {"ficha": verdict_name, "rubric": base | parts}
 
 
 def test_context_recall_only_folds_the_fichas_that_got_the_licence_right():
@@ -344,8 +344,8 @@ def test_parts_of_writes_exactly_the_keys_the_fold_reads():
     parts = parts_of(
         CON_HOJA, answer, NORMA, {"sheet": "sheet:M:1:0", "provision": "provision:A:3:a"}
     )
-    assert set(parts) == set(row("acierta")["rubrica"])
-    assert rubric([{"ficha": "acierta", "rubrica": parts}]).coverage == Coverage(2, 1)
+    assert set(parts) == set(row("acierta")["rubric"])
+    assert rubric([{"ficha": "acierta", "rubric": parts}]).coverage == Coverage(2, 1)
 
 
 # ----- el texto del corpus --------------------------------------------

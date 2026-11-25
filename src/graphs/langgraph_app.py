@@ -17,7 +17,7 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from graphs.caso import RETRIES, WIDER, normativo, politica, retries, verificador
+from graphs.caso import RETRIES, WIDER, normative, policy, retries, verifier
 from kg.build import Graph
 from kg.ficha import Case
 from rag.retrievers.hybrid import Hybrid
@@ -70,17 +70,17 @@ def build(
             "trace": state.trace,
         }
 
-    def node_normativo(flow: Flow) -> Flow:
+    def node_normative(flow: Flow) -> Flow:
         state = as_state(flow)
         top = WIDER if state.tries else None
-        state = normativo(state, graph, hybrid, **({"top": top} if top else {}))
+        state = normative(state, graph, hybrid, **({"top": top} if top else {}))
         return as_flow(state)
 
-    def node_verificador(flow: Flow) -> Flow:
-        return as_flow(verificador(as_state(flow), graph, ask=ask))
+    def node_verifier(flow: Flow) -> Flow:
+        return as_flow(verifier(as_state(flow), graph, ask=ask))
 
-    def node_politica(flow: Flow) -> Flow:
-        return as_flow(politica(as_state(flow)))
+    def node_policy(flow: Flow) -> Flow:
+        return as_flow(policy(as_state(flow)))
 
     def again(flow: Flow) -> str:
         """Punto de decisión 1, acotado: el contador crece antes de volver."""
@@ -91,9 +91,9 @@ def build(
         return "verificador"
 
     flow = StateGraph(Flow)
-    flow.add_node("normativo", node_normativo)
-    flow.add_node("verificador", node_verificador)
-    flow.add_node("politica", node_politica)
+    flow.add_node("normativo", node_normative)
+    flow.add_node("verificador", node_verifier)
+    flow.add_node("politica", node_policy)
     flow.set_entry_point("normativo")
     flow.add_conditional_edges(
         "normativo", again, {"normativo": "normativo", "verificador": "verificador"}

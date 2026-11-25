@@ -46,7 +46,7 @@ WEEKEND = frozenset({5, 6})
 
 
 @dataclass(frozen=True)
-class Plazo:
+class Deadline:
     """Un plazo del corpus, con lo que lo dispara y de dónde sale."""
 
     name: str
@@ -65,8 +65,8 @@ class Plazo:
 #: Los tres plazos que el alcance del POC tiene, leídos uno por uno.
 #: Datos y no código: se leen, se versionan en git y se pueden mostrar, que
 #: es lo mismo que el plan pide para las reglas de la política.
-PLAZOS: tuple[Plazo, ...] = (
-    Plazo(
+DEADLINES: tuple[Deadline, ...] = (
+    Deadline(
         name="denuncia_policial_accidente",
         amount=24,
         unit=Unit.HOURS,
@@ -75,7 +75,7 @@ PLAZOS: tuple[Plazo, ...] = (
         provision="provision:ANEXO_II:5:f",
         article="Régimen de Licencias, Anexo II, Art. 5° inc. f)",
     ),
-    Plazo(
+    Deadline(
         name="certificado_medico",
         amount=72,
         unit=Unit.HOURS,
@@ -84,7 +84,7 @@ PLAZOS: tuple[Plazo, ...] = (
         provision="procedure:Manual_de_procedimientos_parte_II:115",
         article="Manual de Procedimientos tomo II, pág. 115 — circuito, paso 1",
     ),
-    Plazo(
+    Deadline(
         name="reintegro_cargo_electivo",
         amount=30,
         unit=Unit.CORRIDOS,
@@ -95,12 +95,12 @@ PLAZOS: tuple[Plazo, ...] = (
     ),
 )
 
-BY_NAME = {plazo.name: plazo for plazo in PLAZOS}
+BY_NAME = {deadline.name: deadline for deadline in DEADLINES}
 
 #: Y uno que el mismo inciso fija sin número: «La denuncia del accidente
 #: de trabajo deberá efectuarse ante la autoridad administrativa del
 #: organismo en que se desempeña el agente, **inmediatamente de ocurrido**
-#: aquél». No tiene fecha que calcular y por eso no está en `PLAZOS` —
+#: aquél». No tiene fecha que calcular y por eso no está en `DEADLINES` —
 #: pero existe, y omitirlo haría ver un solo plazo donde el inciso pone
 #: dos.
 IMMEDIATE = "ante la autoridad administrativa del organismo, inmediatamente de ocurrido"
@@ -162,7 +162,7 @@ def returns_on(
 
 
 def deadline(
-    start: datetime, plazo: Plazo | str, asueto: Container[date] = frozenset()
+    start: datetime, limit: Deadline | str, asueto: Container[date] = frozenset()
 ) -> datetime:
     """Cuándo vence un plazo de presentación.
 
@@ -172,7 +172,7 @@ def deadline(
     denunciar un accidente del viernes. Si la norma hubiera querido
     hábiles lo habría escrito, como lo escribe para los términos.
     """
-    rule = BY_NAME[plazo] if isinstance(plazo, str) else plazo
+    rule = BY_NAME[limit] if isinstance(limit, str) else limit
     if rule.unit is Unit.HOURS:
         return start + timedelta(hours=rule.amount)
     last = ends_on(start.date(), rule.amount, rule.unit, asueto)

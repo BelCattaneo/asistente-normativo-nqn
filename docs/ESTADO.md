@@ -1938,7 +1938,7 @@ Y no lo pide la consigna, que dice *«herramientas utilizadas y módulos princip
 
 ### M31 — Las cuatro métricas sin nombre, y la novena vez que la métrica decidió la conclusión
 
-`[m]` **El problema no era que faltaran: estaban computadas y no se podían poner en una tabla.** Cuatro de las siete que la lámina 44 nombra vivían dispersas en mediciones del cuaderno con otro nombre. `src/evaluation/rubrica.py` las traduce, y la traducción queda escrita para que se pueda discutir.
+`[m]` **El problema no era que faltaran: estaban computadas y no se podían poner en una tabla.** Cuatro de las siete que la lámina 44 nombra vivían dispersas en mediciones del cuaderno con otro nombre. `src/evaluation/rubric.py` las traduce, y la traducción queda escrita para que se pueda discutir.
 
 La primera corrida dio **Citación correcta = 16%** (34 de 214), y el número era falso. No por un error de cálculo: el *lookup* funciona —medido, **0 de 214 campos quedan sin texto que leer**— sino porque **175 de esos 214 campos son columnas cuyo número la norma no tiene por qué contener**:
 

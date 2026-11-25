@@ -265,7 +265,7 @@ LEADING_FORM = re.compile(r"^[-\s]*Form(?:ulario)?\.?\s*N[°º*]?\s*\d+\s*[-·]?
 
 
 @dataclass(frozen=True)
-class Requisitos:
+class Requirements:
     """Lo que hay que presentar para una licencia.
 
     `form` puede ser `None` y **eso es una respuesta**, no una
@@ -357,7 +357,7 @@ def documents_of(rows: list[dict]) -> tuple[str, ...]:
 
 def resolver_formulario(
     graph: Graph, sheet: str, rows: dict[str, dict] | None = None
-) -> Requisitos:
+) -> Requirements:
     """Qué formulario corresponde a una licencia, leído del grafo.
 
     Del **grafo** y no del texto: la arista `supported_by` es el vínculo
@@ -400,7 +400,7 @@ def resolver_formulario(
             f"distintos ({', '.join(forms)}): elegir uno sería elegir el trámite"
         )
     node = forms[0] if forms else None
-    return Requisitos(
+    return Requirements(
         form=graph.nodes[node]["number"] if node else None,
         form_node=node,
         documents=documents_of([rows[n] for n in family if n in rows]) if rows else (),

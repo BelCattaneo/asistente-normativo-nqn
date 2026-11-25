@@ -314,10 +314,10 @@ def rubric(rows: list[dict], *, right: str = "acierta") -> Rubric:
     otras tres van sobre todas las filas, porque su pregunta no depende de
     si la licencia era la buena.
     """
-    parts = [row["rubrica"] for row in rows if "rubrica" in row]
+    parts = [row["rubric"] for row in rows if "rubric" in row]
     if not parts:
         return Rubric(Coverage(0, 0), Cited(0, 0, 0, 0), Abstained(0, 0), Contract(0, 0))
-    hit = [row["rubrica"] for row in rows if "rubrica" in row and row.get("ficha") == right]
+    hit = [row["rubric"] for row in rows if "rubric" in row and row.get("ficha") == right]
     return Rubric(
         coverage=sum((Coverage(p["expected"], p["resolved"]) for p in hit), Coverage(0, 0)),
         cited=sum(

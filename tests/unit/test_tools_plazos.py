@@ -13,8 +13,8 @@ from hypothesis import strategies as st
 
 from tools.plazos import (
     BY_NAME,
+    DEADLINES,
     IMMEDIATE,
-    PLAZOS,
     WEEKEND,
     Unit,
     deadline,
@@ -35,11 +35,11 @@ def test_the_three_measured_deadlines_are_the_data():
     """§M26: el plan pedía «24 h, 3 días, 5 días, 30 días» y los de 3 y 5
     **no existen** en el alcance — el de 5 está en el capítulo
     disciplinario del EPCAPP."""
-    assert {p.amount for p in PLAZOS} == {24, 72, 30}
+    assert {p.amount for p in DEADLINES} == {24, 72, 30}
     assert set(BY_NAME) == {
         "denuncia_policial_accidente", "certificado_medico", "reintegro_cargo_electivo"
     }
-    assert all(p.provision and p.article for p in PLAZOS), "cada plazo con su cita"
+    assert all(p.provision and p.article for p in DEADLINES), "cada plazo con su cita"
 
 
 def test_the_same_inciso_sets_two_deadlines_and_one_has_no_number():

@@ -67,7 +67,7 @@ class State:
     trace: list[str] = field(default_factory=list)
 
 
-def normativo(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDERED) -> State:
+def normative(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDERED) -> State:
     """Recupera, mapea al grafo, entra y llena la ficha.
 
     Es `answer.resolve`, que ya existe y ya está medido. El agente no es
@@ -93,7 +93,7 @@ def retries(state: State, budget: int = RETRIES) -> bool:
                 and state.answer.verdict.rule == "sin_entrada")
 
 
-def verificador(state: State, graph: Graph, *, ask: bool = True) -> State:
+def verifier(state: State, graph: Graph, *, ask: bool = True) -> State:
     """Juzga el trabajo del Normativo. No vuelve a redactar.
 
     Punto de decisión 2 del plan: «detecta una contradicción (…) **No
@@ -109,7 +109,7 @@ def verificador(state: State, graph: Graph, *, ask: bool = True) -> State:
     return state
 
 
-def politica(state: State) -> State:
+def policy(state: State) -> State:
     """Decide sobre la evidencia que los dos agentes produjeron."""
     base = state.answer.verdict.evidence if state.answer and state.answer.verdict else Evidence()
     state.verdict = decide(
@@ -139,9 +139,9 @@ def run(
     dar el mismo estado — hay un test que lo fija.
     """
     state = State(case=case)
-    state = normativo(state, graph, hybrid)
+    state = normative(state, graph, hybrid)
     while retries(state, budget):
         state.tries += 1
-        state = normativo(state, graph, hybrid, top=WIDER)
-    state = verificador(state, graph, ask=ask)
-    return politica(state)
+        state = normative(state, graph, hybrid, top=WIDER)
+    state = verifier(state, graph, ask=ask)
+    return policy(state)

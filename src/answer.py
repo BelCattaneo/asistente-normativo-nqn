@@ -90,7 +90,7 @@ AFFINITY = FLOOR
 #: Cómo empieza el `why` de una ficha que **el contrato rechazó**, y no de
 #: una que no se pudo armar por otra razón. Es una constante y no una
 #: cadena suelta porque la métrica Formato/contrato de la rúbrica
-#: (`evaluation/rubrica.py`) cuenta exactamente estos casos, y un literal
+#: (`evaluation/rubric.py`) cuenta exactamente estos casos, y un literal
 #: repetido en dos archivos es una métrica que se rompe en silencio al
 #: reescribir un mensaje.
 REFUSED = "the ficha refused to answer this case"

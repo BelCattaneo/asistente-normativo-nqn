@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from graphs.caso import RETRIES, WIDER, State, politica, retries, run
+from graphs.caso import RETRIES, WIDER, State, policy, retries, run
 from kg.build import Graph
 from kg.ficha import Case
 from kg.vocabulary import Edge
@@ -122,7 +122,7 @@ def test_the_policy_decides_last_and_sees_the_verificador():
                    governing="norm:ley:1878:-", governing_held=True))}
     )()
     state.checked = type("C", (), {"answers": False})()
-    got = politica(state)
+    got = policy(state)
     assert got.verdict.rule == "no_contesta_lo_preguntado"
     assert not got.verdict.emits
 
@@ -136,7 +136,7 @@ def test_a_verificador_that_did_not_judge_does_not_abstain():
                    governing="norm:ley:1878:-", governing_held=True))}
     )()
     state.checked = type("C", (), {"answers": None})()
-    assert politica(state).verdict.emits
+    assert policy(state).verdict.emits
 
 
 def test_the_wrong_licence_outranks_the_unverifiable_norm():
@@ -148,7 +148,7 @@ def test_the_wrong_licence_outranks_the_unverifiable_norm():
             answered=9, governing="norm:x", governing_held=False))}
     )()
     state.checked = type("C", (), {"answers": False})()
-    assert politica(state).verdict.rule == "no_contesta_lo_preguntado"
+    assert policy(state).verdict.rule == "no_contesta_lo_preguntado"
 
 
 # ----- y que el grafo declarado describa lo que el sistema hace --------

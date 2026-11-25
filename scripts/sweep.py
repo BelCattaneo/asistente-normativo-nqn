@@ -52,7 +52,7 @@ from evaluation.ranking import (  # noqa: E402
     relevant_for,
     text_of,
 )
-from evaluation.rubrica import corpus_texts, parts_of, rubric  # noqa: E402
+from evaluation.rubric import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
@@ -189,7 +189,7 @@ def arm_graph(
         # las pliegue. Van desde `emitted` y no desde `answer`: el punto
         # de operación es `CONSIDERED`, y con `max(CUTS)` el sistema arma
         # 96 fichas en vez de 77 y tres de los cuatro titulares cambian.
-        "rubrica": parts_of(graph, emitted, texts, case["expects"]),
+        "rubric": parts_of(graph, emitted, texts, case["expects"]),
         "notes": list(emitted.notes),
     }
 
@@ -360,10 +360,10 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
                 f"contestadas {contestado} · difieren {sum(x['differs'] for x in c)} · "
                 f"sin contestar {sum(x['missing'] for x in c)} · fichas en blanco {vacias}"
             )
-    if any("rubrica" in r for r in rows):
+    if any("rubric" in r for r in rows):
         # Las cuatro de la lámina 44 que estaban computadas y sin nombre. El
         # pliegue —y a qué población va condicionada cada una— lo decide
-        # `evaluation.rubrica.rubric`, no este script (regla 9).
+        # `evaluation.rubric.rubric`, no este script (regla 9).
         four = rubric(rows)
         lines.append(
             f"    Context Recall      {four.coverage.rate:>4.0%}   "
