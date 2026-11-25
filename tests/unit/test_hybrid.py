@@ -423,7 +423,24 @@ class Dense(Hybrid):
 #: término en común»—. Sin distractores, un corpus donde todo matchea
 #: devuelve **vacío**, y un test escrito sin saberlo falla por una razón
 #: que no es la suya. Pasó al escribir esta sección.
-NOISE = [{"corpus": "ruido", "text": f"nada que ver {i}"} for i in range(6)]
+NOISE = [{"corpus": "ruido", "text": f"nada que ver {i}"} for i in range(12)]
+
+
+def buscar(retriever, question="licencia", **kw):  # noqa: ANN001, ANN003
+    """`search`, con la guarda de que el fixture tenga IDF.
+
+    Un corpus donde el término buscado está en la mitad o más de los
+    documentos da IDF cero, `lexically` descarta el puntaje cero, y
+    `search` devuelve **vacío**. Entonces un test sobre el orden pasa o
+    falla por una razón que no es la suya. Lo documenté una vez en
+    `NOISE` y volví a caer igual: un comentario no es una guarda.
+    """
+    found = retriever.search(question, **kw)
+    assert found, (
+        "el fixture no tiene IDF: el término buscado está en demasiados "
+        "documentos, así que BM25 lo descarta y el orden no se puede leer"
+    )
+    return found
 
 
 def corpus_of(*pairs: tuple[str, str]) -> list[dict]:
@@ -482,18 +499,86 @@ def test_the_window_cuts_before_the_reranker_reads():
     assert len(leidos) == 3, f"el reordenador leyó {len(leidos)} y la ventana era 3"
 
 
-def test_the_reranker_reorders_and_the_rank_follows():
-    """Si el `rank` no siguiera al reordenamiento, el consumidor leería el
-    orden del reordenador con los números de la fusión."""
+class Backwards:
+    """Un reordenador que prefiere el último: puntaje creciente."""
 
-    class Backwards:
-        def predict(self, pairs):  # noqa: ANN001, ANN201
-            return list(range(len(pairs)))  # el último, el mejor
+    def predict(self, pairs):  # noqa: ANN001, ANN201
+        return list(range(len(pairs)))
 
+
+class Flat:
+    """Un reordenador sin opinión: todo igual de malo.
+
+    Es el caso de #71 medido sobre el corpus real: ante una pregunta en
+    registro coloquial, los 30 candidatos puntúan negativo y el mejor
+    está a 1,1 del objetivo. Ese orden es ruido.
+    """
+
+    def __init__(self, scores):  # noqa: ANN001
+        self.scores = scores
+
+    def predict(self, pairs):  # noqa: ANN001, ANN201
+        return self.scores[: len(pairs)]
+
+
+def test_the_rank_follows_the_final_order():
+    """Si el `rank` no siguiera al orden final, el consumidor leería una
+    lista ordenada de una forma con los números de otra."""
     records = corpus_of(("a", "licencia uno"), ("a", "licencia dos"))
     found = Dense(records, dense_order=[], reranker=Backwards()).search("licencia", top=2)
     assert [f.rank for f in found] == [1, 2]
-    assert found[0].score is not None and found[0].score >= found[1].score
+
+
+def test_the_reranker_changes_the_order_it_is_given():
+    """Sin esto el fundido podría estar ignorando al reordenador y el test
+    de abajo pasaría igual."""
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(5)])
+    sin = buscar(Dense(records, dense_order=[], reranker=None), top=5)
+    con = buscar(Dense(records, dense_order=[], reranker=Backwards()), top=5)
+    assert [f.record["text"] for f in sin] != [f.record["text"] for f in con]
+
+
+def test_the_reranker_does_not_discard_the_woven_order():
+    """**#71.** `fuse` dice que BM25 y el denso no se pueden sumar porque
+    sus escalas no tienen unidades comunes, y los une por posición. El
+    logit del cross-encoder es una tercera escala sin unidades, así que
+    **reemplazar** con él el orden fundido y tejido es exactamente lo que
+    ese razonamiento prohíbe.
+
+    Medido sobre el corpus real: a la pregunta «un docente se casa,
+    cuántos días le corresponden», el objetivo queda 3º tras el tejido y
+    el reordenador —que puntúa los 30 candidatos en negativo— lo manda al
+    8º y fuera del top 5. Sin reordenador, la misma consulta devuelve la
+    ficha completa.
+
+    Acá eso está en chico: el reordenador pone último al que el tejido
+    puso primero. Con `fuse` sobrevive; con `replace` se cae.
+    """
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(5)])
+    arriba = buscar(Dense(records, dense_order=[], reranker=None), top=5)[0].record["text"]
+
+    # El reordenador lo odia: le da el peor puntaje de los cinco.
+    peor_el_primero = Flat([-9.0, -1.0, -1.1, -1.2, -1.3])
+    fundido = buscar(
+        Dense(records, dense_order=[], reranker=peor_el_primero), top=3, rerank="fuse"
+    )
+    reemplazado = buscar(
+        Dense(records, dense_order=[], reranker=peor_el_primero), top=3, rerank="replace"
+    )
+    assert arriba in [f.record["text"] for f in fundido], "el fundido lo tiró igual"
+    assert arriba not in [f.record["text"] for f in reemplazado], (
+        "el reemplazo no lo tiró: el test no distingue las dos conductas"
+    )
+
+
+def test_turning_the_reranker_off_leaves_the_woven_order_untouched():
+    records = corpus_of(*[("a", f"licencia {i}") for i in range(4)])
+    sin = buscar(Dense(records, dense_order=[], reranker=None), top=4)
+    apagado = buscar(
+        Dense(records, dense_order=[], reranker=Backwards()), top=4, rerank="off"
+    )
+    assert [f.record["text"] for f in sin] == [f.record["text"] for f in apagado]
+    assert all(f.score is None for f in apagado)
 
 
 def test_without_a_reranker_the_score_is_none_and_not_a_zero():
