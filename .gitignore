@@ -34,3 +34,7 @@ data/raw/rrhh/
 
 # Método de trabajo, no parte de la entrega
 CLAUDE.md
+
+# Artefacto de coverage, no se versiona
+.coverage
+.coverage.*
