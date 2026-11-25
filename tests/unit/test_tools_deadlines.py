@@ -11,7 +11,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tools.plazos import (
+from tools.deadlines import (
     BY_NAME,
     DEADLINES,
     IMMEDIATE,

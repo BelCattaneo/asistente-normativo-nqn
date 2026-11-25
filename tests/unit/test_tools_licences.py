@@ -17,7 +17,7 @@ import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
-from tools.licencias import (
+from tools.licences import (
     DOCENTE,
     GENERAL,
     REGIMES,
@@ -213,7 +213,7 @@ def test_the_two_regimes_are_the_only_ones_and_they_differ_in_every_axis():
 
 from kg.build import Graph  # noqa: E402
 from kg.vocabulary import Edge  # noqa: E402
-from tools.licencias import (  # noqa: E402
+from tools.licences import (  # noqa: E402
     documents_of,
     required_documents,
     resolver_formulario,

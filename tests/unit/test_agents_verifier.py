@@ -11,7 +11,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from agents.verificador import Checked, check, conditioning, read
+from agents.verifier import Checked, check, conditioning, read
 from kg.build import Graph
 from kg.ficha import Case
 from kg.vocabulary import Edge
@@ -170,7 +170,7 @@ def test_the_judge_is_asked_about_every_cited_sheet_and_not_the_first():
         pedidas.append(tuple(titles))
         return True, "ok"
 
-    import agents.verificador as V
+    import agents.verifier as V
 
     antes = V.judges
     V.judges = espia

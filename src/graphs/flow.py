@@ -19,7 +19,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from agents.verificador import Checked, check
+from agents.verifier import Checked, check
 from answer import CONSIDERED, Answer, resolve
 from kg.build import Graph
 from kg.ficha import Case

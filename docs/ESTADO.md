@@ -1860,7 +1860,7 @@ Así que **el valor del Verificador está sin medir**, y la muestra que lo medir
 
 `[!]` **Y la primera versión del chequeo era mejor portón por un bug.** Preguntaba por `titles[0]` —la primera hoja alfabética— y cazaba **6 de 8** rechazando 11 de 49: 95% de precisión contra 90%. Pero medido, **8 de los 49 aciertos citan primero otra hoja** —7 fichas citan seis—, así que juzgaba una licencia que el caso no pedía y contestaba «no» con motivos absurdos: rechazó una pregunta de matrimonio con una ficha de matrimonio citando «enfermedad familiar». El plan dice que **el motivo es lo que va a la respuesta**, así que un portón con motivos falsos no sirve aunque acierte más: acertaba por accidente. Se corrigió a juzgar **todas** las citadas, que es la semántica de `scoring.verdict`.
 
-**C. El grafo: dos aristas condicionales, halting, y sin supervisor** `[v]`. `graphs/caso.py` escrito a mano para que el halting se lea en tres líneas, y `graphs/langgraph_app.py` el mismo recorrido declarado con LangGraph — **un test fija que los dos den el mismo estado**, porque un grafo declarado que dejó de describir el sistema es peor que no tenerlo.
+**C. El grafo: dos aristas condicionales, halting, y sin supervisor** `[v]`. `graphs/flow.py` escrito a mano para que el halting se lea en tres líneas, y `graphs/langgraph_app.py` el mismo recorrido declarado con LangGraph — **un test fija que los dos den el mismo estado**, porque un grafo declarado que dejó de describir el sistema es peor que no tenerlo.
 
 Sin supervisor, corrigiendo al plan: pide `create_supervisor` y después le quita las dos decisiones que tomaría —el Verificador juzga siempre, y el Tramitador «se abre con una acción explícita del directivo»—. Un coordinador sobre una secuencia fija de dos nodos es un `for` que puede equivocarse, y el plan mismo nombra el costo: *«elegir mal entre tres es un modo de falla real con un modelo local chico»*.
 
@@ -2065,7 +2065,7 @@ Y el supuesto que `passage_ids` llevaba escrito en su docstring —*«cero ids r
 
 `[!]` **El hallazgo: `data/evaluation/cases.jsonl` no era lo que el grafo daba.** `#44` pide *«temperatura cero, semillas fijas y versiones de modelo pinneadas. Sin esto el sweep no es comparable entre corridas»*. Lo que rompía la comparabilidad no era ninguna de las tres: era que **el archivo del set había quedado atrás respecto del código del que sale**.
 
-La forma `documento` pregunta por un documento que la hoja exige, y el partido lo hace `tools.licencias.required_documents`. Cuando esa tool aprendió a sacar el `Form. N* 003` del principio —commit `5b1a4e8`, épica ④— **diez preguntas del set cambiaron de texto** y nadie regeneró el archivo:
+La forma `documento` pregunta por un documento que la hoja exige, y el partido lo hace `tools.licences.required_documents`. Cuando esa tool aprendió a sacar el `Form. N* 003` del principio —commit `5b1a4e8`, épica ④— **diez preguntas del set cambiaron de texto** y nadie regeneró el archivo:
 
 ```
 antes: 'Form. N* 003 Certificado * Médico'

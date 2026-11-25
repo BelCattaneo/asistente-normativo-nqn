@@ -3,9 +3,9 @@
 Existe porque el plan lo pide por nombre y porque es lo que la rúbrica
 llama «agentes que se comunican»: nodos, aristas condicionales y un objeto
 de estado que viaja. Lo que **no** trae es un supervisor, por la razón que
-`graphs.caso` documenta.
+`graphs.flow` documenta.
 
-`graphs.caso.run` es la misma máquina escrita a mano, y existe para que el
+`graphs.flow.run` es la misma máquina escrita a mano, y existe para que el
 halting se pueda leer en tres líneas seguidas. Un test fija que las dos
 dan el mismo estado: si alguna vez divergen, es que el grafo declarado
 dejó de describir lo que el sistema hace, y eso es peor que no tenerlo.
@@ -17,7 +17,7 @@ from typing import Annotated, Any, TypedDict
 
 from langgraph.graph import END, StateGraph
 
-from graphs.caso import RETRIES, WIDER, normative, policy, retries, verifier
+from graphs.flow import RETRIES, WIDER, normative, policy, retries, verifier
 from kg.build import Graph
 from kg.ficha import Case
 from rag.retrievers.hybrid import Hybrid
@@ -29,7 +29,7 @@ def last(_: Any, new: Any) -> Any:  # noqa: ANN401
 
 
 class Flow(TypedDict, total=False):
-    """El estado del grafo, con la misma forma que `graphs.caso.State`."""
+    """El estado del grafo, con la misma forma que `graphs.flow.State`."""
 
     case: Annotated[Case, last]
     answer: Annotated[Any, last]
@@ -49,7 +49,7 @@ def build(
     Verificador, es incondicional hacia la política porque el plan dice
     que **no manda a re-draft**.
     """
-    from graphs.caso import State
+    from graphs.flow import State
 
     def as_state(flow: Flow) -> State:
         state = State(case=flow["case"])

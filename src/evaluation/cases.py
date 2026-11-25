@@ -39,7 +39,7 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
 from kg.build import Graph
-from tools.licencias import required_documents
+from tools.licences import required_documents
 
 OUT = Path("data/evaluation/cases.jsonl")
 
@@ -95,7 +95,7 @@ class Case:
 def documents(sheet: dict) -> list[str]:
     """The documents one sheet requires, cut to a question's length.
 
-    El partido lo hace `tools.licencias.required_documents`, que es la
+    El partido lo hace `tools.licences.required_documents`, que es la
     tool que los resuelve de verdad; acá solo se recortan a 60 caracteres
     porque de esto sale una **pregunta** del set y no una lista de
     requisitos. Vivía duplicado y es la misma falla que `derived()`.

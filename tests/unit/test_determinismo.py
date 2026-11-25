@@ -14,8 +14,8 @@ difiere los JSONL. Acá van las tres propiedades de las que depende.
 import ast
 from pathlib import Path
 
-from agents import respuesta
-from agents.verificador import MODEL, TEMPERATURE
+from agents import draft
+from agents.verifier import MODEL, TEMPERATURE
 from evaluation.ranking import passage_ids
 from rag.retrievers.hybrid import DENSE, RERANKER, Hybrid
 
@@ -52,7 +52,7 @@ def test_the_drafting_agent_imports_no_model_at_all():
     """La redacción es determinista por construcción (§M28): no hay
     temperatura que fijar porque no hay modelo. Si alguien mete uno, el
     barrido deja de ser reproducible y esto se pone rojo."""
-    source = Path(respuesta.__file__).read_text(encoding="utf-8")
+    source = Path(draft.__file__).read_text(encoding="utf-8")
     for sospechoso in ("ollama", "ChatOllama", "OpenAI", "SentenceTransformer"):
         assert sospechoso not in source, f"{sospechoso} entró a la redacción"
 

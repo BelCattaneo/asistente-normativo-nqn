@@ -7,7 +7,7 @@ no salga de un campo.
 
 from dataclasses import dataclass
 
-from agents.respuesta import FIRST, LABELS, PROPOSAL, draft
+from agents.draft import FIRST, LABELS, PROPOSAL, draft
 from kg.build import Graph
 from policies.gate import Evidence, Outcome, Verdict
 
@@ -136,7 +136,7 @@ def test_no_model_is_imported_here():
     """La respuesta no lleva modelo, y eso es la decisión que §M28
     registra: todo está resuelto y citado, así que un modelo solo puede
     cambiar «diez (10) días laborables» por «diez días hábiles»."""
-    import agents.respuesta as module
+    import agents.draft as module
 
     source = module.__file__
     with open(source, encoding="utf-8") as handle:

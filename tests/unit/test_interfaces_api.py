@@ -188,7 +188,7 @@ def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
     resultado, así que lo que hay que afirmar es que la llamada no
     ocurre, no que la respuesta sea igual.
     """
-    monkeypatch.setattr("agents.verificador.judges", nunca)
+    monkeypatch.setattr("agents.verifier.judges", nunca)
     hybrid = Returning(records=[passage(6, "g")])
     client = TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid)))
     assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
@@ -207,7 +207,7 @@ def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
         llamadas.append((question, tuple(titles)))
         return None, "doble de test"
 
-    monkeypatch.setattr("agents.verificador.judges", espia)
+    monkeypatch.setattr("agents.verifier.judges", espia)
     hybrid = Returning(records=[passage(6, "g")])
     client = TestClient(
         create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=True))

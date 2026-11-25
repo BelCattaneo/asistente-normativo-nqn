@@ -48,7 +48,7 @@ def test_the_fields_the_doubles_use_are_the_ones_the_code_reads():
 
 
 def test_a_verdict_carries_what_the_answer_shows():
-    """`agents.respuesta` lee `verdict.because` y `verdict.outcome`, y los
+    """`agents.draft` lee `verdict.because` y `verdict.outcome`, y los
     tests lo doblan: si cambian de nombre, esto se pone rojo primero."""
     assert {"outcome", "rule", "because", "evidence"} <= attributes(Verdict)
     assert "emits" in attributes(Verdict)

@@ -6,7 +6,7 @@ semilla ni una temperatura: fue que `data/evaluation/cases.jsonl` quedó
 **viejo respecto del código del que sale**.
 
 La forma `documento` pregunta por un documento que la hoja exige, y el
-partido lo hace `tools.licencias.required_documents`. Cuando esa tool
+partido lo hace `tools.licences.required_documents`. Cuando esa tool
 aprendió a sacar el `Form. N* 003` del principio —commit `5b1a4e8`, épica
 ④— **diez de las preguntas del set cambiaron de texto** y nadie regeneró
 el archivo. Los números de §M18 a §M32 quedaron sobre un set que el repo

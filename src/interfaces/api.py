@@ -2,7 +2,7 @@
 
 Ítem 1 de la consigna, que pide *«API funcional, FastAPI (preferido por
 escalabilidad) o Streamlit»*. Lo que hace es delgado a propósito: el
-recorrido ya existe y está medido en `graphs.caso.run`, así que acá no se
+recorrido ya existe y está medido en `graphs.flow.run`, así que acá no se
 decide nada — se traduce HTTP a `Case` y `State` a JSON.
 
 **Las entradas y las salidas se validan con los modelos del dominio y no
@@ -36,7 +36,7 @@ from fastapi import FastAPI
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from graphs.caso import run
+from graphs.flow import run
 from kg.build import Graph
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from policies.gate import Outcome
@@ -50,7 +50,7 @@ from rag.retrievers.hybrid import Hybrid
 #: **Sin nada de red**: ni CDN, ni fuente remota, ni framework. La
 #: presentación son quince minutos y un aula sin wifi deja una página en
 #: blanco; hay un test que lo fija.
-PAGE = Path(__file__).with_name("consulta.html")
+PAGE = Path(__file__).with_name("index.html")
 
 #: Por qué una columna quedó sin contestar, **dicho en castellano**.
 #:
@@ -142,7 +142,7 @@ class Service:
     #: Si el Verificador consulta el modelo. **Apagado por omisión**, y es
     #: una decisión y no un atajo: `run(..., ask=False)` corre el recorrido
     #: entero —los dos agentes, las dos aristas, la política— sin tocar
-    #: `gemma2:9b` (`agents/verificador.py:107-108`). Prenderlo cuesta 5,4
+    #: `gemma2:9b` (`agents/verifier.py:107-108`). Prenderlo cuesta 5,4
     #: GB de memoria y §M28 midió que el chequeo computado caza lo que el
     #: modelo no. Se prende por configuración, no por defecto.
     verifier: bool = False
@@ -181,7 +181,7 @@ def create_app(service: Service) -> FastAPI:
     def consult(case: Case) -> Reply:
         state = run(case, service.graph, service.hybrid, ask=service.verifier)
         # `state.verdict` nunca es `None` después de `run`: `politica` es el
-        # último nodo del recorrido y siempre asigna (`graphs/caso.py:112`).
+        # último nodo del recorrido y siempre asigna (`graphs/flow.py:112`).
         # La guarda está igual porque un recorrido que cambie de forma
         # devolvería un 500 sin decir qué le faltó.
         if state.verdict is None:

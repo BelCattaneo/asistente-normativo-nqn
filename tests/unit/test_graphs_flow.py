@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from graphs.caso import RETRIES, WIDER, State, policy, retries, run
+from graphs.flow import RETRIES, WIDER, State, policy, retries, run
 from kg.build import Graph
 from kg.ficha import Case
 from kg.vocabulary import Edge
