@@ -282,6 +282,35 @@ class Licence(Cited):
         return f"{self.source.norm}{volume}{where} — {self.title}"
 
 
+class Findable(Cited):
+    """Un nodo del grafo puesto a disposición del **buscador**.
+
+    La clase 6 cierra su tratamiento de GraphRAG diciendo que los dos se
+    integran — *«el retriever = KG + VectorRAG»*— y hasta acá el grafo era
+    sólo expansión río abajo: se buscaba sobre los pasajes de texto y
+    recién después se caminaba la clausura. Los 86 títulos de hoja, que
+    son los **nombres de las licencias** y lo que una persona escribe, no
+    estaban en el índice.
+
+    Es un modelo y no un diccionario por lo que `write_json` tiene
+    escrito: *«an export that cannot be re-validated is a copy of the
+    data with the contract stripped off»*. Un registro que no valida no
+    entra al corpus, y esta capa no es la excepción.
+
+    **`node` se guarda, no se recompone.** `node_of` arma el id de una
+    provisión desde sus campos y por eso fabrica 639 que el grafo no
+    tiene (`#100`); una hoja sabe cuál es el suyo porque el build se lo
+    puso. Es la regla 3 aplicada donde se podía aplicar.
+    """
+
+    corpus: Literal["hojas"] = "hojas"
+    node: str = Field(min_length=1, description="el nodo del grafo que este registro es")
+    text: str = Field(min_length=1, description="lo que se indexa: el título de la hoja")
+    escalafon: Escalafon | None = Field(
+        default=None, description="para que el filtro de #26 lo pueda excluir"
+    )
+
+
 class Catalogued(Cited):
     """One licence as the Manual's own index catalogues it, and where it landed.
 

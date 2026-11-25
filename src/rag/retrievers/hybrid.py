@@ -320,6 +320,33 @@ VECTORS = Path("data/interim/vectors")
 #: general ones at all**, so a filter by escalafón emptied it — the guard
 #: in `search` fires on exactly that — and §M14 measured 0 of the 24
 #: general sheets grounded in any norm.
+#: `[!]` **`hojas` NO está acá, y la razón es una medición.**
+#:
+#: Los 86 títulos del Manual son los nombres de las licencias y es lo que
+#: una persona escribe, así que parecía obvio indexarlos junto a los
+#: pasajes — la clase 6 lo pide así, *«el retriever = KG + VectorRAG»*—.
+#: Se hizo y **empeoró**: el marcador de los casos a mano no se movió de
+#: 1 de 8, y el tejido ponía la hoja correcta en el puesto 3 mientras el
+#: reordenador la mandaba al 26.
+#:
+#: El porqué no es un defecto del reordenador. Medido sobre «una portera
+#: se casa, cuántos días tiene»:
+#:
+#:     -0,823  el pasaje del Régimen que da los diez días
+#:     -6,284  un distractor cualquiera
+#:     -7,829  «licencia por matrimonio del agente»
+#:     -8,883  «LICENCIA POR MATRIMONIO DEL AGENTE»
+#:
+#: **El título puntúa peor que un distractor en cualquier capitalización**,
+#: y agregarle prosa lo empeora. El cross-encoder contesta *«¿este texto
+#: contiene la respuesta?»* y tiene razón: un título no contiene ninguna
+#: respuesta, es una etiqueta. Lo que una hoja contesta es *«¿es ésta la
+#: licencia correcta?»*, que es **otra pregunta y otra escala**.
+#:
+#: Así que las hojas se buscan aparte y las juzga el Verificador, que es
+#: el que sabe contestar esa otra pregunta (§M39, 4 de 4). `hojas.json` se
+#: sigue escribiendo y `Findable` lo valida; lo que no se hace es meterlo
+#: a competir en un ranking de pasajes.
 RETRIEVABLE = ("regimen", "estatuto", "epcapp", "cosechadas")
 
 

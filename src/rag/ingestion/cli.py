@@ -20,6 +20,7 @@ import argparse
 import json
 from pathlib import Path
 
+from kg.build import sheet_id
 from rag.ingestion import harvest as harvesting
 from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
@@ -31,7 +32,15 @@ from rag.ingestion.index_tematico import (
     cross_read,
     page_titles,
 )
-from rag.ingestion.record import LICENCE_FIELDS, Catalogued, Licence, Procedure, Record, Source
+from rag.ingestion.record import (
+    LICENCE_FIELDS,
+    Catalogued,
+    Findable,
+    Licence,
+    Procedure,
+    Record,
+    Source,
+)
 from rag.ingestion.regimen import ParseResult, parse_regimen
 from rag.ingestion.swimlanes import crop_diagram, find_diagram, load_transcriptions
 from rag.ingestion.tables import CANONICAL_HEADERS, REQUIRED, Table, merge, read_tables
@@ -587,11 +596,44 @@ def build_manual(out_dir: Path, topics: dict[tuple[str, int], str] | None = None
     lines = [
         write_json(out_dir / "licencias.json", licences),
         write_json(out_dir / "procedimientos.json", procedures),
+        write_json(out_dir / "hojas.json", as_findable(licences)),
     ]
     pending = sum(1 for p in procedures if not p.transcribed)
     lines.append(f"  {pending} procedures still untranscribed")
     lines += [f"  /!\\ held back — {reason}" for reason in held_back]
     return lines
+
+
+def as_findable(licences: list[Licence]) -> list[Findable]:
+    """Las hojas del Manual como **capa buscable**, no sólo como nodos.
+
+    La clase 6 lo dice sin rodeos: *«GraphRAG no sustituye al RAG… en
+    resumen el retriever = KG + VectorRAG»*. Hasta acá el grafo era sólo
+    expansión río abajo: se buscaba sobre 1.667 pasajes de texto y recién
+    después se caminaba la clausura. Los 86 títulos de hoja —que son los
+    **nombres de las licencias**, lo que un directivo escribe— no estaban
+    en el índice.
+
+    Medido: comparar la pregunta contra estos 86 títulos encuentra la hoja
+    correcta en **5 de los 8 casos escritos a mano**; el pipeline entero
+    sobre los 1.667 pasajes encuentra 2. Y entrar por la hoja resuelve de
+    paso la ambigüedad de las hojas hermanas, porque `fill` entra por una
+    y no por su clausura — *«the most specific thing asked about wins»*.
+
+    El texto es **el título y nada más**, que es lo que se midió. Agregarle
+    el tema o la norma sería ensanchar la consulta sin número que lo
+    sostenga.
+    """
+    return [
+        Findable(
+            source=licence.source,
+            pdf_page=licence.pdf_page,
+            node=sheet_id(licence.source.document, licence.pdf_page, licence.row),
+            text=licence.title,
+            escalafon=licence.escalafon,
+        )
+        for licence in licences
+    ]
 
 
 # Computed on the model and therefore absent from `model_dump`, yet the

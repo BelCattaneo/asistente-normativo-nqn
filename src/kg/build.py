@@ -121,6 +121,13 @@ def node_of(record: dict) -> str | None:
     node** — the Estatuto del Docente, which nobody has built yet. So the
     caller has to check membership and not just a non-`None` name.
     """
+    # **Un registro que sabe su nodo lo dice, y se le cree.** Es la
+    # regla 3 —buscar, no construir— y es lo que distingue la capa de
+    # hojas: su nodo salió de `sheet_id` en el build, no de recomponerlo
+    # acá. Lo de abajo sigue siendo construcción y sigue fabricando 639
+    # ids que el grafo no tiene (`#100`), que es otro ticket.
+    if nombrado := record.get("node"):
+        return nombrado
     if not record.get("article") or not record.get("nature"):
         return None
     try:

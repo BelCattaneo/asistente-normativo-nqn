@@ -2470,6 +2470,70 @@ solo caso, hasta que el set a mano tenga más conversación.
 
 ---
 
+### M40 — Buscar por título de hoja no sirve, y el 53% que parecía bueno era circular
+
+**Pregunta**: el 83% del corpus recuperable no puede ser entrada al grafo, y los 86 títulos de hoja
+son los nombres de las licencias. La clase 6 pide integrarlos —*«el retriever = KG + VectorRAG»*—.
+¿Alcanza con indexarlos?
+
+`[m]` **Primera medición, sobre los 8 casos escritos a mano: 5 de 8**, contra 2 del pipeline entero.
+Entrar por la hoja resolvía además la ambigüedad de las hermanas, porque `fill` entra por una y no
+por su clausura.
+
+`[!]` **Y era un artefacto de la muestra, que lo señaló Bel.** Los 8 casos los escribí yo después de
+leer el Manual y cinco nombran la licencia casi literalmente. Sobre los 100, partido por forma:
+
+```
+forma          n    hoja correcta en el puesto 1    en el top 3
+documento     34            4   12%                     7   21%
+nota          18            1    6%                     4   22%
+titulo        48           48  100%                    48  100%
+TOTAL        100           53   53%                    59   59%
+```
+
+**El 53% lo carga entero el 48% de casos cuya pregunta ES el título.** Matchear un título contra una
+pregunta que es ese título no mide nada. En las dos formas que se parecen a una consulta real —`nota`
+y `documento`— el acierto es **6% y 12%**, peor que el pipeline que ya existe.
+
+Es §M25 otra vez, en un lugar nuevo: el desempeño sube con cuánto copia la pregunta, y una muestra
+dominada por la forma literal hace pasar cualquier cosa.
+
+`[v]` **Y hay un segundo hallazgo que explica el primero.** Indexar las hojas junto a los pasajes
+tampoco funcionó —el marcador no se movió de 1 de 8— y la causa no es un defecto del reordenador.
+Medido sobre «una portera se casa, cuántos días tiene»:
+
+```
+-0,823  el pasaje del Régimen que da los diez días
+-6,284  un distractor cualquiera
+-7,605  «Licencia por matrimonio del agente»   (capitalizado)
+-7,829  «licencia por matrimonio del agente»   (minúscula)
+-8,883  «LICENCIA POR MATRIMONIO DEL AGENTE»   (como está en el Manual)
+-8,965  el título más prosa explicativa
+```
+
+**El título puntúa peor que un distractor al azar en cualquier capitalización**, y agregarle contexto
+lo empeora. El cross-encoder contesta *«¿este texto contiene la respuesta?»* y acierta: un título no
+contiene ninguna respuesta, es una **etiqueta**. El tejido ponía la hoja correcta en el puesto 3 y el
+reordenador la mandaba al 26.
+
+`[v]` **Lo que esto establece, y vale más que el intento fallido**: un título sirve para **juzgar**
+—«¿es ésta la licencia?»— y no para **buscar** —«¿cuál es?»—. Son dos preguntas con dos escalas, y
+ningún ranking único las ordena a las dos. Está medido en las dos direcciones: el Verificador juzga
+títulos 4 de 4 (§M39) y buscarlos da 6-12% en registro real.
+
+Eso convierte la arquitectura de candidatos múltiples con evaluador externo —`#110`, el punto 7 de la
+lista de meta-cognición de la clase 7— de una idea prestada en **la consecuencia de una medición**.
+
+`[v]` **Lo que queda del intento**: `data/processed/hojas.json` con su modelo `Findable` validado, y
+`node_of` leyendo el nodo que el registro declara en vez de recomponerlo. Eso último es la regla 3
+aplicada donde se podía y el primer paso de `#100`. Lo que **no** queda es `hojas` en `RETRIEVABLE`.
+
+`[i]` **Y lo que no se midió**: normalizar el corpus a minúscula al parsear. Gana 1 punto de los 6
+que faltarían y cuesta la cita literal que la ficha muestra, así que no se intentó. El brazo léxico
+ya pliega y baja a minúscula **al comparar** (`tokenize`), que es donde corresponde.
+
+---
+
 ---
 
 ## Las épicas ①–⑤ quedan cerradas
