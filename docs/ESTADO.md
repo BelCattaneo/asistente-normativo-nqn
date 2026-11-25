@@ -2253,7 +2253,7 @@ respuesta primero, eco después  -> (True,  'corresponde')   <- gana el eco
 
 ## Las épicas ①–⑤ quedan cerradas
 
-Al 24 de noviembre de 2026, con el tracker puesto al día: **39 issues cerrados, 13 abiertos** de trabajo real más los 5 del alcance condicional.
+Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
 
 | épica | estado | lo que la cierra |
 |---|---|---|
@@ -2262,7 +2262,7 @@ Al 24 de noviembre de 2026, con el tracker puesto al día: **39 issues cerrados,
 | ③ Recuperación | ✅ | 6 issues · §M10–§M19, §M32 · híbrido con tejido, filtro de escalafón, expansión por grafo |
 | ④ Resolución del caso | ✅ | 8 issues · §M25–§M30 · dos agentes, política de 11 reglas, dos tools; **MCP y supervisor afuera con su número** |
 | ⑤ Evaluación | ✅ | 10 issues · §M18–§M33 · set de 100 casos del grafo, cuatro brazos, las siete métricas de la rúbrica; **brazo A afuera** |
-| ⑥ Borde y seguridad | 🔴 **0 de 8** | el ítem 1 de la consigna (API) y el ítem 4 (seguridad) viven acá |
+| ⑥ Borde y seguridad | 🟡 **6 de 8** | §M34, §M36 · API, interfaz de chat, compuerta HITL, derivación con sello, guardia de inyección medido; **quedan `#50` y `#51`** |
 | ⑦ Entrega | 🔴 **0 de 5** | informe, presentación, README, Docker, configs |
 | ⑧ Tramitador y acta | ⊘ condicional | declarado como mejora futura si no entra |
 
@@ -2289,6 +2289,30 @@ Al 24 de noviembre de 2026, con el tracker puesto al día: **39 issues cerrados,
 | respuesta fundada primero | ✅ **sin modelo** (§M28) |
 
 **Tres de los once ítems cambiaron por medición y dos quedaron afuera con su número.** Lo que el plan pedía y no sobrevivió: una tool de días (son dos normas), un supervisor (ceremonia sobre dos nodos fijos), un reintento (3 correctas por 14 erradas), el Verificador por completitud (caza 0 de 8), el modelo redactando (no hay nada que redactar), y MCP.
+
+---
+
+## La épica ⑥, ítem por ítem
+
+| ítem | estado |
+|---|---|
+| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:195-276` — la interfaz, la salud, resolver, derivar |
+| `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
+| `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
+| `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`agents/verifier.py:145-189`) |
+| `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
+| `#50` autenticación y autorización | 🔴 **abierto** |
+| `#51` event-sourcing con replay | 🔴 **abierto** |
+
+**Los seis cerrados tienen 78 tests** —46 de la API, 19 del Verificador, 13 de la derivación— y la épica dejó
+dos hallazgos que no estaban en el plan: que `#52` **cambiaba de superficie** al construir la API (§M34), y los
+**cinco riesgos de seguridad** que la revisión encontró después (§M36), tres de ellos sin arreglar.
+
+`[!]` **`#50` y `#51` no son chicos y no están hechos.** `#50` es autorización **durante la recuperación** y no
+solo en el borde, que es rehacer el filtro de escalafón con un sujeto; `#51` pide prompts versionados para que
+el replay sea fiel. Lo honesto es declararlos mejora futura en el informe, no dejarlos abiertos como si fueran a
+entrar en los días que quedan.
 
 ---
 
@@ -2379,6 +2403,8 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
 
    **Y esto refuerza la tesis en vez de debilitarla:** es la segunda demostración independiente de que el cuello de botella es el corpus y no el recuperador. La primera fue estructura destruida (OCR); ésta es contenido superado. Sobre preguntas de procedimiento de licencias médicas, **NotebookLM, el RAG híbrido y nuestro sistema fallan idénticamente**, porque los tres leen el mismo PDF obsoleto. Eso es un resultado medible y es el argumento más fuerte del informe.
 2. **Datos de salud.** El `Art. 4°` son licencias por enfermedad, largo tratamiento, maternidad y atención de familiar. Loguear casos reales implica guardar datos de salud de docentes identificables. O no se persiste el contenido de los casos, o se anonimiza antes de escribir. Esto **es** el ítem de seguridad, no un detalle suyo.
+
+   `[v]` **Y pasó exactamente eso.** §M36 lo verificó corriendo el sistema: el registro de derivaciones escribe la consulta **tal como el directivo la tipeó**, con el diagnóstico y el documento adentro. Que el archivo esté gitignoreado no es protección. Esta nota es de antes de que existiera el registro, así que el riesgo estaba escrito y se construyó igual: **sigue sin arreglar**, y es el primero de los tres refuerzos que §M36 deja diseñados.
 3. **Abandono en las aclaraciones.** 53,33% en Tlaxcala. Para directivos apurados, el sistema epistémicamente correcto que pregunta antes de responder pierde la mitad de los usuarios.
 4. **La recuperación geométrica puede no alcanzar en los diagramas de carriles.** `[m]` Sobre tablas está medido y funciona (7 columnas con clustering ingenuo). `[i]` Sobre los carriles —donde la estructura son flechas entre cajas, no una grilla— **no está medido**, y al soltar el VLM **no queda fallback generativo**. Mitigación si falla: transcribir a mano los circuitos de las licencias del POC, que son acotados, y declararlo en el informe.
 
