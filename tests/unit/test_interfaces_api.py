@@ -674,3 +674,28 @@ def test_the_endpoint_sends_the_warnings_it_was_given(client):
     calculaba y el borde los descartaba."""
     cuerpo = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
     assert "notes" in cuerpo and "missing_conditions" in cuerpo
+
+
+def test_the_interface_draws_the_warnings_above_the_ficha(client):
+    """**Arriba y no adentro.** Un reparo metido entre doce filas de ficha
+    se pierde igual que descartado, que es el defecto de `#87`: el sistema
+    calculaba «esta ficha puede ser de otra licencia» y el directivo
+    recibía la ficha con la misma pinta que una buena.
+
+    Se chequea el orden en la fuente: el bloque que arma los reparos tiene
+    que aparecer **antes** que el que arma la tabla.
+    """
+    page = client.get("/").text
+    assert "function reparo" in page, "la interfaz no sabe dibujar un reparo"
+    assert ".reparo{" in page, "el reparo no tiene estilo propio y se lee como prosa"
+    reparos = page.index("for (const nota of (r.notes || []))")
+    tabla = page.index("partes.push(tabla(r.ficha")
+    assert reparos < tabla, "los reparos se dibujan debajo de la ficha, que es donde se pierden"
+
+
+def test_the_interface_warns_about_conditions_it_could_not_check(client):
+    """El chequeo computado del Verificador es gratis y su único lector era
+    `draft()`, que el recorrido no llama. Es el `Art. 7° h)` que convierte
+    «la licencia existe» en «existe sólo para justas internacionales»."""
+    page = client.get("/").text
+    assert "r.missing_conditions" in page
