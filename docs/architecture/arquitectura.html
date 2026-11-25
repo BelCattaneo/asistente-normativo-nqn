@@ -868,7 +868,7 @@ volumes: { qdrant_data: }</code></pre>
 <li><b>Lo que el grafo deja a la vista: 46 de 86 hojas descansan en una norma que el corpus no tiene</b> — y <b>48 de 86 ya están fundadas en una que sí</b>, contra 31 antes del EPCAPP — de las 38 que nombran las fichas, faltan 29. El sistema contesta igual desde la tabulación del Manual, pero no puede comprobar que la norma siga diciendo lo mismo, y cada nodo de norma lleva <code>held</code> para que la respuesta lo diga. Es la primera medición del riesgo de vigencia de §B4</li>
 </ul>
 
-<h3>③ Recuperación </h3>
+<h3>③ Recuperación <span class="muted">· entregada</span></h3>
 <p class="muted"><b>Entrega:</b> los pasajes correctos y su clausura normativa · <b>Construye:</b> bloques 2a y 3</p>
 <ul>
 <li>Chunking por artículo e inciso — <b>no</b> ventana deslizante</li>
@@ -879,7 +879,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Expansión por grafo sobre la salida del híbrido</li>
 </ul>
 
-<h3>④ Resolución del caso </h3>
+<h3>④ Resolución del caso <span class="muted">· entregada, con seis piezas del plan retiradas por medición</span></h3>
 <p class="muted"><b>Entrega:</b> de la evidencia a una respuesta fundada, o a una abstención fundada · <b>Construye:</b> bloques 4, 5, 6 y las salidas</p>
 <ul>
 <li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>resolver_formulario()</code>, <code>resolver_circuito()</code></li>
@@ -892,7 +892,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Respuesta fundada primero; la ficha solo si el directivo la pide</li>
 </ul>
 
-<h3>⑤ Evaluación <span class="muted">· es la contribución</span></h3>
+<h3>⑤ Evaluación <span class="muted">· entregada · es la contribución</span></h3>
 <p class="muted"><b>Entrega:</b> los números · <b>Construye:</b> bloque de observabilidad</p>
 <ul>
 <li>Generador del set desde la estructura: ~70-80 preguntas, muestreo por grupo temático y escalafón</li>
@@ -908,7 +908,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Determinismo: temperatura 0, semillas fijas, versiones de modelo pinneadas</li>
 </ul>
 
-<h3>⑥ Borde y seguridad </h3>
+<h3>⑥ Borde y seguridad <span class="muted">· 6 de 8 · quedan <code>#50</code> control de acceso y <code>#51</code> event-sourcing</span></h3>
 <p class="muted"><b>Entrega:</b> algo que un directivo puede usar, y el ítem 4 de la consigna · <b>Construye:</b> bloque 7, HITL, derivar, transversal de seguridad</p>
 <ul>
 <li>FastAPI: endpoints de consulta, ficha y confirmación</li>
@@ -921,7 +921,7 @@ volumes: { qdrant_data: }</code></pre>
 <li>Medir Prompt Guard 2 en español — extiende la tesis metodológica al ítem de seguridad</li>
 </ul>
 
-<h3>⑦ Entrega <span class="muted">· en paralelo desde el principio</span></h3>
+<h3>⑦ Entrega <span class="muted">· 0 de 5 · es lo único que queda</span></h3>
 <p class="muted"><b>Entrega:</b> lo que efectivamente se manda</p>
 <ul>
 <li>Dockerfile multi-stage y compose — modelos en el host, el resto en contenedor</li>
