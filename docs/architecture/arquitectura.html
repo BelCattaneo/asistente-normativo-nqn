@@ -512,6 +512,23 @@ Esto no es cosmético, y tuvo dos consecuencias. <b>Toda la política de abstenc
 
 
 <h2><span class="n">§6</span>Capa 4 — Agentes</h2>
+
+<div class="warn">
+<b>Esta sección es el plan, y la medición le quitó dos piezas.</b> Lo construido son
+<b>dos</b> agentes y <b>ningún supervisor</b>: el grafo real tiene tres nodos —<code>normativo</code>,
+<code>verificador</code>, <code>politica</code>— y ninguno coordina
+(<code>src/graphs/langgraph_app.py:94-102</code>). <code>langgraph-supervisor</code> sigue declarado en
+<code>pyproject.toml:11</code> y <b>no lo importa nadie</b>; la única mención en el código es el
+docstring que explica por qué no se usa (<code>src/graphs/flow.py:3-9</code>).
+<br><br>
+La razón está medida en <code>docs/ESTADO.md</code> §M28: un coordinador sobre dos nodos fijos es
+ceremonia, porque las dos decisiones que tomaría ya están tomadas —el Verificador juzga
+<b>siempre</b>, y el Tramitador se abre por acción del directivo y no por ruteo—. El
+<b>Tramitador</b> es la épica ⑧ y queda como mejora futura. Lo de abajo se conserva porque el plan y
+su costo escrito son lo que la medición contradijo: <b>borrarlo haría desaparecer la evidencia de que
+la decisión se tomó con un número y no por gusto.</b>
+</div>
+
 <p><b>Tres</b> agentes con roles diferenciados bajo un supervisor, que es el patrón que usa la cátedra en <code>Teoria3/Codigo/src/agent/agent.py</code> —aunque allí el ejemplo coordina dos: <code>create_supervisor(agents=[ResearchAssistant().agent, SummarizerAgent().agent], ...)</code>, líneas 117-121—.</p>
 
 <h3>El andamiaje — <code>langgraph</code> + <code>langgraph-supervisor</code></h3>
@@ -565,6 +582,17 @@ Esto no es cosmético, y tuvo dos consecuencias. <b>Toda la política de abstenc
 
 <div class="why">
 <b>Por qué sacar esto del modelo.</b> Hay 58 expresiones de cantidad solo en el Régimen. Un LLM que «calcula» 12 años de antigüedad contra una tabla la acierta casi siempre, y el casi es el problema: un error acá es un día de licencia mal otorgado, con consecuencia administrativa real. El trabajo de Tlaxcala resuelve esto con un <em>verificador numérico determinista</em> y reporta <b>cero alucinaciones en montos fiscales</b> sobre 40 casos. Es la misma idea: el número lo produce código, el modelo solo lo envuelve en una oración.
+</div>
+
+<div class="warn">
+<b>MCP quedó afuera, y la razón es que el ataque del que defiende acá es imposible.</b> Medido en
+<code>docs/ESTADO.md</code> §M30: lo que MCP compra es que el agente no vea rutas, y
+<b>verificado por AST, <code>src/tools/</code> no tiene <code>open</code>, <code>Path</code>,
+<code>os</code>, <code>subprocess</code>, <code>eval</code> ni <code>urlopen</code></b> — no hay
+superficie de archivos que esconder. Las dos tools se llaman como funciones de Python tipadas con
+property-based tests. Lo que §M30 encontró en su lugar fue un agujero <b>real</b>: el canal
+usuario→prompt que abrió la API, cerrado en §M34. Lo de abajo se conserva como el plan que la
+medición descartó.
 </div>
 
 <h3>Por qué exponerlas con el patrón MCP — <code>fastmcp</code> + <code>mcp</code></h3>
