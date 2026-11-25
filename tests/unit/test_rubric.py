@@ -351,25 +351,44 @@ def test_parts_of_writes_exactly_the_keys_the_fold_reads():
 # ----- el texto del corpus --------------------------------------------
 
 
+SIN_NODOS = Graph({}, ())
+
+
 def test_corpus_texts_keeps_only_records_the_graph_can_name():
     records = [
         {"article": 3, "inciso": "a", "nature": "norma", "norm": "A", "text": "Veinte (20)"},
         {"text": "una página cosechada, sin artículo"},
     ]
-    texts = corpus_texts(records)
+    texts = corpus_texts(records, SIN_NODOS)
     assert len(texts) == 1
     assert "veinte (20)" in next(iter(texts.values()))
 
 
-def test_corpus_texts_joins_the_records_that_share_a_node():
-    """399 de los 1.667 pasajes comparten nombre de nodo: quedarse con uno
-    perdería el texto del otro y la cita parecería no fundar."""
+def test_corpus_texts_joins_records_that_share_a_name_the_graph_does_not_hold():
+    """399 de los 1.667 pasajes comparten nombre, y **ninguno es nodo del
+    grafo**: ahí concatenar es inofensivo y perder uno sería pérdida
+    silenciosa."""
     records = [
         {"article": 3, "inciso": "a", "nature": "norma", "norm": "A", "text": "veinte"},
         {"article": 3, "inciso": "a", "nature": "norma", "norm": "A", "text": "treinta"},
     ]
-    said = next(iter(corpus_texts(records).values()))
+    said = next(iter(corpus_texts(records, SIN_NODOS).values()))
     assert "veinte" in said and "treinta" in said
+
+
+def test_two_passages_sharing_a_node_the_graph_holds_stop_the_count():
+    """Y si el nodo **sí** está en el grafo, una ficha puede citarlo: ahí
+    el texto concatenado haría que un número de otro pasaje contara como
+    fundado. Es el caso que se vuelve alcanzable cuando el Estatuto entre
+    al grafo (§F)."""
+    records = [
+        {"article": 3, "inciso": "a", "nature": "norma", "norm": "A", "text": "veinte"},
+        {"article": 3, "inciso": "a", "nature": "norma", "norm": "A", "text": "treinta"},
+    ]
+    nombre = next(iter(corpus_texts(records, SIN_NODOS)))
+    con_nodo = Graph({nombre: {"kind": "provision"}}, ())
+    with pytest.raises(ValueError, match="más de un pasaje"):
+        corpus_texts(records, con_nodo)
 
 
 def test_folded_drops_the_accents_so_a_number_can_be_found_beside_them():

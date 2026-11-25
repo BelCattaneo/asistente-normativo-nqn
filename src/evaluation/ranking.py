@@ -68,7 +68,7 @@ def relevant_for(records: list[dict], names: list[str], provision: str) -> set[s
 # `relevant_for` nombra el pasaje relevante por su **nodo**, y eso solo
 # existe en las capas parseadas. El brazo B recupera páginas crudas, que
 # no tienen artículo y por lo tanto no tienen nodo: medirlo con la
-# relevancia por nodo le daría cero en los 99 casos y la tesis quedaría
+# relevancia por nodo le daría cero en todos los casos y la tesis quedaría
 # «probada» por construcción.
 #
 # Y las páginas no se pueden cruzar por número de página: medido, el
@@ -90,18 +90,27 @@ SHINGLE = 5
 
 #: Cuánto de la provisión tiene que contener un ítem para ser el que la
 #: responde. **Medido, y el nivel no está en un borde**: al 50% hay
-#: exactamente un ítem relevante por caso en los dos brazos, los 99 de
-#: 99; al 60% quedan 15 casos sin ningún ítem relevante; y al 40% empiezan
-#: a entrar los vecinos —la provisión y su reglamentación se hacen eco— y
-#: 5 casos pasan a tener dos.
+#: exactamente un ítem relevante por caso en las capas parseadas, los 100
+#: de 100; al 60% quedan 15 casos sin ningún ítem relevante; y al 40%
+#: empiezan a entrar los vecinos —la provisión y su reglamentación se
+#: hacen eco— y 5 casos pasan a tener dos.
+#:
+#: `[!]` **En la capa cruda no es uno por caso: son 5 los que tienen dos
+#: páginas**, porque la provisión cae sobre un salto de página y las dos
+#: la contienen a medias. Recall@k entonces le da 0,5 al brazo que
+#: recupera una sola, **aunque esa página conteste** — o sea que castiga
+#: al brazo crudo en la dirección que favorece la conclusión de §M32.
+#: Medido, son 1-2 puntos: `hit@k`, que no penaliza la provisión partida,
+#: da 0,51/0,55/0,73 contra 0,49/0,54/0,72 de recall. Los dos se reportan.
 #:
 #: Además la mejor página le saca al segundo lugar un margen que **nunca
 #: baja de 11%** (mediana 69%), así que el máximo no es un empate.
 #:
-#: `[v]` **Y reproduce la relevancia por nodo en los 99 casos.** Las dos
+#: `[v]` **Y reproduce la relevancia por nodo en los 100 casos.** Las dos
 #: no comparten punto ciego: una sale de los metadatos del parseo y la
-#: otra del texto. Coincidir en 99 de 99 es lo que hace creíble usarla
-#: donde la otra no llega.
+#: otra del texto. Coincidir en 100 de 100 es lo que hace creíble usarla
+#: donde la otra no llega. Revalidado sobre el set regenerado de §M33: la
+#: primera comprobación se hizo sobre el de 99 y no se había rehecho.
 ENOUGH = 0.5
 
 

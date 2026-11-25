@@ -228,6 +228,6 @@ def serve() -> FastAPI:
         Service(
             graph=load(),
             hybrid=retriever(),
-            verifier=os.environ.get("VERIFICADOR") == "1",
+            verifier=os.environ.get("VERIFIER") == "1",
         )
     )

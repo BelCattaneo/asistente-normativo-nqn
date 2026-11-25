@@ -316,3 +316,24 @@ def test_the_answer_sends_the_reasons_already_in_spanish(client):
     assert body["reasons"], "la ficha del fixture deja columnas sin contestar"
     for motivo in body["reasons"].values():
         assert "sheets" not in motivo and "Manual documents" not in motivo, motivo
+
+
+def test_a_question_longer_than_the_limit_is_refused(client):
+    """El filtrado de inputs del ítem 4. Sin esto la API acepta dos
+    millones de caracteres y los manda a tokenizar y a vectorizar: medido,
+    `Case(asked='x' * 2_000_000)` se construía sin chistar."""
+    from kg.ficha import ASKED_AT_MOST
+
+    largo = {"asked": "x" * (ASKED_AT_MOST + 1)}
+    assert client.post("/consult", json=largo).status_code == 422
+
+
+def test_a_question_at_the_limit_still_goes_through(client):
+    """Y el límite no puede estar tan bajo que corte a un directivo que
+    escribe un párrafo: la consulta más larga del set son 200 caracteres."""
+    from kg.ficha import ASKED_AT_MOST
+
+    assert ASKED_AT_MOST >= 1_000, "un párrafo de un directivo no entra"
+    justo = {"asked": "licencia por matrimonio " * (ASKED_AT_MOST // 24)}
+    assert len(justo["asked"]) <= ASKED_AT_MOST
+    assert client.post("/consult", json=justo).status_code == 200

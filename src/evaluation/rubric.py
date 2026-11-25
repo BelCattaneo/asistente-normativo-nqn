@@ -38,7 +38,7 @@ import unicodedata
 from dataclasses import dataclass
 
 from answer import REFUSED, Answer
-from evaluation.scoring import Columns, answerable, columns
+from evaluation.scoring import HIT, Columns, answerable, columns
 from kg.build import Graph, node_of
 from rag.ingestion.record import LICENCE_FIELDS
 
@@ -296,16 +296,40 @@ def contract(answer: Answer) -> Contract:
     return Contract(built=int(answer.ficha is not None), refused=int(refused))
 
 
-def corpus_texts(records: list[dict]) -> dict[str, str]:
-    """Nodo → su texto, para `cited`. Una pasada sobre el corpus."""
+def corpus_texts(records: list[dict], graph: Graph) -> dict[str, str]:
+    """Nodo → su texto, para `cited`. Una pasada sobre el corpus.
+
+    `[!]` **Concatena los pasajes que comparten nombre de nodo, y eso es
+    un falso positivo esperando.** Medido: 59 nombres los comparten, 399
+    pasajes en total, y `provision:Ley_14.473:168:-:reglamentacion` lo
+    comparten 43. Si uno de esos fuera soporte de una ficha, `cited`
+    contaría un número como fundado porque aparece en **otro** ítem que
+    casualmente lleva el mismo nombre.
+
+    Hoy no pasa —medido, **0 de los 59 existen en el grafo**, así que
+    ninguna ficha puede citarlos— pero eso es una propiedad de los datos y
+    no del código, y se vuelve alcanzable en cuanto el Estatuto entre al
+    grafo, que es lo que §F lista como el próximo trabajo. Así que va la
+    guarda, que es la misma que `ranking.text_of` ya tiene: lo que no se
+    puede resolver se reporta, no se promedia en silencio.
+    """
     texts: dict[str, str] = {}
+    shared: set[str] = set()
     for record in records:
         if name := node_of(record):
+            if name in texts:
+                shared.add(name)
             texts[name] = texts.get(name, "") + " " + folded(record.get("text") or "")
+    if colliding := sorted(shared & set(graph.nodes)):
+        raise ValueError(
+            f"{len(colliding)} nodos del grafo tienen más de un pasaje con su nombre "
+            f"({colliding[:3]}), así que su texto quedaría concatenado y un número de "
+            "otro pasaje contaría como fundado"
+        )
     return texts
 
 
-def rubric(rows: list[dict], *, right: str = "acierta") -> Rubric:
+def rubric(rows: list[dict], *, right: str = HIT) -> Rubric:
     """Las cuatro métricas plegadas sobre las filas de una corrida.
 
     Context Recall va **condicionado al veredicto**: una ficha de la

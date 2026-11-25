@@ -37,6 +37,16 @@ from rag.ingestion.record import LICENCE_FIELDS, Escalafon
 #: (`interfaces/api.py`) y una guarda allá exige que ninguna quede sin
 #: traducir. Antes eran literales sueltos y el directivo leía
 #: «2 sheets disagree, and which governs is not settled» en la interfaz.
+#: El largo máximo de una consulta. Es el *filtrado de inputs* que el ítem
+#: 4 de la consigna pide por nombre, y sin él la API acepta dos millones
+#: de caracteres y los manda a tokenizar y a vectorizar.
+#:
+#: El número sale del dato y no del gusto: la consulta más larga del set
+#: son **200 caracteres** y las escritas a mano rondan 66. Dos mil deja
+#: diez veces la más larga —un directivo que escribe un párrafo entra sin
+#: problema— y corta el abuso.
+ASKED_AT_MOST = 2_000
+
 BLANK = "the sheets leave it blank"
 UNDOCUMENTED = "no sheet of the Manual documents this"
 DISAGREE = "{n} sheets disagree, and which governs is not settled"
@@ -53,7 +63,11 @@ class Case(BaseModel):
 
     model_config = {"frozen": True}
 
-    asked: str = Field(min_length=1, description="what the director actually wrote")
+    asked: str = Field(
+        min_length=1,
+        max_length=ASKED_AT_MOST,
+        description="what the director actually wrote",
+    )
     escalafon: Escalafon | None = Field(
         default=None, description="which of the two parallel sets of rules applies"
     )

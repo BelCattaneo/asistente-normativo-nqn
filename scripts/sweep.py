@@ -74,7 +74,7 @@ CUTS = (5, 10, 20)
 #:
 #: Y la capa cruda **ya tiene los dos documentos objetivo**: medido, 70
 #: páginas de `RegimenLicenciasJustificacionesFranquicias.pdf` y 28 de
-#: `EPCAPP-1.pdf`, que es donde viven los 99 objetivos del set. Así que el
+#: `EPCAPP-1.pdf`, que es donde viven los objetivos del set. Así que el
 #: brazo B no necesita un corpus aparte: es el mismo índice, las mismas
 #: consultas y el mismo tejido, restringido a la otra representación de
 #: los mismos documentos. Dos corpus construidos por separado habrían
@@ -251,10 +251,10 @@ ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str], dict[str, str]], dict]
 #: solo**. Los tres brazos viejos cruzan por **nodo**, que es lo que §M11,
 #: §M14 y §M18 midieron y lo que el brazo del grafo puede nombrar. El
 #: brazo B recupera páginas crudas, que no tienen artículo y por lo tanto
-#: no tienen nodo: medirlo por nodo le daría cero en los 99 casos y la
+#: no tienen nodo: medirlo por nodo le daría cero en todos los casos y la
 #: tesis quedaría «probada» por construcción.
 #:
-#: `[v]` Las dos nociones **coinciden en los 99 casos** sobre las capas
+#: `[v]` Las dos nociones **coinciden en los 100 casos** sobre las capas
 #: parseadas, y no comparten punto ciego —una sale de los metadatos del
 #: parseo y la otra del texto—, así que `C3-parseadas` por texto es
 #: comparable con `C-estructura` por nodo salvo por el recorte del corpus,
@@ -404,7 +404,7 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
     # fichas equivocadas.
     graph, hybrid = load(), retriever()
     names = passage_ids(hybrid.records)
-    texts = corpus_texts(hybrid.records)
+    texts = corpus_texts(hybrid.records, graph)
     sizes = delivered(hybrid.records, names)
     run = ARMS[arm]
     rows: list[dict] = []

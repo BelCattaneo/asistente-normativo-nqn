@@ -104,7 +104,7 @@ verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salg
 
 # --- comprobar ----------------------------------------------------------
 
-run-api:  ## Levanta la API en http://127.0.0.1:8000 (VERIFICADOR=1 prende el modelo)
+run-api:  ## Levanta la API en http://127.0.0.1:8000 (VERIFIER=1 prende el modelo)
 	PYTHONPATH=src uv run uvicorn interfaces.api:serve --factory --host 127.0.0.1 --port 8000
 
 run-tests:  ## Todos los tests (los de corpus se saltean solos si faltan los PDF)
