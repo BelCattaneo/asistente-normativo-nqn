@@ -529,8 +529,13 @@ def test_only_the_titles_in_both_escalafones_are_ambiguous():
 
     graph = Graph(
         {
-            "sheet:a": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "Docente"},
-            "sheet:b": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "General"},
+            # Con días distintos: estar en los dos escalafones no alcanza,
+            # tiene que **cambiar la respuesta** — que es lo que el
+            # docstring promete y la primera versión no chequeaba.
+            "sheet:a": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "Docente",
+                        "days": "Dos (2) días"},
+            "sheet:b": {"kind": "sheet", "title": "EN LOS DOS", "escalafon": "General",
+                        "days": "Un (1) día"},
             # Un escalafón real y una hoja **sin** escalafón: `None` no es
             # un segundo escalafón, y seis de las 86 hojas están antes de
             # que el Manual se parta en sus dos partes. Contar sin filtrar
@@ -547,13 +552,104 @@ def test_only_the_titles_in_both_escalafones_are_ambiguous():
     assert ambiguous_titles(graph) == frozenset({"EN LOS DOS"})
 
 
-def test_the_real_graph_has_the_four_measured_titles():
-    from kg.build import ambiguous_titles, load
+def test_the_real_graph_has_the_five_measured_licences():
+    """§M16 midió **4** con la comparación exacta y son **5**: la quinta es
+
+    `MATRIMONIO DE HIJOS DEL AGENTE`, que el Manual escribe con
+    paréntesis en el lado docente. Las cinco difieren en algo que enuncia
+    la norma —por eso están— y seis títulos para cinco licencias es
+    exactamente ese paréntesis.
+    """
+    from kg.build import ambiguous_titles, differs_between, licence_of, load
 
     try:
         graph = load()
     except FileNotFoundError:
         pytest.skip("no graph — run `make kg`")
     found = ambiguous_titles(graph)
-    assert len(found) == 4, f"§M16 midió 4 y hay {len(found)}"
-    assert any("MATERNIDAD" in title for title in found)
+    licencias = {licence_of(title) for title in found}
+    assert len(licencias) == 5, f"§M16 midió 4 con la exacta y hay {len(licencias)}"
+    assert len(found) == 6, "la hoja docente de una de las cinco lleva el paréntesis"
+    assert any("MATERNIDAD" in licencia for licencia in licencias)
+    assert any("MATRIMONIO DE HIJOS" in licencia for licencia in licencias)
+    assert all(differs_between(graph, licencia) for licencia in licencias), (
+        "estar en los dos no alcanza: tiene que cambiar la respuesta"
+    )
+
+
+def test_the_same_licence_written_with_and_without_the_parenthesis_is_one_licence():
+    """El Manual escribe la hoja docente como la general **más un
+
+    paréntesis** —`… (Con goce de haberes)`— y `evaluation/scoring.py` ya
+    lo sabía en `_same_licence` mientras esto comparaba cadenas exactas.
+    Medido sobre el grafo real: esconde `LICENCIA POR MATRIMONIO DE HIJOS
+    DEL AGENTE`, que da **dos días al docente y uno al general**, así que
+    el sistema elegía uno de los dos en silencio.
+
+    Los dos nombres entran al conjunto: la ficha puede llegar por
+    cualquiera de las dos hojas y el hueco se decide por intersección.
+    """
+    from kg.build import ambiguous_titles
+
+    graph = Graph(
+        {
+            "sheet:a": {"kind": "sheet", "title": "LICENCIA POR X (Con goce de haberes)",
+                        "escalafon": "Docente", "days": "Dos (2) días"},
+            "sheet:b": {"kind": "sheet", "title": "LICENCIA POR X",
+                        "escalafon": "General", "days": "Un (1) día"},
+        },
+        (),
+    )
+    assert ambiguous_titles(graph) == frozenset({
+        "LICENCIA POR X (Con goce de haberes)", "LICENCIA POR X",
+    })
+
+
+def test_a_licence_that_answers_the_same_in_both_is_not_worth_asking_about():
+    """Y éste es el que impide que el arreglo de arriba se vuelva un
+
+    formulario: medido en el grafo real, `LICENCIA POR MATRIMONIO DEL
+    AGENTE` existe en los dos escalafones y **no difiere en nada** —diez
+    días a los dos—, así que preguntar el escalafón ahí es gastarle una
+    vuelta al directivo por un dato que no mueve la respuesta. Tlaxcala
+    mide 53,33% de abandono cuando el sistema pide aclaraciones.
+    """
+    from kg.build import ambiguous_titles
+
+    graph = Graph(
+        {
+            # **El mismo título en los dos**, para que la comparación
+            # exacta sí lo vea: con el paréntesis este test pasaría por no
+            # encontrar el par y no por mirar las columnas.
+            "sheet:a": {"kind": "sheet", "title": "LICENCIA POR Y",
+                        "escalafon": "Docente", "days": "Diez (10) días"},
+            "sheet:b": {"kind": "sheet", "title": "LICENCIA POR Y",
+                        "escalafon": "General", "days": "Diez (10) días"},
+        },
+        (),
+    )
+    assert ambiguous_titles(graph) == frozenset()
+
+
+def test_what_differs_is_read_across_the_two_spellings():
+    """`differs_between` es lo que justifica la pregunta en una línea, así
+
+    que tiene que encontrar la otra hoja aunque el Manual la escriba con
+    el paréntesis — si no, la pregunta sale sin poder decir qué cambia.
+    """
+    from kg.build import differs_between
+
+    graph = Graph(
+        {
+            "sheet:a": {"kind": "sheet", "title": "LICENCIA POR X (Con goce de haberes)",
+                        "escalafon": "Docente", "days": "Dos (2) días"},
+            "sheet:b": {"kind": "sheet", "title": "LICENCIA POR X",
+                        "escalafon": "General", "days": "Un (1) día"},
+        },
+        (),
+    )
+    for escrito in ("LICENCIA POR X", "LICENCIA POR X (Con goce de haberes)"):
+        assert differs_between(graph, escrito) == {
+            "days": {"Docente": "Dos (2) días", "General": "Un (1) día"}
+        }, escrito
+

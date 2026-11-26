@@ -2726,6 +2726,50 @@ ellas en 73 casos, y el juez elige bien 24 de los 57 que ya aciertan **sin rompe
 gana sólo **3 de 100**, y dos de esas tres son preguntas de forma `documento` («Acta de nacimiento
 ]») que §M40 ya marcó como no-preguntas. Cinco llamadas al modelo por consulta no se pagan con eso.
 
+### M43 — «No saber el escalafón cambia la respuesta» no estaba implementado
+
+**Pregunta**: de los 21 casos que esperan una repregunta, 8 contestan sin preguntar. ¿Falta una
+guarda o la expectativa del set es la discutible?
+
+`[m]` **Ninguna de las dos, y hubo que medirlo para saberlo.** Los 21 títulos esperados **están**
+en el conjunto ambiguo y sus columnas difieren: los 8 que contestan llegaron a **otra licencia**, y
+ahí la política vio bien que no hay ambigüedad. Es el techo de recuperación otra vez, no una regla
+que falte. La sospecha de que el cambio de §M42 los había empeorado queda refutada: salen con regla
+`completa`, así que ya emitían antes.
+
+`[!]` **Pero la revisión encontró el defecto al lado.** `ambiguous_titles` promete en su docstring
+*«los títulos de licencia donde no saber el escalafón cambia la respuesta»* y sólo chequeaba que el
+título existiera en los dos escalafones, **comparando cadenas exactas**. Las dos mitades estaban
+mal:
+
+* El Manual escribe la hoja docente como la general **más un paréntesis** —`… (Con goce de
+  haberes)`— y eso ya estaba medido y nombrado en `evaluation/scoring.py:107-115`, en
+  `_same_licence`, mientras esto comparaba exacto. Escondía `LICENCIA POR MATRIMONIO DE HIJOS DEL
+  AGENTE`, que da **dos días al docente y uno al general**: el sistema elegía uno de los dos en
+  silencio y acertaba la mitad de las veces.
+* Y al revés: `LICENCIA POR MATRIMONIO DEL AGENTE` también está en los dos y **no difiere en nada**
+  —diez días a los dos—, así que arreglar sólo la primera mitad habría convertido la repregunta en
+  un formulario. Tlaxcala mide 53,33% de abandono cuando el sistema pide aclaraciones.
+
+Ahora son **dos condiciones**: la licencia en los dos escalafones, leída sin el paréntesis, **y**
+que algo que enuncia la norma difiera — preguntado a `differs_between`, que ya lo computaba para
+justificar la repregunta en una línea. Un solo lugar decide qué cambia entre escalafones.
+
+```
+§M16 con la comparación exacta      4 licencias
+con las dos condiciones             5 licencias · 6 títulos (el paréntesis de una de ellas)
+    AFECCIONES O LESIONES DE LARGO TRATAMIENTO   difiere en days, if_exceeded, paid
+    CUMPLIR EL SERVICIO MILITAR                  difiere en days, seniority
+    ADOPCION                                     difiere en days, seniority, if_exceeded
+    MATERNIDAD                                   difiere en days, seniority, paid
+    MATRIMONIO DE HIJOS DEL AGENTE               difiere en days          ← la que faltaba
+```
+
+Medido en la app: «se casa el hijo de un empleado» pasa de contestar dos días a **preguntar el
+escalafón diciendo que lo que cambia son los días**; con el escalafón dicho contesta igual que
+antes. Los 8 casos a mano siguen en 4 y los 100 no se mueven: el hueco sólo dispara cuando el
+escalafón no se sabe, y de los 100 sólo los 21 de conversación lo omiten.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.

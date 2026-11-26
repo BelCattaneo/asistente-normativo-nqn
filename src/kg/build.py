@@ -136,27 +136,56 @@ def node_of(record: dict) -> str | None:
         return None
 
 
+#: El paréntesis con que el Manual marca la hoja docente de una licencia
+#: que los dos escalafones documentan — `… (Con goce de haberes)`.
+#: `evaluation/scoring.py:107-115` lo tenía medido y nombrado en
+#: `_same_licence` mientras esto comparaba cadenas exactas.
+_SPELLING_RE = re.compile(r"\s*\([^)]*\)\s*$")
+
+
+def licence_of(title: str) -> str:
+    """La licencia que ese título nombra, sin el paréntesis del Manual."""
+    return _SPELLING_RE.sub("", title or "").strip()
+
+
 def ambiguous_titles(graph: Graph) -> frozenset[str]:
-    """Los títulos de licencia que existen en **los dos** escalafones.
+    """Los títulos donde **no saber el escalafón cambia la respuesta**.
 
-    Son los únicos donde no saber el escalafón cambia la respuesta, y por
-    eso son los únicos que justifican preguntarlo: §M16 los midió en **4
-    de 69 títulos** —`AFECCIONES O LESIONES DE LARGO TRATAMIENTO`,
-    `SERVICIO MILITAR`, `ADOPCION`, `MATERNIDAD`— y en los cuatro difieren
-    los días y la antigüedad.
+    Dos condiciones y antes tenía una. Que la licencia esté en los dos
+    escalafones, leída por `licence_of` porque el Manual escribe la hoja
+    docente como la general más un paréntesis; **y que algo que enuncia
+    la norma difiera**, que es lo que esta función promete desde que se
+    escribió y no chequeaba. Se lo pregunta a `differs_between`, que ya
+    lo computaba para justificar la repregunta en una línea: un solo
+    lugar decide qué cambia entre escalafones.
 
-    Preguntar fuera de esos cuatro le gasta al directivo una vuelta de
-    conversación por un dato que no mueve nada, y Tlaxcala mide **53,33%
-    de abandono** cuando el sistema pide aclaraciones.
+    Medido sobre el grafo real, las dos condiciones se pagan solas:
+
+    * la comparación exacta escondía `LICENCIA POR MATRIMONIO DE HIJOS
+      DEL AGENTE`, que da **dos días al docente y uno al general**, así
+      que el sistema elegía uno de los dos en silencio;
+    * y `LICENCIA POR MATRIMONIO DEL AGENTE`, que también está en los
+      dos, **no difiere en nada** —diez días a los dos— así que
+      preguntar ahí es gastarle una vuelta al directivo. Sin la segunda
+      condición el arreglo de la primera se vuelve un formulario.
+
+    §M16 midió 4 de 69 con la versión exacta; con ésta son 5 licencias,
+    y Tlaxcala mide **53,33% de abandono** cuando el sistema pide
+    aclaraciones, que es por qué la segunda condición no es opcional.
     """
-    by_title: dict[str, set[str | None]] = {}
+    by_licence: dict[str, dict[str, list[str]]] = {}
     for attrs in graph.nodes.values():
-        if attrs.get("kind") == "sheet" and attrs.get("title"):
-            by_title.setdefault(attrs["title"], set()).add(attrs.get("escalafon"))
+        if attrs.get("kind") == "sheet" and attrs.get("title") and attrs.get("escalafon"):
+            (by_licence
+             .setdefault(licence_of(attrs["title"]), {})
+             .setdefault(attrs["escalafon"], [])
+             .append(attrs["title"]))
     return frozenset(
         title
-        for title, found in by_title.items()
-        if len({escalafon for escalafon in found if escalafon}) > 1
+        for licence, by_escalafon in by_licence.items()
+        if len(by_escalafon) > 1 and differs_between(graph, licence)
+        for titles in by_escalafon.values()
+        for title in titles
     )
 
 
@@ -885,8 +914,13 @@ def differs_between(graph: Graph, title: str) -> dict[str, dict[str, str]]:
     como motivo sería justificar la pregunta con basura de escaneo.
     """
     said: dict[str, dict[str, str]] = {}
+    wanted = licence_of(title)
     for node in graph.nodes.values():
-        if node.get("kind") != "sheet" or node.get("title") != title:
+        # Por licencia y no por cadena: la hoja docente de la misma
+        # licencia puede venir con el paréntesis, y entonces buscar el
+        # título exacto encuentra una sola y no hay nada que comparar —
+        # la repregunta saldría sin poder decir qué cambia.
+        if node.get("kind") != "sheet" or licence_of(node.get("title") or "") != wanted:
             continue
         if not (escalafon := node.get("escalafon")):
             continue
