@@ -695,6 +695,13 @@ def _items_of(
 ) -> tuple[int, int] | None:
     """The article this lead belongs to and how many items it enumerates.
 
+    `None` unless `provision` is the **lead** of a run — the record with
+    no inciso of an article that has them — which makes this the one
+    place that decides it. The caller used to ask the same question by
+    the id's suffix first, and a mutation run showed what two guards for
+    one fact cost: neither of them could be killed, because removing
+    either left the other answering.
+
     Read off the same dictionary the grounding resolves against, so it
     cannot drift from it: asking the records again would be a second
     source of truth for one fact.
@@ -775,8 +782,7 @@ def _general_grounds(
         inside = [name for name, chapter in resolved if chapter == LICENCES_CHAPTER]
         if inside:
             edges.append(Edge("grounded_in", sheet, inside[0], "epcapp.json"))
-            lead = not fell_back and inside[0].endswith(":-")
-            if lead and (items := _items_of(inside[0], known)):
+            if not fell_back and (items := _items_of(inside[0], known)):
                 # The sheet names the article of an enumeration — the two
                 # that print `Incisos a) b) c) d)`— so it lands on the
                 # lead, which announces the items without stating any of
