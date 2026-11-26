@@ -19,10 +19,13 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field, replace
 
-from agents.verifier import Checked, check
-from answer import CONSIDERED, Answer, resolve
+from pydantic import ValidationError
+
+from agents.verifier import Checked, check, judges
+from answer import CONSIDERED, SIBLINGS, Answer, resolve
 from kg.build import Graph
-from kg.ficha import Case
+from kg.ficha import Case, fill
+from kg.query import closure
 from policies.gate import Evidence, Verdict, decide
 from rag.retrievers.hybrid import Hybrid
 
@@ -93,6 +96,81 @@ def retries(state: State, budget: int = RETRIES) -> bool:
                 and state.answer.verdict.rule == "sin_entrada")
 
 
+def siblings(graph: Graph, entry: str) -> dict[str, str]:
+    """Las hojas que la clausura alcanza, por título, cuando son más de una.
+
+    Medido: **11 provisiones del grafo fundan más de una hoja**, y el caso
+    que más duele es el `Art. 6° inciso g)`, que cubre el matrimonio del
+    agente **y** el de sus hijos en un solo inciso. `fill` entra por la
+    clausura, así que ve las dos, no puede elegir, y deja los días en
+    blanco: la ficha sale con 2 de 12 columnas y la política la rechaza
+    por fina. El directivo recibe «no contesto esto» sobre la licencia más
+    básica del Manual.
+    """
+    titles: dict[str, str] = {}
+    for sheet in sorted(closure(graph, entry).of("sheet")):
+        if title := graph.nodes.get(sheet, {}).get("title"):
+            titles.setdefault(title, sheet)
+    return titles if len(titles) > 1 else {}
+
+
+def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
+    """Punto de decisión 3: cuál de las hojas hermanas es la del caso.
+
+    **Es juzgar y no buscar**, que es la distinción que §M40 estableció
+    midiendo las dos: un título sirve para contestar «¿es ésta la
+    licencia?» y no para contestar «¿cuál es?». Elegir entre dos o seis
+    títulos ya reunidos por la clausura es exactamente la primera
+    pregunta, y es la que §M39 midió al Verificador contestando 4 de 4.
+
+    Medido sobre las hermanas del `Art. 6° g)`:
+
+        «una docente titular se casa»    AGENTE sí · DE HIJOS no
+        «se casa el hijo de una maestra» AGENTE no · DE HIJOS sí
+
+    **Una sola aceptada o no se toca nada.** Cero significa que ninguna
+    contesta y la ficha ambigua es la respuesta honesta; más de una
+    significa que el modelo no desambiguó, y elegir la primera sería
+    inventar la decisión que no tomó.
+
+    Sin modelo no hace nada y lo dice: la ambigüedad que no se resolvió
+    tiene que verse en el recorrido y no desaparecer.
+    """
+    answer = state.answer
+    if not answer or not answer.ficha or not answer.entry:
+        return state
+    hermanas = siblings(graph, answer.entry)
+    if not hermanas:
+        return state
+    if not ask:
+        state.trace.append(f"desambigua({len(hermanas)} hojas, sin modelo)")
+        return state
+
+    elegidas = [(t, s) for t, s in hermanas.items() if judges(answer.case.asked, [t])[0] is True]
+    if len(elegidas) != 1:
+        state.trace.append(f"desambigua({len(hermanas)} hojas, {len(elegidas)} aceptadas)")
+        return state
+
+    title, sheet = elegidas[0]
+    try:
+        ficha = fill(graph, closure(graph, sheet), answer.case)
+    except ValidationError:
+        # El contrato se niega: la hoja elegida es del otro escalafón. Es
+        # la misma red que `resolve` tiene, y acá la ambigüedad se queda
+        # sin resolver en vez de volverse un 500.
+        state.trace.append(f"desambigua({len(hermanas)} hojas, el contrato rechazó la elegida)")
+        return state
+
+    descartadas = sorted(t for t in hermanas if t != title)
+    state.answer = replace(
+        answer,
+        ficha=ficha,
+        notes=(*answer.notes, SIBLINGS.format(title=title, others=", ".join(descartadas))),
+    )
+    state.trace.append(f"desambigua({len(hermanas)} hojas → 1)")
+    return state
+
+
 def verifier(state: State, graph: Graph, *, ask: bool = True) -> State:
     """Juzga el trabajo del Normativo. No vuelve a redactar.
 
@@ -140,6 +218,7 @@ def run(
     """
     state = State(case=case)
     state = normative(state, graph, hybrid)
+    state = disambiguate(state, graph, ask=ask)
     while retries(state, budget):
         state.tries += 1
         state = normative(state, graph, hybrid, top=WIDER)

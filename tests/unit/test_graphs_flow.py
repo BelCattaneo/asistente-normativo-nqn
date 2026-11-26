@@ -10,7 +10,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from graphs.flow import RETRIES, WIDER, State, policy, retries, run
+from graphs.flow import RETRIES, State, policy, retries, run
 from kg.build import Graph
 from kg.ficha import Case
 from kg.vocabulary import Edge
@@ -92,14 +92,24 @@ def test_the_loop_halts_because_the_counter_only_grows():
     assert vueltas == 3
 
 
-def test_the_retry_actually_widens_the_search():
-    """Si se le da presupuesto, el reintento no repite la misma búsqueda:
-    volver a pedir lo mismo sería un ciclo que no puede cambiar nada."""
+def test_the_retry_cannot_widen_what_is_already_the_whole_window():
+    """`[!]` **El reintento quedó inerte, y es una consecuencia medida.**
+
+    Ensanchaba `top`, que era a la vez cuánto se cita y entre cuántos se
+    busca la entrada. Desde que `resolve` busca la entrada **en la ventana
+    entera** —porque el corte se llenaba de capas sin nodo— volver a
+    pedir con un `top` mayor no puede cambiar la entrada: ya se miraron
+    los 30.
+
+    Así que el presupuesto en cero tiene ahora dos razones y no una: la
+    medición de §M19 y que el ciclo no tiene nada nuevo que traer. Lo que
+    este test sigue cuidando es el halting, que es lo que el plan pide.
+    """
     tops: list[int] = []
     hybrid = Returning(records=[{"text": "pagina cosechada", "corpus": "cosechadas"}], tops=tops)
     run(Case(asked="x"), GRAPH, hybrid, budget=2, ask=False)
-    assert tops[0] < WIDER
-    assert tops[1:] == [WIDER, WIDER], "reintenta con más pasajes, y solo dos veces"
+    assert len(tops) == 3, "una búsqueda inicial y dos reintentos, y ahí para"
+    assert len(set(tops)) == 1, "las tres miran la misma ventana: el ciclo no puede cambiar nada"
 
 
 # ----- las dos aristas, y quién decide ---------------------------------

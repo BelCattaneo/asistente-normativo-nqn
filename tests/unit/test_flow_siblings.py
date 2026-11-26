@@ -1,0 +1,124 @@
+"""Tests de la desambiguación: cuál de las hojas hermanas es la del caso.
+
+Lo que fijan es sobre todo **cuándo no hay que tocar nada**: cero
+aceptadas y más de una aceptada son dos formas de que el modelo no haya
+desambiguado, y elegir igual sería inventar la decisión que no tomó.
+"""
+
+from dataclasses import dataclass
+
+import pytest
+
+from graphs import flow
+from graphs.flow import State, disambiguate, siblings
+from kg.build import Graph
+from kg.ficha import Case
+from kg.vocabulary import Edge
+
+AGENTE = "LICENCIA POR MATRIMONIO DEL AGENTE"
+HIJOS = "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE"
+
+#: El `Art. 6° g)` del Régimen, que funda las dos hojas en un solo inciso.
+NODES = {
+    "provision:ANEXO_II:6:g": {"kind": "provision"},
+    "sheet:M:63:0": {"kind": "sheet", "title": AGENTE, "days": "Diez (10) días",
+                     "article": "Art. 6 g", "escalafon": "Docente"},
+    "sheet:M:64:0": {"kind": "sheet", "title": HIJOS, "days": "Dos (2) días",
+                     "article": "Art. 6 g", "escalafon": "Docente"},
+}
+GRAPH = Graph(NODES, (
+    Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+    Edge("grounded_in", "sheet:M:64:0", "provision:ANEXO_II:6:g", "l.json"),
+))
+SOLA = Graph({k: v for k, v in NODES.items() if k != "sheet:M:64:0"},
+             (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),))
+
+
+@dataclass
+class FakeFicha:
+    supports: tuple[str, ...] = ()
+
+
+@dataclass(frozen=True)
+class FakeAnswer:
+    case: Case
+    ficha: object = None
+    entry: str | None = None
+    notes: tuple[str, ...] = ()
+
+
+def state(graph_entry="provision:ANEXO_II:6:g", ficha=None):
+    caso = Case(asked="una docente titular se casa", escalafon="Docente")
+    return State(case=caso, answer=FakeAnswer(caso, ficha or FakeFicha(), graph_entry))
+
+
+@pytest.fixture
+def juez(monkeypatch):
+    """Reemplaza al modelo: acepta los títulos que se le digan."""
+    def responder(acepta):
+        monkeypatch.setattr(flow, "judges",
+                            lambda q, titles: (titles[0] in acepta, "porque sí"))
+    return responder
+
+
+def test_one_sheet_is_not_an_ambiguity():
+    assert siblings(SOLA, "provision:ANEXO_II:6:g") == {}
+
+
+def test_two_sheets_on_one_provision_are_siblings():
+    assert set(siblings(GRAPH, "provision:ANEXO_II:6:g")) == {AGENTE, HIJOS}
+
+
+def test_with_no_model_it_changes_nothing_and_says_so(juez):
+    """La ambigüedad que no se resolvió tiene que verse en el recorrido."""
+    got = disambiguate(state(), GRAPH, ask=False)
+    assert got.answer.notes == ()
+    assert got.trace == ["desambigua(2 hojas, sin modelo)"]
+
+
+def test_the_chosen_sheet_becomes_the_ficha(juez):
+    juez({HIJOS})
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert got.answer.ficha.fields["days"].value == "Dos (2) días"
+    assert got.trace == ["desambigua(2 hojas → 1)"]
+
+
+def test_the_answer_says_which_one_it_answered_and_which_it_set_aside(juez):
+    """El supuesto declarado: el directivo se autocorrige si su caso era el otro."""
+    juez({AGENTE})
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert len(got.answer.notes) == 1
+    assert AGENTE in got.answer.notes[0]
+    assert HIJOS in got.answer.notes[0]
+
+
+def test_none_accepted_leaves_the_ambiguous_ficha_alone(juez):
+    """Ninguna contesta: la ficha ambigua es la respuesta honesta."""
+    juez(set())
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert got.answer.notes == ()
+    assert got.trace == ["desambigua(2 hojas, 0 aceptadas)"]
+
+
+def test_two_accepted_is_not_resolved_by_taking_the_first(juez):
+    """Elegir la primera sería inventar la decisión que el modelo no tomó."""
+    juez({AGENTE, HIJOS})
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert got.answer.notes == ()
+    assert got.trace == ["desambigua(2 hojas, 2 aceptadas)"]
+
+
+def test_a_sheet_of_the_other_escalafon_does_not_become_a_500(juez):
+    """`Ficha` se niega, y la ambigüedad queda sin resolver en vez de romper."""
+    otro = Graph({**NODES, "sheet:M:64:0": {**NODES["sheet:M:64:0"], "escalafon": "General"}},
+                 GRAPH.edges)
+    juez({HIJOS})
+    got = disambiguate(state(), otro, ask=True)
+    assert "rechazó" in got.trace[0]
+    assert got.answer.notes == ()
+
+
+def test_without_a_ficha_there_is_nothing_to_disambiguate(juez):
+    juez({AGENTE})
+    got = disambiguate(State(case=Case(asked="x"), answer=None), GRAPH, ask=True)
+    assert got.trace == []

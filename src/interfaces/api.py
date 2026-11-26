@@ -37,7 +37,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from answer import NO_SHEET_REACHED, SUBSTITUTED
+from answer import NO_SHEET_REACHED, SIBLINGS, SUBSTITUTED
 from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
 from interfaces.steps import Step, steps_of
@@ -97,6 +97,12 @@ _WARNINGS = {
 }
 #: `SUBSTITUTED` se formatea con dos nodos, así que no se puede buscar por
 #: igualdad. Se lo reconoce por su forma, igual que a `DISAGREE`.
+#: `SIBLINGS` se formatea con dos títulos, así que tampoco se puede
+#: buscar por igualdad.
+_SIBLINGS = re.compile(
+    re.escape(SIBLINGS).replace(r"\{title\}", r"(.+?)").replace(r"\{others\}", r"(.+)")
+)
+
 _SUBSTITUTED = re.compile(
     re.escape(SUBSTITUTED).replace(r"\{found\}", r".+").replace(r"\{entry\}", r".+")
 )
@@ -113,6 +119,10 @@ def warning_in_spanish(note: str) -> str:
         return directo
     if _SUBSTITUTED.fullmatch(note):
         return _WARNINGS[SUBSTITUTED]
+    if hallado := _SIBLINGS.fullmatch(note):
+        elegida, otras = hallado.group(1), hallado.group(2)
+        return (f"**Respondido para «{elegida}».** El mismo artículo también funda "
+                f"«{otras}»: si tu caso es ése, la respuesta es otra.")
     return note
 
 

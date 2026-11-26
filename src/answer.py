@@ -40,7 +40,7 @@ from kg.build import Graph, ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
-from rag.retrievers.hybrid import RERANKER, Hybrid, Retrieved, serves
+from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
 
 #: How many passages the closure is tried from. **Measured**, in §M19, and
 #: it was 10 for no reason — the first version of this line said «the same
@@ -104,6 +104,15 @@ NOT_CLOSE = (
     "nothing in the corpus is close to this question ({close:.3f} against a floor "
     "of {floor}), so the honest answer is that this is not something the Manual "
     "and the Régimen cover"
+)
+#: Qué hojas hermanas había y cuál se eligió. Un supuesto declarado y no
+#: una elección en silencio: es lo mismo que `Ficha.answered_for` hace con
+#: el escalafón —«el supuesto bajo el que cada campo se sostiene»— sobre
+#: el otro eje, el del sujeto. El directivo se autocorrige en el acto si
+#: su caso era el otro, y no hace falta gastarle un turno preguntando.
+SIBLINGS = (
+    "answered for {title}; the same provision also grounds {others}, "
+    "which this answer is not about"
 )
 NO_ENTRY = (
     "none of the passages retrieved is in the graph, so there is nothing to walk "
@@ -208,7 +217,8 @@ class Answer:
 
 
 def resolve(
-    case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED
+    case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED,
+    window: int = WINDOW,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
 
@@ -249,12 +259,38 @@ def resolve(
     # obvio. Medido sobre los 8 casos a mano: **2 de 8 antes y después**, y
     # dos «no contesta» se vuelven «contesta mal», que es peor. El
     # parámetro existió un rato y se fue con su número; está en `#101`.
-    passages = tuple(hybrid.search(case.asked, top=top, keep=keep))
+    # **Dos preguntas y un solo presupuesto, que era el defecto.** Qué se
+    # cita y por dónde se entra al grafo no son la misma pregunta. §M40 lo
+    # dejó escrito midiendo otra cosa: *«son dos preguntas con dos
+    # escalas, y ningún ranking único las ordena a las dos»*.
+    #
+    # El corte se llena de pasajes que **no pueden ser entrada**: de los
+    # 1.667 recuperables sólo 284 tienen nodo (17%) —el Estatuto aporta
+    # 639 sin uno solo (`#99`) y lo cosechado 744 más— y el tejido reparte
+    # turnos por capa, así que garantiza que la mayoría del top sean
+    # callejones. Trazado sobre «una docente titular se casa»: los 5 que
+    # entraban eran 4 cosechadas y 1 Estatuto, **cero con nodo**.
+    #
+    # `[!]` **Ensanchar la entrada se midió solo y se refutó** (`#101`,
+    # `bc2ea0c`): 2 de 8 antes y después, con dos «no contesta» que se
+    # volvían «contesta mal». Lo que faltaba era la otra mitad: esos «mal»
+    # eran fichas que citaban **hojas hermanas a la vez**, que es lo que
+    # `graphs.flow.disambiguate` resuelve ahora. Medido con las dos
+    # puestas: **1 de 8 → 4 de 8**, y la pregunta más básica del Manual
+    # —una docente que se casa— pasa a contestar «Diez (10) días».
+    # Ninguna de las dos paga sola.
+    #
+    # **Lo que se cita no cambia**: `passages` sigue cortado en `top`, así
+    # que el punto de operación de §M19 y los titulares de §M31 y §M37
+    # siguen describiendo lo que el sistema entrega.
+    hallados = tuple(hybrid.search(case.asked, top=window, keep=keep))
     considered: list[str] = []
-    for found in passages:
+    for found in hallados:
         name = node_of(found.record)
         if name and name in graph.nodes and name not in considered:
             considered.append(name)
+    passages = hallados[:top]
+
     if not considered:
         return Answer(
             case=case,
