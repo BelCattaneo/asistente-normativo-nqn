@@ -50,7 +50,7 @@ _GRADO = re.compile(r"\bN\s*[*”\"]")
 
 
 def clean(value: str | None) -> str:
-    """El valor, o vacío si el escaneo no dejó nada legible.
+    r"""El valor, o vacío si el escaneo no dejó nada legible.
 
     **Una letra**, y no un carácter de palabra: las celdas vacías del
     escaneo del 95 vuelven como `---`, `=--` o `.-.-` —131 así en

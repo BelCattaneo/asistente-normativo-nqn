@@ -2688,9 +2688,29 @@ FICHA EQUIVOCADA                            7           0        34
 ```
 
 **+14 respuestas correctas y ninguna equivocada más** — el 7 no se movió, porque las 6 que
-`norma_ausente` atajaba las caza el Verificador igual. Precisión del producto **81% → 86%**, con 50
-emitidas de 100. Y los 8 casos escritos a mano pasan de **3 a 4**: «qué antigüedad necesita una
-portera para la licencia por maternidad» llega a su hoja desde §M41 y ahora la contesta.
+`norma_ausente` atajaba las caza el Verificador igual. Y los 8 casos escritos a mano pasan de **3 a
+4**: «qué antigüedad necesita una portera para la licencia por maternidad» llega a su hoja desde
+§M41 y ahora la contesta.
+
+`[!]` **La precisión del producto es 90% y no el 86% que esta sección decía, y la corrección es de
+método.** Las dos tablas de arriba mezclan los 79 casos que preguntan algo con los **21 que esperan
+una repregunta**, y puntuar esos 21 por su ficha es medir lo que el caso no preguntó —
+`evaluation/scoring.py` tiene `verdict_asking` para eso, y el barrido los separa desde §M28—.
+Partido:
+
+```
+79 preguntas sueltas     emite 48 · correctas 43 · precisión 90%
+21 esperan repregunta    13 preguntan el dato que falta · 8 contestan sin preguntar
+```
+
+Los 8 que contestan sin preguntar **no los causó este cambio**: salen con regla `completa` y
+`decisive_gaps` vacío, así que ya emitían antes. Es §M16 llegando acá —el escalafón decide en 4 de
+69 títulos— contra un set que arma 21 casos esperando que decida siempre.
+
+`[i]` **Y una sonda propia que midió mal, antes de que el número saliera de acá.** La primera
+versión leyó el dato esperado de `turns[0]["expects"]`, que es `"pedir_dato"`, en vez de
+`turns[0]["datum"]`, que es `"escalafon"`: toda repregunta contaba como «pregunta otra cosa» y el
+13 salía 0. Lo cazó revisar la sonda, no el resultado — que se leía perfectamente verosímil.
 
 `[i]` **Dos cosas que el cambio arrastró.** La regla pasó a ser la **penúltima** —antes era la
 novena— porque desde que emite, dejarla antes de `sin_norma` pondría una abstención detrás de una
