@@ -11,6 +11,7 @@ from pathlib import Path
 
 import pytest
 
+from agents.verifier import judges
 from answer import retriever
 from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived, targets, untitled
 from evaluation.scoring import escalafon_of
@@ -110,17 +111,30 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
 
     Se leen de la página y no se copian acá: un ejemplo que cambia en la
     interfaz y no acá deja el test verde sobre lo que ya no se muestra.
-    Corre **sin el modelo** porque los tres dan la misma regla con él y
-    sin él, y así el test no depende de que `ollama` esté corriendo.
+
+    Y se corren **en la configuración de producción**, con el
+    Verificador, porque es la que el directivo toca. La primera versión
+    corría sin modelo diciendo que los tres daban la misma regla con él y
+    sin él, y §M43 lo desmintió: desde que `MATRIMONIO DE HIJOS DEL
+    AGENTE` cuenta como ambigua, el primer ejemplo **sin modelo** se
+    queda con las dos hojas que funda el `Art. 6° g)` y pregunta el
+    escalafón. Eso queda afirmado abajo, que es lo que el Verificador
+    aporta medido en un caso concreto.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EJEMPLOS = ["):page.index("];", page.index("const EJEMPLOS"))]
     ejemplos = re.findall(r'"([^"]+)"', bloque)
     assert len(ejemplos) == 3, "la página muestra tres"
 
-    reglas = [
-        run(Case(asked=asked), graph, hybrid, ask=False).verdict.rule for asked in ejemplos
-    ]
-    assert reglas == ["completa", "falta_dato_determinante", "sin_hoja"], dict(
-        zip(ejemplos, reglas, strict=True)
+    sin_modelo = [run(Case(asked=a), graph, hybrid, ask=False).verdict.rule for a in ejemplos]
+    assert sin_modelo[0] == "falta_dato_determinante", (
+        "sin desambiguar, el inciso funda dos licencias y una es ambigua"
+    )
+    assert sin_modelo[1:] == ["falta_dato_determinante", "sin_hoja"]
+
+    if judges("¿contesta esto?", ("LICENCIA POR X",))[0] is None:
+        pytest.skip("el Verificador no contesta — levantá `ollama` para fijar los tres ejemplos")
+    con_modelo = [run(Case(asked=a), graph, hybrid, ask=True).verdict.rule for a in ejemplos]
+    assert con_modelo == ["completa", "falta_dato_determinante", "sin_hoja"], dict(
+        zip(ejemplos, con_modelo, strict=True)
     )

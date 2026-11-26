@@ -2770,6 +2770,14 @@ escalafón diciendo que lo que cambia son los días**; con el escalafón dicho c
 antes. Los 8 casos a mano siguen en 4 y los 100 no se mueven: el hueco sólo dispara cuando el
 escalafón no se sabe, y de los 100 sólo los 21 de conversación lo omiten.
 
+`[i]` **Y rompió un test, que es lo que el test existía para hacer.** El del primer ejemplo de la
+interfaz —«una docente titular se casa»— corría **sin modelo** afirmando que los tres ejemplos dan
+la misma regla con él y sin él. Desde este cambio ya no: sin desambiguar, el `Art. 6° g)` funda dos
+licencias y una de ellas ahora es ambigua, así que pregunta el escalafón en vez de contestar. Con
+el Verificador elige la hermana, la evidencia se recalcula desde **esa** hoja —§M42— y contesta los
+diez días. El test pasó a afirmar las dos cosas, así que lo que el Verificador aporta queda medido
+en un caso concreto en vez de descrito.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
