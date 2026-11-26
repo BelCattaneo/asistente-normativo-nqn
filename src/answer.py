@@ -176,6 +176,14 @@ class Answer:
     found: str | None = None
     considered: tuple[str, ...] = ()
     passages: tuple[Retrieved, ...] = ()
+    #: Cuántos pasajes se **miraron** buscando por dónde entrar al grafo,
+    #: que no son los que se citan. `passages` son los primeros `top`
+    #: —el punto de operación de §M19— y la entrada se busca sobre la
+    #: ventana entera, así que los dos números son distintos y el panel
+    #: decía «de esos, 18» sobre 5. No se recalcula de una constante: el
+    #: recorrido sabe cuántos miró y una constante mentiría el día que
+    #: alguien resuelva con otra ventana.
+    looked: int = 0
     why: str | None = None
     notes: tuple[str, ...] = ()
     #: Qué decidió la política, y por qué. `None` cuando no se consultó.
@@ -288,6 +296,7 @@ def resolve(
             ficha=None,
             considered=(),
             passages=passages,
+            looked=len(hallados),
             why=NO_ENTRY,
             # Sin ficha no hay columnas que contar, así que la evidencia
             # entra con `answered=0` y cae en `ficha_demasiado_fina`. El
@@ -331,6 +340,7 @@ def resolve(
             found=found,
             considered=tuple(considered),
             passages=passages,
+            looked=len(hallados),
             why=f"{REFUSED}: {refused.errors()[0]['msg']}",
             notes=tuple(notes),
             # Entró al grafo —`entry` lo nombra— y la ficha se negó. No es
@@ -345,6 +355,7 @@ def resolve(
         found=found,
         considered=tuple(considered),
         passages=passages,
+        looked=len(hallados),
         notes=tuple(notes),
         verdict=decide(
             _evidence(graph, case, ficha, entry, close, by_elimination=entry != found)

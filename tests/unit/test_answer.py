@@ -356,3 +356,19 @@ def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
     assert len(got.ficha.fields) < 3, "la hoja solo tiene una columna con dato"
     assert got.verdict is not None and not got.verdict.emits
     assert got.verdict.rule == "ficha_demasiado_fina"
+
+
+def test_the_answer_records_how_many_it_looked_at_and_not_how_many_it_cites():
+    """Son dos números distintos y el borde los mostraba como uno.
+
+    `passages` son los que se citan —`top`, el punto de operación de
+    §M19— y la entrada al grafo se busca sobre la **ventana**, así que
+    el panel decía «recuperé 5 pasajes» y «de esos, 18 están en el
+    grafo». El recorrido es el único que sabe cuántos miró: leerlo de la
+    constante mentiría el día que alguien resuelva con otra ventana.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:6:g")
+    hybrid = Returning(records=[passage(6, "g"), passage(3), passage(4)])
+    got = resolve(Case(asked="x"), graph, hybrid, top=1, window=3)
+    assert len(got.passages) == 1, "cita el punto de operación"
+    assert got.looked == 3, "y miró la ventana entera"

@@ -141,10 +141,19 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
             detail="Pasa el piso, así que hay algo de qué hablar.",
         ))
 
+    # **Los dos números del recorrido, y el denominador que los une.**
+    # `passages` son los que se citan —`CONSIDERED`, el punto de
+    # operación de §M19— y la entrada al grafo se busca sobre la ventana
+    # entera, así que decir «de esos» sobre los citados contaba 18 de 5.
+    # El denominador sale del recorrido (`looked`) y no de la constante.
+    mirados = answer.looked if answer else 0
+
     if answer and answer.passages:
         found.append(Step(
             stage="recuperacion",
-            says=f"Recuperé {len(answer.passages)} pasajes.",
+            says=(f"Recuperé {len(answer.passages)} pasajes."
+                  if mirados == len(answer.passages)
+                  else f"Miré {mirados} pasajes y te cito los {len(answer.passages)} primeros."),
             detail=_layers(answer.passages),
         ))
     else:
@@ -157,7 +166,7 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
     if answer and answer.considered:
         found.append(Step(
             stage="grafo",
-            says=f"De esos, {len(answer.considered)} están en el grafo normativo.",
+            says=f"De esos {mirados}, {len(answer.considered)} están en el grafo normativo.",
             detail="Los demás son texto que se puede leer y desde el que no se puede caminar.",
         ))
     else:

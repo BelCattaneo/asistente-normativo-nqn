@@ -43,6 +43,7 @@ class FakeAnswer:
     found: str | None = None
     considered: tuple[str, ...] = ()
     passages: tuple = ()
+    looked: int = 0
     why: str | None = None
     notes: tuple[str, ...] = ()
 
@@ -67,6 +68,9 @@ def resolved(**kwargs):
             found="provision:ANEXO_II:6:g",
             considered=("provision:ANEXO_II:6:g",),
             passages=(FakePassage({"corpus": "regimen"}), FakePassage({"corpus": "cosechadas"})),
+            # Un recorrido que miró lo que cita: el doble describe algo
+            # que puede pasar, y así el paso del grafo tiene denominador.
+            looked=2,
         ),
         "checked": Checked(complete=True, missing_conditions=(), answers=True,
                            because="La licencia es por matrimonio del agente."),
@@ -209,3 +213,42 @@ def test_a_ficha_with_no_judgment_does_not_claim_to_know_why():
     state = resolved(checked=Checked(complete=True, missing_conditions=()))
     paso = next(s for s in steps_of(GRAPH, state) if s.stage == "verificador")
     assert "está apagado" in paso.detail and "no cita ninguna hoja" in paso.detail
+
+
+def test_the_graph_step_counts_over_what_was_actually_looked_at():
+    """**«Recuperé 5 pasajes» y «de esos, 18 están en el grafo».** Los dos
+
+    números eran ciertos y el «de esos» era falso: `passages` son los que
+    se citan —`CONSIDERED`, el punto de operación de §M19— y `considered`
+    se arma recorriendo la **ventana entera**, que desde `191b065` es de
+    30. Un panel que existe para que la respuesta se pueda creer no puede
+    decir 18 de 5.
+    """
+    pasos = steps_of(GRAPH, resolved(answer=FakeAnswer(
+        ficha=FakeFicha(("provision:ANEXO_II:6:g",)),
+        entry="provision:ANEXO_II:6:g",
+        found="provision:ANEXO_II:6:g",
+        considered=("provision:ANEXO_II:6:g", "provision:ANEXO_II:7:f"),
+        passages=(FakePassage({"corpus": "regimen"}),),
+        looked=30,
+    )))
+    recuperacion, grafo = pasos[1], pasos[2]
+    assert "30" in recuperacion.says and "1" in recuperacion.says, recuperacion.says
+    assert "De esos 30, 2" in grafo.says, grafo.says
+
+
+def test_with_nothing_beyond_what_it_cites_it_does_not_invent_a_window():
+    """Si no se miró más que lo que se cita, el paso no nombra una ventana
+
+    que no hubo: el denominador sale del recorrido y no de la constante.
+    """
+    pasos = steps_of(GRAPH, resolved(answer=FakeAnswer(
+        ficha=FakeFicha(("provision:ANEXO_II:6:g",)),
+        entry="provision:ANEXO_II:6:g",
+        found="provision:ANEXO_II:6:g",
+        considered=("provision:ANEXO_II:6:g",),
+        passages=(FakePassage({"corpus": "regimen"}), FakePassage({"corpus": "cosechadas"})),
+        looked=2,
+    )))
+    assert pasos[1].says == "Recuperé 2 pasajes."
+    assert "De esos 2, 1 " in pasos[2].says, pasos[2].says
