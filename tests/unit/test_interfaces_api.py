@@ -595,12 +595,24 @@ def test_a_typed_answer_continues_the_case_instead_of_starting_another(client):
     assert "supply(ASKING," in page
 
 
-def test_the_interface_does_not_guess_the_missing_datum(client):
+def test_the_interface_does_not_guess_the_missing_datum():
     """Reconoce los valores del dominio y nada más. Que un portero sea
+
     escalafón General lo sabe el Manual, no una heurística de la
-    interfaz, y adivinarlo es el fallo que `answered_for` impide."""
-    page = client.get("/").text
-    assert "No reconocí eso como" in page
+    interfaz, y adivinarlo es el fallo que `answered_for` impide.
+
+    **Esto era un grep de la página** —`"No reconocí eso como" in page`—
+    y el ticket `#83` lo señaló como el motivo de que el bucle estuviera
+    verde: afirmaba que la frase existía, no que el sistema no adivinara.
+    Ahora se ejecuta: «una portera» nombra un cargo del escalafón general
+    y el sistema **no** completa el dato con eso.
+    """
+    visto = _corre(
+        ("understood", "submitted"),
+        'submitted("una portera");',
+        _preguntando(),
+    )
+    assert not [t for t in visto["recibido"] if "dado" in t], "adivinó el escalafón"
 
 
 def test_the_interface_shows_examples_and_what_it_does(client):
@@ -1295,21 +1307,27 @@ def test_with_nothing_pending_what_was_typed_starts_a_case():
     assert [t["nuevo"] for t in visto["recibido"] if "nuevo" in t] == ["una portera se casa"]
 
 
-def test_for_now_anything_else_goes_back_to_the_same_bubble():
-    """**Pina el defecto, no lo aprueba.** Es `#83`: con una repregunta
+def test_anything_else_starts_the_case_it_describes():
+    """**`#83`.** Con una repregunta pendiente, cualquier texto que no sea
 
-    pendiente, cualquier texto que no sea uno de los dos valores vuelve a
-    la misma burbuja y `send()` queda detrás de ese `if`, así que las
-    únicas salidas son clickear o recargar. Este test existe para que el
-    commit que lo arregla **tenga que** venir a cambiarlo.
+    uno de los dos valores volvía a la misma burbuja —`send()` quedaba
+    detrás de ese `if`— así que las únicas salidas eran clickear o
+    recargar, y recargar pierde el caso porque vive en memoria. La
+    burbuja ofrecía «O contame otra situación y arrancamos de nuevo» y
+    ese camino no existía.
+
+    Ahora existe, y la repregunta se cierra en el mismo movimiento: si no
+    se cerrara, el valor del dominio tipeado en el turno siguiente se
+    sumaría al caso **nuevo** con el dato que pidió el viejo.
     """
     visto = _corre(
         ("understood", "submitted"),
-        'submitted("la portera");',
+        'submitted("la portera");\nrecibido.push({ asking: ASKING });',
         _preguntando(),
     )
-    assert not [t for t in visto["recibido"] if "nuevo" in t], "ya arranca un caso nuevo"
-    assert any("No reconocí eso como" in t.get("html", "") for t in visto["recibido"])
+    assert [t["nuevo"] for t in visto["recibido"] if "nuevo" in t] == ["la portera"]
+    assert not [t for t in visto["recibido"] if "dado" in t], "lo tomó como el dato"
+    assert [t["asking"] for t in visto["recibido"] if "asking" in t] == [None]
 
 
 #: Lo que el navegador trae puesto. La lista es corta a propósito: si

@@ -709,18 +709,21 @@ function submitted(dicho) {
     supply(ASKING, valor);
     return;
   }
-  if (ASKING) {
-    turn("yo", "Vos", `<p>${escaped(dicho)}</p>`);
-    turn("el", "Asistente",
-      `<p>No reconocí eso como ${escaped(ASKING)}. ${escaped(OPTIONS[ASKING].pregunta)}</p>
-       <div class="opciones">${OPTIONS[ASKING].valores.map((v) =>
-         `<button type="button" class="suave" data-valor="${escaped(v)}">${escaped(v)}</button>`).join("")}
-       </div><p class="regla">O contame otra situación y arrancamos de nuevo.</p>`,
-      "pedir_dato").querySelectorAll("button").forEach((b) =>
-        b.addEventListener("click", () => supply(ASKING, b.dataset.valor)));
-    return;
-  }
-
+  // **Y cualquier otra cosa es un caso nuevo** (`#83`). Antes había acá
+  // una burbuja que decía «No reconocí eso como escalafón» y ofrecía «O
+  // contame otra situación y arrancamos de nuevo» — y ese camino no
+  // existía: `send()` quedaba detrás de este `if`, así que las únicas
+  // salidas eran clickear un botón o recargar, y recargar pierde el caso
+  // porque vive en memoria. La frase prometía y el código no cumplía.
+  //
+  // No se pierde el atajo: los dos botones los dibuja `render()` en la
+  // repregunta misma, así que siguen en pantalla arriba.
+  //
+  // `ASKING = null` en el mismo movimiento, y no sólo por prolijidad: si
+  // la repregunta quedara abierta, un valor del dominio tipeado en el
+  // turno siguiente se sumaría al caso **nuevo** con el dato que pidió
+  // el viejo.
+  ASKING = null;
   send(dicho);
 }
 
