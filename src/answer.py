@@ -105,15 +105,6 @@ NOT_CLOSE = (
     "of {floor}), so the honest answer is that this is not something the Manual "
     "and the Régimen cover"
 )
-#: Qué hojas hermanas había y cuál se eligió. Un supuesto declarado y no
-#: una elección en silencio: es lo mismo que `Ficha.answered_for` hace con
-#: el escalafón —«el supuesto bajo el que cada campo se sostiene»— sobre
-#: el otro eje, el del sujeto. El directivo se autocorrige en el acto si
-#: su caso era el otro, y no hace falta gastarle un turno preguntando.
-SIBLINGS = (
-    "answered for {title}; the same provision also grounds {others}, "
-    "which this answer is not about"
-)
 NO_ENTRY = (
     "none of the passages retrieved is in the graph, so there is nothing to walk "
     "from — the answer would be the passage's own text and no ficha"

@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from pydantic import ValidationError
 
 from agents.verifier import Checked, check, judges
-from answer import CONSIDERED, SIBLINGS, Answer, resolve
+from answer import CONSIDERED, Answer, resolve
 from kg.build import Graph
 from kg.ficha import Case, fill
 from kg.query import closure
@@ -161,12 +161,13 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
         state.trace.append(f"desambigua({len(hermanas)} hojas, el contrato rechazó la elegida)")
         return state
 
-    descartadas = sorted(t for t in hermanas if t != title)
-    state.answer = replace(
-        answer,
-        ficha=ficha,
-        notes=(*answer.notes, SIBLINGS.format(title=title, others=", ".join(descartadas))),
-    )
+    # **Y no lo anota.** Una elección limpia no es un supuesto: el
+    # Verificador aceptó una hermana y rechazó las otras con su motivo,
+    # así que la pregunta no era ambigua. Aclarar «si fuera de un hijo
+    # serían dos días» sobre una consulta que no lo preguntó es ruido —
+    # la alternativa importa cuando el sistema **no** pudo decidir, y ahí
+    # lo que corresponde es preguntar y no aclarar.
+    state.answer = replace(answer, ficha=ficha)
     state.trace.append(f"desambigua({len(hermanas)} hojas → 1)")
     return state
 

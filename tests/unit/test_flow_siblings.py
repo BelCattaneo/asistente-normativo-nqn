@@ -83,13 +83,19 @@ def test_the_chosen_sheet_becomes_the_ficha(juez):
     assert got.trace == ["desambigua(2 hojas → 1)"]
 
 
-def test_the_answer_says_which_one_it_answered_and_which_it_set_aside(juez):
-    """El supuesto declarado: el directivo se autocorrige si su caso era el otro."""
+def test_a_clean_choice_is_not_announced(juez):
+    """**Una elección limpia no es un supuesto.**
+
+    El Verificador aceptó una hermana y rechazó la otra con su motivo, así
+    que la pregunta no era ambigua. Aclarar «si fuera de un hijo serían
+    dos días» sobre una consulta que no lo preguntó es ruido: la
+    alternativa importa cuando el sistema **no** pudo decidir, y ahí lo
+    que corresponde es preguntar, no aclarar.
+    """
     juez({AGENTE})
     got = disambiguate(state(), GRAPH, ask=True)
-    assert len(got.answer.notes) == 1
-    assert AGENTE in got.answer.notes[0]
-    assert HIJOS in got.answer.notes[0]
+    assert got.answer.ficha.fields["days"].value == "Diez (10) días"
+    assert got.answer.notes == (), "una respuesta clara no arrastra la que no se preguntó"
 
 
 def test_none_accepted_leaves_the_ambiguous_ficha_alone(juez):
