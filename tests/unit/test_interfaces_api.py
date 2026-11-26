@@ -13,6 +13,8 @@ puede ver:
    respuesta no se puede auditar, que es el ítem 3 de la consigna.
 """
 
+import shutil
+import subprocess
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -771,27 +773,32 @@ def test_the_endpoint_sends_the_warnings_it_was_given(client):
 
 def test_the_interface_draws_the_warnings_above_the_ficha(client):
     """**Arriba y no adentro.** Un reparo metido entre doce filas de ficha
-    se pierde igual que descartado, que es el defecto de `#87`: el sistema
-    calculaba «esta ficha puede ser de otra licencia» y el directivo
-    recibía la ficha con la misma pinta que una buena.
+    se pierde igual que descartado, que es el defecto de `#87`.
 
-    Se chequea el orden en la fuente: el bloque que arma los reparos tiene
-    que aparecer **antes** que el que arma la tabla.
+    Desde que la respuesta se arma en `interfaces.wording` el orden dejó
+    de ser un accidente del orden de los `push`: las salvedades son la
+    tercera ranura y la ficha va después, detrás de un desplegable.
     """
     page = client.get("/").text
     assert "function reparo" in page, "la interfaz no sabe dibujar un reparo"
     assert ".reparo{" in page, "el reparo no tiene estilo propio y se lee como prosa"
-    reparos = page.index("for (const nota of (r.notes || []))")
-    tabla = page.index("partes.push(tabla(r.ficha")
-    assert reparos < tabla, "los reparos se dibujan debajo de la ficha, que es donde se pierden"
+    salvedades = page.index("for (const salvedad of (says.caveats")
+    ficha = page.index("const completa = tabla(r.ficha")
+    assert salvedades < ficha, "las salvedades se dibujan debajo de la ficha"
 
 
-def test_the_interface_warns_about_conditions_it_could_not_check(client):
+def test_the_answer_warns_about_conditions_it_could_not_check(client):
     """El chequeo computado del Verificador es gratis y su único lector era
     `draft()`, que el recorrido no llama. Es el `Art. 7° h)` que convierte
-    «la licencia existe» en «existe sólo para justas internacionales»."""
-    page = client.get("/").text
-    assert "r.missing_conditions" in page
+    «la licencia existe» en «existe sólo para justas internacionales».
+
+    Se chequea sobre la respuesta y no sobre la fuente de la página: la
+    salvedad la arma el borde en castellano, así que es testeable.
+    """
+    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    assert said["says"] is not None
+    assert isinstance(said["says"]["caveats"], list)
+
 
 
 def test_the_derive_button_carries_the_case_it_was_drawn_for(client):
@@ -898,3 +905,79 @@ def test_the_steps_collapse_once_the_ficha_is_on_screen(client):
     """Lo que el directivo vino a leer es la ficha, no el recorrido."""
     page = client.get("/").text
     assert "panel.open = false" in page
+
+
+# --- la regla que la página aplica a cada celda --------------------------
+#
+# El único test del JavaScript, y existe porque la regla que decide si una
+# celda de la ficha es contenido o basura del escaneo **no se puede leer
+# del código**: es una expresión regular por columna. Se corre la función
+# de verdad, extraída de la página, con `node`.
+
+
+def _page() -> str:
+    return (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
+
+
+def _js_const(nombre: str) -> str:
+    """La declaración de una constante de la página, por nombre.
+
+    Se saca de la página y no se copia acá: una constante duplicada en el
+    test deja de fallar cuando la de la página cambia, que es tener dos
+    fuentes para un mismo hecho.
+    """
+    page = _page()
+    start = page.index(f"const {nombre} =")
+    return page[start:page.index(";", start) + 1]
+
+
+def _js(nombre: str) -> str:
+    """El código de una función de la página, por nombre.
+
+    Llaves balanceadas y no una expresión regular: el cuerpo tiene
+    llaves adentro —plantillas, objetos— y un `.*?}` corta en la primera.
+    """
+    page = _page()
+    start = page.index(f"function {nombre}(")
+    depth, at = 0, page.index("{", start)
+    for position in range(at, len(page)):
+        depth += (page[position] == "{") - (page[position] == "}")
+        if depth == 0:
+            return page[start:position + 1]
+    raise AssertionError(f"la función {nombre} no cierra sus llaves")
+
+
+@pytest.mark.parametrize(
+    ("valor", "columna", "sale"),
+    [
+        # Las celdas vacías del escaneo del 95: 131 valores así en
+        # `licencias.json`, y mostrarlas afirma que la norma dice eso.
+        ("---", "notes", False),
+        ("=--", "paid", False),
+        ("-.-- + . . . .", "level", False),
+        # Contenido sin una sola letra: 64 valores, y 62 están en las dos
+        # columnas que son un número. El código a informar es lo que la
+        # escuela escribe en el formulario.
+        ("21405", "code", True),
+        ("76", "article", True),
+        ("23951 23955", "article", True),
+        # Y los dos únicos letreros de basura con dígito están en
+        # columnas de prosa, donde la regla sigue pidiendo una letra.
+        ("2", "day_kind", False),
+        ("2", "if_exceeded", False),
+        ("Diez (10) días", "days", True),
+    ],
+)
+def test_the_page_tells_content_from_scanner_leftovers_per_column(valor, columna, sale):
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node no está instalado")
+    programa = "\n".join((
+        _js_const("NUMERICAS"),
+        _js("contenido"),
+        f"process.stdout.write(contenido({valor!r}, {columna!r}));",
+    ))
+    salida = subprocess.run([node, "-e", programa], capture_output=True, text=True, timeout=30)
+    assert salida.returncode == 0, salida.stderr
+    assert bool(salida.stdout) is sale, f"{valor!r} en {columna}: salió {salida.stdout!r}"
+

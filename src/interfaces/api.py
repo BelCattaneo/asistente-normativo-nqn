@@ -37,10 +37,11 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
-from answer import NO_SHEET_REACHED, SIBLINGS, SUBSTITUTED
+from answer import NO_SHEET_REACHED, SUBSTITUTED
 from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
-from interfaces.steps import Step, steps_of
+from interfaces.steps import Step, cited, steps_of
+from interfaces.wording import Wording, wording
 from kg.build import Graph, ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from kg.query import closure
@@ -97,12 +98,6 @@ _WARNINGS = {
 }
 #: `SUBSTITUTED` se formatea con dos nodos, así que no se puede buscar por
 #: igualdad. Se lo reconoce por su forma, igual que a `DISAGREE`.
-#: `SIBLINGS` se formatea con dos títulos, así que tampoco se puede
-#: buscar por igualdad.
-_SIBLINGS = re.compile(
-    re.escape(SIBLINGS).replace(r"\{title\}", r"(.+?)").replace(r"\{others\}", r"(.+)")
-)
-
 _SUBSTITUTED = re.compile(
     re.escape(SUBSTITUTED).replace(r"\{found\}", r".+").replace(r"\{entry\}", r".+")
 )
@@ -119,10 +114,6 @@ def warning_in_spanish(note: str) -> str:
         return directo
     if _SUBSTITUTED.fullmatch(note):
         return _WARNINGS[SUBSTITUTED]
-    if hallado := _SIBLINGS.fullmatch(note):
-        elegida, otras = hallado.group(1), hallado.group(2)
-        return (f"**Respondido para «{elegida}».** El mismo artículo también funda "
-                f"«{otras}»: si tu caso es ése, la respuesta es otra.")
     return note
 
 
@@ -205,6 +196,26 @@ class Reply(BaseModel):
     #: llega al directivo, y el borde lo etiqueta en vez de hacerlo pasar
     #: por prosa del sistema.
     steps: tuple[Step, ...] = Field(default=(), description="qué hizo, paso a paso")
+    #: Cada nodo del soporte de la ficha, con la cita que el grafo le
+    #: tiene (`#103`). `Supported.support` guarda **nombres de nodo** y
+    #: tiene que seguir guardándolos —*«a citation can be written from a
+    #: node; a node cannot be written from a citation»*, `kg/ficha.py:117-123`,
+    #: y es lo que el Verificador chequea contra el grafo—. Así que la
+    #: cita viaja **al lado** y se resuelve en el borde, igual que los
+    #: motivos y los reparos.
+    cited: dict[str, str] = Field(
+        default_factory=dict, description="nodo del soporte → cómo se cita"
+    )
+    #: Cómo se llama la licencia que se contestó, para poder nombrarla en
+    #: una frase. Vacío cuando la ficha se apoya en más de una hoja: ahí
+    #: no hay **una** licencia que nombrar, y decir la primera sería
+    #: elegir en silencio lo que `flow.disambiguate` no pudo resolver.
+    licence: str = Field(default="", description="el título de la hoja que contestó")
+    #: **La respuesta en sus cuatro ranuras**, armada en un solo lugar
+    #: para las cinco formas en que el sistema puede contestar. Ver
+    #: `interfaces.wording`: qué, de dónde, bajo qué supuesto, y qué
+    #: hacer. La interfaz la dibuja y no la decide.
+    says: Wording | None = Field(default=None, description="la respuesta, en cuatro ranuras")
     #: **Los reparos, que son lo contrario de depuración.** `resolve`
     #: detecta cuándo la ficha no es de la provisión que la pregunta
     #: matcheó y lo escribe; hasta `#87` eso no salía de la API y el
@@ -293,6 +304,39 @@ class Service:
     #: lado**: cruzar el borde pide configurar un destino, y un destino
     #: por omisión sería mandar sin que nadie lo haya pedido.
     outbox: Outbox | None = None
+
+
+def _licence_of(graph: Graph, state) -> str:  # noqa: ANN001 — graphs.flow.State
+    """El título de la hoja que la ficha contestó, si es una sola."""
+    ficha = state.answer.ficha if state.answer else None
+    if not ficha:
+        return ""
+    titulos = {
+        graph.nodes[node]["title"]
+        for node in ficha.supports
+        if node.startswith("sheet:") and graph.nodes.get(node, {}).get("title")
+    }
+    return titulos.pop() if len(titulos) == 1 else ""
+
+
+def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow.State
+    """Las cuatro ranuras, con las citas del grafo y los reparos traducidos."""
+    answer, verdict = state.answer, state.verdict
+    ficha = answer.ficha if answer else None
+    dias = ficha.fields["days"].support if ficha and "days" in ficha.fields else ()
+    reparos = tuple(warning_in_spanish(n) for n in (answer.notes if answer else ()))
+    if state.checked and state.checked.missing_conditions:
+        reparos = (*reparos, "Esta licencia tiene condiciones que no pude verificar: "
+                             "el Manual la concede y hay artículos que la condicionan "
+                             "que no entraron en lo que leí.")
+    return wording(
+        ficha,
+        verdict.outcome,
+        verdict.because,
+        licence=_licence_of(graph, state),
+        cites=tuple(cited(graph, n) for n in dias if n.startswith("provision:")),
+        caveats=reparos,
+    )
 
 
 def create_app(service: Service) -> FastAPI:
@@ -395,6 +439,13 @@ def create_app(service: Service) -> FastAPI:
             if state.answer else (),
             missing_conditions=state.checked.missing_conditions if state.checked else (),
             steps=steps_of(service.graph, state),
+            licence=_licence_of(service.graph, state),
+            says=_wording_of(service.graph, state),
+            cited={
+                node: cited(service.graph, node)
+                for node in (state.answer.ficha.supports if state.answer and state.answer.ficha
+                             else ())
+            },
         )
 
     @app.post(

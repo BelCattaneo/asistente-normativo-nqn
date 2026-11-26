@@ -145,6 +145,20 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
      propósito — son siete líneas que dicen siete cosas distintas, no doce
      diciendo la misma (`#78`) — y se colapsa cuando llega la respuesta,
      porque lo que el directivo vino a leer es la ficha y no el recorrido. */
+  .respuesta{font-size:17.5px; line-height:1.55; margin:8px 0 10px; color:var(--ink)}
+  .respuesta strong{color:var(--navy)}
+  .fuente{margin:0 0 4px}
+  /* La cita, como etiqueta y no como prosa: es de dónde sale la
+     respuesta, y se mira una vez. */
+  .etiqueta{display:inline-block; background:var(--accent-soft); color:var(--navy);
+            border:1px solid #d6e6cc; border-radius:999px; padding:3px 11px;
+            font-size:12.5px; margin:2px 4px 2px 0}
+  .ficha{margin:10px 0 0}
+  .papeles{margin:2px 0 0; padding-left:20px}
+  .papeles li{padding:1px 0}
+  .papeles-t{margin:10px 0 0}
+  .ficha summary{cursor:pointer; color:var(--muted); font-size:14px}
+  .unapie{display:block; margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line)}
   .pasos{margin:4px 0 2px; font-size:13px}
   .pasos summary{cursor:pointer; color:var(--muted); outline-offset:3px}
   .paso{display:flex; gap:9px; padding:3px 0; opacity:0;
@@ -294,23 +308,104 @@ function esperar(texto) {
   return `<p class="regla esperando">${escapar(texto)}<i></i><i></i><i></i></p>`;
 }
 
-function tabla(ficha, razones) {
+//: Las dos columnas cuyo contenido **es** un número. Medido sobre
+//: `licencias.json`: 64 valores no tienen ni una letra y son contenido
+//: real —`21405`, `76`, `23951 23955`— y 62 de los 64 están en estas
+//: dos. El código a informar es lo que la escuela escribe en el
+//: formulario, así que esconderlo por no tener letras es peor que el
+//: ruido que la regla evita.
+const NUMERICAS = new Set(["code", "article"]);
+
+//: Un valor que no tiene **ni una letra** es basura del escaneo, no una
+//: respuesta: el Manual es de 1995 y sus celdas vacías vuelven como
+//: `---`, `=--`, `.-.-` o `6%"g`, y hay 131 así. En las columnas de
+//: número alcanza con que tenga un dígito, que es lo que las separa de
+//: esas celdas: los dos únicos letreros de basura con dígito
+//: —`day_kind: "2"` y `if_exceeded: "2"`— están en columnas de prosa y
+//: siguen escondidos.
+function contenido(valor, col) {
+  const texto = String(valor ?? "");
+  const sirve = NUMERICAS.has(col) ? /[\p{L}\p{N}]/u : /\p{L}/u;
+  return sirve.test(texto) ? texto.trim() : "";
+}
+
+//: `Form. N* 003` es el grado del escaneo del 95 comiéndose el símbolo:
+//: `build.py:522-531` tiene medida la familia entera —el grado vuelve
+//: como `*`, `%`, `?`, `”` o nada—. Se normaliza **sólo** después de `N`
+//: y nada más: tocar el `%` rompería «100%», que es un valor real de la
+//: columna de haberes.
+function sinOcr(texto) {
+  return String(texto ?? "").replace(/\bN\s*[*”"]/g, "N°");
+}
+
+//: La documentación es una lista y el Manual la escribe con guiones en
+//: una sola celda. Mostrarla en una línea obliga a leerla dos veces.
+function papeles(valor) {
+  const partes = sinOcr(valor).split(/\s+-\s+|^-\s*/).map((x) => x.trim()).filter(Boolean);
+  return partes.length > 1
+    ? `<ul class="papeles">${partes.map((x) => `<li>${escapar(x)}</li>`).join("")}</ul>`
+    : `<p>${escapar(partes[0] || "")}</p>`;
+}
+
+//: **La respuesta, dibujada y no decidida.** Las cuatro ranuras las arma
+//: `interfaces.wording` en el borde, donde se pueden testear: qué, de
+//: dónde, bajo qué supuesto y qué hacer. Acá sólo se pintan, siempre en
+//: el mismo orden y para las cinco formas de contestar, porque un
+//: formato por forma es un formato que hay que aprender cinco veces.
+function respuesta(says) {
+  if (!says) return "";
+  const partes = [`<p class="respuesta">${escapar(says.says)}</p>`];
+  if ((says.cites || []).length) {
+    partes.push(`<p class="fuente">${says.cites.map((c) =>
+      `<span class="etiqueta">${escapar(c)}</span>`).join(" ")}</p>`);
+  }
+  for (const salvedad of (says.caveats || [])) partes.push(reparo(salvedad));
+  if ((says.needs || []).length) {
+    partes.push(`<p class="papeles-t">La documentación necesaria es:</p>` +
+      `<ul class="papeles">${says.needs.map((x) =>
+        `<li>${escapar(x)}</li>`).join("")}</ul>`);
+  }
+  if (says.next) partes.push(`<p class="regla">${escapar(says.next)}</p>`);
+  return partes.join("");
+}
+
+//: Las citas de un soporte, resueltas contra el grafo. `cited` viene del
+//: borde: `support` guarda nombres de nodo porque es lo que el
+//: Verificador chequea, y el identificador no es una cita (`#103`).
+function citas(support, cited) {
+  return (support || []).map((n) => (cited || {})[n] || n);
+}
+
+function tabla(ficha, razones, cited) {
   const unico = vaciaYRepetida(ficha, razones);
   if (unico) return `<p class="vacio">${escapar(unico)}</p>`;
+
+  // **El soporte, una vez y no doce.** Cuando todas las columnas se
+  // apoyan en lo mismo —que es lo normal, porque salen de la misma
+  // hoja— repetirlo por fila ocupa más pantalla que las respuestas y
+  // entierra la que el directivo vino a buscar.
+  const contestadas = Object.values(ficha.fields || {});
+  const soportes = new Set(contestadas.map((c) => citas(c.support, cited).join(" · ")));
+  const comun = soportes.size === 1 ? [...soportes][0] : null;
+
   const filas = [];
   for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
     const campo = ficha.fields[col];
     const porque = razones[col];
     if (campo) {
-      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(campo.value)}
-        <span class="cita">según ${campo.support.map(escapar).join(" · ")}</span></td></tr>`);
+      const valor = contenido(campo.value, col);
+      if (!valor) continue;
+      const cita = comun ? "" :
+        `<span class="cita">según ${escapar(citas(campo.support, cited).join(" · "))}</span>`;
+      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(valor)}${cita}</td></tr>`);
     } else if (porque !== undefined) {
       filas.push(`<tr><td class="col">${escapar(etiqueta)}</td>
         <td class="vacio">${escapar(porque)}</td></tr>`);
     }
   }
+  const pie = comun ? `<p class="cita unapie">Todo según ${escapar(comun)}</p>` : "";
   return `<table><thead><tr><th>Columna</th><th>Lo que dice la normativa</th></tr></thead>
-    <tbody>${filas.join("")}</tbody></table>`;
+    <tbody>${filas.join("")}</tbody></table>${pie}`;
 }
 
 //: Lo que de verdad cambia, en una línea. Elige **una** columna y no las
@@ -351,38 +446,22 @@ function contesta(r) {
   // doce filas —ocho de ellas «no coinciden»— para después contestar una
   // pregunta de dos opciones. La ficha es la respuesta, y todavía no hay.
   const pregunta = r.decision === "pedir_dato";
-  const partes = [`<p><strong>${escapar(TITULOS[r.decision] || r.decision)}</strong></p>`];
-  if (!pregunta) partes.push(`<p>${escapar(r.reason)}</p>`);
-
-  // **Los reparos van ARRIBA de la ficha y no adentro.** Hasta #87 el
-  // sistema calculaba «esta ficha puede ser de otra licencia», lo medía
-  // —§M17: desde la provisión encontrada acierta 25 de 26; desde una
-  // sustituta, 5 de 7— y lo descartaba en el borde. El directivo recibía
-  // la ficha equivocada con la misma pinta que una buena. Abajo de doce
-  // filas se pierde igual que descartado.
-  if (!pregunta) {
-    for (const nota of (r.notes || [])) partes.push(reparo(nota));
-    if ((r.missing_conditions || []).length) {
-      partes.push(reparo("**Esta licencia tiene condiciones que no pude verificar.** " +
-        "El Manual la concede, y hay artículos que la condicionan que no entraron en lo " +
-        "que leí — conviene mirarlos antes de resolver."));
-    }
-  }
+  const texto = respuesta(r.says);
+  const partes = texto ? [texto]
+    : [`<p><strong>${escapar(TITULOS[r.decision] || r.decision)}</strong></p>`];
 
   if (r.ficha && !pregunta) {
-    partes.push(tabla(r.ficha, r.reasons || {}));
-    if (r.ficha.answered_for) {
-      partes.push(`<p class="regla">Vale para el escalafón
-        <strong>${escapar(r.ficha.answered_for)}</strong>, que es el supuesto bajo el que
-        cada campo se sostiene.</p>`);
-    }
+    // La ficha entera **si el directivo la pide**, que es lo que el plan
+    // dice: «respuesta fundada primero; la ficha solo si la pide».
+    const completa = tabla(r.ficha, r.reasons || {}, r.cited);
+    partes.push(texto
+      ? `<details class="ficha"><summary>Ver la ficha completa</summary>${completa}</details>`
+      : completa);
   }
   if (r.entry && !pregunta) {
-    partes.push(`<details><summary>De dónde sale</summary><div class="rastro">entró por ${
-      escapar(r.entry)}\nrecorrido: ${r.trace.map(escapar).join(" → ")}\n${
+    partes.push(`<details><summary>De dónde sale</summary><div class="rastro">${
       escapar(r.seal)}</div></details>`);
   }
-  if (!pregunta) partes.push(`<p class="regla">regla: ${escapar(r.rule)}</p>`);
 
   const fila = turno("el", "Asistente", partes.join(""), r.decision);
   const burbuja = fila.querySelector(".burbuja");

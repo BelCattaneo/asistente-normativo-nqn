@@ -1,0 +1,126 @@
+"""Tests del formato de respuesta: las mismas cuatro ranuras en las cinco formas.
+
+Lo que fijan es que ninguna forma invente una respuesta que no tiene y
+que ninguna esconda lo que falta: las dos son la misma regla mirada desde
+los dos lados.
+"""
+
+import pytest
+
+from interfaces.wording import clean, wording
+from kg.ficha import Case, Ficha, Supported
+from policies.gate import Outcome
+
+CASO = Case(asked="una docente se casa", escalafon="Docente")
+
+
+def ficha(**campos) -> Ficha:
+    todos = {"article", "code", "level", "status", "regulation", "days", "day_kind",
+             "seniority", "if_exceeded", "supported_by", "paid", "notes"}
+    return Ficha(
+        case=CASO,
+        licence="provision:ANEXO_II:6:g",
+        answered_for="Docente",
+        fields={k: Supported(value=v, support=("sheet:M:1:0",)) for k, v in campos.items()},
+        unanswered=dict.fromkeys(todos - set(campos), "las hojas del Manual la dejan en blanco"),
+    )
+
+
+def test_a_full_answer_carries_the_number_with_its_unit_and_its_pay():
+    """«Diez días» solo es ambiguo: ni hábiles ni corridos, ni con ni sin sueldo."""
+    dicho = wording(
+        ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo",
+              seniority="Sin requisito"),
+        Outcome.EMIT, "cada campo lleva su artículo",
+        licence="LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
+    )
+    assert dicho.says == ("La licencia por matrimonio del agente, para el escalafón docente y "
+                          "sin requisito de antigüedad, es de diez (10) días hábiles con sueldo.")
+    assert dicho.caveats == ()
+    assert dicho.next == ""
+
+
+def test_the_sentence_stays_under_thirty_words():
+    """La *Guía SAIJ de lenguaje claro*: un concepto por oración, menos de 30 palabras."""
+    dicho = wording(
+        ficha(days="Noventa (90) días", day_kind="Corridos", paid="Con sueldo",
+              seniority="Diez (10) meses continuos o discontinuos"),
+        Outcome.EMIT, "x", licence="LICENCIA POR MATERNIDAD",
+    )
+    assert len(dicho.says.split()) < 30, dicho.says
+
+
+def test_what_the_manual_does_not_say_is_said_in_words():
+    """Una columna vacía no se muestra vacía: se dice que falta."""
+    dicho = wording(ficha(days="Dos (2) días"), Outcome.EMIT, "x", licence="LICENCIA X")
+    assert "El Manual no dice si los días son hábiles o corridos." in dicho.caveats
+    assert "El Manual no dice si es con o sin sueldo." in dicho.caveats
+    assert dicho.next == "Conviene confirmarlo antes de firmar."
+
+
+def test_a_question_does_not_pretend_to_be_an_answer():
+    dicho = wording(None, Outcome.ASK, "sin ese dato no se puede determinar qué artículo aplica",
+                    caveats=("La antigüedad cambia según el escalafón.",))
+    assert dicho.says == "Para contestar esto necesito un dato más."
+    assert dicho.cites == ()
+    assert "Decime ese dato" in dicho.next
+
+
+def test_with_no_number_the_reason_is_the_answer_and_not_a_fake_one():
+    """No hay días que dar: la oración dice qué pasó, con el motivo que la
+    política ya redactó para el directivo."""
+    dicho = wording(None, Outcome.REFER,
+                    "ninguna hoja del Manual documenta esto",
+                    cites=("Decreto 1.429/73 ANEXO II · Art. 14°",))
+    assert dicho.says == "Ninguna hoja del Manual documenta esto."
+    assert dicho.cites == ("Decreto 1.429/73 ANEXO II · Art. 14°",)
+    assert "Dirección de Personal" in dicho.next
+
+
+def test_the_documentation_comes_out_as_a_list():
+    dicho = wording(
+        ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo",
+              supported_by="- Solicitud de licencia Form. N* 003 - Copia del acta"),
+        Outcome.EMIT, "x", licence="LICENCIA X",
+    )
+    assert dicho.needs == ("Solicitud de licencia Form. N° 003", "Copia del acta")
+
+
+@pytest.mark.parametrize("basura", ["---", "=--", ".-.-", "", "   ", "6%"])
+def test_the_scanner_leftovers_are_not_content(basura):
+    assert clean(basura) == ""
+
+
+def test_the_degree_sign_is_restored_only_after_an_n():
+    """Tocar el `%` rompería «100%», que es un valor real de la columna de haberes."""
+    assert clean("Form. N* 003") == "Form. N° 003"
+    assert clean("100% del sueldo") == "100% del sueldo"
+
+
+def test_a_licence_with_no_name_does_not_get_one_invented():
+    dicho = wording(ficha(days="Dos (2) días", day_kind="Hábiles", paid="Con sueldo"),
+                    Outcome.EMIT, "x", licence="")
+    assert dicho.says.startswith("Lo que corresponde")
+
+
+def test_the_answer_sentence_only_exists_when_the_policy_decided_to_answer():
+    """Medido corriendo la app: «una portera se casa» entra por el inciso
+
+    del fallecimiento, la ficha sale con sus 12 columnas, el Verificador
+    dice que no contesta lo preguntado y la política se abstiene — y esto
+    redactaba igual «es de dos (2) días hábiles con sueldo». Decir el
+    contenido de una respuesta que el sistema decidió no dar es la falla
+    que el proyecto más teme, con la cara de una respuesta correcta.
+    """
+    dicho = wording(
+        ficha(days="Dos (2) días", day_kind="Hábiles", paid="Con sueldo",
+              seniority="Sin requisito", supported_by="Acta de defunción"),
+        Outcome.REFER,
+        "la ficha encontrada es de otra licencia que la que se preguntó",
+        licence="LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES",
+    )
+    assert "dos (2) días" not in dicho.says
+    assert dicho.says == "La ficha encontrada es de otra licencia que la que se preguntó."
+    assert dicho.needs == (), "ni la documentación de una licencia que no se afirma"
+    assert dicho.next == "Conviene derivarlo a Dirección de Personal."
+

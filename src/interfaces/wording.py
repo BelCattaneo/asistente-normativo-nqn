@@ -1,0 +1,173 @@
+"""Cómo se dice una respuesta, en las mismas cuatro ranuras siempre.
+
+El sistema puede contestar de cinco formas —contesta, contesta a medias,
+pregunta, no contesta pero sabe algo, no contesta— y hasta acá cada una
+se dibujaba distinto en la interfaz. Un formato por forma es un formato
+que el lector tiene que aprender cinco veces.
+
+**Las cuatro ranuras, siempre en el mismo orden:**
+
+1. `says` — qué. Una oración completa, siempre. Dice la respuesta o dice
+   explícitamente que no la hay.
+2. `cites` — de dónde. Las citas del grafo, para mostrar como etiquetas.
+   Vacío cuando no hay contenido normativo que citar.
+3. `caveats` — bajo qué supuesto vale, o qué no se pudo verificar. Sólo
+   cuando existe.
+4. `next` — la acción siguiente, una sola.
+
+**Y las reglas que matan la ambigüedad**, cada una con el defecto que
+evita, medido en este corpus:
+
+* **Un número nunca viaja solo.** «Diez días» no dice si son hábiles o
+  corridos ni si son con sueldo, y las dos cosas cambian la licencia.
+* **Lo que falta se dice en palabras.** Las celdas vacías del escaneo del
+  95 vuelven como `---`, `=--` o `6%"g`; mostrarlas es afirmar que la
+  norma dice eso.
+* **Ningún identificador de nodo** (`#103`).
+* **Todo supuesto va en el texto**, porque si no el directivo no sabe de
+  qué depende la respuesta.
+
+La redacción sigue la *Guía SAIJ de lenguaje claro* —un solo concepto por
+oración, sujeto + verbo + complementos, menos de treinta palabras— y su
+criterio de que entender tiene que hacer **posible actuar**, que es la
+razón de que la cuarta ranura exista.
+"""
+
+from __future__ import annotations
+
+import re
+
+from pydantic import BaseModel, Field
+
+from kg.ficha import LICENCE_FIELDS, Ficha
+from policies.gate import Outcome
+
+#: `Form. N* 003` es el grado que el escaneo se comió. La familia entera
+#: está medida en `kg/build.py:522-531`: vuelve como `*`, `%`, `?`, `”` o
+#: nada. Se normaliza **sólo** después de `N`, porque tocar el `%` rompe
+#: «100%», que es un valor real de la columna de haberes.
+_GRADO = re.compile(r"\bN\s*[*”\"]")
+
+
+def clean(value: str | None) -> str:
+    """El valor, o vacío si el escaneo no dejó nada legible.
+
+    **Una letra**, y no un carácter de palabra: las celdas vacías del
+    escaneo del 95 vuelven como `---`, `=--` o `.-.-` —131 así en
+    `licencias.json`— y las cinco columnas que esta redacción lee son de
+    prosa, donde un valor sin ninguna letra no es una respuesta.
+
+    No vale para las doce columnas de la ficha: `code` y `article` son un
+    número y `21405` es el código que la escuela escribe en el
+    formulario. Esa distinción la hace la página, que es la que dibuja
+    las doce (`index.html`, `NUMERICAS`).
+
+    Una sola condición: `any(isalpha)` ya implica que haya un carácter de
+    palabra, así que el `\w` que estaba antes no podía fallar cuando ésta
+    pasaba — dos guardas para un hecho, y ninguna matable.
+    """
+    text = _GRADO.sub("N°", str(value or "")).strip()
+    return text if any(c.isalpha() for c in text) else ""
+
+
+class Wording(BaseModel):
+    """La respuesta en sus cuatro ranuras, lista para dibujar."""
+
+    model_config = {"frozen": True}
+
+    says: str = Field(description="qué: una oración completa, siempre")
+    cites: tuple[str, ...] = Field(default=(), description="de dónde, como etiquetas")
+    caveats: tuple[str, ...] = Field(default=(), description="bajo qué supuesto, o qué falta")
+    needs: tuple[str, ...] = Field(default=(), description="la documentación, si la hay")
+    next: str = Field(default="", description="la acción siguiente, una sola")
+
+
+def _phrase(title: str) -> str:
+    """El título del Manual, dicho dentro de una oración.
+
+    Viene en mayúsculas y repite el goce de haberes entre paréntesis, que
+    la oración ya dice.
+    """
+    return re.sub(r"\s*\([^)]*\)\s*$", "", title or "").lower().strip()
+
+
+def _sentence(reason: str) -> str:
+    """El motivo de la política, dicho como oración.
+
+    Las once reglas lo escriben como una cláusula —«la ficha encontrada es
+    de otra licencia que la que se preguntó»— porque se leen detrás de un
+    «no contesto porque…». Acá es la primera ranura y ocupa el lugar de la
+    respuesta, así que lleva mayúscula y punto: la ranura promete una
+    oración completa siempre, y media oración donde se espera una
+    respuesta se lee como una respuesta cortada.
+    """
+    text = reason[:1].upper() + reason[1:]
+    return text if text.endswith((".", "!", "?")) else f"{text}."
+
+
+def wording(
+    ficha: Ficha | None,
+    outcome: Outcome,
+    reason: str,
+    licence: str = "",
+    cites: tuple[str, ...] = (),
+    caveats: tuple[str, ...] = (),
+) -> Wording:
+    """Las cuatro ranuras para lo que el sistema haya podido resolver."""
+    fields = {name: clean(ficha.fields[name].value)
+              for name in LICENCE_FIELDS if ficha and name in ficha.fields}
+    days = fields.get("days", "")
+
+    if outcome is Outcome.ASK:
+        return Wording(
+            says="Para contestar esto necesito un dato más.",
+            caveats=caveats,
+            next="Decime ese dato y lo resuelvo.",
+        )
+
+    if outcome is not Outcome.EMIT or not days:
+        # Nada que afirmar: o la política no decidió contestar, o no hay
+        # número que dar. La oración dice qué pasó y no se disfraza de
+        # respuesta — el motivo de la política ya está redactado para el
+        # directivo y es lo único que hay.
+        #
+        # El veredicto manda **por encima de la ficha**, y se midió
+        # corriendo la app: «una portera se casa» entra por el inciso del
+        # fallecimiento, la ficha sale con sus doce columnas y el
+        # Verificador dice que no contesta lo preguntado. Mirando sólo la
+        # ficha, esto redactaba «es de dos (2) días hábiles con sueldo»
+        # sobre una licencia que el sistema había decidido no afirmar.
+        return Wording(
+            says=_sentence(reason) if reason else "No puedo contestar esto.",
+            cites=cites,
+            caveats=caveats,
+            next="Conviene derivarlo a Dirección de Personal.",
+        )
+
+    sujeto = f"La {_phrase(licence)}" if licence else "Lo que corresponde"
+    bajo = []
+    if ficha and ficha.answered_for:
+        bajo.append(f"para el escalafón {ficha.answered_for.lower()}")
+    if seniority := fields.get("seniority"):
+        bajo.append("sin requisito de antigüedad" if "sin requisito" in seniority.lower()
+                    else f"con una antigüedad de {seniority.lower()}")
+    como = " ".join(x.lower() for x in (fields.get("day_kind"), fields.get("paid")) if x)
+
+    # Un solo concepto por oración, sujeto + verbo + complementos.
+    says = f"{sujeto}{', ' + ' y '.join(bajo) + ',' if bajo else ''} es de {days.lower()}"
+    says = f"{says} {como}." if como else f"{says}."
+
+    faltan = tuple(
+        f"El Manual no dice {etiqueta}."
+        for name, etiqueta in (("day_kind", "si los días son hábiles o corridos"),
+                               ("paid", "si es con o sin sueldo"))
+        if not fields.get(name)
+    )
+    return Wording(
+        says=says,
+        cites=cites,
+        caveats=(*caveats, *faltan),
+        needs=tuple(x for x in re.split(r"\s+-\s+|^-\s*", fields.get("supported_by", ""))
+                    if x.strip()),
+        next="" if not faltan else "Conviene confirmarlo antes de firmar.",
+    )
