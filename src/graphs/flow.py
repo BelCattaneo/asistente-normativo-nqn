@@ -182,7 +182,7 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
         ficha=ficha,
         verdict=decide(_evidence(
             graph, answer.case, ficha, answer.entry, close,
-            by_elimination=answer.by_elimination,
+            by_elimination=answer.by_elimination, sheets=[sheet],
         )),
     )
     state.trace.append(f"desambigua({len(hermanas)} hojas → 1)")

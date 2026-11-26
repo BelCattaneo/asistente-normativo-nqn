@@ -354,7 +354,7 @@ def resolve(
 
 def _evidence(
     graph: Graph, case: Case, ficha: Ficha, entry: str, close: float, *,
-    by_elimination: bool,
+    by_elimination: bool, sheets: list[str] | None = None,
 ) -> Evidence:
     """Lo que la política mira, leído de lo que ya se construyó.
 
@@ -396,7 +396,14 @@ def _evidence(
     # alcanzan ninguna hoja de verdad. Lo que lo evitaba era que al menos
     # una de las doce columnas siempre coincide — un supuesto que nadie
     # escribió. Leer el cierre lo vuelve cierto por construcción.
-    sheets = sorted(closure(graph, entry).of("sheet"))
+    # `sheets` se puede pasar porque **quien eligió una hermana sabe cuál
+    # es y la clausura de la entrada no**: `flow.disambiguate` se queda
+    # con una de las hojas que esta clausura alcanza, y recalcular desde
+    # la entrada devolvería `governing` de la primera de la clausura —la
+    # descartada— que es la que decide si la respuesta lleva la salvedad
+    # de vigencia. Lo encontró una revisión y no un test: el primer
+    # arreglo pasaba la ficha nueva y dejaba esta línea leyendo las dos.
+    sheets = sorted(closure(graph, entry).of("sheet")) if sheets is None else sorted(sheets)
     ruling = next(
         (graph.nodes[sheet].get("ruled_by") for sheet in sheets
          if graph.nodes[sheet].get("ruled_by")),

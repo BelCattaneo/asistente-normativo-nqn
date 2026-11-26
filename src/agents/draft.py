@@ -88,7 +88,13 @@ def draft(graph: Graph, state) -> str:  # noqa: ANN001
 
     # El reparo va **antes** de la propuesta y nunca se omite: una
     # respuesta que no lo dice afirma más de lo que sabe.
-    if verdict and not verdict.emits:
+    #
+    # `or verdict.caveat` porque desde §M41 hay un motivo que **califica**
+    # una emisión en vez de ocupar el lugar de la respuesta —la vigencia
+    # que no se pudo verificar—, y la condición anterior lo omitía en
+    # cuanto el veredicto emitía: justo lo contrario de lo que dice el
+    # comentario de arriba.
+    if verdict and (not verdict.emits or verdict.caveat):
         lines.append(f"**Reparo:** {verdict.because}.")
     if state.checked and state.checked.missing_conditions:
         lines.append(

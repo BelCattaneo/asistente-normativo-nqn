@@ -143,3 +143,33 @@ def test_no_model_is_imported_here():
         code = handle.read()
     for forbidden in ("ollama", "langchain", "urllib", "judges("):
         assert forbidden not in code.split('"""')[2], f"la respuesta no debe usar {forbidden}"
+
+
+def test_the_reason_is_not_omitted_when_it_emits_with_a_caveat_either():
+    """El comentario de `draft` dice que el reparo **nunca se omite**, y la
+
+    condición lo omitía en cuanto el veredicto emitía. Desde §M41
+    `norma_ausente` emite con su salvedad, así que la redacción en prosa
+    se quedaba sin lo único que califica lo que acaba de afirmar.
+    """
+    state = FakeState(
+        answer=FakeAnswer(FakeFicha(("sheet:M:63:0",), {"days": Field("Diez (10) días")})),
+        verdict=Verdict(
+            Outcome.EMIT, "norma_ausente", "su vigencia no se puede verificar", Evidence(),
+            caveat=True,
+        ),
+    )
+    said = draft(GRAPH, state)
+    assert "**Reparo:**" in said and "vigencia no se puede verificar" in said
+
+
+def test_an_emission_with_nothing_to_qualify_carries_no_reason():
+    """`completa` dice «cada campo resuelto lleva el artículo que lo
+    sostiene», que es cierto y no es un reparo: ponerlo enseña a
+    ignorarlos."""
+    state = FakeState(
+        answer=FakeAnswer(FakeFicha(("sheet:M:63:0",), {"days": Field("Diez (10) días")})),
+        verdict=Verdict(Outcome.EMIT, "completa", "cada campo lleva su artículo", Evidence()),
+    )
+    assert "**Reparo:**" not in draft(GRAPH, state)
+

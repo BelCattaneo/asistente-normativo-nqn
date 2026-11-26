@@ -21,10 +21,18 @@ HIJOS = "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE"
 #: El `Art. 6° g)` del Régimen, que funda las dos hojas en un solo inciso.
 NODES = {
     "provision:ANEXO_II:6:g": {"kind": "provision"},
+    # **Normas distintas a propósito**, una en el corpus y otra no: es lo
+    # que distingue decidir sobre la hoja elegida de decidir sobre la
+    # clausura entera, y sin eso las dos hojas son indistinguibles para
+    # la política.
     "sheet:M:63:0": {"kind": "sheet", "title": AGENTE, "days": "Diez (10) días",
-                     "article": "Art. 6 g", "escalafon": "Docente"},
+                     "article": "Art. 6 g", "escalafon": "Docente",
+                     "ruled_by": "norm:ley:1:-"},
     "sheet:M:64:0": {"kind": "sheet", "title": HIJOS, "days": "Dos (2) días",
-                     "article": "Art. 6 g", "escalafon": "Docente"},
+                     "article": "Art. 6 g", "escalafon": "Docente",
+                     "ruled_by": "norm:ley:2:-"},
+    "norm:ley:1:-": {"kind": "norm", "held": True},
+    "norm:ley:2:-": {"kind": "norm", "held": False},
 }
 GRAPH = Graph(NODES, (
     Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
@@ -163,4 +171,27 @@ def test_the_affinity_survives_the_recalculation(juez):
     got = disambiguate(partida, GRAPH, ask=True)
     assert got.answer.verdict.evidence.affinity == 0.5
     assert got.answer.verdict.outcome is Outcome.REFER, "y el piso sigue decidiendo"
+
+
+def test_the_evidence_comes_from_the_chosen_sheet_and_not_from_the_closure(juez):
+    """**Lo encontró una revisión, no un test.** `_evidence` lee las hojas
+
+    de la clausura de la **entrada**, que alcanza las dos hermanas; así
+    que recalcular pasándole sólo la ficha arreglaba el conteo de
+    columnas y dejaba `governing` saliendo de la primera hoja de la
+    clausura — la descartada. Y desde §M41 ese campo decide si la
+    respuesta lleva la salvedad de vigencia.
+
+    Las dos hojas de este grafo se fundan en normas distintas: la de
+    `AGENTE` está en el corpus y la de `HIJOS` no.
+    """
+    juez({HIJOS})
+    elegida_sin_norma = disambiguate(state(), GRAPH, ask=True)
+    assert elegida_sin_norma.answer.verdict.evidence.governing == "norm:ley:2:-"
+    assert not elegida_sin_norma.answer.verdict.evidence.governing_held
+
+    juez({AGENTE})
+    elegida_con_norma = disambiguate(state(), GRAPH, ask=True)
+    assert elegida_con_norma.answer.verdict.evidence.governing == "norm:ley:1:-"
+    assert elegida_con_norma.answer.verdict.evidence.governing_held
 
