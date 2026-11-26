@@ -1397,6 +1397,8 @@ def test_the_datum_fills_the_case_it_was_asked_about():
     assert [t["asking"] for t in visto["recibido"] if "asking" in t] == [None], (
         "la repregunta quedó abierta"
     )
+    assert any(t.get("quien") == "yo" and "Docente" in t.get("html", "")
+               for t in visto["recibido"]), "el turno del directivo no quedó en la charla"
 
 
 def test_an_old_button_answers_the_case_it_was_drawn_for():
@@ -1430,3 +1432,25 @@ def test_an_old_button_answers_the_case_it_was_drawn_for():
     # vacía —`{...undefined}` es `{}` en JS— y la consulta sale sin
     # `asked`.
     assert "wire(caja, CASE)" in _page(), "render dejó de pasarle el caso al cableado"
+
+
+def test_a_new_case_carries_only_what_was_typed():
+    """**La guarda que `#81` pedía, y que resultó ya estar cumplida.**
+
+    El ticket `#83` pide limpiar `CASE` junto con `ASKING` «porque si
+    queda el escalafón de la conversación anterior la siguiente contesta
+    sobre la persona equivocada y lo hace en silencio». No hacía falta:
+    `send()` arma `{ asked: dicho }` y `ask()` reemplaza el objeto
+    entero. Pero eso lo verifiqué **leyendo**, y la mutación mostró que
+    `ask({ ...CASE, asked: dicho })` pasaba la suite: la afirmación no
+    tenía quién la sostenga.
+    """
+    visto = _corre(
+        ("send",),
+        'send("una portera se casa");',
+        'CASE = { asked: "la vieja", escalafon: "Docente" };'
+        "\nfunction ask(c) { recibido.push({ resuelto: c }); }"
+        "\nconst document = { body: { classList: { remove() {} } }, querySelector: () => null };",
+    )
+    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
+    assert resueltos == [{"asked": "una portera se casa"}], resueltos
