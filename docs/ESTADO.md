@@ -2778,6 +2778,39 @@ el Verificador elige la hermana, la evidencia se recalcula desde **esa** hoja �
 diez días. El test pasó a afirmar las dos cosas, así que lo que el Verificador aporta queda medido
 en un caso concreto en vez de descrito.
 
+### M44 — El sexo del agente no es un dato preguntable, y el corpus lo demuestra
+
+**Pregunta**: `#74` dice que el escalafón no es el único discriminador y señala dos hojas
+`DEL AGENTE VARON`. ¿Hay que agregar el sexo al conjunto de datos que el sistema sabe pedir?
+
+`[m]` **No, y la medición lo cierra: esas dos hojas no tienen contraparte.**
+
+```
+[Docente ] JUSTIFICACIÓN POR NACIMIENTO DE HIJOS DEL AGENTE VARON  → contraparte: NINGUNA
+[General ] LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON       → contraparte: NINGUNA
+```
+
+No existe la hoja del mismo hecho sin «VARON», así que no hay dos candidatas entre las cuales el
+sexo decida: **el nombre de la licencia ya lo lleva**. Preguntarlo sería pedir un dato para elegir
+en un conjunto de uno. La pregunta abierta que el ticket se dejó anotada —«no sé si esto es pedir
+más datos o desambiguar entre licencias parecidas»— se resuelve del segundo lado.
+
+Y el conjunto preguntable, medido entero: `ambiguous_titles` da **6 títulos / 5 licencias** (§M43),
+todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:428-432`,
+fijo en `("escalafon",)`—. O sea que el corpus sostiene **un** dato preguntable, no varios.
+
+**Por eso `OPTIONS` no se mueve al grafo.** El ticket pedía que el conjunto saliera del grafo y no
+de una constante de la interfaz. Con un solo dato preguntable, cuyos dos valores son un `Literal`
+del contrato, el movimiento no cambiaría ninguna salida y costaría el contrato. Lo que la constante
+sí costaba es otra cosa, y eso se arregló: la página **descartaba en silencio** cualquier dato que
+el borde pidiera y ella no supiera ofrecer —`continue` y burbuja muda, «necesito un dato más» sin
+decir cuál y sin nada que tocar—. Ahora lo nombra (`unofferable`) y deja derivar, que es la única
+salida real de ese caso.
+
+`[v]` **Y el filtro de `ASKING` por `OPTIONS` se queda, que no es lo mismo que el descarte.**
+`understood` lee `OPTIONS[ASKING].valores`, así que fijar `ASKING` en un campo no declarado haría
+tirar `TypeError` en cuanto alguien tipee. Se nombra el dato y no se promete poder recibirlo.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
