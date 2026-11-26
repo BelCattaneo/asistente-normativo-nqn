@@ -1167,3 +1167,43 @@ def test_the_delivery_says_the_same_three_things(caso):
     assert detalle in dicho, dicho[:200]
     assert "[object Object]" not in dicho
 
+
+_ENTREGADO = (
+    "globalThis.fetch = async () => ({ ok: true, status: 200,"
+    " text: async () => '{\"delivered\":\"anotado en logs/derivaciones.jsonl\","
+    "\"notice\":\"El asistente no pudo resolver…\"}' });"
+)
+
+
+@pytest.mark.parametrize("caso", list(_FALLAS))
+def test_the_delivery_button_comes_back_when_the_delivery_fails(caso):
+    """`derivar()` deshabilitaba el botón al entrar y no lo rehabilitaba en
+
+    ninguna de sus dos ramas de error, así que un corte de red dejaba esa
+    derivación sin forma de reintentarla: recargar la pierde, porque el
+    caso vive en memoria (`index.html`, `CASO`).
+    """
+    guion, _, _ = _FALLAS[caso]
+    visto = _corre(
+        ("leer", "problema", "fallo", "derivar"),
+        guion + '\nawait derivar(boton, { asked: "x" });',
+    )
+    assert visto["boton"]["disabled"] is False, "no se puede reintentar"
+
+
+def test_the_delivery_button_stays_down_when_the_delivery_worked():
+    """**Y rehabilitar siempre sería peor que no rehabilitar nunca.**
+
+    `ToLedger.deliver` abre el registro en modo `a` y agrega una línea
+    (`interfaces/derivation.py:171-175`), y con webhook son dos POST: dos
+    clics son dos derivaciones de la misma consulta. Por eso el `finally`
+    no deja el botón como estaba sino que lo deja **según el resultado**,
+    que es lo que una rama nueva no puede olvidar.
+    """
+    visto = _corre(
+        ("leer", "problema", "fallo", "derivar"),
+        _ENTREGADO + '\nawait derivar(boton, { asked: "x" });',
+    )
+    assert visto["boton"]["disabled"] is True, "se podría derivar dos veces"
+    assert any("Derivado" in t.get("html", "") for t in visto["recibido"])
+

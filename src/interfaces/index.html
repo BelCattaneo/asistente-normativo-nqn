@@ -637,6 +637,16 @@ function entendido(dicho) {
 async function derivar(boton, caso) {
   boton.disabled = true;
   const fila = turno("el", "Asistente", esperar("Derivando"));
+  // **El botón vuelve según el resultado, y en un solo lugar.** Antes se
+  // deshabilitaba al entrar y no se rehabilitaba en ninguna de las dos
+  // ramas de error, así que un corte de red dejaba esa derivación sin
+  // forma de reintentarla —y recargar pierde el caso, que vive en
+  // memoria—. Rehabilitar **siempre** sería peor: `ToLedger.deliver`
+  // abre el registro en modo `a` (`interfaces/derivation.py:171-175`) y
+  // con webhook son dos POST, así que dos clics son dos derivaciones de
+  // la misma consulta. En `finally` y con la bandera porque una rama
+  // nueva mañana se olvida de las dos cosas.
+  let entregado = false;
   try {
     const respuesta = await fetch("/derive", {
       method: "POST", headers: { "Content-Type": "application/json" },
@@ -654,9 +664,12 @@ async function derivar(boton, caso) {
     turno("el", "Asistente", `<p>Derivado.</p><p class="regla">${escapar(cuerpo.delivered)}</p>
       <details open><summary>Lo que salió</summary>
       <div class="rastro">${escapar(cuerpo.notice)}</div></details>`);
+    entregado = true;
   } catch (error) {
     fila.remove();
     turno("el", "Asistente", fallo("No se pudo llegar al servidor.", error.message));
+  } finally {
+    boton.disabled = entregado;
   }
 }
 
