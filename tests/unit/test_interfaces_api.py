@@ -846,3 +846,32 @@ def test_the_interface_shows_something_that_moves_while_it_waits(client):
     assert "prefers-reduced-motion" in page, (
         "una animación que no se puede desactivar es una barrera de accesibilidad"
     )
+
+
+def test_the_answer_says_what_it_did_step_by_step(client):
+    """`#80`: el recorrido se puede leer sin mirar el log del servidor.
+
+    El `trace` dice por qué nodos pasó y es para nosotros; `steps` dice qué
+    hizo cada uno y es para el directivo.
+    """
+    from interfaces.steps import STAGES
+
+    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    assert tuple(s["stage"] for s in said["steps"]) == STAGES
+    assert all(s["says"] for s in said["steps"]), "ninguna etapa llega muda"
+
+
+def test_the_step_of_the_policy_agrees_with_the_verdict_it_reports(client):
+    """Dos lugares que cuentan la misma decisión no pueden discrepar."""
+    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    paso = next(s for s in said["steps"] if s["stage"] == "politica")
+    assert said["rule"] in paso["detail"]
+    assert said["decision"].replace("_", " ") in paso["says"]
+
+
+def test_with_the_verifier_off_the_step_says_so_instead_of_implying_a_judgment(client):
+    """Un paso que no dijera nada deja al lector creyendo que el modelo opinó."""
+    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    paso = next(s for s in said["steps"] if s["stage"] == "verificador")
+    assert "no dio juicio" in paso["says"]
+    assert paso["quoted"] is False, "si no hay palabras del modelo, no se marcan como tales"

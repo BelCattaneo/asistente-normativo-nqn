@@ -1,0 +1,190 @@
+"""Qué hizo el sistema, paso a paso, dicho para que una persona lo lea.
+
+`#80` pide poder ver el razonamiento del agente. Y casi todo lo que hace
+**ya está registrado**: la afinidad y las columnas en `Evidence`, los
+pasajes y la entrada en `Answer`, el juicio y su motivo en `Checked`. Lo
+que no existía era quién lo cuenta.
+
+**Se deriva del estado final y no se observa mientras corre.** Un
+generador que cediera cada paso sería una segunda escritura del recorrido
+—dos que se pueden desincronizar, que es lo que la regla 9 cobró en
+`derived()`— y no hace falta: los pasos salen del mismo estado sobre el
+que se construyó la respuesta, así que no pueden contar otra cosa que lo
+que pasó. Lo que la interfaz hace con ellos es revelarlos de a uno.
+
+**En castellano y acá, no en el dominio.** Es el borde de nuevo, igual que
+`in_spanish` para los motivos de la ficha y `warning_in_spanish` para los
+reparos: el dominio queda en inglés y lo que el directivo lee se traduce
+en un solo lugar.
+
+**Y sin identificadores de nodo.** Un paso que dijera «entré por
+`provision:ANEXO_II:6:g`» sería `#103` otra vez, con más pasos. La cita
+del nodo la tiene el grafo; el id queda sólo cuando no hay cita, que es la
+dirección en la que esto puede fallar sin mentir.
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+
+from pydantic import BaseModel, Field
+
+from kg.build import Graph
+from policies.gate import FLOOR
+
+#: Cómo se llama cada capa del corpus cuando se la nombra en voz alta.
+#: Declaradas y no derivadas del nombre del archivo: `cosechadas` se lee
+#: solo, `epcapp` no.
+LAYERS = {
+    "regimen": "del Régimen de Licencias",
+    "estatuto": "del Estatuto del Docente",
+    "epcapp": "del EPCAPP",
+    "cosechadas": "de las normas cosechadas",
+}
+
+#: Qué hizo cada etapa, para que la interfaz pueda ponerle un ícono o un
+#: color sin parsear el texto.
+STAGES = ("corpus", "recuperacion", "grafo", "entrada", "ficha", "verificador", "politica")
+
+
+class Step(BaseModel):
+    """Un paso del recorrido, con lo que el sistema puede decir de él."""
+
+    model_config = {"frozen": True}
+
+    stage: str = Field(description="qué etapa del recorrido fue")
+    says: str = Field(description="qué hizo, en una línea y en castellano")
+    detail: str = Field(default="", description="la letra chica, cuando hay")
+    quoted: bool = Field(
+        default=False,
+        description="si el detalle son palabras del modelo y no del sistema",
+    )
+
+
+def cited(graph: Graph, node: str | None) -> str:
+    """La cita del nodo, y el identificador sólo si el grafo no tiene cita.
+
+    El `or node` importa: `form:001` y los `procedure:` no llevan cita, y
+    una cadena vacía ahí sería un paso que no dice de dónde salió.
+    """
+    if not node:
+        return ""
+    return graph.nodes.get(node, {}).get("citation") or node
+
+
+def _number(value: float) -> str:
+    """Con coma, que es como el resto de la prosa escribe los números."""
+    return f"{value:.3f}".replace(".", ",")
+
+
+def _layers(passages: tuple) -> str:
+    """«3 del Régimen · 2 de las normas cosechadas», leído de los pasajes."""
+    counted = Counter(p.record.get("corpus", "?") for p in passages)
+    return " · ".join(
+        f"{n} {LAYERS.get(layer, layer)}" for layer, n in sorted(counted.items())
+    )
+
+
+def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graphs.flow.State
+    """Los pasos del recorrido que acaba de correr, en orden.
+
+    Cada etapa dice lo que pasó **también cuando no pasó nada**: un paso
+    que se saltea en silencio deja al lector creyendo que el sistema hizo
+    algo que no hizo, que es la regla 10 en la ventana de depuración.
+    """
+    answer, checked, verdict = state.answer, state.checked, state.verdict
+    evidence = verdict.evidence if verdict else None
+    found: list[Step] = []
+
+    close = evidence.affinity if evidence else None
+    if close is None:
+        found.append(Step(
+            stage="corpus",
+            says="No se midió el parecido con el corpus.",
+            detail="Pasa cuando el recorrido terminó antes de medirlo.",
+        ))
+    elif close < FLOOR:
+        found.append(Step(
+            stage="corpus",
+            says=f"Lo más parecido del corpus da {_number(close)} y el piso es {_number(FLOOR)}.",
+            detail="Por debajo del piso no es algo que el Manual y el Régimen cubran.",
+        ))
+    else:
+        found.append(Step(
+            stage="corpus",
+            says=f"Lo más parecido del corpus da {_number(close)} · el piso es {_number(FLOOR)}.",
+            detail="Pasa el piso, así que hay algo de qué hablar.",
+        ))
+
+    if answer and answer.passages:
+        found.append(Step(
+            stage="recuperacion",
+            says=f"Recuperé {len(answer.passages)} pasajes.",
+            detail=_layers(answer.passages),
+        ))
+    else:
+        found.append(Step(
+            stage="recuperacion",
+            says="No llegué a recuperar pasajes.",
+            detail="La consulta no pasó el piso de parecido, así que no gasté la búsqueda.",
+        ))
+
+    if answer and answer.considered:
+        found.append(Step(
+            stage="grafo",
+            says=f"De esos, {len(answer.considered)} están en el grafo normativo.",
+            detail="Los demás son texto que se puede leer y desde el que no se puede caminar.",
+        ))
+    else:
+        found.append(Step(
+            stage="grafo",
+            says="Ninguno de los pasajes recuperados está en el grafo.",
+            detail="Sin un nodo de dónde partir no hay clausura que recorrer.",
+        ))
+
+    if answer and answer.entry:
+        says = f"Entré por {cited(graph, answer.entry)}."
+        detail = ""
+        if answer.found and answer.found != answer.entry:
+            detail = (f"Lo que la consulta matcheó fue {cited(graph, answer.found)}, "
+                      "que ninguna hoja del Manual funda.")
+        found.append(Step(stage="entrada", says=says, detail=detail))
+    else:
+        found.append(Step(stage="entrada", says="No encontré por dónde entrar al grafo."))
+
+    if answer and answer.ficha and evidence:
+        found.append(Step(
+            stage="ficha",
+            says=f"Llené {evidence.answered} de {evidence.expected} columnas de la ficha.",
+            detail="Cada columna contestada lleva el artículo que la sostiene.",
+        ))
+    elif answer and answer.why:
+        found.append(Step(stage="ficha", says="No pude armar la ficha.", detail=answer.why))
+    else:
+        found.append(Step(stage="ficha", says="No pude armar la ficha."))
+
+    if checked is None:
+        found.append(Step(stage="verificador", says="No llegué a consultar al verificador."))
+    elif checked.answers is None:
+        found.append(Step(
+            stage="verificador",
+            says="El verificador no dio juicio.",
+            detail=checked.because or "El modelo no está prendido o no respondió.",
+            quoted=bool(checked.because),
+        ))
+    else:
+        dijo = "sí" if checked.answers else "no"
+        found.append(Step(
+            stage="verificador",
+            says=f"Le pregunté al modelo si la ficha contesta lo que preguntaste: dijo que {dijo}.",
+            detail=checked.because or "",
+            quoted=bool(checked.because),
+        ))
+
+    if verdict:
+        found.append(Step(
+            stage="politica",
+            says=f"La política decidió: {verdict.outcome.value.replace('_', ' ')}.",
+            detail=f"Regla «{verdict.rule}»: {verdict.because}",
+        ))
+    return tuple(found)

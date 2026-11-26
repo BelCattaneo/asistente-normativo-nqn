@@ -40,6 +40,7 @@ from pydantic import BaseModel, Field
 from answer import NO_SHEET_REACHED, SUBSTITUTED
 from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
+from interfaces.steps import Step, steps_of
 from kg.build import Graph, ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from kg.query import closure
@@ -181,6 +182,19 @@ class Reply(BaseModel):
         description="qué cambia según el dato que falta, para poder justificar la pregunta",
     )
     trace: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
+    #: **Qué hizo el sistema, paso a paso** (`#80`). El `trace` dice por
+    #: qué nodos pasó y es para nosotros; esto dice qué hizo cada uno y es
+    #: para el directivo: el piso de parecido, cuántos pasajes recuperó y
+    #: de qué capas, cuántos estaban en el grafo, por dónde entró —con la
+    #: cita y no con el id—, cuántas columnas llenó, qué dijo el
+    #: verificador y con qué regla decidió la política.
+    #:
+    #: Se deriva del estado, así que no puede contar otra cosa que lo que
+    #: pasó. Y el detalle del paso del verificador lleva `quoted`, porque
+    #: son **palabras del modelo**: es el único lugar donde texto generado
+    #: llega al directivo, y el borde lo etiqueta en vez de hacerlo pasar
+    #: por prosa del sistema.
+    steps: tuple[Step, ...] = Field(default=(), description="qué hizo, paso a paso")
     #: **Los reparos, que son lo contrario de depuración.** `resolve`
     #: detecta cuándo la ficha no es de la provisión que la pregunta
     #: matcheó y lo escribe; hasta `#87` eso no salía de la API y el
@@ -370,6 +384,7 @@ def create_app(service: Service) -> FastAPI:
             notes=tuple(warning_in_spanish(n) for n in state.answer.notes)
             if state.answer else (),
             missing_conditions=state.checked.missing_conditions if state.checked else (),
+            steps=steps_of(service.graph, state),
         )
 
     @app.post(
