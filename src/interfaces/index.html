@@ -488,8 +488,7 @@ function render(r) {
       pide.valores.map((v) => `<button type="button" class="suave" data-campo="${escaped(falta)}"
         data-valor="${escaped(v)}">${escaped(v)}</button>`).join("");
     burbuja.appendChild(caja);
-    caja.querySelectorAll("button").forEach((b) =>
-      b.addEventListener("click", () => supply(b.dataset.campo, b.dataset.valor)));
+    wire(caja, CASE);
   }
 
   // Derivar solo cuando **se abstuvo**, no cuando está preguntando:
@@ -622,10 +621,24 @@ async function ask(caso) {
   }
 }
 
-function supply(campo, valor) {
+//: El dato que faltaba, sumado **al caso que lo pidió**. `CASE` es uno
+//: solo y cada consulta lo pisa, así que quien dibuja el botón decide
+//: cuál completa; el valor por omisión es el caso vigente, que es el
+//: correcto cuando el directivo tipea la respuesta en vez de clickear.
+function supply(campo, valor, caso = CASE) {
   turn("yo", "Vos", `<p>${escaped(valor)}</p>`);
   ASKING = null;
-  ask({ ...CASE, [campo]: valor });
+  ask({ ...caso, [campo]: valor });
+}
+
+//: Los botones de la repregunta, atados **al caso que tenían delante**.
+//: Es el arreglo de `#84` en el otro botón: leer `CASE` al hacer clic
+//: hacía que un botón de un turno anterior completara la consulta
+//: **posterior** con un dato elegido para otra, y en silencio. Acá el
+//: caso entra por parámetro, así que se evalúa al cablear y no después.
+function wire(caja, caso) {
+  caja.querySelectorAll("button").forEach((b) =>
+    b.addEventListener("click", () => supply(b.dataset.campo, b.dataset.valor, caso)));
 }
 
 // Qué valor del dominio dijo el directivo, o nada.

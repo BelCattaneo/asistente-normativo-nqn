@@ -1353,3 +1353,62 @@ def test_every_function_the_page_calls_is_declared_in_the_page():
     faltan = sorted(llamadas - declaradas - _DEL_NAVEGADOR - _PALABRAS)
     assert not faltan, f"la página llama a algo que no declara: {faltan}"
 
+
+def test_the_datum_fills_the_case_it_was_asked_about():
+    """El dato se suma al caso que lo pidió, no al global.
+
+    `supply()` leía `CASE`, que es uno solo y cada consulta lo pisa. Con
+    el parámetro, quien dibuja el botón decide **cuál** caso completa, y
+    el valor por omisión deja igual el camino en que el directivo tipea
+    la respuesta: ahí el caso vigente es el correcto.
+    """
+    visto = _corre(
+        ("supply",),
+        'supply("escalafon", "Docente", { asked: "la vieja" });'
+        "\nrecibido.push({ asking: ASKING });",
+        # `CASE` ya viene declarada en los dobles: acá se le pone el
+        # escenario, no se la vuelve a declarar.
+        'CASE = { asked: "la nueva" };\nlet ASKING = "escalafon";'
+        "\nfunction ask(c) { recibido.push({ resuelto: c }); }",
+    )
+    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
+    assert resueltos == [{"asked": "la vieja", "escalafon": "Docente"}], resueltos
+    # `.get()` devuelve `None` también cuando la clave no está, así que
+    # un `any(... is None)` pasaba con la repregunta abierta: lo cazó la
+    # mutación que le saca el `ASKING = null`.
+    assert [t["asking"] for t in visto["recibido"] if "asking" in t] == [None], (
+        "la repregunta quedó abierta"
+    )
+
+
+def test_an_old_button_answers_the_case_it_was_drawn_for():
+    """**El mismo defecto que `#84` arregló en Derivar, en los botones de
+
+    la repregunta.** Leían `CASE` al hacer clic, no al dibujarse: un
+    botón de un turno anterior completaba la consulta **posterior** con
+    un dato que el directivo eligió para otra, y en silencio.
+
+    Hoy no muerde porque con una repregunta pendiente no se puede
+    arrancar otro caso —es el bucle de `#83`—, y el commit que arregla
+    ese bucle lo vuelve alcanzable. Por eso la captura va primero.
+    """
+    visto = _corre(
+        ("supply", "wire"),
+        "wire(caja, CASE);"
+        '\nCASE = { asked: "la nueva" };'
+        "\nbotones[0].handlers[0]();",
+        'CASE = { asked: "la vieja" };\nlet ASKING = "escalafon";'
+        "\nfunction ask(c) { recibido.push({ resuelto: c }); }"
+        "\nconst botones = [{ dataset: { campo: 'escalafon', valor: 'Docente' }, handlers: [],"
+        "  addEventListener(ev, h) { this.handlers.push(h); } }];"
+        "\nconst caja = { querySelectorAll: () => botones };",
+    )
+    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
+    assert resueltos == [{"asked": "la vieja", "escalafon": "Docente"}], resueltos
+    # **Y que `render` le pase el caso.** Esto es un grep y lo digo: la
+    # línea vive dentro de `render`, que dibuja la ficha entera y
+    # necesitaría un DOM falso para ejecutarse. La mutación mostró que sin
+    # esta aserción `wire(caja, undefined)` pasa la suite: el caso se
+    # vacía —`{...undefined}` es `{}` en JS— y la consulta sale sin
+    # `asked`.
+    assert "wire(caja, CASE)" in _page(), "render dejó de pasarle el caso al cableado"
