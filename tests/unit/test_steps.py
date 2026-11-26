@@ -8,6 +8,8 @@ a la pantalla cuando el grafo tiene la cita.
 
 from dataclasses import dataclass, field
 
+import pytest
+
 from agents.verifier import Checked
 from interfaces.steps import STAGES, cited, steps_of
 from kg.build import Graph
@@ -233,8 +235,8 @@ def test_the_graph_step_counts_over_what_was_actually_looked_at():
         looked=30,
     )))
     recuperacion, grafo = pasos[1], pasos[2]
-    assert "30" in recuperacion.says and "1" in recuperacion.says, recuperacion.says
-    assert "De esos 30, 2" in grafo.says, grafo.says
+    assert recuperacion.says == "Miré 30 pasajes y te cito el primero."
+    assert grafo.says == "De esos 30, 2 están en el grafo normativo."
 
 
 def test_with_nothing_beyond_what_it_cites_it_does_not_invent_a_window():
@@ -252,3 +254,34 @@ def test_with_nothing_beyond_what_it_cites_it_does_not_invent_a_window():
     )))
     assert pasos[1].says == "Recuperé 2 pasajes."
     assert "De esos 2, 1 " in pasos[2].says, pasos[2].says
+
+
+@pytest.mark.parametrize(
+    ("looked", "cited", "retrieval", "graph"),
+    [
+        (30, 5, "Miré 30 pasajes y te cito los 5 primeros.",
+         "De esos 30, 1 está en el grafo normativo."),
+        (30, 1, "Miré 30 pasajes y te cito el primero.",
+         "De esos 30, 1 está en el grafo normativo."),
+        (3, 3, "Recuperé 3 pasajes.", "De esos 3, 1 está en el grafo normativo."),
+        (1, 1, "Recuperé 1 pasaje.", "De esos 1, 1 está en el grafo normativo."),
+    ],
+)
+def test_the_counts_are_said_as_a_person_would_say_them(looked, cited, retrieval, graph):
+    """«Recuperé 1 pasajes», «te cito los 1 primeros», «1 están en el
+
+    grafo». Las tres salían así y una es anterior a la ventana: con
+    `top = 5` casi nunca se ven, y «casi nunca» es exactamente cuando se
+    ven en la demo. El panel se lee en voz alta, así que se escribe como
+    se dice.
+    """
+    pasos = steps_of(GRAPH, resolved(answer=FakeAnswer(
+        ficha=FakeFicha(("provision:ANEXO_II:6:g",)),
+        entry="provision:ANEXO_II:6:g",
+        found="provision:ANEXO_II:6:g",
+        considered=("provision:ANEXO_II:6:g",),
+        passages=tuple(FakePassage({"corpus": "regimen"}) for _ in range(cited)),
+        looked=looked,
+    )))
+    assert pasos[1].says == retrieval
+    assert pasos[2].says == graph, pasos[2].says

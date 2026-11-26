@@ -97,6 +97,16 @@ def cited(graph: Graph, node: str | None) -> str:
     return graph.nodes.get(node, {}).get("citation") or node
 
 
+def _passages(how_many: int) -> str:
+    """«1 pasaje» y no «1 pasajes». El panel se lee en voz alta.
+
+    Con `top = 5` el singular casi no se ve, y «casi» es exactamente
+    cuando se ve en una demo: el corte devuelve menos cuando el filtro
+    de escalafón deja poco.
+    """
+    return "1 pasaje" if how_many == 1 else f"{how_many} pasajes"
+
+
 def _number(value: float) -> str:
     """Con coma, que es como el resto de la prosa escribe los números."""
     return f"{value:.3f}".replace(".", ",")
@@ -151,9 +161,11 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
     if answer and answer.passages:
         found.append(Step(
             stage="recuperacion",
-            says=(f"Recuperé {len(answer.passages)} pasajes."
+            says=(f"Recuperé {_passages(len(answer.passages))}."
                   if mirados == len(answer.passages)
-                  else f"Miré {mirados} pasajes y te cito los {len(answer.passages)} primeros."),
+                  else f"Miré {_passages(mirados)} y te cito "
+                       + ("el primero." if len(answer.passages) == 1
+                          else f"los {len(answer.passages)} primeros.")),
             detail=_layers(answer.passages),
         ))
     else:
@@ -166,7 +178,9 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
     if answer and answer.considered:
         found.append(Step(
             stage="grafo",
-            says=f"De esos {mirados}, {len(answer.considered)} están en el grafo normativo.",
+            says=(f"De esos {mirados}, {len(answer.considered)} "
+                  + ("está" if len(answer.considered) == 1 else "están")
+                  + " en el grafo normativo."),
             detail="Los demás son texto que se puede leer y desde el que no se puede caminar.",
         ))
     else:
