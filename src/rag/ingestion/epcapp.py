@@ -500,12 +500,6 @@ def parse_articles(
                 held.append(line)
 
     close()
-    # The alignment is sequential, so a count that does not match means
-    # every chapter after the first difference may have taken the wrong
-    # numeral — and that failure is otherwise **silent**: a body with more
-    # headings than the index falls through to the printed numeral, and a
-    # body with fewer leaves the index's tail unconsumed. Neither says
-    # anything on its own.
     if titles:
         repairs.append(
             f"{len(titles)} inciso-shaped lines are section titles of the chapter or items "
@@ -516,6 +510,12 @@ def parse_articles(
             f"{len(enumerated)} articles enumerate incisos outside CAPITULO {LICENCES} and are "
             "kept whole: no sheet cites an inciso of any of them"
         )
+    # The alignment is sequential, so a count that does not match means
+    # every chapter after the first difference may have taken the wrong
+    # numeral — and that failure is otherwise **silent**: a body with more
+    # headings than the index falls through to the printed numeral, and a
+    # body with fewer leaves the index's tail unconsumed. Neither says
+    # anything on its own.
     if expected and seen_chapters != len(expected):
         repairs.append(
             f"the body prints {seen_chapters} chapter headings and the index declares "
