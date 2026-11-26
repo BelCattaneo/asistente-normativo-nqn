@@ -259,11 +259,11 @@ def test_turning_the_verifier_off_takes_an_explicit_zero():
     with mock.patch("interfaces.api.create_app", espia), \
          mock.patch("kg.build.load", return_value=GRAPH), \
          mock.patch("answer.retriever", return_value=Returning(records=[passage(6, "g")])):
-        for valor, esperado in (("0", False), ("1", True), ("", True), (None, True)):
-            entorno = {} if valor is None else {"VERIFIER": valor}
+        for value, expected in (("0", False), ("1", True), ("", True), (None, True)):
+            entorno = {} if value is None else {"VERIFIER": value}
             with mock.patch.dict(os.environ, entorno, clear=True):
                 serve()
-            assert leido["service"].verifier is esperado, f"VERIFIER={valor!r}"
+            assert leido["service"].verifier is expected, f"VERIFIER={value!r}"
 
 
 # ----- que apagado signifique apagado ---------------------------------
@@ -291,14 +291,14 @@ def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
 def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
     """Y la contracara, que es la única forma de que el test de arriba
     signifique algo: si el modelo no se llamara nunca, los dos pasarían."""
-    llamadas: list[tuple] = []
+    called: list[tuple] = []
 
     def espia(question, titles, model=None):  # noqa: ANN001, ANN201
         # `judges` devuelve `(contesta, motivo)`, y `None` no es «no»: es
         # «el modelo no está o no contestó en el formato pedido»
         # (`verificador.py:149-150`). El doble devuelve eso, que es lo
         # que un verificador caído devuelve.
-        llamadas.append((question, tuple(titles)))
+        called.append((question, tuple(titles)))
         return None, "doble de test"
 
     monkeypatch.setattr("agents.verifier.judges", espia)
@@ -307,7 +307,7 @@ def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
         create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=True))
     )
     assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
-    assert llamadas, "el Verificador estaba prendido y no consultó el modelo"
+    assert called, "el Verificador estaba prendido y no consultó el modelo"
 
 
 # ----- la interfaz -----------------------------------------------------
@@ -343,8 +343,8 @@ def test_the_interface_names_the_twelve_columns_of_the_manual(client):
     from rag.ingestion.record import LICENCE_FIELDS
 
     page = client.get("/").text
-    faltan = [col for col in LICENCE_FIELDS if f"{col}:" not in page]
-    assert not faltan, f"la interfaz no sabe mostrar {faltan}"
+    missing = [col for col in LICENCE_FIELDS if f"{col}:" not in page]
+    assert not missing, f"la interfaz no sabe mostrar {missing}"
 
 
 def test_the_interface_has_a_word_for_each_decision_of_the_policy(client):
@@ -383,8 +383,8 @@ def test_every_reason_the_ficha_can_give_has_a_spanish_rendering():
 
     motivos = {v for k, v in vars(ficha).items() if k.isupper() and isinstance(v, str)}
     assert motivos, "el barrido no encontró ninguna razón: el detector está roto"
-    faltan = motivos - set(IN_SPANISH)
-    assert not faltan, f"estas razones salen en inglés a la pantalla: {faltan}"
+    missing = motivos - set(IN_SPANISH)
+    assert not missing, f"estas razones salen en inglés a la pantalla: {missing}"
 
 
 def test_an_untranslated_reason_comes_back_as_it_is_instead_of_vanishing():
@@ -570,10 +570,10 @@ def test_the_interface_derives_the_case_it_consulted_and_not_what_is_typed(clien
     mejor—. Un test que fija la implementación bloquea el arreglo.
     """
     page = client.get("/").text
-    cuerpo = page[page.index("async function derive("):]
-    cuerpo = cuerpo[: cuerpo.index("\n}")]
-    assert 'asked").value' not in cuerpo, "derivar lee la caja de texto"
-    assert "/derive" in cuerpo and "JSON.stringify" in cuerpo
+    body = page[page.index("async function derive("):]
+    body = body[: body.index("\n}")]
+    assert 'asked").value' not in body, "derivar lee la caja de texto"
+    assert "/derive" in body and "JSON.stringify" in body
 
 
 def test_the_interface_has_no_fields_to_pick_from_before_asking(client):
@@ -607,12 +607,12 @@ def test_the_interface_does_not_guess_the_missing_datum():
     Ahora se ejecuta: «una portera» nombra un cargo del escalafón general
     y el sistema **no** completa el dato con eso.
     """
-    visto = _corre(
+    seen = _run(
         ("understood", "submitted"),
         'submitted("una portera");',
-        _preguntando(),
+        _asking(),
     )
-    assert not [t for t in visto["recibido"] if "dado" in t], "adivinó el escalafón"
+    assert not [t for t in seen["received"] if "given" in t], "adivinó el escalafón"
 
 
 def test_the_interface_shows_examples_and_what_it_does(client):
@@ -752,11 +752,11 @@ def test_the_substitution_warning_carries_no_node_identifiers():
     from answer import SUBSTITUTED
     from interfaces.api import warning_in_spanish
 
-    dicho = warning_in_spanish(
+    said = warning_in_spanish(
         SUBSTITUTED.format(found="provision:ANEXO_II:6:h", entry="sheet:Manual:43:0")
     )
-    assert "provision:" not in dicho and "sheet:" not in dicho
-    assert "puede no ser de la licencia" in dicho
+    assert "provision:" not in said and "sheet:" not in said
+    assert "puede no ser de la licencia" in said
 
 
 def test_an_untranslated_warning_comes_back_instead_of_being_swallowed():
@@ -781,8 +781,8 @@ def test_the_reply_carries_the_conditions_the_verifier_found_missing():
 def test_the_endpoint_sends_the_warnings_it_was_given(client):
     """Que los campos existan no es que viajen: hasta `#87` `resolve` los
     calculaba y el borde los descartaba."""
-    cuerpo = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
-    assert "notes" in cuerpo and "missing_conditions" in cuerpo
+    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    assert "notes" in body and "missing_conditions" in body
 
 
 def test_the_interface_draws_the_warnings_above_the_ficha(client):
@@ -829,10 +829,10 @@ def test_the_derive_button_carries_the_case_it_was_drawn_for(client):
     lee el global.
     """
     page = client.get("/").text
-    cuerpo = page[page.index("async function derive("):]
-    cuerpo = cuerpo[: cuerpo.index("\n}")]
-    assert "CASE" not in cuerpo, "derivar volvió a leer el caso global al hacer clic"
-    assert "JSON.stringify(caso)" in cuerpo, "derivar no manda el caso que recibió"
+    body = page[page.index("async function derive("):]
+    body = body[: body.index("\n}")]
+    assert "CASE" not in body, "derivar volvió a leer el caso global al hacer clic"
+    assert "JSON.stringify(caso)" in body, "derivar no manda el caso que recibió"
     assert "const suyo = CASE" in page, "el botón ya no captura el caso que le toca"
 
 
@@ -846,9 +846,9 @@ def test_the_interface_does_not_draw_twelve_rows_saying_the_same_thing(client):
     """
     page = client.get("/").text
     assert "function emptyAndRepeated" in page
-    cuerpo = page[page.index("function table("):]
-    cuerpo = cuerpo[: cuerpo.index("\n}")]
-    assert "emptyAndRepeated" in cuerpo, "la tabla se dibuja sin preguntar si es toda igual"
+    body = page[page.index("function table("):]
+    body = body[: body.index("\n}")]
+    assert "emptyAndRepeated" in body, "la tabla se dibuja sin preguntar si es toda igual"
 
 
 def test_the_interface_shows_something_that_moves_while_it_waits(client):
@@ -933,7 +933,7 @@ def _page() -> str:
     return (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
 
 
-def _js_const(nombre: str) -> str:
+def _js_const(name: str) -> str:
     """La declaración de una constante de la página, por nombre.
 
     Se saca de la página y no se copia acá: una constante duplicada en el
@@ -941,18 +941,18 @@ def _js_const(nombre: str) -> str:
     fuentes para un mismo hecho.
     """
     page = _page()
-    start = page.index(f"const {nombre} =")
+    start = page.index(f"const {name} =")
     return page[start:page.index(";", start) + 1]
 
 
-def _js(nombre: str) -> str:
+def _js(name: str) -> str:
     """El código de una función de la página, por nombre.
 
     Llaves balanceadas y no una expresión regular: el cuerpo tiene
     llaves adentro —plantillas, objetos— y un `.*?}` corta en la primera.
     """
     page = _page()
-    start = page.index(f"function {nombre}(")
+    start = page.index(f"function {name}(")
     # El `async` es parte de la función y no del contexto: sin él, node
     # compila el cuerpo como síncrono y el primer `await` es un
     # `SyntaxError`. El extractor sólo había sacado funciones síncronas
@@ -964,11 +964,11 @@ def _js(nombre: str) -> str:
         depth += (page[position] == "{") - (page[position] == "}")
         if depth == 0:
             return page[start:position + 1]
-    raise AssertionError(f"la función {nombre} no cierra sus llaves")
+    raise AssertionError(f"la función {name} no cierra sus llaves")
 
 
 @pytest.mark.parametrize(
-    ("valor", "columna", "sale"),
+    ("value", "column", "shows"),
     [
         # Las celdas vacías del escaneo del 95: 131 valores así en
         # `licencias.json`, y mostrarlas afirma que la norma dice eso.
@@ -988,18 +988,18 @@ def _js(nombre: str) -> str:
         ("Diez (10) días", "days", True),
     ],
 )
-def test_the_page_tells_content_from_scanner_leftovers_per_column(valor, columna, sale):
+def test_the_page_tells_content_from_scanner_leftovers_per_column(value, column, shows):
     node = shutil.which("node")
     if not node:
         pytest.skip("node no está instalado")
-    programa = "\n".join((
+    program = "\n".join((
         _js_const("NUMERIC"),
         _js("content"),
-        f"process.stdout.write(content({valor!r}, {columna!r}));",
+        f"process.stdout.write(content({value!r}, {column!r}));",
     ))
-    salida = subprocess.run([node, "-e", programa], capture_output=True, text=True, timeout=30)
-    assert salida.returncode == 0, salida.stderr
-    assert bool(salida.stdout) is sale, f"{valor!r} en {columna}: salió {salida.stdout!r}"
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    assert bool(out.stdout) is shows, f"{value!r} en {column}: salió {out.stdout!r}"
 
 
 # --- el camino de error, que es el único que nadie mira ------------------
@@ -1017,15 +1017,15 @@ def test_the_page_tells_content_from_scanner_leftovers_per_column(valor, columna
 
 
 @dataclass
-class Explota(Returning):
+class Breaks(Returning):
     """Un recuperador que falla, que es lo que pasa cuando el modelo no está."""
 
     def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
         raise RuntimeError("el índice no se pudo leer")
 
 
-def rompiendo() -> TestClient:
-    servicio = Service(graph=GRAPH, hybrid=Explota(records=[passage(6, "g")]), verifier=False)
+def breaking() -> TestClient:
+    servicio = Service(graph=GRAPH, hybrid=Breaks(records=[passage(6, "g")]), verifier=False)
     return TestClient(create_app(servicio), raise_server_exceptions=False)
 
 
@@ -1038,9 +1038,9 @@ def test_a_body_the_contract_rejects_comes_back_as_one_readable_line(client):
     """
     r = client.post("/consult", json={"asked": "x", "escalafon": "docente"})
     assert r.status_code == 422
-    detalle = r.json()["detail"]
-    assert isinstance(detalle, str), detalle
-    assert "escalafon" in detalle and "Docente" in detalle
+    detail = r.json()["detail"]
+    assert isinstance(detail, str), detail
+    assert "escalafon" in detail and "Docente" in detail
 
 
 def test_a_failure_inside_the_walk_comes_back_as_json_and_not_as_plain_text():
@@ -1050,12 +1050,12 @@ def test_a_failure_inside_the_walk_comes_back_as_json_and_not_as_plain_text():
     página terminaba diciendo «no se pudo llegar al servidor» — cuando el
     servidor contestó y lo que hay que mirar es el log.
     """
-    r = rompiendo().post("/consult", json={"asked": "x"})
+    r = breaking().post("/consult", json={"asked": "x"})
     assert r.status_code == 500
     assert r.headers["content-type"].startswith("application/json")
-    detalle = r.json()["detail"]
-    assert detalle.startswith("RuntimeError:"), detalle
-    assert "el índice no se pudo leer" in detalle
+    detail = r.json()["detail"]
+    assert detail.startswith("RuntimeError:"), detail
+    assert "el índice no se pudo leer" in detail
 
 
 def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
@@ -1065,7 +1065,7 @@ def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
     y no hace falta loguear a mano, que duplicaría. Sin esta propiedad el
     directivo vería un mensaje prolijo y nadie podría arreglar la causa.
     """
-    servicio = Service(graph=GRAPH, hybrid=Explota(records=[passage(6, "g")]), verifier=False)
+    servicio = Service(graph=GRAPH, hybrid=Breaks(records=[passage(6, "g")]), verifier=False)
     with pytest.raises(RuntimeError, match="el índice no se pudo leer"):
         TestClient(create_app(servicio)).post("/consult", json={"asked": "x"})
 
@@ -1080,13 +1080,13 @@ def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
 
 _STUBS = """
 let CASE = null;
-const recibido = [];
-const boton = { disabled: false };
+const received = [];
+const button = { disabled: false };
 const asText = (s) => String(s ?? "");
 function escaped(s) { return asText(s); }
 function waiting(t) { return "<p>" + asText(t) + "</p>"; }
-function turn(quien, nombre, html, clase = "") {
-  recibido.push({ quien, nombre, html, clase });
+function turn(who, name, html, cssClass = "") {
+  received.push({ who, name, html, cssClass });
   return {
     remove() {},
     querySelector() { return { remove() {} }; },
@@ -1094,11 +1094,11 @@ function turn(quien, nombre, html, clase = "") {
   };
 }
 async function reveal() { return null; }
-function render(cuerpo) { recibido.push({ contestado: true, regla: cuerpo.rule }); }
+function render(body) { received.push({ drawn: true, rule: body.rule }); }
 """
 
 
-def _corre(funciones: tuple[str, ...], guion: str, preambulo: str = "") -> list[dict]:
+def _run(functions: tuple[str, ...], script: str, preamble: str = "") -> list[dict]:
     """Las funciones de la página corridas en node, y lo que `turn` recibió.
 
     `preambulo` va **al tope** y no adentro del IIFE: lo que se declara
@@ -1109,22 +1109,22 @@ def _corre(funciones: tuple[str, ...], guion: str, preambulo: str = "") -> list[
     node = shutil.which("node")
     if not node:
         pytest.skip("node no está instalado")
-    programa = "\n".join((
+    program = "\n".join((
         _STUBS,
-        preambulo,
-        *(_js(nombre) for nombre in funciones),
+        preamble,
+        *(_js(name) for name in functions),
         "(async () => {",
-        guion,
-        'process.stdout.write(JSON.stringify({ recibido, boton }));',
+        script,
+        'process.stdout.write(JSON.stringify({ received, button }));',
         "})();",
     ))
-    salida = subprocess.run([node, "-e", programa], capture_output=True, text=True, timeout=30)
-    assert salida.returncode == 0, salida.stderr
-    return json.loads(salida.stdout)
+    out = subprocess.run([node, "-e", program], capture_output=True, text=True, timeout=30)
+    assert out.returncode == 0, out.stderr
+    return json.loads(out.stdout)
 
 
 #: Los cuatro escenarios, con los cuerpos **medidos** sobre esta app.
-_FALLAS = {
+_FAILURES = {
     "500 con json": (
         'globalThis.fetch = async () => ({ ok: false, status: 500,'
         ' text: async () => \'{"detail":"RuntimeError: el índice no se pudo leer"}\' });',
@@ -1147,8 +1147,8 @@ _FALLAS = {
 }
 
 
-@pytest.mark.parametrize("caso", list(_FALLAS))
-def test_the_page_tells_a_server_error_from_a_server_it_could_not_reach(caso):
+@pytest.mark.parametrize("case", list(_FAILURES))
+def test_the_page_tells_a_server_error_from_a_server_it_could_not_reach(case):
     """**Tres cosas distintas y la página decía la tercera para las tres.**
 
     `index.html` parseaba con `respuesta.json()` antes de mirar
@@ -1162,18 +1162,18 @@ def test_the_page_tells_a_server_error_from_a_server_it_could_not_reach(caso):
     4xx es de la consulta, 5xx es del servidor, y «no hubo respuesta» no
     tiene status porque no hubo respuesta.
     """
-    guion, titulo, detalle = _FALLAS[caso]
-    visto = _corre(
+    script, title, detail = _FAILURES[case]
+    seen = _run(
         ("read", "problem", "failure", "ask"),
-        guion + '\nawait ask({ asked: "x" });',
+        script + '\nawait ask({ asked: "x" });',
     )
-    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
-    assert titulo in dicho, dicho[:200]
-    assert detalle in dicho, dicho[:200]
+    said = " ".join(t.get("html", "") for t in seen["received"])
+    assert title in said, said[:200]
+    assert detail in said, said[:200]
 
 
-@pytest.mark.parametrize("caso", list(_FALLAS))
-def test_the_delivery_says_the_same_three_things(caso):
+@pytest.mark.parametrize("case", list(_FAILURES))
+def test_the_delivery_says_the_same_three_things(case):
     """`derivar()` tenía el mismo defecto y uno propio: interpolaba
 
     `cuerpo.detail` sin serializar, así que la lista del 422 salía como
@@ -1181,38 +1181,38 @@ def test_the_delivery_says_the_same_three_things(caso):
     nada que serializar, y lo que falta es que distinga las tres fallas
     igual que `preguntar`.
     """
-    guion, titulo, detalle = _FALLAS[caso]
-    visto = _corre(
+    script, title, detail = _FAILURES[case]
+    seen = _run(
         ("read", "problem", "failure", "derive"),
-        guion + '\nawait derive(boton, { asked: "x" });',
+        script + '\nawait derive(button, { asked: "x" });',
     )
-    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
-    assert titulo in dicho, dicho[:200]
-    assert detalle in dicho, dicho[:200]
-    assert "[object Object]" not in dicho
+    said = " ".join(t.get("html", "") for t in seen["received"])
+    assert title in said, said[:200]
+    assert detail in said, said[:200]
+    assert "[object Object]" not in said
 
 
-_ENTREGADO = (
+_DELIVERED = (
     "globalThis.fetch = async () => ({ ok: true, status: 200,"
     " text: async () => '{\"delivered\":\"anotado en logs/derivaciones.jsonl\","
     "\"notice\":\"El asistente no pudo resolver…\"}' });"
 )
 
 
-@pytest.mark.parametrize("caso", list(_FALLAS))
-def test_the_delivery_button_comes_back_when_the_delivery_fails(caso):
+@pytest.mark.parametrize("case", list(_FAILURES))
+def test_the_delivery_button_comes_back_when_the_delivery_fails(case):
     """`derivar()` deshabilitaba el botón al entrar y no lo rehabilitaba en
 
     ninguna de sus dos ramas de error, así que un corte de red dejaba esa
     derivación sin forma de reintentarla: recargar la pierde, porque el
     caso vive en memoria (`index.html`, `CASO`).
     """
-    guion, _, _ = _FALLAS[caso]
-    visto = _corre(
+    script, _, _ = _FAILURES[case]
+    seen = _run(
         ("read", "problem", "failure", "derive"),
-        guion + '\nawait derive(boton, { asked: "x" });',
+        script + '\nawait derive(button, { asked: "x" });',
     )
-    assert visto["boton"]["disabled"] is False, "no se puede reintentar"
+    assert seen["button"]["disabled"] is False, "no se puede reintentar"
 
 
 def test_the_delivery_button_stays_down_when_the_delivery_worked():
@@ -1224,12 +1224,12 @@ def test_the_delivery_button_stays_down_when_the_delivery_worked():
     no deja el botón como estaba sino que lo deja **según el resultado**,
     que es lo que una rama nueva no puede olvidar.
     """
-    visto = _corre(
+    seen = _run(
         ("read", "problem", "failure", "derive"),
-        _ENTREGADO + '\nawait derive(boton, { asked: "x" });',
+        _DELIVERED + '\nawait derive(button, { asked: "x" });',
     )
-    assert visto["boton"]["disabled"] is True, "se podría derivar dos veces"
-    assert any("Derivado" in t.get("html", "") for t in visto["recibido"])
+    assert seen["button"]["disabled"] is True, "se podría derivar dos veces"
+    assert any("Derivado" in t.get("html", "") for t in seen["received"])
 
 
 def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
@@ -1241,17 +1241,17 @@ def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
     Lo que se fija es que el cuerpo llegue a dibujarse y que en el camino
     feliz no se culpe a nadie.
     """
-    guion = (
+    script = (
         "globalThis.fetch = async () => ({ ok: true, status: 200,"
         " text: async () => '{\"rule\":\"completa\",\"steps\":[]}' });"
     )
-    visto = _corre(
+    seen = _run(
         ("read", "problem", "failure", "ask"),
-        guion + '\nawait ask({ asked: "x" });',
+        script + '\nawait ask({ asked: "x" });',
     )
-    assert any(t.get("regla") == "completa" for t in visto["recibido"]), visto["recibido"]
-    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
-    assert "servidor" not in dicho, dicho[:160]
+    assert any(t.get("rule") == "completa" for t in seen["received"]), seen["received"]
+    said = " ".join(t.get("html", "") for t in seen["received"])
+    assert "servidor" not in said, said[:160]
 
 
 # --- qué hace la página con lo que el directivo tipea ------------------
@@ -1263,11 +1263,11 @@ def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
 #: El estado de la repregunta y las opciones del dominio. `OPTIONS` se lee
 #: de la página —es un dato, no una copia— y `ASKING` se fija acá porque
 #: **es** el escenario: qué dato está esperando el sistema.
-def _preguntando(dato: str | None = "escalafon") -> str:
+def _asking(dato: str | None = "escalafon") -> str:
     """El escenario completo: qué dato espera el sistema, y los dobles.
 
     `folded` sale por `_js_const` y no por `_js` porque es una arrow:
-    el extractor busca `function <nombre>(` y no la encuentra. Esa
+    el extractor busca `function <name>(` y no la encuentra. Esa
     diferencia escondió un bug del renombre —las llamadas quedaron en
     `folded(` y la declaración en `const plegado =`, así que la página
     tiraba `ReferenceError` y ningún test la ejecutaba—.
@@ -1276,8 +1276,8 @@ def _preguntando(dato: str | None = "escalafon") -> str:
         f"let ASKING = {'null' if dato is None else repr(dato)};",
         _js_const("folded"),
         _js_const("OPTIONS"),
-        "function supply(campo, valor) { recibido.push({ dado: [campo, valor] }); }",
-        "function send(dicho) { recibido.push({ nuevo: dicho }); }",
+        "function supply(field, value) { received.push({ given: [field, value] }); }",
+        "function send(said) { received.push({ started: said }); }",
     ))
 
 
@@ -1288,23 +1288,23 @@ def test_a_domain_value_answers_the_question_however_it_was_typed():
     de la interfaz. Lo que sí se pliega son tildes y mayúsculas, que es
     cómo tipea una persona.
     """
-    for tipeado in ("Docente", "docente", "DOCENTE", " docente "):
-        visto = _corre(
+    for typed in ("Docente", "docente", "DOCENTE", " docente "):
+        seen = _run(
             ("understood", "submitted"),
-            f"submitted({tipeado!r});",
-            _preguntando(),
+            f"submitted({typed!r});",
+            _asking(),
         )
-        dados = [t["dado"] for t in visto["recibido"] if "dado" in t]
-        assert dados == [["escalafon", "Docente"]], f"{tipeado!r} → {visto['recibido']}"
+        given = [t["given"] for t in seen["received"] if "given" in t]
+        assert given == [["escalafon", "Docente"]], f"{typed!r} → {seen['recibido']}"
 
 
 def test_with_nothing_pending_what_was_typed_starts_a_case():
-    visto = _corre(
+    seen = _run(
         ("understood", "submitted"),
         'submitted("una portera se casa");',
-        _preguntando(None),
+        _asking(None),
     )
-    assert [t["nuevo"] for t in visto["recibido"] if "nuevo" in t] == ["una portera se casa"]
+    assert [t["started"] for t in seen["received"] if "started" in t] == ["una portera se casa"]
 
 
 def test_anything_else_starts_the_case_it_describes():
@@ -1320,27 +1320,27 @@ def test_anything_else_starts_the_case_it_describes():
     se cerrara, el valor del dominio tipeado en el turno siguiente se
     sumaría al caso **nuevo** con el dato que pidió el viejo.
     """
-    visto = _corre(
+    seen = _run(
         ("understood", "submitted"),
-        'submitted("la portera");\nrecibido.push({ asking: ASKING });',
-        _preguntando(),
+        'submitted("la portera");\nreceived.push({ asking: ASKING });',
+        _asking(),
     )
-    assert [t["nuevo"] for t in visto["recibido"] if "nuevo" in t] == ["la portera"]
-    assert not [t for t in visto["recibido"] if "dado" in t], "lo tomó como el dato"
-    assert [t["asking"] for t in visto["recibido"] if "asking" in t] == [None]
+    assert [t["started"] for t in seen["received"] if "started" in t] == ["la portera"]
+    assert not [t for t in seen["received"] if "given" in t], "lo tomó como el dato"
+    assert [t["asking"] for t in seen["received"] if "asking" in t] == [None]
 
 
 #: Lo que el navegador trae puesto. La lista es corta a propósito: si
 #: crece, es que la página empezó a depender de algo nuevo del entorno y
 #: eso conviene verlo.
-_DEL_NAVEGADOR = frozenset({
+_FROM_THE_BROWSER = frozenset({
     "String", "Number", "Boolean", "Object", "Array", "JSON", "Math", "Set", "Map",
     "Promise", "Date", "RegExp", "document", "fetch", "setTimeout", "clearTimeout",
     "requestAnimationFrame", "parseInt", "parseFloat", "isNaN", "encodeURIComponent",
     "console", "matchMedia", "getComputedStyle",
 })
 #: Palabras del lenguaje que se escriben pegadas al paréntesis.
-_PALABRAS = frozenset({"switch", "catch", "typeof", "function", "return", "await", "new", "if",
+_KEYWORDS = frozenset({"switch", "catch", "typeof", "function", "return", "await", "new", "if",
                        "for", "while", "else", "do", "void", "delete", "in", "of"})
 
 
@@ -1348,7 +1348,7 @@ def test_every_function_the_page_calls_is_declared_in_the_page():
     """**Lo que rompió el renombre a inglés y ninguna red vio.**
 
     `plegado` y `texto` son arrows —`const plegado = (s) => …`— así que
-    el patrón `nombre(` renombró las **llamadas** y dejó la declaración:
+    el patrón `name(` renombró las **llamadas** y dejó la declaración:
     quedó `folded(...)` apuntando a algo declarado `const plegado`, o sea
     `ReferenceError` en la primera consulta. `node --check` no lo ve
     —es error de ejecución, no de sintaxis— y la suite tampoco, porque
@@ -1362,14 +1362,14 @@ def test_every_function_the_page_calls_is_declared_in_the_page():
     # Sin los comentarios: la prosa de esta página nombra funciones con
     # sus paréntesis —«`text()` no puede tirar y `json()` sí»— y son
     # exactamente lo que no hay que auditar.
-    codigo = re.sub(r"//.*", "", js)
-    llamadas = {m.group(1) for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\(", codigo)}
-    declaradas = {
+    code = re.sub(r"//.*", "", js)
+    called = {m.group(1) for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\(", code)}
+    declared = {
         m.group(1)
         for m in re.finditer(r"\b(?:function|const|let)\s+([A-Za-z_$][\w$]*)", js)
     }
-    faltan = sorted(llamadas - declaradas - _DEL_NAVEGADOR - _PALABRAS)
-    assert not faltan, f"la página llama a algo que no declara: {faltan}"
+    missing = sorted(called - declared - _FROM_THE_BROWSER - _KEYWORDS)
+    assert not missing, f"la página llama a algo que no declara: {missing}"
 
 
 def test_the_datum_fills_the_case_it_was_asked_about():
@@ -1380,25 +1380,25 @@ def test_the_datum_fills_the_case_it_was_asked_about():
     el valor por omisión deja igual el camino en que el directivo tipea
     la respuesta: ahí el caso vigente es el correcto.
     """
-    visto = _corre(
+    seen = _run(
         ("supply",),
         'supply("escalafon", "Docente", { asked: "la vieja" });'
-        "\nrecibido.push({ asking: ASKING });",
+        "\nreceived.push({ asking: ASKING });",
         # `CASE` ya viene declarada en los dobles: acá se le pone el
         # escenario, no se la vuelve a declarar.
         'CASE = { asked: "la nueva" };\nlet ASKING = "escalafon";'
-        "\nfunction ask(c) { recibido.push({ resuelto: c }); }",
+        "\nfunction ask(c) { received.push({ resolved: c }); }",
     )
-    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
-    assert resueltos == [{"asked": "la vieja", "escalafon": "Docente"}], resueltos
+    resolved = [t["resolved"] for t in seen["received"] if "resolved" in t]
+    assert resolved == [{"asked": "la vieja", "escalafon": "Docente"}], resolved
     # `.get()` devuelve `None` también cuando la clave no está, así que
     # un `any(... is None)` pasaba con la repregunta abierta: lo cazó la
     # mutación que le saca el `ASKING = null`.
-    assert [t["asking"] for t in visto["recibido"] if "asking" in t] == [None], (
+    assert [t["asking"] for t in seen["received"] if "asking" in t] == [None], (
         "la repregunta quedó abierta"
     )
-    assert any(t.get("quien") == "yo" and "Docente" in t.get("html", "")
-               for t in visto["recibido"]), "el turno del directivo no quedó en la charla"
+    assert any(t.get("who") == "yo" and "Docente" in t.get("html", "")
+               for t in seen["received"]), "el turno del directivo no quedó en la charla"
 
 
 def test_an_old_button_answers_the_case_it_was_drawn_for():
@@ -1412,19 +1412,23 @@ def test_an_old_button_answers_the_case_it_was_drawn_for():
     arrancar otro caso —es el bucle de `#83`—, y el commit que arregla
     ese bucle lo vuelve alcanzable. Por eso la captura va primero.
     """
-    visto = _corre(
+    seen = _run(
         ("supply", "wire"),
-        "wire(caja, CASE);"
+        "wire(box, CASE);"
         '\nCASE = { asked: "la nueva" };'
-        "\nbotones[0].handlers[0]();",
+        "\nbuttons[0].handlers[0]();",
         'CASE = { asked: "la vieja" };\nlet ASKING = "escalafon";'
-        "\nfunction ask(c) { recibido.push({ resuelto: c }); }"
-        "\nconst botones = [{ dataset: { campo: 'escalafon', valor: 'Docente' }, handlers: [],"
+        "\nfunction ask(c) { received.push({ resolved: c }); }"
+        # `dataset.campo` y `dataset.valor` **son de la página**: salen de
+        # los atributos `data-campo`/`data-valor` del HTML, así que el
+        # doble los escribe como ella los nombra y no como los nombra el
+        # test.
+        "\nconst buttons = [{ dataset: { campo: 'escalafon', valor: 'Docente' }, handlers: [],"
         "  addEventListener(ev, h) { this.handlers.push(h); } }];"
-        "\nconst caja = { querySelectorAll: () => botones };",
+        "\nconst box = { querySelectorAll: () => buttons };",
     )
-    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
-    assert resueltos == [{"asked": "la vieja", "escalafon": "Docente"}], resueltos
+    resolved = [t["resolved"] for t in seen["received"] if "resolved" in t]
+    assert resolved == [{"asked": "la vieja", "escalafon": "Docente"}], resolved
     # **Y que `render` le pase el caso.** Esto es un grep y lo digo: la
     # línea vive dentro de `render`, que dibuja la ficha entera y
     # necesitaría un DOM falso para ejecutarse. La mutación mostró que sin
@@ -1445,12 +1449,12 @@ def test_a_new_case_carries_only_what_was_typed():
     `ask({ ...CASE, asked: dicho })` pasaba la suite: la afirmación no
     tenía quién la sostenga.
     """
-    visto = _corre(
+    seen = _run(
         ("send",),
         'send("una portera se casa");',
         'CASE = { asked: "la vieja", escalafon: "Docente" };'
-        "\nfunction ask(c) { recibido.push({ resuelto: c }); }"
+        "\nfunction ask(c) { received.push({ resolved: c }); }"
         "\nconst document = { body: { classList: { remove() {} } }, querySelector: () => null };",
     )
-    resueltos = [t["resuelto"] for t in visto["recibido"] if "resuelto" in t]
-    assert resueltos == [{"asked": "una portera se casa"}], resueltos
+    resolved = [t["resolved"] for t in seen["received"] if "resolved" in t]
+    assert resolved == [{"asked": "una portera se casa"}], resolved
