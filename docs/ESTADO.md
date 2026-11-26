@@ -2536,6 +2536,79 @@ ya pliega y baja a minúscula **al comparar** (`tokenize`), que es donde corresp
 
 ---
 
+### M41 — El EPCAPP se leía por artículo y seis licencias compartían un nodo
+
+**Pregunta**: las dos preguntas de portera de los 8 casos morían con la ficha en 2 de 12 columnas.
+`provision:EPCAPP:78:-` alcanzaba **seis hojas** por clausura, `fill` no podía elegir y la política
+la rechazaba por fina. ¿Por qué ese artículo funda seis licencias?
+
+`[m]` **Porque el parser del EPCAPP no abría los incisos, y el del Régimen sí.**
+
+```
+data/processed/regimen.json   124 registros · 107 con inciso propio
+data/processed/epcapp.json    160 registros ·   0 con inciso propio · 42 con incisos adentro del texto
+```
+
+El `Artículo 78°` era **un registro** cuyo texto dice «Por Matrimonio a) Del agente: diez (10) días;
+b) De sus hijos: un (1) día; …». El escalafón docente contestaba a nivel inciso y el general a nivel
+artículo: toda consulta general que cayera en un artículo enumerado recibía una bolsa de gatos.
+
+**Y el Manual ya nombraba el inciso**, así que no hubo que emparejar nada por parecido:
+
+```
+LICENCIA POR MATRIMONIO DEL AGENTE            EPCAPP … Art. 78 Inc. a)   days='Diez (10) días'
+LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE   EPCAPP … Art. 78 Inc. b)   days='Un (1) día'
+…
+8 de las 24 hojas generales citan un inciso exacto · 2 más citan una corrida («Incisos a) b) c) d)»)
+```
+
+`[m]` **Lo que el documento no imprime, y hay que declarar.** De las 48 líneas con forma de inciso
+del `CAPITULO VI`, **14 no son incisos**: son los títulos de sección del propio capítulo —«b) del
+término:», «f) Del Alta», «c) de la antigüedad:»— que el estatuto imprime entre dos artículos. Dos
+guardas las parten sin perder ninguno de los 34 reales: **una corrida empieza en `a)`** (caza 11), y
+**un ítem que termina en dos puntos y anuncia el artículo siguiente es un título** (caza la 12ª, y
+deja pasar `d) Si está obligado a compensar después de horario.`, que es el último ítem del
+`Artículo 99°` y también precede un encabezado). Las otras 2 caen donde el parser ya descartaba en
+silencio y eso **queda abierto**: 29 líneas quedan fuera de todo artículo, 25 de ellas el índice y
+los títulos de capítulo que se consumen en otro lado.
+
+El split se confina al capítulo de licencias: 15 artículos enumeran afuera, ninguna hoja cita un
+inciso de ellos, y dos de ellos —`Artículo 110°` y `111°`— **reinician su letra** bajo un segundo
+encabezado, que partido como una sola corrida colisionaría en el grafo.
+
+`[m]` **Efecto en el grafo**: 160 → 194 registros, 284 → 318 provisiones (conservado: 124 + 194), y
+`provision:EPCAPP:78:-` desaparece de las provisiones que reúnen más de un título. Las que quedan
+son 8, todas del lado docente más `EPCAPP:73:-` (maternidad y adopción).
+
+`[!]` **Y el efecto punta a punta es chico y tiene un costo, medido sobre el mismo corpus.** §M17
+sobre las 38 derivadas, separando lo que trajo cada cambio del día:
+
+```
+                                  acierta   ERRADA   sin hoja   sin entrada
+§M17 registrado (antes de hoy)         30        4          3             1
+ventana 5 · corpus nuevo               30        5          2             1
+ventana 30 · corpus nuevo              30        8          -             -
+```
+
+La errada que agrega el split es **una**: `LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE` entra por
+`78:a` y contesta la del agente. Antes esa discriminación no existía porque las dos hojas colgaban
+del mismo nodo — el error no es nuevo, **es visible por primera vez**.
+
+`[!]` **Las otras tres las trajo la ventana de `191b065`, y ése es el número que el congelamiento
+de #124 protegía.** Sobre este set la ventana convierte **5 abstenciones en 5 fichas equivocadas y
+no agrega un solo acierto** (2 de las 4 a mano y 3 de las 38 derivadas); lo que compró fueron 2 de
+los 8 casos reales. Es §M19 otra vez y ahora está pagado: subir la ventana compra casos escritos a
+mano y paga en precisión sobre el set derivado.
+
+`[!]` **El techo del escalafón general no es la recuperación.** `norm:ley:1974:-` tiene
+`held=False` y es la norma que rige **las 24 hojas generales**, así que la regla `norma_ausente`
+dispara y abstiene por más que la hoja sea la correcta — medido en el caso 6 de los 8, que ahora
+llega a `LICENCIA POR MATERNIDAD` y abstiene igual. El estatuto **está** en el corpus (194 registros
+parseados de `EPCAPP-1.pdf`) y el grafo dice que no, porque `_norms` arma el conjunto del corpus
+solo desde los registros **cosechados** (`build.py:749-755`) y ninguno de los 80 nombres de
+`cosechadas.json` es «Ley 1974» ni «EPCAPP». El documento no imprime su número de ley en ninguna
+página: la equivalencia la afirman las 24 hojas del Manual. Es #118 y es lo próximo que mueve algo.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
