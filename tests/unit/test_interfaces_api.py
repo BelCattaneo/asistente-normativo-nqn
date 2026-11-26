@@ -640,13 +640,39 @@ def test_the_help_says_what_it_does_not_do(client):
     assert "del trámite no sé nada" in client.get("/").text
 
 
-def test_asking_for_a_datum_says_what_changes_and_not_just_the_field(client):
-    """«Necesito el escalafón» es un formulario. «Acá la antigüedad cambia
-    según el puesto» es alguien explicando por qué no puede contestar
-    todavía, y §M16 midió que cambia de verdad en las cuatro."""
-    page = client.get("/").text
-    assert "function why" in page
-    assert "según el puesto. ¿Es docente o personal general?" in page
+def test_asking_for_a_datum_puts_the_question_first_and_the_motive_short():
+    """«Necesito el escalafón» es un formulario; decir qué cambia es
+    alguien explicando por qué no puede contestar todavía, y §M16 midió
+    que cambia de verdad en las cuatro. Pero **la pregunta primero**: al
+    revés hay que atravesar el motivo entero para llegar a lo que a uno
+    le están preguntando.
+
+    Y el verbo antes de la lista, que es lo que arregla la concordancia:
+    «la antigüedad que se exige **cambian**» salía mal porque el relativo
+    cae entre el sustantivo y el verbo.
+
+    Corrido en node y no buscado como cadena en la página: la aserción
+    anterior era `"…según el puesto. ¿Es docente…" in page` y pasaba
+    igual si nadie llamaba a `why`.
+    """
+    question = "¿De qué escalafón es la persona?"
+    one = '{"seniority": {"Docente": "Sin requisito", "General": "Diez meses"}}'
+    two = '{"days": {"Docente": "90", "General": "90"}, ' + one[1:]
+    seen = _run(
+        ("why",),
+        f"received.push({{ said: why({one}, {question!r}) }});"
+        f"received.push({{ said: why({two}, {question!r}) }});"
+        f"received.push({{ said: why({{}}, {question!r}) }});",
+        "\n".join((_js_const("FIRST"), _js_const("WHAT_CHANGES"))),
+    )
+    said = [turn["said"] for turn in seen["received"]]
+    assert said[0] == f"{question} Según el puesto cambia la antigüedad que se exige."
+    assert said[1] == (
+        f"{question} Según el puesto cambian la cantidad de días y "
+        "la antigüedad que se exige."
+    )
+    assert said[2] == question, "sin nada que decir del motivo, la pregunta sola"
+    assert all(line.startswith("¿") for line in said), "la pregunta va primero"
 
 
 def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):

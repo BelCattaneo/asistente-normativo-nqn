@@ -426,16 +426,30 @@ const WHAT_CHANGES = {
   if_exceeded: "qué pasa si se superan los días", paid: "si es con o sin sueldo",
 };
 
-function why(changes) {
+function why(changes, question) {
   // **Nombra qué cambia y no cita los valores.** Citarlos fue el primer
   // intento y salía «PIAR Noventa (90) días divididos en dos períodos»:
   // el valor viene de un escaneo de 1995 y la basura del OCR convierte la
   // explicación en ruido. El detalle está en la ficha; acá va el motivo.
+  //
+  // **La pregunta primero y el motivo después, corto.** Al revés salía
+  // «Acá la cantidad de días y la antigüedad que se exige cambian según
+  // el puesto. ¿Es docente o personal general?»: quien lee tiene que
+  // atravesar el motivo entero para llegar a lo que se le pregunta.
+  //
+  // Y el verbo va **antes** de la lista, que es lo que arregla la
+  // concordancia. «La antigüedad que se exige cambian» estaba mal y no
+  // por el plural: el relativo cae entre el sustantivo y el verbo, así
+  // que el singular más cercano manda sobre la oración. Adelantado no
+  // hay dónde perderse — «cambian la cantidad de días y la antigüedad».
+  //
+  // Devuelve siempre la línea entera, con la pregunta sola cuando no hay
+  // nada que decir del motivo: un solo lugar la compone.
   const cuales = FIRST.filter((c) => changes && changes[c]).slice(0, 2);
-  if (!cuales.length) return null;
+  if (!cuales.length) return question;
   const nombres = cuales.map((c) => WHAT_CHANGES[c]).join(" y ");
   const cambian = cuales.length > 1 ? "cambian" : "cambia";
-  return `Acá ${nombres} ${cambian} según el puesto. ¿Es docente o personal general?`;
+  return `${question} Según el puesto ${cambian} ${nombres}.`;
 }
 
 //: Un reparo: lo que el sistema sabe que puede estar mal en lo que acaba
@@ -484,7 +498,7 @@ function render(r) {
     const caja = document.createElement("div");
     caja.className = "opciones";
     caja.innerHTML = `<p style="width:100%;margin:6px 0 0">${
-      escaped(why(r.changes) || pide.pregunta)}</p>` +
+      escaped(why(r.changes, pide.pregunta))}</p>` +
       pide.valores.map((v) => `<button type="button" class="suave" data-campo="${escaped(falta)}"
         data-valor="${escaped(v)}">${escaped(v)}</button>`).join("");
     burbuja.appendChild(caja);
