@@ -1074,20 +1074,31 @@ function escaped(s) { return asText(s); }
 function waiting(t) { return "<p>" + asText(t) + "</p>"; }
 function turn(quien, nombre, html, clase = "") {
   recibido.push({ quien, nombre, html, clase });
-  return { remove() {}, querySelector() { return { remove() {} }; } };
+  return {
+    remove() {},
+    querySelector() { return { remove() {} }; },
+    querySelectorAll() { return []; },
+  };
 }
 async function reveal() { return null; }
 function render(cuerpo) { recibido.push({ contestado: true, regla: cuerpo.rule }); }
 """
 
 
-def _corre(funciones: tuple[str, ...], guion: str) -> list[dict]:
-    """Las funciones de la página corridas en node, y lo que `turno` recibió."""
+def _corre(funciones: tuple[str, ...], guion: str, preambulo: str = "") -> list[dict]:
+    """Las funciones de la página corridas en node, y lo que `turn` recibió.
+
+    `preambulo` va **al tope** y no adentro del IIFE: lo que se declara
+    con `let` dentro del IIFE no lo ve una función declarada afuera, y
+    el escenario de la repregunta es precisamente una variable de estado
+    que las funciones de la página leen.
+    """
     node = shutil.which("node")
     if not node:
         pytest.skip("node no está instalado")
     programa = "\n".join((
         _STUBS,
+        preambulo,
         *(_js(nombre) for nombre in funciones),
         "(async () => {",
         guion,
@@ -1228,4 +1239,74 @@ def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
     assert any(t.get("regla") == "completa" for t in visto["recibido"]), visto["recibido"]
     dicho = " ".join(t.get("html", "") for t in visto["recibido"])
     assert "servidor" not in dicho, dicho[:160]
+
+
+# --- qué hace la página con lo que el directivo tipea ------------------
+#
+# `#83`. El manejador del submit era una arrow anónima, así que **no se
+# podía extraer por nombre y no se podía testear**: lo único que lo
+# miraba era un grep de la página. Ahora es `submitted()`.
+
+#: El estado de la repregunta y las opciones del dominio. `OPTIONS` se lee
+#: de la página —es un dato, no una copia— y `ASKING` se fija acá porque
+#: **es** el escenario: qué dato está esperando el sistema.
+def _preguntando(dato: str | None = "escalafon") -> str:
+    """El escenario completo: qué dato espera el sistema, y los dobles.
+
+    `folded` sale por `_js_const` y no por `_js` porque es una arrow:
+    el extractor busca `function <nombre>(` y no la encuentra. Esa
+    diferencia escondió un bug del renombre —las llamadas quedaron en
+    `folded(` y la declaración en `const plegado =`, así que la página
+    tiraba `ReferenceError` y ningún test la ejecutaba—.
+    """
+    return "\n".join((
+        f"let ASKING = {'null' if dato is None else repr(dato)};",
+        _js_const("folded"),
+        _js_const("OPTIONS"),
+        "function supply(campo, valor) { recibido.push({ dado: [campo, valor] }); }",
+        "function send(dicho) { recibido.push({ nuevo: dicho }); }",
+    ))
+
+
+def test_a_domain_value_answers_the_question_however_it_was_typed():
+    """Se reconoce contra los valores del dominio y **no se adivina**: que
+
+    un portero sea escalafón General lo sabe el Manual, no una heurística
+    de la interfaz. Lo que sí se pliega son tildes y mayúsculas, que es
+    cómo tipea una persona.
+    """
+    for tipeado in ("Docente", "docente", "DOCENTE", " docente "):
+        visto = _corre(
+            ("understood", "submitted"),
+            f"submitted({tipeado!r});",
+            _preguntando(),
+        )
+        dados = [t["dado"] for t in visto["recibido"] if "dado" in t]
+        assert dados == [["escalafon", "Docente"]], f"{tipeado!r} → {visto['recibido']}"
+
+
+def test_with_nothing_pending_what_was_typed_starts_a_case():
+    visto = _corre(
+        ("understood", "submitted"),
+        'submitted("una portera se casa");',
+        _preguntando(None),
+    )
+    assert [t["nuevo"] for t in visto["recibido"] if "nuevo" in t] == ["una portera se casa"]
+
+
+def test_for_now_anything_else_goes_back_to_the_same_bubble():
+    """**Pina el defecto, no lo aprueba.** Es `#83`: con una repregunta
+
+    pendiente, cualquier texto que no sea uno de los dos valores vuelve a
+    la misma burbuja y `send()` queda detrás de ese `if`, así que las
+    únicas salidas son clickear o recargar. Este test existe para que el
+    commit que lo arregla **tenga que** venir a cambiarlo.
+    """
+    visto = _corre(
+        ("understood", "submitted"),
+        'submitted("la portera");',
+        _preguntando(),
+    )
+    assert not [t for t in visto["recibido"] if "nuevo" in t], "ya arranca un caso nuevo"
+    assert any("No reconocí eso como" in t.get("html", "") for t in visto["recibido"])
 

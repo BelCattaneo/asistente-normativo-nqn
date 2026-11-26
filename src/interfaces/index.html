@@ -265,12 +265,12 @@ let CASE = null;
 //: completa, y esto es lo que la hace una.
 let ASKING = null;
 
-const texto = (s) => String(s ?? "");
+const asText = (s) => String(s ?? "");
 const $ = (id) => document.getElementById(id);
 
 //: Sin tildes y en minúscula, para reconocer lo que el directivo tipeó.
 //: El mismo plegado que el resto del sistema, y por la misma razón.
-const plegado = (s) => asText(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().trim();
+const folded = (s) => asText(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().trim();
 
 function escaped(s) {
   const d = document.createElement("div");
@@ -681,12 +681,11 @@ function send(dicho) {
   ask({ asked: dicho });
 }
 
-$("consulta").addEventListener("submit", (e) => {
-  e.preventDefault();
-  const dicho = $("asked").value.trim();
-  if (!dicho) return;
-  $("asked").value = "";
-
+//: Qué hacer con lo que el directivo tipeó. **Con nombre y no una arrow
+//: anónima en el `addEventListener`**: era la única decisión de la página
+//: que ningún test podía ejecutar —lo único que la miraba era un grep del
+//: HTML— y es la que `#83` viene a cambiar.
+function submitted(dicho) {
   // Si el sistema estaba preguntando, lo tipeado es **la respuesta** y no
   // un caso nuevo. Se reconoce contra los valores del dominio y no se
   // adivina: que un portero sea escalafón General lo sabe el Manual, no
@@ -710,6 +709,14 @@ $("consulta").addEventListener("submit", (e) => {
   }
 
   send(dicho);
+}
+
+$("consulta").addEventListener("submit", (e) => {
+  e.preventDefault();
+  const dicho = $("asked").value.trim();
+  if (!dicho) return;
+  $("asked").value = "";
+  submitted(dicho);
 });
 
 $("asked").addEventListener("keydown", (e) => {
