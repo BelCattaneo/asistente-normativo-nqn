@@ -1207,3 +1207,25 @@ def test_the_delivery_button_stays_down_when_the_delivery_worked():
     assert visto["boton"]["disabled"] is True, "se podría derivar dos veces"
     assert any("Derivado" in t.get("html", "") for t in visto["recibido"])
 
+
+def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
+    """**El camino feliz también cambió y no lo afirmaba nada.**
+
+    `preguntar()` pasó de `respuesta.json()` a `leer()`, y los
+    escenarios de arriba son todos de error: lo encontró una corrida de
+    mutación —`contesta({})` y borrar la llamada sobrevivían las dos—.
+    Lo que se fija es que el cuerpo llegue a dibujarse y que en el camino
+    feliz no se culpe a nadie.
+    """
+    guion = (
+        "globalThis.fetch = async () => ({ ok: true, status: 200,"
+        " text: async () => '{\"rule\":\"completa\",\"steps\":[]}' });"
+    )
+    visto = _corre(
+        ("leer", "problema", "fallo", "preguntar"),
+        guion + '\nawait preguntar({ asked: "x" });',
+    )
+    assert any(t.get("regla") == "completa" for t in visto["recibido"]), visto["recibido"]
+    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
+    assert "servidor" not in dicho, dicho[:160]
+
