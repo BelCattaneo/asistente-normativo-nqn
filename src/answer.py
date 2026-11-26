@@ -442,8 +442,13 @@ def _evidence(
         # eso no falla, **miente**. La evidencia diría que la hoja no
         # nombra ninguna norma, la regla pasaría a ser `sin_norma` y el
         # directivo leería ese motivo —falso— y además abstenido, cuando
-        # la hoja sí nombra su norma. Romper acá es lo correcto, y el
-        # build ya lo reporta antes de llegar.
+        # la hoja sí nombra su norma. Romper acá es lo correcto.
+        #
+        # Y el build lo reporta antes, pero **no es un portón**:
+        # `_conserved` corre dentro de `build()` y `load()` solo parsea el
+        # JSON, así que lo que hay aguas arriba es una línea en
+        # `make build-graph` —que además guarda el grafo igual—, no algo
+        # que impida llegar hasta acá.
         governing=ruling and graph.nodes[ruling]["citation"],
         governing_held=bool(ruling) and bool(graph.nodes[ruling].get("held")),
         affinity=close,

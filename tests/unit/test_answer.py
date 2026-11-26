@@ -342,11 +342,16 @@ def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
 def test_a_norm_node_without_its_citation_breaks_instead_of_lying():
     """Un nodo `norm` sin cita no puede volver `None` en silencio.
 
-    Si volviera, la evidencia diría que la hoja no nombra ninguna norma:
-    la regla pasaría a `sin_norma`, el directivo leería «la hoja no
-    nombra ninguna norma» —falso, la nombra— y encima abstenida. Un nodo
-    así no existe hoy —un solo sitio escribe la cita y el build reporta
-    el que no la tenga— y esto fija qué pasa si alguna vez existe.
+    Si volviera, la evidencia diría que la hoja no nombra ninguna norma
+    cuando la nombra, y eso es falso aunque la regla que gane dependa de
+    la ficha: con una ficha gruesa el motivo pasa a ser `sin_norma` —«la
+    hoja no nombra ninguna norma», leído por el directivo— y con **esta**,
+    que tiene una sola columna con dato, gana antes `ficha_demasiado_fina`
+    y la falsedad queda en la evidencia sin llegar al texto. Las dos
+    salidas están mal por la misma razón: el dato se leyó y se perdió.
+
+    Un nodo así no existe hoy —un solo sitio escribe la cita y el build
+    reporta el que no la tenga— y esto fija qué pasa si alguna vez existe.
     """
     graph = Graph(
         {

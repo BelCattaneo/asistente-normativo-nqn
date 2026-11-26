@@ -329,18 +329,27 @@ def _conserved(
         if kinds[kind] != count
     ]
     # La política **nombra** la norma que falta —«se rige por una norma que
-    # el corpus no contiene —Ley 1974—»—, así que un nodo `norm` sin su
-    # cita saldría diciendo «None» al directivo. Se escribe en un solo
-    # lugar, y esto es lo que lo verifica en cada build: un supuesto que no
-    # es una guarda no existe.
+    # el corpus no contiene —Ley 1974—»—, así que `answer._evidence` le
+    # pide su cita a cada nodo `norm` que rige una hoja. Un nodo sin cita
+    # hace romper esa lectura con `KeyError`, que es la salida que se
+    # eligió —`answer.py:440-452`— porque el silencio ahí no falla, miente.
+    #
+    # Esto lo reporta **en el build**, que es donde se puede arreglar. No
+    # es un portón de runtime: `load()` solo parsea el JSON, así que lo
+    # que esta línea evita es publicar un grafo que recién rompería al
+    # contestar.
+    #
+    # No es una identidad como las de arriba —no hay un registro por
+    # nodo que contar— y va igual acá: es la misma clase de falla
+    # silenciosa del grafo que esta función existe para hacer ruidosa.
     uncited = sorted(
         name for name, node in graph.nodes.items()
         if node["kind"] == "norm" and not node.get("citation")
     )
     if uncited:
         found.append(
-            f"NOT CONSERVED — norm: {len(uncited)} norms carry no citation and the "
-            f"policy names them — {uncited[0]}"
+            f"NO CITATION — norm: {len(uncited)} of them carry none and the policy "
+            f"names the one that rules each sheet — {uncited[0]}"
         )
     regulations = sum(
         1 for r in regimen if r["article"] and r["nature"] == "reglamentacion"
