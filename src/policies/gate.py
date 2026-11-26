@@ -280,17 +280,20 @@ RULES: tuple[Rule, ...] = (
     ),
 )
 
-#: Guarda, no comentario: un motivo solo puede nombrar campos de la
-#: evidencia. Un marcador mal escrito no se ve leyendo la tabla y
+#: Guarda, no comentario: un motivo de `RULES` solo puede nombrar campos
+#: de la evidencia. Un marcador mal escrito no se ve leyendo la tabla y
 #: rompería recién cuando esa regla dispara, que puede ser frente al
-#: directivo.
-_NAMEABLE = {spec.name for spec in fields(Evidence)}
-for _rule in RULES:
-    for _, _named, _, _ in Formatter().parse(_rule.because):
-        # `None` es «este tramo es literal», que es casi todo el motivo.
-        assert _named is None or _named in _NAMEABLE, (
-            f"«{_rule.name}» nombra «{_named}», que no es un campo de la evidencia"
-        )
+#: directivo. Una comprensión y no un `for`, que dejaría sus variables
+#: como globales del módulo.
+#:
+#: `None` como nombre es «este tramo es literal», que es casi todo motivo.
+_UNNAMEABLE = [
+    (rule.name, named)
+    for rule in RULES
+    for _, named, _, _ in Formatter().parse(rule.because)
+    if named is not None and named not in {spec.name for spec in fields(Evidence)}
+]
+assert not _UNNAMEABLE, f"motivos que nombran lo que no es evidencia: {_UNNAMEABLE}"
 
 
 def _said(because: str, evidence: Evidence) -> str:
@@ -304,14 +307,22 @@ def _said(because: str, evidence: Evidence) -> str:
 
     Si el campo no está, el `format_map` rompe fuerte. Es lo que
     corresponde: un reparo que dice «se rige por None» afirma algo falso
-    sobre la norma, y la guarda de abajo más el `when` de cada regla son
-    lo que lo vuelve un camino que no se puede recorrer.
+    sobre la norma. Para `RULES` es un camino que no se puede recorrer —la
+    guarda de arriba y el `when` de cada regla lo cierran— y para una
+    tabla pasada a mano rompe, que es lo que un test fija.
+
+    Los campos se leen de los **declarados** y no de `vars()`: lo
+    segundo depende de que `Evidence` no use `slots`, que es un supuesto
+    que nadie escribió y que una optimización razonable rompería en
+    silencio para todos los veredictos a la vez.
     """
     if "{" not in because:
         return because
-    return because.format_map(
-        {name: value for name, value in vars(evidence).items() if value is not None}
-    )
+    return because.format_map({
+        spec.name: value
+        for spec in fields(evidence)
+        if (value := getattr(evidence, spec.name)) is not None
+    })
 
 
 def decide(evidence: Evidence, rules: tuple[Rule, ...] = RULES) -> Verdict:
