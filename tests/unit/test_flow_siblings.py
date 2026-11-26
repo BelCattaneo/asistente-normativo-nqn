@@ -31,8 +31,8 @@ NODES = {
     "sheet:M:64:0": {"kind": "sheet", "title": HIJOS, "days": "Dos (2) días",
                      "article": "Art. 6 g", "escalafon": "Docente",
                      "ruled_by": "norm:ley:2:-"},
-    "norm:ley:1:-": {"kind": "norm", "held": True},
-    "norm:ley:2:-": {"kind": "norm", "held": False},
+    "norm:ley:1:-": {"kind": "norm", "held": True, "citation": "Ley 1"},
+    "norm:ley:2:-": {"kind": "norm", "held": False, "citation": "Ley 2"},
 }
 GRAPH = Graph(NODES, (
     Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
@@ -187,11 +187,11 @@ def test_the_evidence_comes_from_the_chosen_sheet_and_not_from_the_closure(juez)
     """
     juez({HIJOS})
     elegida_sin_norma = disambiguate(state(), GRAPH, ask=True)
-    assert elegida_sin_norma.answer.verdict.evidence.governing == "norm:ley:2:-"
+    assert elegida_sin_norma.answer.verdict.evidence.governing == "Ley 2"
     assert not elegida_sin_norma.answer.verdict.evidence.governing_held
 
     juez({AGENTE})
     elegida_con_norma = disambiguate(state(), GRAPH, ask=True)
-    assert elegida_con_norma.answer.verdict.evidence.governing == "norm:ley:1:-"
+    assert elegida_con_norma.answer.verdict.evidence.governing == "Ley 1"
     assert elegida_con_norma.answer.verdict.evidence.governing_held
 

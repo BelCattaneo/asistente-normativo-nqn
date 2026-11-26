@@ -6,6 +6,7 @@ abstención se evalúen primero y gane la primera que matchea, que cada
 veredicto lleve su motivo, y que no haya camino que emita por descuido.
 """
 
+import pytest
 from hypothesis import given
 from hypothesis import strategies as st
 
@@ -19,7 +20,7 @@ from policies.gate import (
     decide,
 )
 
-BIEN = {"answered": 9, "governing": "norm:ley:1878:-", "governing_held": True}
+BIEN = {"answered": 9, "governing": "Ley 1878", "governing_held": True}
 
 
 # ----- las tres propiedades que no son accidentales --------------------
@@ -132,6 +133,35 @@ def test_a_missing_governing_norm_is_reported_on_every_answer_it_touches():
     assert "vigencia" in got.because and got.caveat
 
 
+def test_the_caveat_says_which_norm_is_missing():
+    """El reparo nombra la norma, y lo pidió usar la app.
+
+    «La hoja se funda en una norma que el corpus no contiene» salía
+    justo debajo de «EPCAPP Cap. VI · Art. 78° inciso a)», y se lee como
+    si la norma ausente fuera el artículo que se acaba de citar. Son dos
+    cosas distintas: el artículo es **de dónde sale** la respuesta, la
+    norma ausente es **lo que no se puede chequear** de ella.
+    """
+    got = decide(Evidence(**BIEN | {"governing_held": False}))
+    assert "Ley 1878" in got.because
+    assert "{" not in got.because, "el marcador quedó sin rellenar"
+
+
+def test_a_reason_that_names_a_datum_that_is_not_there_breaks_loud():
+    """Un reparo que dijera «se rige por None» afirma algo falso sobre la
+    norma, así que romper es lo correcto y callar no.
+
+    No puede pasar con `RULES` —el `when` de `norma_ausente` exige la
+    norma, así que el dato que el motivo nombra está garantizado por la
+    propia condición— y se testea igual porque la política se edita como
+    datos y una regla nueva puede nombrar lo que no tiene.
+    """
+    inventada = (Rule("inventada", lambda e: True, Outcome.EMIT,
+                      "nombra {superseded}, que esta evidencia no trae"),)
+    with pytest.raises(KeyError):
+        decide(Evidence(answered=9), rules=inventada)
+
+
 def test_a_sheet_naming_no_norm_at_all_is_its_own_rule():
     """Una hoja sin norma y una con una norma ausente son dos problemas
     distintos: el primero es del Manual, el segundo del corpus."""
@@ -193,7 +223,7 @@ def test_every_evidence_gets_exactly_one_verdict(answered, held, affinity, bye):
     """Total y determinista: ninguna evidencia queda sin decisión y ninguna
     recibe dos."""
     evidence = Evidence(
-        answered=answered, governing="norm:x", governing_held=held,
+        answered=answered, governing="Ley X", governing_held=held,
         affinity=affinity, by_elimination=bye,
     )
     got = decide(evidence)
@@ -211,13 +241,13 @@ def test_what_emits_without_a_verified_norm_always_carries_the_caveat(answered, 
     puede sostener**: lo que sale sin poder verificar la vigencia lo
     dice, siempre, para cualquier cantidad de columnas.
     """
-    got = decide(Evidence(answered=answered, governing="norm:x", governing_held=held))
+    got = decide(Evidence(answered=answered, governing="Ley X", governing_held=held))
     if got.emits and not held:
         assert got.caveat and "vigencia" in got.because
 
 @given(st.floats(min_value=0.0, max_value=1.0))
 def test_below_the_floor_never_emits_whatever_else_is_true(affinity):
-    got = decide(Evidence(answered=12, governing="norm:x", affinity=affinity))
+    got = decide(Evidence(answered=12, governing="Ley X", affinity=affinity))
     if affinity < FLOOR:
         assert not got.emits
 
@@ -266,14 +296,14 @@ def test_asking_for_the_datum_outranks_warning_about_the_currency():
     """El escalafón cambia **qué licencia** aplica; la vigencia sin
     verificar solo califica una respuesta que puede ser correcta. Medido:
     el reorden mueve 15 de 99 a un motivo más verdadero y emite lo mismo."""
-    got = decide(Evidence(answered=9, governing="norm:x", governing_held=False,
+    got = decide(Evidence(answered=9, governing="Ley X", governing_held=False,
                           decisive_gaps=("escalafon",)))
     assert got.outcome is Outcome.ASK
     assert got.rule == "falta_dato_determinante"
 
 
 def test_a_thin_ficha_outranks_the_unverifiable_norm():
-    got = decide(Evidence(answered=1, governing="norm:x", governing_held=False))
+    got = decide(Evidence(answered=1, governing="Ley X", governing_held=False))
     assert got.rule == "ficha_demasiado_fina"
 
 

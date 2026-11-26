@@ -27,8 +27,9 @@ dispara en el 44% de los casos sigue siendo informativa.
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from enum import StrEnum
+from string import Formatter
 
 
 class Outcome(StrEnum):
@@ -75,6 +76,11 @@ class Evidence:
     has_sheet: bool = True
     #: La norma de mayor rango que la hoja nombra, y si el corpus la tiene.
     #: Medido: **46 de 86 hojas** se fundan en una que no está.
+    #:
+    #: Es la **cita** —«Ley 1974»— y no el id del nodo, porque el motivo
+    #: de `norma_ausente` la nombra y un reparo que no dice *cuál* norma
+    #: falta se lee como si hablara del artículo que acaba de citar. Nadie
+    #: necesitaba el id: la política solo pregunta si hay una y si está.
     governing: str | None = None
     governing_held: bool = True
     #: Soportes que se contradicen — el caso Decreto 1.429/73 contra
@@ -262,8 +268,8 @@ RULES: tuple[Rule, ...] = (
         # solo decía el nombre de la regla.
         when=lambda e: e.governing is not None and not e.governing_held,
         outcome=Outcome.EMIT,
-        because="la hoja se funda en una norma que el corpus no contiene, así que "
-        "su vigencia no se puede verificar",
+        because="la hoja se rige por una norma que el corpus no contiene "
+        "—{governing}—, así que su vigencia no se puede verificar",
         caveat=True,
     ),
     Rule(
@@ -273,6 +279,39 @@ RULES: tuple[Rule, ...] = (
         because="cada campo resuelto lleva el artículo que lo sostiene",
     ),
 )
+
+#: Guarda, no comentario: un motivo solo puede nombrar campos de la
+#: evidencia. Un marcador mal escrito no se ve leyendo la tabla y
+#: rompería recién cuando esa regla dispara, que puede ser frente al
+#: directivo.
+_NAMEABLE = {spec.name for spec in fields(Evidence)}
+for _rule in RULES:
+    for _, _named, _, _ in Formatter().parse(_rule.because):
+        # `None` es «este tramo es literal», que es casi todo el motivo.
+        assert _named is None or _named in _NAMEABLE, (
+            f"«{_rule.name}» nombra «{_named}», que no es un campo de la evidencia"
+        )
+
+
+def _said(because: str, evidence: Evidence) -> str:
+    """El motivo con los datos de la evidencia puestos.
+
+    Un motivo puede nombrar un campo —«se rige por una norma que el
+    corpus no contiene —{governing}—»— y es un marcador y no un
+    `Callable` a propósito: la tabla de reglas se tiene que poder **leer
+    como tabla** y mostrar, que es una propiedad testeada, y una función
+    ahí imprimiría su `repr`.
+
+    Si el campo no está, el `format_map` rompe fuerte. Es lo que
+    corresponde: un reparo que dice «se rige por None» afirma algo falso
+    sobre la norma, y la guarda de abajo más el `when` de cada regla son
+    lo que lo vuelve un camino que no se puede recorrer.
+    """
+    if "{" not in because:
+        return because
+    return because.format_map(
+        {name: value for name, value in vars(evidence).items() if value is not None}
+    )
 
 
 def decide(evidence: Evidence, rules: tuple[Rule, ...] = RULES) -> Verdict:
@@ -286,8 +325,8 @@ def decide(evidence: Evidence, rules: tuple[Rule, ...] = RULES) -> Verdict:
     """
     for rule in rules:
         if rule.when(evidence):
-            return Verdict(rule.outcome, rule.name, rule.because, evidence,
-                           caveat=rule.caveat)
+            return Verdict(rule.outcome, rule.name, _said(rule.because, evidence),
+                           evidence, caveat=rule.caveat)
     return Verdict(
         Outcome.REFER,
         "ninguna_regla",

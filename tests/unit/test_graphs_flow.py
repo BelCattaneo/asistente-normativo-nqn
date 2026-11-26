@@ -27,7 +27,7 @@ NODES = {
         "code": "21405",
         "ruled_by": "norm:ley:1878:-",
     },
-    "norm:ley:1878:-": {"kind": "norm", "held": True},
+    "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
 }
 GRAPH = Graph(
     NODES, (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),)
@@ -129,7 +129,7 @@ def test_the_policy_decides_last_and_sees_the_verificador():
     state = State(case=Case(asked="x"))
     state.answer = type(
         "A", (), {"verdict": Verdict(Outcome.EMIT, "completa", "", Evidence(answered=9,
-                   governing="norm:ley:1878:-", governing_held=True))}
+                   governing="Ley 1878", governing_held=True))}
     )()
     state.checked = type("C", (), {"answers": False})()
     got = policy(state)
@@ -143,7 +143,7 @@ def test_a_verificador_that_did_not_judge_does_not_abstain():
     state = State(case=Case(asked="x"))
     state.answer = type(
         "A", (), {"verdict": Verdict(Outcome.EMIT, "completa", "", Evidence(answered=9,
-                   governing="norm:ley:1878:-", governing_held=True))}
+                   governing="Ley 1878", governing_held=True))}
     )()
     state.checked = type("C", (), {"answers": None})()
     assert policy(state).verdict.emits
@@ -155,7 +155,7 @@ def test_the_wrong_licence_outranks_the_unverifiable_norm():
     state = State(case=Case(asked="x"))
     state.answer = type(
         "A", (), {"verdict": Verdict(Outcome.REFER, "norma_ausente", "", Evidence(
-            answered=9, governing="norm:x", governing_held=False))}
+            answered=9, governing="Ley X", governing_held=False))}
     )()
     state.checked = type("C", (), {"answers": False})()
     assert policy(state).verdict.rule == "no_contesta_lo_preguntado"

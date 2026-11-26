@@ -347,7 +347,7 @@ def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
             "sheet:M:63:0": {
                 "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:ley:1878:-",
             },
-            "norm:ley:1878:-": {"kind": "norm", "held": True},
+            "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
         },
         (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
     )

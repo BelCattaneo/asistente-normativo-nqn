@@ -328,6 +328,20 @@ def _conserved(
         for kind, count in expected.items()
         if kinds[kind] != count
     ]
+    # La política **nombra** la norma que falta —«se rige por una norma que
+    # el corpus no contiene —Ley 1974—»—, así que un nodo `norm` sin su
+    # cita saldría diciendo «None» al directivo. Se escribe en un solo
+    # lugar, y esto es lo que lo verifica en cada build: un supuesto que no
+    # es una guarda no existe.
+    uncited = sorted(
+        name for name, node in graph.nodes.items()
+        if node["kind"] == "norm" and not node.get("citation")
+    )
+    if uncited:
+        found.append(
+            f"NOT CONSERVED — norm: {len(uncited)} norms carry no citation and the "
+            f"policy names them — {uncited[0]}"
+        )
     regulations = sum(
         1 for r in regimen if r["article"] and r["nature"] == "reglamentacion"
     )

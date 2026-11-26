@@ -432,7 +432,12 @@ def _evidence(
         ),
         answered=len(ficha.fields),
         expected=len(ficha.fields) + len(ficha.unanswered),
-        governing=ruling,
+        # La **cita** y no el id, porque el reparo de `norma_ausente` la
+        # nombra. Se busca en el nodo y no se arma desde el id: el id es
+        # `norm:ley:1974:-` y la cita «Ley 1974», y sintetizarla sería
+        # inventar la que el grafo ya tiene. Un solo sitio la escribe
+        # —`kg/build.py:873`— y los 39 nodos `norm` la tienen.
+        governing=ruling and graph.nodes[ruling].get("citation"),
         governing_held=bool(ruling) and bool(graph.nodes[ruling].get("held")),
         affinity=close,
         by_elimination=by_elimination,

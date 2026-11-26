@@ -488,7 +488,7 @@ EMITE = Graph(
     {
         **NODES,
         "sheet:M:63:0": {**NODES["sheet:M:63:0"], "ruled_by": "norm:ley:1878:-"},
-        "norm:ley:1878:-": {"kind": "norm", "held": True},
+        "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
     },
     GRAPH.edges,
 )
