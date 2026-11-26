@@ -531,3 +531,33 @@ def test_a_lead_that_wraps_into_a_capital_and_a_colon_is_not_a_heading():
     assert found[0].text.endswith("en el que constará:")
     assert found[0].incisos[0].grouping is None
 
+
+def test_an_article_with_items_and_no_lead_keeps_neither_and_says_so():
+    """No pasa en este documento —el `Artículo 78°` encabeza sus seis— y
+
+    está reportado en vez de guardado por si acaso: un artículo sin texto
+    propio se descarta, y descartarlo se llevaría sus incisos con él.
+    Los registros que quedaran validarían todos, así que nada más lo
+    diría.
+    """
+    found, repairs = parse_articles(
+        paged("CAPITULO VI\nArtículo 80°.-\na) uno.\nb) dos."), [("VI", "LICENCIAS")]
+    )
+    assert found == []
+    assert any("2 incisos and no lead text" in r for r in repairs)
+
+
+def test_an_item_that_closes_a_page_still_opens():
+    """El adelanto es de una línea y no cruza la página, que es el límite
+
+    de las dos guardas: en el borde no hay línea siguiente, así que un
+    ítem ahí se abre como cualquiera. Medido: los cuatro subtítulos del
+    estatuto están en medio de su página.
+    """
+    found, _ = parse_articles(
+        paged("CAPITULO VI\nArtículo 78°.- casos:\na) Del agente: diez (10) días;",
+              "b) De sus hijos: un (1) día;"),
+        [("VI", "LICENCIAS")],
+    )
+    assert [i.letter for i in found[0].incisos] == ["a", "b"]
+
