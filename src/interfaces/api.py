@@ -33,8 +33,9 @@ import re
 from dataclasses import dataclass
 from pathlib import Path
 
-from fastapi import FastAPI, HTTPException
-from fastapi.responses import HTMLResponse
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
 from answer import NO_SHEET_REACHED, SUBSTITUTED
@@ -340,6 +341,58 @@ def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow
     )
 
 
+def _one_line(error: dict) -> str:
+    """Un error de validación de Pydantic, dicho en una línea.
+
+    `loc` viene como `("body", "escalafon")` y el `body` no le dice nada a
+    nadie: lo que importa es el campo y qué se esperaba.
+    """
+    where = ".".join(str(part) for part in error.get("loc", ()) if part != "body")
+    return f"{where}: {error.get('msg')}" if where else str(error.get("msg"))
+
+
+def _errors_speak_one_shape(app: FastAPI) -> None:
+    """Que todo error de esta API tenga la **misma forma**: `detail`, texto.
+
+    `#85`, y es el borde no delegando una decisión. Medido sobre esta app,
+    contestaba de tres formas distintas y la página tenía que saberlas:
+
+        422 de Pydantic   application/json   detail = [ {type, loc, msg, …} ]
+        500 sin manejar   text/plain         body  = 'Internal Server Error'
+        409 de /derive    application/json   detail = "…"   ← la única usable
+
+    La lista hacía que la página mostrara `[object Object]`, y el
+    `text/plain` que `respuesta.json()` tirara y el error terminara
+    reportado como «no se pudo llegar al servidor» — el peor de los tres,
+    porque manda a revisar la red cuando hay que revisar el log.
+
+    La semántica es la de la **RFC 9457** para `detail`: una explicación
+    legible por una persona, propia de esta ocurrencia. No su objeto
+    completo —`type`, `title`, `instance`— porque el 409 que ya existe usa
+    la forma de FastAPI y el único cliente es esta interfaz: adoptar el
+    objeto entero cambiaría los dos lados sin que nadie lo pida.
+
+    **No loguea.** Starlette re-lanza la excepción después de que el
+    manejador contesta —verificado, y hay un test que lo fija— así que el
+    traceback sigue llegando al log del servidor; loguear acá lo
+    duplicaría y haría parecer que son dos fallas.
+    """
+
+    @app.exception_handler(RequestValidationError)
+    async def _rejected(request: Request, exc: RequestValidationError) -> JSONResponse:  # noqa: ARG001
+        return JSONResponse(
+            status_code=422,
+            content={"detail": "; ".join(_one_line(e) for e in exc.errors())},
+        )
+
+    @app.exception_handler(Exception)
+    async def _failed(request: Request, exc: Exception) -> JSONResponse:  # noqa: ARG001
+        # La clase **y** el mensaje: «RuntimeError» solo no dice qué pasó y
+        # el mensaje solo no dice de qué tipo de falla se trata. Es la
+        # línea chica de la interfaz, no lo que el directivo lee primero.
+        return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {exc}"})
+
+
 def create_app(service: Service) -> FastAPI:
     """La app, con el servicio inyectado.
 
@@ -352,6 +405,8 @@ def create_app(service: Service) -> FastAPI:
         description=__doc__,
         version="0.1.0",
     )
+
+    _errors_speak_one_shape(app)
 
     # Leída una vez y no por petición: no cambia entre consultas, y un
     # archivo que falta tiene que fallar al arrancar y no en la demo.

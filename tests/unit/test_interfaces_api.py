@@ -981,3 +981,70 @@ def test_the_page_tells_content_from_scanner_leftovers_per_column(valor, columna
     assert salida.returncode == 0, salida.stderr
     assert bool(salida.stdout) is sale, f"{valor!r} en {columna}: salió {salida.stdout!r}"
 
+
+# --- el camino de error, que es el único que nadie mira ------------------
+#
+# `#85`. Las tres formas que esta app contesta están medidas: el 422 de
+# Pydantic traía `detail` como **lista de objetos**, el 500 salía en
+# `text/plain` con el cuerpo `Internal Server Error`, y el 409 de
+# `/derive` ya era una cadena. Tres formas para que la página elija qué
+# hacer con cada una es la decisión que el borde no tiene que delegar.
+#
+# El 409 no se re-testea acá: `test_an_answer_the_system_could_give_is_refused_with_its_reason`
+# ya afirma que su `detail` es una cadena, así que si los manejadores le
+# cambiaran la forma, ese test cae. Un segundo test del mismo hecho se
+# vuelve verde por el otro el día que uno de los dos se rompa.
+
+
+@dataclass
+class Explota(Returning):
+    """Un recuperador que falla, que es lo que pasa cuando el modelo no está."""
+
+    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+        raise RuntimeError("el índice no se pudo leer")
+
+
+def rompiendo() -> TestClient:
+    servicio = Service(graph=GRAPH, hybrid=Explota(records=[passage(6, "g")]), verifier=False)
+    return TestClient(create_app(servicio), raise_server_exceptions=False)
+
+
+def test_a_body_the_contract_rejects_comes_back_as_one_readable_line(client):
+    """Medido: `escalafon: "docente"` daba `detail` como lista de objetos
+
+    —`[{type, loc, msg, input, ctx}]`— y la página la interpolaba, así que
+    el directivo leía `[object Object]`. El contrato sigue siendo el que
+    rechaza; lo que cambia es que el borde lo dice en una línea.
+    """
+    r = client.post("/consult", json={"asked": "x", "escalafon": "docente"})
+    assert r.status_code == 422
+    detalle = r.json()["detail"]
+    assert isinstance(detalle, str), detalle
+    assert "escalafon" in detalle and "Docente" in detalle
+
+
+def test_a_failure_inside_the_walk_comes_back_as_json_and_not_as_plain_text():
+    """Medido: FastAPI contesta la excepción en `text/plain` con el cuerpo
+
+    `Internal Server Error`, así que `respuesta.json()` **tira** y la
+    página terminaba diciendo «no se pudo llegar al servidor» — cuando el
+    servidor contestó y lo que hay que mirar es el log.
+    """
+    r = rompiendo().post("/consult", json={"asked": "x"})
+    assert r.status_code == 500
+    assert r.headers["content-type"].startswith("application/json")
+    detalle = r.json()["detail"]
+    assert detalle.startswith("RuntimeError:"), detalle
+    assert "el índice no se pudo leer" in detalle
+
+
+def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
+    """**El manejador no se la come.** Starlette re-lanza después de
+
+    contestar —verificado— así que uvicorn sigue imprimiendo el traceback
+    y no hace falta loguear a mano, que duplicaría. Sin esta propiedad el
+    directivo vería un mensaje prolijo y nadie podría arreglar la causa.
+    """
+    servicio = Service(graph=GRAPH, hybrid=Explota(records=[passage(6, "g")]), verifier=False)
+    with pytest.raises(RuntimeError, match="el índice no se pudo leer"):
+        TestClient(create_app(servicio)).post("/consult", json={"asked": "x"})
