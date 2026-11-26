@@ -95,6 +95,21 @@ AFFINITY = FLOOR
 #: reescribir un mensaje.
 REFUSED = "the ficha refused to answer this case"
 
+#: Los otros dos motivos por los que no hay ficha, **como constantes y por
+#: la misma razón que `REFUSED`**: el borde los reconoce para decirlos en
+#: castellano, y un literal repetido en dos archivos es una traducción que
+#: se rompe en silencio al reescribir un mensaje. Es el movimiento que
+#: `NO_SHEET_REACHED` y `SUBSTITUTED` ya hicieron con los reparos.
+NOT_CLOSE = (
+    "nothing in the corpus is close to this question ({close:.3f} against a floor "
+    "of {floor}), so the honest answer is that this is not something the Manual "
+    "and the Régimen cover"
+)
+NO_ENTRY = (
+    "none of the passages retrieved is in the graph, so there is nothing to walk "
+    "from — the answer would be the passage's own text and no ficha"
+)
+
 #: Los dos reparos que `resolve` sabe levantar, **como constantes y no
 #: como prosa suelta**. Son el mismo movimiento que `BLANK`, `UNDOCUMENTED`
 #: y `DISAGREE` en `kg/ficha.py`: el borde los reconoce para decirlos en
@@ -224,9 +239,7 @@ def resolve(
         return Answer(
             case=case,
             ficha=None,
-            why=f"nothing in the corpus is close to this question ({close:.3f} "
-            f"against a floor of {AFFINITY}), so the honest answer is that this "
-            "is not something the Manual and the Régimen cover",
+            why=NOT_CLOSE.format(close=close, floor=AFFINITY),
             verdict=decide(Evidence(affinity=close)),
         )
 
@@ -248,8 +261,7 @@ def resolve(
             ficha=None,
             considered=(),
             passages=passages,
-            why="none of the passages retrieved is in the graph, so there is nothing "
-            "to walk from — the answer would be the passage's own text and no ficha",
+            why=NO_ENTRY,
             # Sin ficha no hay columnas que contar, así que la evidencia
             # entra con `answered=0` y cae en `ficha_demasiado_fina`. El
             # veredicto va igual: un camino de `resolve` sin veredicto es

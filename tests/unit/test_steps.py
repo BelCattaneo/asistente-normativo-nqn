@@ -155,3 +155,57 @@ def test_the_policy_step_carries_the_rule_and_the_reason():
     paso = next(s for s in steps_of(GRAPH, resolved()) if s.stage == "politica")
     assert "emitir" in paso.says
     assert "completa" in paso.detail and "porque sí" in paso.detail
+
+
+def test_the_reason_there_is_no_ficha_is_said_in_spanish():
+    """Lo encontró **correr la aplicación**: el paso mostraba el `why` crudo.
+
+    `Answer.why` es del dominio y está en inglés. Mostrarlo tal cual es el
+    mismo defecto que `IN_SPANISH` arregló en las columnas de la ficha, un
+    archivo más allá.
+    """
+    from answer import NO_ENTRY
+
+    state = FakeState(
+        answer=FakeAnswer(why=NO_ENTRY),
+        verdict=verdict("sin_entrada", Outcome.REFER, affinity=0.86, entered=False),
+    )
+    paso = next(s for s in steps_of(GRAPH, state) if s.stage == "ficha")
+    assert "pasajes" in paso.detail and "grafo" in paso.detail
+    assert "none of the passages" not in paso.detail
+
+
+def test_the_floor_message_is_translated_even_though_it_carries_numbers():
+    from answer import AFFINITY, NOT_CLOSE
+
+    state = FakeState(
+        answer=FakeAnswer(why=NOT_CLOSE.format(close=0.71, floor=AFFINITY)),
+        verdict=verdict("fuera_de_dominio", Outcome.REFER, affinity=0.71),
+    )
+    paso = next(s for s in steps_of(GRAPH, state) if s.stage == "ficha")
+    assert "Nada en el corpus se parece" in paso.detail
+
+
+def test_no_ficha_to_judge_is_not_told_as_a_model_that_did_not_answer():
+    """Lo encontró correrlo con el modelo prendido y ollama arriba.
+
+    El paso decía «el modelo no está prendido o no respondió» cuando lo
+    que había pasado era que no hubo ficha que juzgar — una explicación
+    falsa en la ventana que existe para explicar.
+    """
+    state = FakeState(
+        answer=FakeAnswer(why="x"),
+        checked=Checked(complete=False, missing_conditions=()),
+        verdict=verdict("sin_entrada", Outcome.REFER, affinity=0.86),
+    )
+    paso = next(s for s in steps_of(GRAPH, state) if s.stage == "verificador")
+    assert "No hubo ficha que juzgar" in paso.detail
+    assert "no respondió" not in paso.detail
+    assert paso.quoted is False
+
+
+def test_a_ficha_with_no_judgment_does_not_claim_to_know_why():
+    """Con ficha y sin juicio hay dos causas y el paso no elige una."""
+    state = resolved(checked=Checked(complete=True, missing_conditions=()))
+    paso = next(s for s in steps_of(GRAPH, state) if s.stage == "verificador")
+    assert "está apagado" in paso.detail and "no cita ninguna hoja" in paso.detail

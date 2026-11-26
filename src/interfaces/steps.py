@@ -29,6 +29,7 @@ from collections import Counter
 
 from pydantic import BaseModel, Field
 
+from answer import NO_ENTRY, NOT_CLOSE, REFUSED
 from kg.build import Graph
 from policies.gate import FLOOR
 
@@ -41,6 +42,30 @@ LAYERS = {
     "epcapp": "del EPCAPP",
     "cosechadas": "de las normas cosechadas",
 }
+
+#: Por qué no se pudo armar la ficha, **en castellano**. El `why` de
+#: `Answer` es del dominio y está en inglés; mostrarlo crudo es el mismo
+#: defecto que `IN_SPANISH` arregló en las columnas, y lo encontró correr
+#: la aplicación y no los tests.
+WHY = {
+    NO_ENTRY: ("Ninguno de los pasajes que recuperé está en el grafo, así que no hay "
+               "de dónde partir para armar la ficha."),
+    NOT_CLOSE: "Nada en el corpus se parece lo suficiente a la consulta.",
+    REFUSED: "El contrato de la ficha se negó a contestar con hojas del otro escalafón.",
+}
+
+
+def why_in_spanish(why: str) -> str:
+    """El motivo en castellano, y el original si no lo conoce.
+
+    Devolver el inglés y no una cadena vacía: un motivo sin traducir sigue
+    siendo un motivo, y tragárselo deja el paso diciendo que no pudo y no
+    por qué.
+    """
+    if why.startswith(NOT_CLOSE[:34]):
+        return WHY[NOT_CLOSE]
+    return WHY.get(why, why)
+
 
 #: Qué hizo cada etapa, para que la interfaz pueda ponerle un ícono o un
 #: color sin parsear el texto.
@@ -159,18 +184,30 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
             detail="Cada columna contestada lleva el artículo que la sostiene.",
         ))
     elif answer and answer.why:
-        found.append(Step(stage="ficha", says="No pude armar la ficha.", detail=answer.why))
+        found.append(Step(stage="ficha", says="No pude armar la ficha.",
+                          detail=why_in_spanish(answer.why)))
     else:
         found.append(Step(stage="ficha", says="No pude armar la ficha."))
 
     if checked is None:
         found.append(Step(stage="verificador", says="No llegué a consultar al verificador."))
     elif checked.answers is None:
+        # **No afirma una causa que no conoce.** Decir «el modelo no
+        # respondió» cuando lo que pasó es que no había ficha que juzgar es
+        # una explicación falsa en la ventana que existe para explicar, y
+        # se nota apenas se corre con el modelo prendido.
+        if answer is None or answer.ficha is None:
+            porque = "No hubo ficha que juzgar, así que no le pregunté al modelo."
+        elif checked.because:
+            porque = checked.because
+        else:
+            porque = ("El modelo no opinó: está apagado, o la ficha no cita ninguna hoja "
+                      "sobre la que preguntar.")
         found.append(Step(
             stage="verificador",
             says="El verificador no dio juicio.",
-            detail=checked.because or "El modelo no está prendido o no respondió.",
-            quoted=bool(checked.because),
+            detail=porque,
+            quoted=bool(checked.because) and porque == checked.because,
         ))
     else:
         dijo = "sí" if checked.answers else "no"
