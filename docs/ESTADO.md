@@ -2641,6 +2641,71 @@ solo desde los registros **cosechados** (`build.py:749-755`) y ninguno de los 80
 `cosechadas.json` es «Ley 1974» ni «EPCAPP». El documento no imprime su número de ley en ninguna
 página: la equivalencia la afirman las 24 hojas del Manual. Es #118 y es lo próximo que mueve algo.
 
+### M42 — Dieciséis fichas correctas que el directivo no veía, y la regla que las frenaba
+
+**Pregunta**: §M31 y las anteriores miden `resolve`, que es una capa que el producto no expone.
+`#82` lo dice desde octubre: *«el barrido mide `resolve()` y el producto es `resolve()`+política»*.
+¿Qué recibe una persona?
+
+`[m]` **Primera medición del producto entero**, los 100 casos por `flow.run` con el Verificador
+prendido, cruzando el veredicto de ficha con la salida de la política:
+
+```
+veredicto de ficha                     emitir  pedir_dato  abstener
+acierta                                    29          12        16
+FICHA EQUIVOCADA                            7           0        34
+sin hoja · sin entrada                      0           0         2
+```
+
+Dos cosas que ninguna medición anterior podía ver. **De las 41 fichas equivocadas, la política
+detiene 34 y sólo 7 llegan** — así que el `41` que asustaba en §M41 describe una capa interna, y el
+Verificador es el filtro que funciona. Y al revés: **16 fichas correctas terminan en una
+abstención**. El producto emitía 36 respuestas con 29 correctas: **81% de precisión**.
+
+`[m]` **Las 14 de las 16 las frenaba una sola regla.** Cruzando el veredicto de ficha contra la
+regla que dispara:
+
+```
+veredicto de ficha      completa  falta_dato  norma_ausente
+acierta                       31          12          14
+FICHA EQUIVOCADA              34           1           6
+```
+
+`norma_ausente` dispara en 20 casos: **14 correctos y 6 equivocados**. Y de los 34 equivocados que
+llegan a `completa`, el Verificador caza 27. O sea: la regla retenía 14 respuestas buenas para
+evitar 6 malas que otro filtro ya ataja.
+
+`[!]` **Así que emite, llevando la salvedad.** `kg/build.py:738-745` ya tenía escrito qué
+corresponde —*«desde la tabulación del Manual se puede contestar —para eso está el Manual— pero no
+se puede chequear que la norma siga diciendo lo que el Manual dice, y una respuesta que no lleva esa
+distinción afirma más de lo que sabe»*— y hasta ahora la regla **se negaba** en vez de llevarla. La
+ranura para llevarla existe desde el formato de cuatro ranuras. Medido después del cambio:
+
+```
+veredicto de ficha                     emitir  pedir_dato  abstener
+acierta                                    43          12         2
+FICHA EQUIVOCADA                            7           0        34
+```
+
+**+14 respuestas correctas y ninguna equivocada más** — el 7 no se movió, porque las 6 que
+`norma_ausente` atajaba las caza el Verificador igual. Precisión del producto **81% → 86%**, con 50
+emitidas de 100. Y los 8 casos escritos a mano pasan de **3 a 4**: «qué antigüedad necesita una
+portera para la licencia por maternidad» llega a su hoja desde §M41 y ahora la contesta.
+
+`[i]` **Dos cosas que el cambio arrastró.** La regla pasó a ser la **penúltima** —antes era la
+novena— porque desde que emite, dejarla antes de `sin_norma` pondría una abstención detrás de una
+emisión y el orden dejaría de poder leerse; el intercambio no cambia ninguna decisión, porque
+`sin_norma` pide `governing is None` y ésta `governing is not None`. Y destapó un defecto propio:
+`flow.disambiguate` reemplazaba la ficha **sin recalcular la evidencia**, así que la política
+contaba las columnas de la ficha que la elección acababa de descartar — y con esta regla, decidía
+con la hoja descartada si la salvedad correspondía.
+
+`[!]` **Y el prototipo que no se escribió.** El juez eligiendo entre **todas** las hojas candidatas
+de la ventana —#110— se midió sobre los 100 casos: 4,6 candidatas por consulta, la correcta entre
+ellas en 73 casos, y el juez elige bien 24 de los 57 que ya aciertan **sin romper uno solo**. Pero
+gana sólo **3 de 100**, y dos de esas tres son preguntas de forma `documento` («Acta de nacimiento
+]») que §M40 ya marcó como no-preguntas. Cinco llamadas al modelo por consulta no se pagan con eso.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
