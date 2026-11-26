@@ -875,3 +875,26 @@ def test_with_the_verifier_off_the_step_says_so_instead_of_implying_a_judgment(c
     paso = next(s for s in said["steps"] if s["stage"] == "verificador")
     assert "no dio juicio" in paso["says"]
     assert paso["quoted"] is False, "si no hay palabras del modelo, no se marcan como tales"
+
+
+def test_the_interface_reveals_the_steps_one_at_a_time(client):
+    """`#80`: verlo moverse es la mitad de poder depurarlo."""
+    page = client.get("/").text
+    assert "async function revelar" in page
+    assert "const PASO_MS" in page
+
+
+def test_the_words_of_the_model_are_labelled_as_the_models(client):
+    """El sistema no redacta; si muestra texto generado, lo dice.
+
+    Es la propiedad que `draft.py` defiende y que §M38 midió: ponerla en
+    pantalla sin etiquetar la rompería de hecho aunque no de diseño.
+    """
+    page = client.get("/").text
+    assert "el modelo dijo:" in page
+
+
+def test_the_steps_collapse_once_the_ficha_is_on_screen(client):
+    """Lo que el directivo vino a leer es la ficha, no el recorrido."""
+    page = client.get("/").text
+    assert "panel.open = false" in page

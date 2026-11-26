@@ -141,6 +141,20 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
                   35%{opacity:1; transform:translateY(-3px)}}
   @media (prefers-reduced-motion:reduce){ .esperando i{animation:none; opacity:.6} }
 
+  /* Los pasos: qué fue haciendo el sistema, revelado de a uno. Compacto a
+     propósito — son siete líneas que dicen siete cosas distintas, no doce
+     diciendo la misma (`#78`) — y se colapsa cuando llega la respuesta,
+     porque lo que el directivo vino a leer es la ficha y no el recorrido. */
+  .pasos{margin:4px 0 2px; font-size:13px}
+  .pasos summary{cursor:pointer; color:var(--muted); outline-offset:3px}
+  .paso{display:flex; gap:9px; padding:3px 0; opacity:0;
+        animation:aparece .2s ease-out forwards}
+  .paso b{color:var(--navy); font-weight:600; min-width:92px; flex:none}
+  .paso .chico{color:var(--muted)}
+  .paso q{font-style:italic}
+  @keyframes aparece{to{opacity:1}}
+  @media (prefers-reduced-motion:reduce){ .paso{animation:none; opacity:1} }
+
   /* Un reparo no es una nota al pie: es lo que puede estar mal en lo que
      el directivo está por firmar. Barra ámbar y arriba de la ficha. */
   .reparo{background:#fef7e5;border-left:4px solid #d08700;border-radius:0 8px 8px 0;
@@ -410,6 +424,51 @@ function contesta(r) {
   $("charla").scrollTop = $("charla").scrollHeight;
 }
 
+//: Cómo se llama cada etapa para quien la lee. Las claves son las de
+//: `interfaces.steps.STAGES` y el nombre es del borde, como todo lo que
+//: el directivo ve.
+const ETAPAS = {
+  corpus: "Corpus", recuperacion: "Recuperación", grafo: "Grafo",
+  entrada: "Entrada", ficha: "Ficha", verificador: "Verificador",
+  politica: "Política",
+};
+
+//: Sin animación para quien la pidió apagada, y entonces tampoco hay
+//: espera: los pasos aparecen juntos y la respuesta no se demora.
+const QUIETO = window.matchMedia
+  && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const PASO_MS = QUIETO ? 0 : 90;
+
+//: Un paso. El detalle del verificador va **marcado como palabras del
+//: modelo**: es el único lugar donde texto generado llega al directivo, y
+//: hacerlo pasar por prosa del sistema sería afirmar lo que el proyecto
+//: justamente no hace.
+function unPaso(paso) {
+  const detalle = !paso.detail ? ""
+    : paso.quoted
+      ? `<span class="chico">el modelo dijo: <q>${escapar(paso.detail)}</q></span>`
+      : `<span class="chico">${escapar(paso.detail)}</span>`;
+  return `<div class="paso"><b>${escapar(ETAPAS[paso.stage] || paso.stage)}</b>
+    <span>${escapar(paso.says)} ${detalle}</span></div>`;
+}
+
+//: Revela lo que el sistema hizo, de a un paso, y devuelve el panel ya
+//: dibujado para que quien lo pidió lo colapse cuando llegue la ficha.
+async function revelar(pasos, fila) {
+  if (!pasos || !pasos.length) return null;
+  const panel = document.createElement("details");
+  panel.className = "pasos";
+  panel.open = !QUIETO;
+  panel.innerHTML = `<summary>Lo que hice · ${pasos.length} pasos</summary>`;
+  fila.querySelector(".burbuja").appendChild(panel);
+  for (const paso of pasos) {
+    panel.insertAdjacentHTML("beforeend", unPaso(paso));
+    $("charla").scrollTop = $("charla").scrollHeight;
+    if (PASO_MS) await new Promise((listo) => setTimeout(listo, PASO_MS));
+  }
+  return panel;
+}
+
 async function preguntar(caso) {
   CASO = caso;
   const esperando = turno("el", "Asistente", esperar("Buscando en la normativa"));
@@ -418,16 +477,23 @@ async function preguntar(caso) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
-    esperando.remove();
     const cuerpo = await respuesta.json();
     if (!respuesta.ok) {
+      esperando.remove();
       turno("el", "Asistente",
             `<p>La consulta no se pudo procesar.</p><p class="regla">${
               escapar(JSON.stringify(cuerpo.detail)).slice(0, 300)}</p>`,
             "abstener_y_derivar");
       return;
     }
+    // El turno que decía «Buscando» pasa a contar lo que encontró, y se
+    // colapsa cuando la ficha ya está en pantalla: el recorrido es por qué
+    // creerle a la respuesta, no la respuesta.
+    esperando.querySelector(".esperando").remove();
+    const panel = await revelar(cuerpo.steps, esperando);
+    if (!panel) esperando.remove();
     contesta(cuerpo);
+    if (panel) panel.open = false;
   } catch (error) {
     esperando.remove();
     turno("el", "Asistente", `<p>No se pudo llegar al servidor.</p>
