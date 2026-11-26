@@ -2600,6 +2600,38 @@ no agrega un solo acierto** (2 de las 4 a mano y 3 de las 38 derivadas); lo que 
 los 8 casos reales. Es §M19 otra vez y ahora está pagado: subir la ventana compra casos escritos a
 mano y paga en precisión sobre el set derivado.
 
+`[!]` **Sobre los 100 casos el efecto es otro, y hubo que reconstruir el estado anterior para
+verlo.** Mismo código de puntaje, mismo set por estado, las dos ventanas:
+
+```
+estado                                        acierta  ERRADA  sin hoja  sin entrada
+191b065 · corpus 1667 · grafo 284 · ventana 5      52       8        25         15
+hoy     · corpus 1701 · grafo 318 · ventana 5      51      11        24         14
+hoy     · corpus 1701 · grafo 318 · ventana 30     57      41         1          1
+```
+
+El `-1` del split esconde lo que de verdad pasó, y es el hallazgo. De los **14 casos que esperan
+una hoja del `Art. 77/78`**, antes:
+
+```
+  7 casos · acierta   con la ficha alcanzando 6 hojas   ← el acierto era de la bolsa de gatos
+  1 caso  · acierta   con la ficha alcanzando 1 hoja
+  4 casos · sin hoja  ·  2 casos · sin entrada
+```
+
+y hoy: **9 aciertos, todos con la ficha alcanzando exactamente una hoja**, 3 erradas y 2 sin hoja.
+`scoring.py:94` da acierto si la hoja esperada **está entre** las citadas, sin mirar cuántas más
+haya, así que entrar al artículo puntuaba acierto para cualquiera de sus seis licencias con la
+ficha en 2 de 12 columnas — la misma ficha que la política rechaza por fina. Es la lección de §M40
+otra vez: **la métrica puede estar de acuerdo con el sistema en su punto ciego**. Corroborado por
+una métrica independiente: Context Recall sube de **58% a 69%** (453/656) con los mismos 57
+aciertos, porque las fichas que aciertan dejaron de ser bolsas de gatos.
+
+`[!]` **Y la ventana queda medida sobre los 100: +6 aciertos y +30 fichas equivocadas.** De 8 a 41,
+convirtiendo 37 abstenciones en respuestas de las que 30 son de la licencia equivocada. Es una
+constante (`answer.WINDOW`) y la decisión de dejarla en 30 o volverla a 5 es de quien entrega: lo
+que compra son 2 de los 8 casos escritos a mano, y lo que paga está acá.
+
 `[!]` **El techo del escalafón general no es la recuperación.** `norm:ley:1974:-` tiene
 `held=False` y es la norma que rige **las 24 hojas generales**, así que la regla `norma_ausente`
 dispara y abstiene por más que la hoja sea la correcta — medido en el caso 6 de los 8, que ahora
