@@ -38,9 +38,40 @@ def test_the_default_is_closed_when_no_rule_matches():
 def test_abstention_wins_over_emission_because_of_the_order():
     """Una evidencia que matchea una regla de abstención **y** la de
     emisión sale abstenida: el orden es la política."""
-    got = decide(Evidence(**BIEN | {"governing_held": False}))
+    got = decide(Evidence(**BIEN | {"governing": None}))
     assert got.outcome is Outcome.REFER
+    assert got.rule == "sin_norma"
+
+
+def test_a_norm_absent_from_the_corpus_answers_and_carries_what_it_could_not_check():
+    """**La vigencia no verificable califica una respuesta, no la cancela.**
+
+    Medido sobre los 100 casos: la regla frenaba 20 fichas —**14
+    correctas** y 6 equivocadas— y de las 34 equivocadas que llegan a
+    `completa` el Verificador caza 27 y deja 7. Retener 14 respuestas
+    buenas para evitar 6 que otro filtro ya ataja es el canje al revés.
+
+    `kg/build.py:738-745` ya tenía escrito qué corresponde: desde la
+    tabulación del Manual se puede contestar —para eso está el Manual—
+    pero no se puede chequear que la norma siga diciendo lo que el Manual
+    dice, *«y una respuesta que no lleva esa distinción afirma más de lo
+    que sabe»*. Así que emite **llevándola**, y `caveat` es lo que marca
+    que el motivo va como salvedad y no como la respuesta.
+    """
+    got = decide(Evidence(**BIEN | {"governing_held": False}))
     assert got.rule == "norma_ausente"
+    assert got.outcome is Outcome.EMIT
+    assert got.caveat, "el motivo viaja como salvedad"
+    assert "vigencia" in got.because
+
+
+def test_only_the_rule_that_qualifies_an_answer_marks_a_caveat():
+    """Las demás no: en una abstención el motivo **es** la respuesta, y
+    marcarlo como salvedad lo pondría al lado de una respuesta que no
+    existe."""
+    marcadas = [rule.name for rule in RULES if rule.caveat]
+    assert marcadas == ["norma_ausente"]
+    assert all(rule.outcome is Outcome.EMIT for rule in RULES if rule.caveat)
 
 
 def test_every_rule_carries_a_reason_and_it_reaches_the_verdict():
@@ -56,11 +87,16 @@ def test_every_rule_carries_a_reason_and_it_reaches_the_verdict():
         assert decide(evidence).because.strip()
 
 
-def test_the_abstention_rules_come_before_the_emitting_one():
-    """Fail-safe por construcción, leído del orden de la lista."""
+def test_the_abstention_rules_come_before_the_emitting_ones():
+    """Fail-safe por construcción, leído del orden de la lista.
+
+    Dos emiten desde §M41 —`norma_ausente` con su salvedad y `completa`—
+    y las dos van al final: una abstención detrás de una emisión no se
+    podría leer del orden, aunque sus condiciones no se pisen.
+    """
     outcomes = [rule.outcome for rule in RULES]
-    assert outcomes[-1] is Outcome.EMIT
-    assert Outcome.EMIT not in outcomes[:-1]
+    emiten = [i for i, o in enumerate(outcomes) if o is Outcome.EMIT]
+    assert emiten == list(range(len(RULES) - len(emiten), len(RULES)))
 
 
 # ----- cada regla, y el número que la justifica ------------------------
@@ -86,13 +122,14 @@ def test_an_unmeasured_affinity_does_not_abstain():
     assert decide(Evidence(**BIEN | {"affinity": None})).emits
 
 
-def test_a_missing_governing_norm_abstains_and_says_why():
+def test_a_missing_governing_norm_is_reported_on_every_answer_it_touches():
     """Medido: 46 de 86 hojas se fundan en una norma que el corpus no
-    tiene, y sobre los 99 casos esta regla dispara en el 44%. Sigue siendo
-    informativa porque abstenerse **no oculta la ficha**."""
+    tiene, y esta regla dispara en el 44% de los casos. Dispara igual
+    desde que emite — lo que cambió es dónde va el motivo, no si se
+    dice."""
     got = decide(Evidence(**BIEN | {"governing_held": False}))
-    assert got.outcome is Outcome.REFER
-    assert "vigencia" in got.because
+    assert got.rule == "norma_ausente"
+    assert "vigencia" in got.because and got.caveat
 
 
 def test_a_sheet_naming_no_norm_at_all_is_its_own_rule():
@@ -165,11 +202,18 @@ def test_every_evidence_gets_exactly_one_verdict(answered, held, affinity, bye):
 
 
 @given(st.integers(min_value=0, max_value=12), st.booleans())
-def test_nothing_emits_without_a_governing_norm_in_the_corpus(answered, held):
-    """La propiedad que hace al portón fail-safe sobre la vigencia."""
+def test_what_emits_without_a_verified_norm_always_carries_the_caveat(answered, held):
+    """La propiedad que reemplaza al portón de vigencia.
+
+    Era «no emite sin norma verificada», y §M41 la midió costando 14
+    respuestas correctas para evitar 6 equivocadas que el Verificador
+    ataja. La propiedad que queda es más débil **y la que el proyecto
+    puede sostener**: lo que sale sin poder verificar la vigencia lo
+    dice, siempre, para cualquier cantidad de columnas.
+    """
     got = decide(Evidence(answered=answered, governing="norm:x", governing_held=held))
-    if got.emits:
-        assert held
+    if got.emits and not held:
+        assert got.caveat and "vigencia" in got.because
 
 @given(st.floats(min_value=0.0, max_value=1.0))
 def test_below_the_floor_never_emits_whatever_else_is_true(affinity):
@@ -246,5 +290,5 @@ def test_the_order_is_the_one_that_was_measured():
     assert [rule.name for rule in RULES] == [
         "fuera_de_dominio", "sin_entrada", "soportes_contradictorios",
         "categoria_superada", "no_contesta_lo_preguntado", "falta_dato_determinante",
-        "sin_hoja", "ficha_demasiado_fina", "norma_ausente", "sin_norma", "completa",
+        "sin_hoja", "ficha_demasiado_fina", "sin_norma", "norma_ausente", "completa",
     ]

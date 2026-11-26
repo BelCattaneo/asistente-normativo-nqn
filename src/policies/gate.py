@@ -119,12 +119,20 @@ ENOUGH_COLUMNS = 3
 
 @dataclass(frozen=True)
 class Rule:
-    """Una regla declarativa: cuándo, qué sale, y por qué."""
+    """Una regla declarativa: cuándo, qué sale, por qué, y de qué modo.
+
+    `caveat` dice **dónde va el motivo**: en una abstención el motivo
+    *es* la respuesta —«no contesto porque…»— y en una emisión que algo
+    califica es una salvedad al lado de la respuesta. Es del dato y no
+    del borde porque es la política la que sabe cuál de las dos cosas
+    acaba de decir; la redacción solo lo dibuja.
+    """
 
     name: str
     when: Callable[[Evidence], bool]
     outcome: Outcome
     because: str
+    caveat: bool = False
 
 
 @dataclass(frozen=True)
@@ -135,6 +143,13 @@ class Verdict:
     rule: str
     because: str
     evidence: Evidence = field(repr=False, default_factory=Evidence)
+    #: Si el motivo califica la respuesta en vez de ocupar su lugar.
+    #: **Detrás de `evidence`** y no al lado de `because`, que es donde
+    #: se lee mejor: tres lugares construyen el veredicto pasando la
+    #: evidencia por posición, y meter un campo en medio los habría roto
+    #: en silencio —un `Evidence` es verdadero, así que todos habrían
+    #: dicho «esto es una salvedad»—.
+    caveat: bool = False
 
     @property
     def emits(self) -> bool:
@@ -215,7 +230,30 @@ RULES: tuple[Rule, ...] = (
         "respuesta de un título suelto",
     ),
     Rule(
+        "sin_norma",
+        when=lambda e: e.governing is None,
+        outcome=Outcome.REFER,
+        because="la hoja no nombra ninguna norma que la funde",
+    ),
+    Rule(
+        # **Penúltima y no novena**: desde que emite, dejarla antes de
+        # `sin_norma` pondría una abstención detrás de una emisión y el
+        # orden dejaría de leerse como «las de abstención primero». El
+        # intercambio no cambia una sola decisión —`sin_norma` pide
+        # `governing is None` y ésta `governing is not None`, así que no
+        # hay evidencia que matchee las dos—, y lo que conserva es poder
+        # leer la política del orden de la lista.
         "norma_ausente",
+        # `[!]` **Emite, y hasta §M41 abstenía.** Medido sobre los 100
+        # casos: la regla frenaba 20 fichas —**14 correctas** y 6
+        # equivocadas— y de las 34 equivocadas que llegan a `completa` el
+        # Verificador caza 27 y deja pasar 7. Retener 14 respuestas
+        # buenas para evitar 6 que otro filtro ya ataja es el canje al
+        # revés, y `build.py:738-745` ya tenía escrito qué corresponde:
+        # desde la tabulación del Manual se puede contestar —para eso
+        # está el Manual— pero no se puede chequear que la norma siga
+        # diciendo lo que el Manual dice, «y una respuesta que no lleva
+        # esa distinción afirma más de lo que sabe». Así que la lleva.
         # `governing is not None` y no solo `not governing_held`: la
         # primera versión las confundía y una ficha **sin hoja** —0
         # columnas, soporte vacío— salía con «la hoja se funda en una
@@ -223,15 +261,10 @@ RULES: tuple[Rule, ...] = (
         # destapó el texto de la respuesta, no el veredicto: el veredicto
         # solo decía el nombre de la regla.
         when=lambda e: e.governing is not None and not e.governing_held,
-        outcome=Outcome.REFER,
+        outcome=Outcome.EMIT,
         because="la hoja se funda en una norma que el corpus no contiene, así que "
         "su vigencia no se puede verificar",
-    ),
-    Rule(
-        "sin_norma",
-        when=lambda e: e.governing is None,
-        outcome=Outcome.REFER,
-        because="la hoja no nombra ninguna norma que la funde",
+        caveat=True,
     ),
     Rule(
         "completa",
@@ -253,7 +286,8 @@ def decide(evidence: Evidence, rules: tuple[Rule, ...] = RULES) -> Verdict:
     """
     for rule in rules:
         if rule.when(evidence):
-            return Verdict(rule.outcome, rule.name, rule.because, evidence)
+            return Verdict(rule.outcome, rule.name, rule.because, evidence,
+                           caveat=rule.caveat)
     return Verdict(
         Outcome.REFER,
         "ninguna_regla",

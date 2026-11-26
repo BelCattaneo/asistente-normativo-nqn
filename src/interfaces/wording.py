@@ -112,6 +112,7 @@ def wording(
     licence: str = "",
     cites: tuple[str, ...] = (),
     caveats: tuple[str, ...] = (),
+    caveat: bool = False,
 ) -> Wording:
     """Las cuatro ranuras para lo que el sistema haya podido resolver."""
     fields = {name: clean(ficha.fields[name].value)
@@ -157,6 +158,11 @@ def wording(
     says = f"{sujeto}{', ' + ' y '.join(bajo) + ',' if bajo else ''} es de {days.lower()}"
     says = f"{says} {como}." if como else f"{says}."
 
+    # El motivo de la política, cuando **califica** la respuesta en vez
+    # de ocupar su lugar: `norma_ausente` emite y dice que la vigencia no
+    # se pudo verificar. Va primero entre las salvedades porque es la que
+    # alcanza a toda la respuesta y no a una columna.
+    desde_la_politica = (_sentence(reason),) if caveat and reason else ()
     faltan = tuple(
         f"El Manual no dice {etiqueta}."
         for name, etiqueta in (("day_kind", "si los días son hábiles o corridos"),
@@ -166,7 +172,7 @@ def wording(
     return Wording(
         says=says,
         cites=cites,
-        caveats=(*caveats, *faltan),
+        caveats=(*desde_la_politica, *caveats, *faltan),
         needs=tuple(x for x in re.split(r"\s+-\s+|^-\s*", fields.get("supported_by", ""))
                     if x.strip()),
         next="" if not faltan else "Conviene confirmarlo antes de firmar.",

@@ -124,3 +124,35 @@ def test_the_answer_sentence_only_exists_when_the_policy_decided_to_answer():
     assert dicho.needs == (), "ni la documentación de una licencia que no se afirma"
     assert dicho.next == "Conviene derivarlo a Dirección de Personal."
 
+
+def test_a_caveat_from_the_policy_travels_with_the_answer_and_not_instead_of_it():
+    """La vigencia no verificable califica la respuesta: el número se dice
+
+    igual —el Manual lo tabula y para eso está— y al lado va lo que no se
+    pudo chequear. Si el motivo ocupara la primera ranura, una respuesta
+    que el sistema decidió dar se leería como una que no pudo dar.
+    """
+    dicho = wording(
+        ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo",
+              seniority="Sin requisito"),
+        Outcome.EMIT,
+        "la hoja se funda en una norma que el corpus no contiene, así que "
+        "su vigencia no se puede verificar",
+        licence="LICENCIA POR MATRIMONIO DEL AGENTE",
+        caveat=True,
+    )
+    assert "diez (10) días hábiles con sueldo" in dicho.says
+    assert any("vigencia no se puede verificar" in c for c in dicho.caveats)
+
+
+def test_without_the_mark_the_reason_does_not_become_a_caveat():
+    """`completa` dice «cada campo resuelto lleva el artículo que lo
+    sostiene», que es cierto y no es una salvedad: ponerlo ahí enseñaría
+    al directivo a ignorar la ranura."""
+    dicho = wording(
+        ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo"),
+        Outcome.EMIT, "cada campo resuelto lleva el artículo que lo sostiene",
+        licence="LICENCIA X",
+    )
+    assert dicho.caveats == ()
+

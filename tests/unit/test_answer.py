@@ -317,23 +317,24 @@ def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
     graph = Graph(
         {
             "provision:ANEXO_II:6:g": {"kind": "provision"},
-            # Tres columnas o más: con menos gana `ficha_demasiado_fina`,
-            # que el orden pone antes de `norma_ausente` a propósito —una
-            # ficha fina dice que el sistema no encontró la respuesta y la
-            # vigencia solo califica una que puede ser correcta.
+            # Una hoja que **no nombra norma**, que desde §M41 es la forma
+            # de no emitir con una ficha construida: `norma_ausente` —la
+            # que esto usaba— pasó a emitir con su salvedad, porque la
+            # vigencia sin verificar califica una respuesta que puede ser
+            # correcta en vez de cancelarla. Tres columnas o más, además,
+            # porque con menos ganaría `ficha_demasiado_fina`.
             "sheet:M:63:0": {
                 "kind": "sheet", "days": "Diez (10) días", "paid": "Con sueldo",
-                "code": "21405", "ruled_by": "norm:res:9999:1800",
+                "code": "21405",
             },
-            "norm:res:9999:1800": {"kind": "norm", "held": False},
         },
         (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
     )
     got = resolve(Case(asked="x"), graph, Returning(records=[passage(6, "g")]))
     assert got.ficha is not None, "la ficha se construyó"
     assert got.verdict is not None and not got.verdict.emits, "y la política no la emite"
-    assert got.verdict.rule == "norma_ausente"
-    assert "vigencia" in got.verdict.because
+    assert got.verdict.rule == "sin_norma"
+    assert "ninguna norma" in got.verdict.because
 
 
 def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
