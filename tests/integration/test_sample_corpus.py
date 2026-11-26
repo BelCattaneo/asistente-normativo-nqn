@@ -122,7 +122,7 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     aporta medido en un caso concreto.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
-    bloque = page[page.index("const EJEMPLOS = ["):page.index("];", page.index("const EJEMPLOS"))]
+    bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
     ejemplos = re.findall(r'"([^"]+)"', bloque)
     assert len(ejemplos) == 3, "la página muestra tres"
 

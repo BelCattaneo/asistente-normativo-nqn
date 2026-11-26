@@ -200,12 +200,12 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
 </div></footer>
 
 <script>
-const TITULOS = {
+const TITLES = {
   emitir: "Esto es lo que corresponde",
   pedir_dato: "Necesito un dato más",
   abstener_y_derivar: "No contesto esto",
 };
-const COLUMNAS = {
+const COLUMNS = {
   article: "Artículo", code: "Código a informar", level: "Nivel y/o modalidad",
   status: "Situación de revista", regulation: "Reglamentación vigente",
   days: "Cantidad de días", day_kind: "Hábiles o corridos",
@@ -217,7 +217,7 @@ const COLUMNAS = {
 //: dominio —`Escalafon` es un `Literal` de dos valores— así que se
 //: eligen y no se escriben: un «docente» en minúscula lo rechaza el
 //: contrato, y hacérselo descubrir al directivo sería grosero.
-const OPCIONES = {
+const OPTIONS = {
   escalafon: { pregunta: "¿De qué escalafón es la persona?",
                valores: ["Docente", "General"] },
 };
@@ -233,7 +233,7 @@ const OPCIONES = {
 //: Y están escritos **como habla una persona** y no como el título de la
 //: hoja: §M40 midió que una pregunta que copia el título mide otra cosa,
 //: así que un ejemplo que la copia enseña a usar el sistema al revés.
-const EJEMPLOS = [
+const EXAMPLES = [
   "una docente titular se casa el mes que viene, cuantos dias le corresponden",
   "una maestra tuvo un bebe, que licencia le toca",
   "cual es el regimen disciplinario del personal",
@@ -242,7 +242,7 @@ const EJEMPLOS = [
 //: Qué cubre y qué devuelve, en seis líneas. La versión larga —tres
 //: secciones y doce ítems— era ilegible: nadie lee una lista antes de
 //: preguntar algo.
-const AYUDA = `
+const HELP = `
   <p>Leo el <strong>Régimen de Licencias</strong> (Dto. 1.429/73), el
   <strong>EPCAPP</strong> —licencias, derechos, deberes, ingreso, estabilidad,
   régimen disciplinario—, el <strong>Estatuto del Docente</strong> y
@@ -256,33 +256,33 @@ const AYUDA = `
 //: una pregunta por turno: cuando el directivo contesta el escalafón, se
 //: vuelve a preguntar lo mismo con un dato más. Es lo que hace que el
 //: `pedir_dato` de la política sirva para algo.
-let CASO = null;
+let CASE = null;
 
 //: El dato que el sistema está esperando, si está esperando alguno.
 //: Sin esto, un directivo al que le preguntan el escalafón y escribe
 //: «docente» en la caja manda **un caso nuevo** con la palabra suelta y
 //: pierde lo que había contado. Una conversación es un caso que se
 //: completa, y esto es lo que la hace una.
-let PIDE = null;
+let ASKING = null;
 
 const texto = (s) => String(s ?? "");
 const $ = (id) => document.getElementById(id);
 
 //: Sin tildes y en minúscula, para reconocer lo que el directivo tipeó.
 //: El mismo plegado que el resto del sistema, y por la misma razón.
-const plegado = (s) => texto(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().trim();
+const plegado = (s) => asText(s).normalize("NFD").replace(/\p{Mn}/gu, "").toLowerCase().trim();
 
-function escapar(s) {
+function escaped(s) {
   const d = document.createElement("div");
-  d.textContent = texto(s);
+  d.textContent = asText(s);
   return d.innerHTML;
 }
 
-function turno(quien, nombre, html, clase = "") {
+function turn(quien, nombre, html, clase = "") {
   const fila = document.createElement("div");
   fila.className = `turno ${quien}`;
   fila.innerHTML = `<div class="burbuja ${clase}">
-    <p class="quien">${escapar(nombre)}</p>${html}</div>`;
+    <p class="quien">${escaped(nombre)}</p>${html}</div>`;
   $("turnos").appendChild(fila);
   $("charla").scrollTop = $("charla").scrollHeight;
   return fila;
@@ -296,7 +296,7 @@ function turno(quien, nombre, html, clase = "") {
 //:
 //: La tabla vale cuando las columnas **difieren**: algunas contestadas,
 //: otras con su propio motivo. Eso es lo que esta función decide.
-function vaciaYRepetida(ficha, razones) {
+function emptyAndRepeated(ficha, razones) {
   if (Object.keys(ficha.fields || {}).length) return null;
   const motivos = new Set(Object.values(razones || {}));
   return motivos.size === 1 ? [...motivos][0] : null;
@@ -312,8 +312,8 @@ function vaciaYRepetida(ficha, razones) {
 //: que el directivo no puede verificar. Las etapas sí existen y se
 //: podrían mostrar de verdad, pero hoy llegan todas juntas al final —
 //: eso es el ticket del streaming, no éste.
-function esperar(texto) {
-  return `<p class="regla esperando">${escapar(texto)}<i></i><i></i><i></i></p>`;
+function waiting(texto) {
+  return `<p class="regla esperando">${escaped(texto)}<i></i><i></i><i></i></p>`;
 }
 
 //: Las dos columnas cuyo contenido **es** un número. Medido sobre
@@ -322,7 +322,7 @@ function esperar(texto) {
 //: dos. El código a informar es lo que la escuela escribe en el
 //: formulario, así que esconderlo por no tener letras es peor que el
 //: ruido que la regla evita.
-const NUMERICAS = new Set(["code", "article"]);
+const NUMERIC = new Set(["code", "article"]);
 
 //: Un valor que no tiene **ni una letra** es basura del escaneo, no una
 //: respuesta: el Manual es de 1995 y sus celdas vacías vuelven como
@@ -331,9 +331,9 @@ const NUMERICAS = new Set(["code", "article"]);
 //: esas celdas: los dos únicos letreros de basura con dígito
 //: —`day_kind: "2"` y `if_exceeded: "2"`— están en columnas de prosa y
 //: siguen escondidos.
-function contenido(valor, col) {
+function content(valor, col) {
   const texto = String(valor ?? "");
-  const sirve = NUMERICAS.has(col) ? /[\p{L}\p{N}]/u : /\p{L}/u;
+  const sirve = NUMERIC.has(col) ? /[\p{L}\p{N}]/u : /\p{L}/u;
   return sirve.test(texto) ? texto.trim() : "";
 }
 
@@ -342,17 +342,17 @@ function contenido(valor, col) {
 //: como `*`, `%`, `?`, `”` o nada—. Se normaliza **sólo** después de `N`
 //: y nada más: tocar el `%` rompería «100%», que es un valor real de la
 //: columna de haberes.
-function sinOcr(texto) {
+function withoutOcr(texto) {
   return String(texto ?? "").replace(/\bN\s*[*”"]/g, "N°");
 }
 
 //: La documentación es una lista y el Manual la escribe con guiones en
 //: una sola celda. Mostrarla en una línea obliga a leerla dos veces.
-function papeles(valor) {
-  const partes = sinOcr(valor).split(/\s+-\s+|^-\s*/).map((x) => x.trim()).filter(Boolean);
+function papers(valor) {
+  const partes = withoutOcr(valor).split(/\s+-\s+|^-\s*/).map((x) => x.trim()).filter(Boolean);
   return partes.length > 1
-    ? `<ul class="papeles">${partes.map((x) => `<li>${escapar(x)}</li>`).join("")}</ul>`
-    : `<p>${escapar(partes[0] || "")}</p>`;
+    ? `<ul class="papeles">${partes.map((x) => `<li>${escaped(x)}</li>`).join("")}</ul>`
+    : `<p>${escaped(partes[0] || "")}</p>`;
 }
 
 //: **La respuesta, dibujada y no decidida.** Las cuatro ranuras las arma
@@ -360,58 +360,58 @@ function papeles(valor) {
 //: dónde, bajo qué supuesto y qué hacer. Acá sólo se pintan, siempre en
 //: el mismo orden y para las cinco formas de contestar, porque un
 //: formato por forma es un formato que hay que aprender cinco veces.
-function respuesta(says) {
+function saying(says) {
   if (!says) return "";
-  const partes = [`<p class="respuesta">${escapar(says.says)}</p>`];
+  const partes = [`<p class="respuesta">${escaped(says.says)}</p>`];
   if ((says.cites || []).length) {
     partes.push(`<p class="fuente">${says.cites.map((c) =>
-      `<span class="etiqueta">${escapar(c)}</span>`).join(" ")}</p>`);
+      `<span class="etiqueta">${escaped(c)}</span>`).join(" ")}</p>`);
   }
-  for (const salvedad of (says.caveats || [])) partes.push(reparo(salvedad));
+  for (const salvedad of (says.caveats || [])) partes.push(asCaveat(salvedad));
   if ((says.needs || []).length) {
     partes.push(`<p class="papeles-t">La documentación necesaria es:</p>` +
       `<ul class="papeles">${says.needs.map((x) =>
-        `<li>${escapar(x)}</li>`).join("")}</ul>`);
+        `<li>${escaped(x)}</li>`).join("")}</ul>`);
   }
-  if (says.next) partes.push(`<p class="regla">${escapar(says.next)}</p>`);
+  if (says.next) partes.push(`<p class="regla">${escaped(says.next)}</p>`);
   return partes.join("");
 }
 
 //: Las citas de un soporte, resueltas contra el grafo. `cited` viene del
 //: borde: `support` guarda nombres de nodo porque es lo que el
 //: Verificador chequea, y el identificador no es una cita (`#103`).
-function citas(support, cited) {
+function citations(support, cited) {
   return (support || []).map((n) => (cited || {})[n] || n);
 }
 
-function tabla(ficha, razones, cited) {
-  const unico = vaciaYRepetida(ficha, razones);
-  if (unico) return `<p class="vacio">${escapar(unico)}</p>`;
+function table(ficha, razones, cited) {
+  const unico = emptyAndRepeated(ficha, razones);
+  if (unico) return `<p class="vacio">${escaped(unico)}</p>`;
 
   // **El soporte, una vez y no doce.** Cuando todas las columnas se
   // apoyan en lo mismo —que es lo normal, porque salen de la misma
   // hoja— repetirlo por fila ocupa más pantalla que las respuestas y
   // entierra la que el directivo vino a buscar.
   const contestadas = Object.values(ficha.fields || {});
-  const soportes = new Set(contestadas.map((c) => citas(c.support, cited).join(" · ")));
+  const soportes = new Set(contestadas.map((c) => citations(c.support, cited).join(" · ")));
   const comun = soportes.size === 1 ? [...soportes][0] : null;
 
   const filas = [];
-  for (const [col, etiqueta] of Object.entries(COLUMNAS)) {
+  for (const [col, etiqueta] of Object.entries(COLUMNS)) {
     const campo = ficha.fields[col];
     const porque = razones[col];
     if (campo) {
-      const valor = contenido(campo.value, col);
+      const valor = content(campo.value, col);
       if (!valor) continue;
       const cita = comun ? "" :
-        `<span class="cita">según ${escapar(citas(campo.support, cited).join(" · "))}</span>`;
-      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td><td>${escapar(valor)}${cita}</td></tr>`);
+        `<span class="cita">según ${escaped(citations(campo.support, cited).join(" · "))}</span>`;
+      filas.push(`<tr><td class="col">${escaped(etiqueta)}</td><td>${escaped(valor)}${cita}</td></tr>`);
     } else if (porque !== undefined) {
-      filas.push(`<tr><td class="col">${escapar(etiqueta)}</td>
-        <td class="vacio">${escapar(porque)}</td></tr>`);
+      filas.push(`<tr><td class="col">${escaped(etiqueta)}</td>
+        <td class="vacio">${escaped(porque)}</td></tr>`);
     }
   }
-  const pie = comun ? `<p class="cita unapie">Todo según ${escapar(comun)}</p>` : "";
+  const pie = comun ? `<p class="cita unapie">Todo según ${escaped(comun)}</p>` : "";
   return `<table><thead><tr><th>Columna</th><th>Lo que dice la normativa</th></tr></thead>
     <tbody>${filas.join("")}</tbody></table>${pie}`;
 }
@@ -420,20 +420,20 @@ function tabla(ficha, razones, cited) {
 //: lista todas: tres diferencias en una burbuja es la lista ilegible otra
 //: vez. El orden es el de lo que un directivo pregunta —primero los días,
 //: después la antigüedad.
-const PRIMERO = ["days", "seniority", "if_exceeded", "paid"];
-const COMO_CAMBIA = {
+const FIRST = ["days", "seniority", "if_exceeded", "paid"];
+const WHAT_CHANGES = {
   days: "la cantidad de días", seniority: "la antigüedad que se exige",
   if_exceeded: "qué pasa si se superan los días", paid: "si es con o sin sueldo",
 };
 
-function porque(changes) {
+function why(changes) {
   // **Nombra qué cambia y no cita los valores.** Citarlos fue el primer
   // intento y salía «PIAR Noventa (90) días divididos en dos períodos»:
   // el valor viene de un escaneo de 1995 y la basura del OCR convierte la
   // explicación en ruido. El detalle está en la ficha; acá va el motivo.
-  const cuales = PRIMERO.filter((c) => changes && changes[c]).slice(0, 2);
+  const cuales = FIRST.filter((c) => changes && changes[c]).slice(0, 2);
   if (!cuales.length) return null;
-  const nombres = cuales.map((c) => COMO_CAMBIA[c]).join(" y ");
+  const nombres = cuales.map((c) => WHAT_CHANGES[c]).join(" y ");
   const cambian = cuales.length > 1 ? "cambian" : "cambia";
   return `Acá ${nombres} ${cambian} según el puesto. ¿Es docente o personal general?`;
 }
@@ -442,54 +442,54 @@ function porque(changes) {
 //: de decir. Negrita con `**` porque el texto viene del borde en
 //: castellano y escaparlo entero mataría el énfasis que señala la parte
 //: que hay que leer sí o sí.
-function reparo(texto) {
-  const partido = escapar(texto).split("**");
+function asCaveat(texto) {
+  const partido = escaped(texto).split("**");
   const html = partido.map((t, i) => (i % 2 ? `<strong>${t}</strong>` : t)).join("");
   return `<p class="reparo">${html}</p>`;
 }
 
-function contesta(r) {
+function render(r) {
   // **Cuando pregunta, solo pregunta.** Mostrar la ficha a medio llenar
   // mientras se pide el dato que falta es pedirle al directivo que lea
   // doce filas —ocho de ellas «no coinciden»— para después contestar una
   // pregunta de dos opciones. La ficha es la respuesta, y todavía no hay.
   const pregunta = r.decision === "pedir_dato";
-  const texto = respuesta(r.says);
+  const texto = saying(r.says);
   const partes = texto ? [texto]
-    : [`<p><strong>${escapar(TITULOS[r.decision] || r.decision)}</strong></p>`];
+    : [`<p><strong>${escaped(TITLES[r.decision] || r.decision)}</strong></p>`];
 
   if (r.ficha && !pregunta) {
     // La ficha entera **si el directivo la pide**, que es lo que el plan
     // dice: «respuesta fundada primero; la ficha solo si la pide».
-    const completa = tabla(r.ficha, r.reasons || {}, r.cited);
+    const completa = table(r.ficha, r.reasons || {}, r.cited);
     partes.push(texto
       ? `<details class="ficha"><summary>Ver la ficha completa</summary>${completa}</details>`
       : completa);
   }
   if (r.entry && !pregunta) {
     partes.push(`<details><summary>De dónde sale</summary><div class="rastro">${
-      escapar(r.seal)}</div></details>`);
+      escaped(r.seal)}</div></details>`);
   }
 
-  const fila = turno("el", "Asistente", partes.join(""), r.decision);
+  const fila = turn("el", "Asistente", partes.join(""), r.decision);
   const burbuja = fila.querySelector(".burbuja");
-  PIDE = (r.asks_for || []).find((campo) => OPCIONES[campo]) || null;
+  ASKING = (r.asks_for || []).find((campo) => OPTIONS[campo]) || null;
 
   // El sistema preguntó: una línea con el porqué concreto, y el turno
   // siguiente. Pedir «escalafón» a secas es un formulario; decir qué
   // cambia es explicar por qué todavía no se puede contestar.
   for (const falta of r.asks_for || []) {
-    const pide = OPCIONES[falta];
+    const pide = OPTIONS[falta];
     if (!pide) continue;
     const caja = document.createElement("div");
     caja.className = "opciones";
     caja.innerHTML = `<p style="width:100%;margin:6px 0 0">${
-      escapar(porque(r.changes) || pide.pregunta)}</p>` +
-      pide.valores.map((v) => `<button type="button" class="suave" data-campo="${escapar(falta)}"
-        data-valor="${escapar(v)}">${escapar(v)}</button>`).join("");
+      escaped(why(r.changes) || pide.pregunta)}</p>` +
+      pide.valores.map((v) => `<button type="button" class="suave" data-campo="${escaped(falta)}"
+        data-valor="${escaped(v)}">${escaped(v)}</button>`).join("");
     burbuja.appendChild(caja);
     caja.querySelectorAll("button").forEach((b) =>
-      b.addEventListener("click", () => responder(b.dataset.campo, b.dataset.valor)));
+      b.addEventListener("click", () => supply(b.dataset.campo, b.dataset.valor)));
   }
 
   // Derivar solo cuando **se abstuvo**, no cuando está preguntando:
@@ -500,13 +500,13 @@ function contesta(r) {
     caja.className = "opciones";
     caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal →</button>`;
     burbuja.appendChild(caja);
-    // **El caso se captura acá y no se lee al hacer clic.** `CASO` es uno
+    // **El caso se captura acá y no se lee al hacer clic.** `CASE` es uno
     // solo y cada consulta lo pisa; un botón de un turno anterior leía el
     // caso de la consulta **posterior** y derivaba a Dirección de Personal
     // algo que el directivo nunca miró. Cruza el borde, así que mandar el
     // equivocado no se arregla después (`#84`).
-    const suyo = CASO;
-    caja.querySelector("button").addEventListener("click", (e) => derivar(e.target, suyo));
+    const suyo = CASE;
+    caja.querySelector("button").addEventListener("click", (e) => derive(e.target, suyo));
   }
   $("charla").scrollTop = $("charla").scrollHeight;
 }
@@ -514,7 +514,7 @@ function contesta(r) {
 //: Cómo se llama cada etapa para quien la lee. Las claves son las de
 //: `interfaces.steps.STAGES` y el nombre es del borde, como todo lo que
 //: el directivo ve.
-const ETAPAS = {
+const STAGES = {
   corpus: "Corpus", recuperacion: "Recuperación", grafo: "Grafo",
   entrada: "Entrada", ficha: "Ficha", verificador: "Verificador",
   politica: "Política",
@@ -522,36 +522,36 @@ const ETAPAS = {
 
 //: Sin animación para quien la pidió apagada, y entonces tampoco hay
 //: espera: los pasos aparecen juntos y la respuesta no se demora.
-const QUIETO = window.matchMedia
+const STILL = window.matchMedia
   && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const PASO_MS = QUIETO ? 0 : 90;
+const STEP_MS = STILL ? 0 : 90;
 
 //: Un paso. El detalle del verificador va **marcado como palabras del
 //: modelo**: es el único lugar donde texto generado llega al directivo, y
 //: hacerlo pasar por prosa del sistema sería afirmar lo que el proyecto
 //: justamente no hace.
-function unPaso(paso) {
+function oneStep(paso) {
   const detalle = !paso.detail ? ""
     : paso.quoted
-      ? `<span class="chico">el modelo dijo: <q>${escapar(paso.detail)}</q></span>`
-      : `<span class="chico">${escapar(paso.detail)}</span>`;
-  return `<div class="paso"><b>${escapar(ETAPAS[paso.stage] || paso.stage)}</b>
-    <span>${escapar(paso.says)} ${detalle}</span></div>`;
+      ? `<span class="chico">el modelo dijo: <q>${escaped(paso.detail)}</q></span>`
+      : `<span class="chico">${escaped(paso.detail)}</span>`;
+  return `<div class="paso"><b>${escaped(STAGES[paso.stage] || paso.stage)}</b>
+    <span>${escaped(paso.says)} ${detalle}</span></div>`;
 }
 
 //: Revela lo que el sistema hizo, de a un paso, y devuelve el panel ya
 //: dibujado para que quien lo pidió lo colapse cuando llegue la ficha.
-async function revelar(pasos, fila) {
+async function reveal(pasos, fila) {
   if (!pasos || !pasos.length) return null;
   const panel = document.createElement("details");
   panel.className = "pasos";
-  panel.open = !QUIETO;
+  panel.open = !STILL;
   panel.innerHTML = `<summary>Lo que hice · ${pasos.length} pasos</summary>`;
   fila.querySelector(".burbuja").appendChild(panel);
   for (const paso of pasos) {
-    panel.insertAdjacentHTML("beforeend", unPaso(paso));
+    panel.insertAdjacentHTML("beforeend", oneStep(paso));
     $("charla").scrollTop = $("charla").scrollHeight;
-    if (PASO_MS) await new Promise((listo) => setTimeout(listo, PASO_MS));
+    if (STEP_MS) await new Promise((listo) => setTimeout(listo, STEP_MS));
   }
   return panel;
 }
@@ -562,7 +562,7 @@ async function revelar(pasos, fila) {
 //: Error`, así que parsear antes de mirar el status convertía un 500 en
 //: «no se pudo llegar al servidor». Es el lector tolerante: se lee lo que
 //: vino y se intenta entenderlo, no al revés.
-async function leer(respuesta) {
+async function read(respuesta) {
   const crudo = await respuesta.text();
   try {
     return { cuerpo: JSON.parse(crudo), crudo };
@@ -579,64 +579,64 @@ async function leer(respuesta) {
 //: El detalle sale de `detail`, que la API garantiza **texto** desde
 //: `#85` (`api.py`, `_errors_speak_one_shape`), y si lo que contestó no
 //: es esta app —un proxy, un 502— se muestra el cuerpo crudo recortado.
-function problema(respuesta, cuerpo, crudo) {
-  const detalle = typeof cuerpo?.detail === "string" ? cuerpo.detail : texto(crudo).slice(0, 300);
+function problem(respuesta, cuerpo, crudo) {
+  const detalle = typeof cuerpo?.detail === "string" ? cuerpo.detail : asText(crudo).slice(0, 300);
   const titulo = respuesta.status >= 500
     ? "El servidor falló al resolver esta consulta."
     : "La consulta no se pudo procesar.";
   return { titulo, detalle: `HTTP ${respuesta.status}: ${detalle}` };
 }
 
-function fallo(titulo, detalle) {
-  return `<p>${escapar(titulo)}</p><p class="regla">${escapar(detalle)}</p>`;
+function failure(titulo, detalle) {
+  return `<p>${escaped(titulo)}</p><p class="regla">${escaped(detalle)}</p>`;
 }
 
-async function preguntar(caso) {
-  CASO = caso;
-  const esperando = turno("el", "Asistente", esperar("Buscando en la normativa"));
+async function ask(caso) {
+  CASE = caso;
+  const esperando = turn("el", "Asistente", waiting("Buscando en la normativa"));
   try {
     const respuesta = await fetch("/consult", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
-    const { cuerpo, crudo } = await leer(respuesta);
+    const { cuerpo, crudo } = await read(respuesta);
     if (!respuesta.ok) {
       esperando.remove();
-      const { titulo, detalle } = problema(respuesta, cuerpo, crudo);
-      turno("el", "Asistente", fallo(titulo, detalle), "abstener_y_derivar");
+      const { titulo, detalle } = problem(respuesta, cuerpo, crudo);
+      turn("el", "Asistente", failure(titulo, detalle), "abstener_y_derivar");
       return;
     }
     // El turno que decía «Buscando» pasa a contar lo que encontró, y se
     // colapsa cuando la ficha ya está en pantalla: el recorrido es por qué
     // creerle a la respuesta, no la respuesta.
     esperando.querySelector(".esperando").remove();
-    const panel = await revelar(cuerpo.steps, esperando);
+    const panel = await reveal(cuerpo.steps, esperando);
     if (!panel) esperando.remove();
-    contesta(cuerpo);
+    render(cuerpo);
     if (panel) panel.open = false;
   } catch (error) {
     esperando.remove();
-    turno("el", "Asistente",
-          fallo("No se pudo llegar al servidor.", error.message),
+    turn("el", "Asistente",
+          failure("No se pudo llegar al servidor.", error.message),
           "abstener_y_derivar");
   }
 }
 
-function responder(campo, valor) {
-  turno("yo", "Vos", `<p>${escapar(valor)}</p>`);
-  PIDE = null;
-  preguntar({ ...CASO, [campo]: valor });
+function supply(campo, valor) {
+  turn("yo", "Vos", `<p>${escaped(valor)}</p>`);
+  ASKING = null;
+  ask({ ...CASE, [campo]: valor });
 }
 
 // Qué valor del dominio dijo el directivo, o nada.
-function entendido(dicho) {
-  if (!PIDE) return null;
-  return (OPCIONES[PIDE].valores.find((v) => plegado(v) === plegado(dicho))) || null;
+function understood(dicho) {
+  if (!ASKING) return null;
+  return (OPTIONS[ASKING].valores.find((v) => folded(v) === folded(dicho))) || null;
 }
 
-async function derivar(boton, caso) {
+async function derive(boton, caso) {
   boton.disabled = true;
-  const fila = turno("el", "Asistente", esperar("Derivando"));
+  const fila = turn("el", "Asistente", waiting("Derivando"));
   // **El botón vuelve según el resultado, y en un solo lugar.** Antes se
   // deshabilitaba al entrar y no se rehabilitaba en ninguna de las dos
   // ramas de error, así que un corte de red dejaba esa derivación sin
@@ -652,33 +652,33 @@ async function derivar(boton, caso) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
-    const { cuerpo, crudo } = await leer(respuesta);
+    const { cuerpo, crudo } = await read(respuesta);
     fila.remove();
     if (!respuesta.ok) {
-      const { titulo, detalle } = problema(respuesta, cuerpo, crudo);
-      turno("el", "Asistente", fallo(titulo, detalle));
+      const { titulo, detalle } = problem(respuesta, cuerpo, crudo);
+      turn("el", "Asistente", failure(titulo, detalle));
       return;
     }
     // Se muestra lo que salió y no un «listo»: confirmar a ciegas no es
     // confirmar, y el directivo tiene que poder ver qué mandó.
-    turno("el", "Asistente", `<p>Derivado.</p><p class="regla">${escapar(cuerpo.delivered)}</p>
+    turn("el", "Asistente", `<p>Derivado.</p><p class="regla">${escaped(cuerpo.delivered)}</p>
       <details open><summary>Lo que salió</summary>
-      <div class="rastro">${escapar(cuerpo.notice)}</div></details>`);
+      <div class="rastro">${escaped(cuerpo.notice)}</div></details>`);
     entregado = true;
   } catch (error) {
     fila.remove();
-    turno("el", "Asistente", fallo("No se pudo llegar al servidor.", error.message));
+    turn("el", "Asistente", failure("No se pudo llegar al servidor.", error.message));
   } finally {
     boton.disabled = entregado;
   }
 }
 
-function mandar(dicho) {
+function send(dicho) {
   document.body.classList.remove("vacio");
   const arranque = document.querySelector(".arranque");
   if (arranque) arranque.remove();
-  turno("yo", "Vos", `<p>${escapar(dicho)}</p>`);
-  preguntar({ asked: dicho });
+  turn("yo", "Vos", `<p>${escaped(dicho)}</p>`);
+  ask({ asked: dicho });
 }
 
 $("consulta").addEventListener("submit", (e) => {
@@ -692,24 +692,24 @@ $("consulta").addEventListener("submit", (e) => {
   // adivina: que un portero sea escalafón General lo sabe el Manual, no
   // una heurística de la interfaz, y adivinar acá es el fallo que
   // `Ficha.answered_for` existe para impedir.
-  const valor = entendido(dicho);
+  const valor = understood(dicho);
   if (valor) {
-    responder(PIDE, valor);
+    supply(ASKING, valor);
     return;
   }
-  if (PIDE) {
-    turno("yo", "Vos", `<p>${escapar(dicho)}</p>`);
-    turno("el", "Asistente",
-      `<p>No reconocí eso como ${escapar(PIDE)}. ${escapar(OPCIONES[PIDE].pregunta)}</p>
-       <div class="opciones">${OPCIONES[PIDE].valores.map((v) =>
-         `<button type="button" class="suave" data-valor="${escapar(v)}">${escapar(v)}</button>`).join("")}
+  if (ASKING) {
+    turn("yo", "Vos", `<p>${escaped(dicho)}</p>`);
+    turn("el", "Asistente",
+      `<p>No reconocí eso como ${escaped(ASKING)}. ${escaped(OPTIONS[ASKING].pregunta)}</p>
+       <div class="opciones">${OPTIONS[ASKING].valores.map((v) =>
+         `<button type="button" class="suave" data-valor="${escaped(v)}">${escaped(v)}</button>`).join("")}
        </div><p class="regla">O contame otra situación y arrancamos de nuevo.</p>`,
       "pedir_dato").querySelectorAll("button").forEach((b) =>
-        b.addEventListener("click", () => responder(PIDE, b.dataset.valor)));
+        b.addEventListener("click", () => supply(ASKING, b.dataset.valor)));
     return;
   }
 
-  mandar(dicho);
+  send(dicho);
 });
 
 $("asked").addEventListener("keydown", (e) => {
@@ -728,18 +728,18 @@ $("asked").addEventListener("keydown", (e) => {
     estado = `<p class="regla">Leyendo ${salud.passages} pasajes sobre ${
       salud.nodes} nodos del grafo.</p>`;
   } catch { /* es informativo: sin él la consulta sigue andando igual */ }
-  const chips = EJEMPLOS.map((q) =>
-    `<button type="button" class="suave" data-q="${escapar(q)}">${escapar(q)}</button>`).join("");
+  const chips = EXAMPLES.map((q) =>
+    `<button type="button" class="suave" data-q="${escaped(q)}">${escaped(q)}</button>`).join("");
   const arranque = document.createElement("div");
   arranque.className = "arranque";
   arranque.innerHTML = `<h2>¿Qué caso tenés?</h2>
     <p>Te digo qué corresponde y con qué artículo. Si no lo sé, lo digo.</p>
     <div class="opciones">${chips}
       <button type="button" class="suave" id="que-puedo">¿Qué puedo preguntar?</button></div>
-    <div id="ayuda" hidden>${AYUDA}${estado}</div>`;
+    <div id="ayuda" hidden>${HELP}${estado}</div>`;
   $("turnos").appendChild(arranque);
   arranque.querySelectorAll("button[data-q]").forEach((b) =>
-    b.addEventListener("click", () => mandar(b.dataset.q)));
+    b.addEventListener("click", () => send(b.dataset.q)));
   $("que-puedo").addEventListener("click", () => {
     const caja = $("ayuda");
     caja.hidden = !caja.hidden;

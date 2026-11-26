@@ -362,7 +362,7 @@ def test_the_interface_escapes_what_comes_from_the_corpus(client):
     directo. Es la mitad barata del guardia de inyección (#49)."""
     page = client.get("/").text
     assert "textContent" in page
-    assert "function escapar" in page
+    assert "function escaped" in page
 
 
 # ----- que lo que el directivo lee esté en castellano ------------------
@@ -569,7 +569,7 @@ def test_the_interface_derives_the_case_it_consulted_and_not_what_is_typed(clien
     mejor—. Un test que fija la implementación bloquea el arreglo.
     """
     page = client.get("/").text
-    cuerpo = page[page.index("async function derivar("):]
+    cuerpo = page[page.index("async function derive("):]
     cuerpo = cuerpo[: cuerpo.index("\n}")]
     assert 'asked").value' not in cuerpo, "derivar lee la caja de texto"
     assert "/derive" in cuerpo and "JSON.stringify" in cuerpo
@@ -590,8 +590,8 @@ def test_a_typed_answer_continues_the_case_instead_of_starting_another(client):
     «docente» en la caja, eso es **la respuesta**: mandar un caso nuevo
     con la palabra suelta pierde todo lo que había contado."""
     page = client.get("/").text
-    assert "function entendido" in page
-    assert "responder(PIDE," in page
+    assert "function understood" in page
+    assert "supply(ASKING," in page
 
 
 def test_the_interface_does_not_guess_the_missing_datum(client):
@@ -606,7 +606,7 @@ def test_the_interface_shows_examples_and_what_it_does(client):
     """Alguien que abre esto por primera vez tiene que saber qué
     preguntar sin que se lo expliquen."""
     page = client.get("/").text
-    assert "EJEMPLOS" in page
+    assert "EXAMPLES" in page
     assert "¿Qué caso tenés?" in page
     assert "¿Qué puedo preguntar?" in page
 
@@ -632,7 +632,7 @@ def test_asking_for_a_datum_says_what_changes_and_not_just_the_field(client):
     según el puesto» es alguien explicando por qué no puede contestar
     todavía, y §M16 midió que cambia de verdad en las cuatro."""
     page = client.get("/").text
-    assert "function porque" in page
+    assert "function why" in page
     assert "según el puesto. ¿Es docente o personal general?" in page
 
 
@@ -781,10 +781,10 @@ def test_the_interface_draws_the_warnings_above_the_ficha(client):
     tercera ranura y la ficha va después, detrás de un desplegable.
     """
     page = client.get("/").text
-    assert "function reparo" in page, "la interfaz no sabe dibujar un reparo"
+    assert "function asCaveat" in page, "la interfaz no sabe dibujar un reparo"
     assert ".reparo{" in page, "el reparo no tiene estilo propio y se lee como prosa"
     salvedades = page.index("for (const salvedad of (says.caveats")
-    ficha = page.index("const completa = tabla(r.ficha")
+    ficha = page.index("const completa = table(r.ficha")
     assert salvedades < ficha, "las salvedades se dibujan debajo de la ficha"
 
 
@@ -816,11 +816,11 @@ def test_the_derive_button_carries_the_case_it_was_drawn_for(client):
     lee el global.
     """
     page = client.get("/").text
-    cuerpo = page[page.index("async function derivar("):]
+    cuerpo = page[page.index("async function derive("):]
     cuerpo = cuerpo[: cuerpo.index("\n}")]
-    assert "CASO" not in cuerpo, "derivar volvió a leer el caso global al hacer clic"
+    assert "CASE" not in cuerpo, "derivar volvió a leer el caso global al hacer clic"
     assert "JSON.stringify(caso)" in cuerpo, "derivar no manda el caso que recibió"
-    assert "const suyo = CASO" in page, "el botón ya no captura el caso que le toca"
+    assert "const suyo = CASE" in page, "el botón ya no captura el caso que le toca"
 
 
 def test_the_interface_does_not_draw_twelve_rows_saying_the_same_thing(client):
@@ -832,10 +832,10 @@ def test_the_interface_does_not_draw_twelve_rows_saying_the_same_thing(client):
     mismo motivo y ninguna se contestó, va la frase sola.
     """
     page = client.get("/").text
-    assert "function vaciaYRepetida" in page
-    cuerpo = page[page.index("function tabla("):]
+    assert "function emptyAndRepeated" in page
+    cuerpo = page[page.index("function table("):]
     cuerpo = cuerpo[: cuerpo.index("\n}")]
-    assert "vaciaYRepetida" in cuerpo, "la tabla se dibuja sin preguntar si es toda igual"
+    assert "emptyAndRepeated" in cuerpo, "la tabla se dibuja sin preguntar si es toda igual"
 
 
 def test_the_interface_shows_something_that_moves_while_it_waits(client):
@@ -850,7 +850,7 @@ def test_the_interface_shows_something_that_moves_while_it_waits(client):
     """
     page = client.get("/").text
     assert "@keyframes" in page, "no hay una sola animación en toda la interfaz"
-    assert "function esperar" in page
+    assert "function waiting" in page
     assert "prefers-reduced-motion" in page, (
         "una animación que no se puede desactivar es una barrera de accesibilidad"
     )
@@ -888,8 +888,8 @@ def test_with_the_verifier_off_the_step_says_so_instead_of_implying_a_judgment(c
 def test_the_interface_reveals_the_steps_one_at_a_time(client):
     """`#80`: verlo moverse es la mitad de poder depurarlo."""
     page = client.get("/").text
-    assert "async function revelar" in page
-    assert "const PASO_MS" in page
+    assert "async function reveal" in page
+    assert "const STEP_MS" in page
 
 
 def test_the_words_of_the_model_are_labelled_as_the_models(client):
@@ -980,9 +980,9 @@ def test_the_page_tells_content_from_scanner_leftovers_per_column(valor, columna
     if not node:
         pytest.skip("node no está instalado")
     programa = "\n".join((
-        _js_const("NUMERICAS"),
-        _js("contenido"),
-        f"process.stdout.write(contenido({valor!r}, {columna!r}));",
+        _js_const("NUMERIC"),
+        _js("content"),
+        f"process.stdout.write(content({valor!r}, {columna!r}));",
     ))
     salida = subprocess.run([node, "-e", programa], capture_output=True, text=True, timeout=30)
     assert salida.returncode == 0, salida.stderr
@@ -1066,18 +1066,18 @@ def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
 # no está bajo prueba acá; lo está en el test de `contenido`.
 
 _STUBS = """
-let CASO = null;
+let CASE = null;
 const recibido = [];
 const boton = { disabled: false };
-const texto = (s) => String(s ?? "");
-function escapar(s) { return texto(s); }
-function esperar(t) { return "<p>" + texto(t) + "</p>"; }
-function turno(quien, nombre, html, clase = "") {
+const asText = (s) => String(s ?? "");
+function escaped(s) { return asText(s); }
+function waiting(t) { return "<p>" + asText(t) + "</p>"; }
+function turn(quien, nombre, html, clase = "") {
   recibido.push({ quien, nombre, html, clase });
   return { remove() {}, querySelector() { return { remove() {} }; } };
 }
-async function revelar() { return null; }
-function contesta(cuerpo) { recibido.push({ contestado: true, regla: cuerpo.rule }); }
+async function reveal() { return null; }
+function render(cuerpo) { recibido.push({ contestado: true, regla: cuerpo.rule }); }
 """
 
 
@@ -1140,8 +1140,8 @@ def test_the_page_tells_a_server_error_from_a_server_it_could_not_reach(caso):
     """
     guion, titulo, detalle = _FALLAS[caso]
     visto = _corre(
-        ("leer", "problema", "fallo", "preguntar"),
-        guion + '\nawait preguntar({ asked: "x" });',
+        ("read", "problem", "failure", "ask"),
+        guion + '\nawait ask({ asked: "x" });',
     )
     dicho = " ".join(t.get("html", "") for t in visto["recibido"])
     assert titulo in dicho, dicho[:200]
@@ -1159,8 +1159,8 @@ def test_the_delivery_says_the_same_three_things(caso):
     """
     guion, titulo, detalle = _FALLAS[caso]
     visto = _corre(
-        ("leer", "problema", "fallo", "derivar"),
-        guion + '\nawait derivar(boton, { asked: "x" });',
+        ("read", "problem", "failure", "derive"),
+        guion + '\nawait derive(boton, { asked: "x" });',
     )
     dicho = " ".join(t.get("html", "") for t in visto["recibido"])
     assert titulo in dicho, dicho[:200]
@@ -1185,8 +1185,8 @@ def test_the_delivery_button_comes_back_when_the_delivery_fails(caso):
     """
     guion, _, _ = _FALLAS[caso]
     visto = _corre(
-        ("leer", "problema", "fallo", "derivar"),
-        guion + '\nawait derivar(boton, { asked: "x" });',
+        ("read", "problem", "failure", "derive"),
+        guion + '\nawait derive(boton, { asked: "x" });',
     )
     assert visto["boton"]["disabled"] is False, "no se puede reintentar"
 
@@ -1201,8 +1201,8 @@ def test_the_delivery_button_stays_down_when_the_delivery_worked():
     que es lo que una rama nueva no puede olvidar.
     """
     visto = _corre(
-        ("leer", "problema", "fallo", "derivar"),
-        _ENTREGADO + '\nawait derivar(boton, { asked: "x" });',
+        ("read", "problem", "failure", "derive"),
+        _ENTREGADO + '\nawait derive(boton, { asked: "x" });',
     )
     assert visto["boton"]["disabled"] is True, "se podría derivar dos veces"
     assert any("Derivado" in t.get("html", "") for t in visto["recibido"])
@@ -1222,8 +1222,8 @@ def test_a_consult_that_works_draws_the_answer_and_blames_nobody():
         " text: async () => '{\"rule\":\"completa\",\"steps\":[]}' });"
     )
     visto = _corre(
-        ("leer", "problema", "fallo", "preguntar"),
-        guion + '\nawait preguntar({ asked: "x" });',
+        ("read", "problem", "failure", "ask"),
+        guion + '\nawait ask({ asked: "x" });',
     )
     assert any(t.get("regla") == "completa" for t in visto["recibido"]), visto["recibido"]
     dicho = " ".join(t.get("html", "") for t in visto["recibido"])
