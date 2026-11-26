@@ -6,11 +6,17 @@ half nobody can see by reading: `BY_HAND_EXPECTS` was written by hand as
 prefixes, and nothing said so until an exact match started failing.
 """
 
+import re
+from pathlib import Path
+
 import pytest
 
+from answer import retriever
 from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived, targets, untitled
 from evaluation.scoring import escalafon_of
+from graphs.flow import run
 from kg.build import load
+from kg.ficha import Case
 from rag.retrievers.hybrid import load_corpus
 
 
@@ -20,6 +26,21 @@ def graph():
         return load()
     except FileNotFoundError:
         pytest.skip("no graph — run `make kg`")
+
+
+@pytest.fixture(scope="module")
+def hybrid():
+    """El recuperador **de producción**, con el reordenador prendido.
+
+    Es el único test que lo carga, y por eso es de módulo: el embedder y
+    el cross-encoder son el minuto que cuesta, y lo que fija es la puerta
+    de entrada del producto. Con `Hybrid(records)` sería más barato y
+    estaría midiendo otra configuración.
+    """
+    try:
+        return retriever()
+    except (FileNotFoundError, ValueError):
+        pytest.skip("no corpus — run scripts/fetch_corpus.sh")
 
 
 @pytest.fixture(scope="module")
@@ -74,3 +95,32 @@ def test_the_derived_sample_resolves_and_nothing_is_lost_in_silence(graph, recor
     assert untitled(graph) == [], "hay hojas sin título que no se pueden preguntar"
     for case in cases:
         assert targets(records, case.node), f"{case.node} no tiene pasaje recuperable"
+
+
+# --- los tres ejemplos de la interfaz, que son lo primero que se toca ---
+
+
+def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
+    """`#75`: los tres anteriores no hacían lo que su propia nota decía.
+
+    Dos de ellos copiaban el título de la hoja —que §M40 midió como la
+    forma de pregunta que mide otra cosa— y uno de esos dos caía en
+    `norma_ausente` porque `LICENCIA POR MATRIMONIO DEL AGENTE` sin
+    paréntesis es la hoja **General**, cuya norma el corpus no tiene.
+
+    Se leen de la página y no se copian acá: un ejemplo que cambia en la
+    interfaz y no acá deja el test verde sobre lo que ya no se muestra.
+    Corre **sin el modelo** porque los tres dan la misma regla con él y
+    sin él, y así el test no depende de que `ollama` esté corriendo.
+    """
+    page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
+    bloque = page[page.index("const EJEMPLOS = ["):page.index("];", page.index("const EJEMPLOS"))]
+    ejemplos = re.findall(r'"([^"]+)"', bloque)
+    assert len(ejemplos) == 3, "la página muestra tres"
+
+    reglas = [
+        run(Case(asked=asked), graph, hybrid, ask=False).verdict.rule for asked in ejemplos
+    ]
+    assert reglas == ["completa", "falta_dato_determinante", "sin_hoja"], dict(
+        zip(ejemplos, reglas, strict=True)
+    )

@@ -221,14 +221,22 @@ const OPCIONES = {
   escalafon: { pregunta: "¿De qué escalafón es la persona?",
                valores: ["Docente", "General"] },
 };
-//: Ejemplos **medidos**, no elegidos a gusto: cada uno se corrió contra
-//: el corpus real y muestra una cosa distinta del sistema — el primero
-//: dispara la repregunta, el segundo emite la ficha entera, el tercero
-//: cae fuera de lo que el Manual documenta y el sistema lo dice.
+//: Ejemplos **medidos**, y re-medidos: los tres anteriores eran `#75`
+//: —dos de ellos no hacían lo que esta nota decía—. Corridos contra el
+//: corpus real, con el modelo y sin él, cada uno muestra una salida
+//: distinta de la política y hay un test de integración que lo fija:
+//:
+//:     completa                  contesta los diez días, con su cita
+//:     falta_dato_determinante   pregunta el escalafón, que decide cuál
+//:     sin_hoja                  no hay hoja: dice la norma y lo avisa
+//:
+//: Y están escritos **como habla una persona** y no como el título de la
+//: hoja: §M40 midió que una pregunta que copia el título mide otra cosa,
+//: así que un ejemplo que la copia enseña a usar el sistema al revés.
 const EJEMPLOS = [
-  "LICENCIA POR MATERNIDAD",
-  "LICENCIA POR MATRIMONIO DEL AGENTE",
-  "régimen disciplinario del personal",
+  "una docente titular se casa el mes que viene, cuantos dias le corresponden",
+  "una maestra tuvo un bebe, que licencia le toca",
+  "cual es el regimen disciplinario del personal",
 ];
 
 //: Qué cubre y qué devuelve, en seis líneas. La versión larga —tres
