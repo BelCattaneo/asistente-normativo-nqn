@@ -133,18 +133,30 @@ def test_a_missing_governing_norm_is_reported_on_every_answer_it_touches():
     assert "vigencia" in got.because and got.caveat
 
 
-def test_the_caveat_says_which_norm_is_missing():
-    """El reparo nombra la norma, y lo pidió usar la app.
+def test_the_caveat_names_the_norm_without_claiming_the_corpus_lacks_it():
+    """El reparo nombra la norma, y afirma sólo lo que se sabe de ella.
 
-    «La hoja se funda en una norma que el corpus no contiene» salía
-    justo debajo de «EPCAPP Cap. VI · Art. 78° inciso a)», y se lee como
-    si la norma ausente fuera el artículo que se acaba de citar. Son dos
-    cosas distintas: el artículo es **de dónde sale** la respuesta, la
-    norma ausente es **lo que no se puede chequear** de ella.
+    Nombrarla lo pidió usar la app: «la hoja se funda en una norma que el
+    corpus no contiene» salía justo debajo de «EPCAPP Cap. VI · Art. 78°
+    inciso a)» y se leía como si la norma ausente fuera el artículo que se
+    acababa de citar. Son dos cosas distintas: el artículo es **de dónde
+    sale** la respuesta, la norma es **lo que no se puede chequear**.
+
+    Y nombrarla volvió la oración verificable, que destapó la segunda
+    mitad: era falsa en la mitad de los disparos. Medido, **17 de las 24**
+    hojas que rige la Ley 1974 se fundan en un artículo del EPCAPP que el
+    corpus **sí** tiene, y si esa norma es el EPCAPP no se puede decidir
+    —el documento no se identifica a sí mismo—. Así que la oración dice
+    que no hay documento **bajo ese nombre**, que es cierto siempre, en
+    vez de que el corpus no la tiene, que es más de lo que sabe.
     """
     got = decide(Evidence(**BIEN | {"governing_held": False}))
     assert "Ley 1878" in got.because
     assert "{" not in got.because, "el marcador quedó sin rellenar"
+    assert "no contiene" not in got.because, (
+        "afirmaría que el corpus no tiene la norma, y de 24 hojas 17 citan "
+        "un artículo del EPCAPP que sí tiene"
+    )
 
 
 def test_a_reason_that_names_a_datum_that_is_not_there_breaks_loud():

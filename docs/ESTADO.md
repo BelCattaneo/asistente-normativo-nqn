@@ -2811,6 +2811,50 @@ salida real de ese caso.
 `understood` lee `OPTIONS[ASKING].valores`, así que fijar `ASKING` en un campo no declarado haría
 tirar `TypeError` en cuanto alguien tipee. Se nombra el dato y no se promete poder recibirlo.
 
+### M45 — Nombrar la norma volvió el reparo verificable, y era falso en la mitad
+
+**Pregunta**: el reparo de `norma_ausente` pasó a nombrar la norma —«…—Ley 1974—»—. Al lado de la
+cita de un artículo, ¿qué está afirmando?
+
+`[!]` **Más de lo que sabe, en 17 de 24 casos.** Medido sobre el grafo commiteado: de las **24**
+hojas generales que la Ley 1974 rige con `held=False`, **17 se fundan en un artículo del EPCAPP que
+el corpus sí tiene**. O sea que 17 respuestas mostraban esto junto:
+
+```
+cita     EPCAPP Cap. VI · Art. 52°
+salvedad La hoja se rige por una norma que el corpus no contiene —Ley 1974—, …
+```
+
+Con la oración vieja la contradicción estaba igual pero era invisible: nombrarla no la creó, **la
+hizo legible**. Es lo que una lectura de la respuesta destapa y el veredicto esconde, otra vez
+(§M24 §E).
+
+`[v]` **Y si la Ley 1974 es el EPCAPP, acá no se puede decidir.** El EPCAPP del corpus **no se
+identifica a sí mismo**: 0 apariciones de «1974» en sus 194 registros, y su página 1 es
+`ESTATUTO DEL PERSONAL CIVIL DE LA ADMINISTRACION PUBLICA DE LA PROVINCIA DEL NEUQUEN` ·
+`Artículo único`, sin número de ley. Que las 24 hojas impriman «EPCAPP Ley 1974 Decreto 1853/58»
+juntos es una **lectura nuestra** —así está escrita en `build.py:618-621`— y no un dato del corpus.
+La causa mecánica del `held=False` es anterior y sigue en pie: `corpus` se arma sólo desde
+`cosechadas` (`build.py:232`), y el EPCAPP entra por `epcapp.json`, así que una norma cuyo texto
+llega por ahí no puede dar `held=True` nunca.
+
+**Lo que se hizo: achicar lo que la oración afirma.** Dice que el Manual la nombra y que no hay
+documento **bajo ese nombre** —cierto en los 36 casos, y compatible con que el texto esté en el
+corpus con otro nombre, que es justamente la pregunta abierta—.
+
+> El Manual funda esta hoja en una norma —Ley 1974— que el corpus no tiene bajo ese nombre, así que
+> su vigencia no se puede verificar.
+
+**Lo que se descartó, y por qué.** Hacer que `held` cuente el EPCAPP afirmaría que son la misma
+norma, que es lo que no se sabe, y **no es gratis**: medido, las 17 pasarían de `norma_ausente` a
+`completa`, o sea a emitir **sin ninguna salvedad**. Si la ecuación es falsa, el sistema deja de
+avisar de una norma que de verdad no puede leer. Es «construir en vez de buscar», y el que hay que
+resolver es #118.
+
+`[i]` **Y el reparo quedó con un test que fija la decisión y no la redacción**: que no diga «no
+contiene». Una aserción sobre lo que la oración **no** puede afirmar, porque el defecto no era cómo
+estaba escrita sino cuánto estaba afirmando.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.

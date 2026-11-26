@@ -268,8 +268,21 @@ RULES: tuple[Rule, ...] = (
         # solo decía el nombre de la regla.
         when=lambda e: e.governing is not None and not e.governing_held,
         outcome=Outcome.EMIT,
-        because="la hoja se rige por una norma que el corpus no contiene "
-        "—{governing}—, así que su vigencia no se puede verificar",
+        # `[!]` **Y lo que afirma se achicó, porque nombrarla lo volvió
+        # verificable y era falso en la mitad.** «El corpus no contiene
+        # esta norma» es más de lo que se sabe: medido, **17 de las 24**
+        # hojas que rige la Ley 1974 se fundan en un artículo del EPCAPP
+        # que el corpus **sí** tiene, así que esas respuestas citaban
+        # `EPCAPP Cap. VI · Art. 52°` y debajo decían que la norma falta.
+        # Y si son la misma norma no se puede decidir acá: el EPCAPP del
+        # corpus **no se identifica a sí mismo** —0 apariciones de «1974»
+        # en sus 194 registros, y su página 1 es el título sin número de
+        # ley—, y que las hojas impriman los tres nombres juntos es una
+        # lectura nuestra, no un dato. Así que dice lo que sí se sabe: el
+        # Manual la nombra y no hay documento **bajo ese nombre**. Es
+        # cierto en los 36 casos y deja de contradecir la cita.
+        because="el Manual funda esta hoja en una norma —{governing}— que el corpus "
+        "no tiene bajo ese nombre, así que su vigencia no se puede verificar",
         caveat=True,
     ),
     Rule(
@@ -309,8 +322,8 @@ assert not _UNNAMEABLE, f"motivos que nombran lo que no es evidencia: {_UNNAMEAB
 def _said(because: str, evidence: Evidence) -> str:
     """El motivo con los datos de la evidencia puestos.
 
-    Un motivo puede nombrar un campo —«se rige por una norma que el
-    corpus no contiene —{governing}—»— y es un marcador y no un
+    Un motivo puede nombrar un campo —«una norma —{governing}— que el
+    corpus no tiene bajo ese nombre»— y es un marcador y no un
     `Callable` a propósito: la tabla de reglas se tiene que poder **leer
     como tabla** y mostrar, que es una propiedad testeada, y una función
     ahí imprimiría su `repr`.
