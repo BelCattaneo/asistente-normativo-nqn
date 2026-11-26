@@ -14,6 +14,7 @@ puede ver:
 """
 
 import json
+import re
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -1309,4 +1310,46 @@ def test_for_now_anything_else_goes_back_to_the_same_bubble():
     )
     assert not [t for t in visto["recibido"] if "nuevo" in t], "ya arranca un caso nuevo"
     assert any("No reconocí eso como" in t.get("html", "") for t in visto["recibido"])
+
+
+#: Lo que el navegador trae puesto. La lista es corta a propósito: si
+#: crece, es que la página empezó a depender de algo nuevo del entorno y
+#: eso conviene verlo.
+_DEL_NAVEGADOR = frozenset({
+    "String", "Number", "Boolean", "Object", "Array", "JSON", "Math", "Set", "Map",
+    "Promise", "Date", "RegExp", "document", "fetch", "setTimeout", "clearTimeout",
+    "requestAnimationFrame", "parseInt", "parseFloat", "isNaN", "encodeURIComponent",
+    "console", "matchMedia", "getComputedStyle",
+})
+#: Palabras del lenguaje que se escriben pegadas al paréntesis.
+_PALABRAS = frozenset({"switch", "catch", "typeof", "function", "return", "await", "new", "if",
+                       "for", "while", "else", "do", "void", "delete", "in", "of"})
+
+
+def test_every_function_the_page_calls_is_declared_in_the_page():
+    """**Lo que rompió el renombre a inglés y ninguna red vio.**
+
+    `plegado` y `texto` son arrows —`const plegado = (s) => …`— así que
+    el patrón `nombre(` renombró las **llamadas** y dejó la declaración:
+    quedó `folded(...)` apuntando a algo declarado `const plegado`, o sea
+    `ReferenceError` en la primera consulta. `node --check` no lo ve
+    —es error de ejecución, no de sintaxis— y la suite tampoco, porque
+    los dobles de este arnés declaran su propio `asText`.
+
+    Esto es la mitad que faltaba: **lo que se llama tiene que estar
+    declarado**. Se mira sin espacio antes del paréntesis, que es cómo se
+    escribe una llamada y no cómo se escribe «Diez (10) días».
+    """
+    js = re.search(r"<script>(.*)</script>", _page(), re.S).group(1)
+    # Sin los comentarios: la prosa de esta página nombra funciones con
+    # sus paréntesis —«`text()` no puede tirar y `json()` sí»— y son
+    # exactamente lo que no hay que auditar.
+    codigo = re.sub(r"//.*", "", js)
+    llamadas = {m.group(1) for m in re.finditer(r"(?<![.\w$])([A-Za-z_$][\w$]*)\(", codigo)}
+    declaradas = {
+        m.group(1)
+        for m in re.finditer(r"\b(?:function|const|let)\s+([A-Za-z_$][\w$]*)", js)
+    }
+    faltan = sorted(llamadas - declaradas - _DEL_NAVEGADOR - _PALABRAS)
+    assert not faltan, f"la página llama a algo que no declara: {faltan}"
 
