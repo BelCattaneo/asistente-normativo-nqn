@@ -9,7 +9,7 @@ import pytest
 
 from interfaces.wording import clean, wording
 from kg.ficha import Case, Ficha, Supported
-from policies.gate import Outcome
+from policies.gate import Evidence, Outcome, decide
 
 CASO = Case(asked="una docente se casa", escalafon="Docente")
 
@@ -136,13 +136,18 @@ def test_a_caveat_from_the_policy_travels_with_the_answer_and_not_instead_of_it(
         ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo",
               seniority="Sin requisito"),
         Outcome.EMIT,
-        "la hoja se funda en una norma que el corpus no contiene, así que "
-        "su vigencia no se puede verificar",
+        # El motivo **que la política produce hoy**, pedido a `decide` y no
+        # escrito acá: la versión anterior traía la oración vieja —sin la
+        # norma nombrada— y afirmaba sólo «vigencia no se puede
+        # verificar», así que habría quedado verde aunque el nombrado se
+        # rompiera entero. Un golden escrito a mano envejece sin avisar.
+        decide(Evidence(answered=9, governing="Ley 1974", governing_held=False)).because,
         licence="LICENCIA POR MATRIMONIO DEL AGENTE",
         caveat=True,
     )
     assert "diez (10) días hábiles con sueldo" in dicho.says
     assert any("vigencia no se puede verificar" in c for c in dicho.caveats)
+    assert any("Ley 1974" in c for c in dicho.caveats), "la salvedad nombra la norma"
 
 
 def test_without_the_mark_the_reason_does_not_become_a_caveat():

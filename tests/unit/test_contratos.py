@@ -10,6 +10,9 @@ Esto es lo que ata una cosa a la otra. No prueba comportamiento: prueba
 que los dobles no mientan sobre la forma de lo que reemplazan.
 """
 
+from hypothesis import given
+from hypothesis import strategies as st
+
 from answer import Answer
 from kg.ficha import Case, Ficha, Supported
 from policies.gate import Evidence, Verdict
@@ -69,6 +72,60 @@ def test_the_evidence_fields_the_policy_reads_exist():
         "answers_the_question", "by_elimination",
     ):
         assert esperado in campos, f"la política espera `{esperado}` en Evidence"
+
+
+@given(
+    st.integers(min_value=0, max_value=12),
+    st.booleans(),
+    st.booleans(),
+    st.booleans(),
+    st.one_of(st.none(), st.floats(min_value=0.0, max_value=1.0)),
+    st.booleans(),
+)
+def test_a_reason_that_names_a_field_cannot_fire_without_it(
+    answered, entered, has_sheet, held, affinity, by_elimination,
+):
+    """Un motivo puede nombrar un campo —«se rige por … —{governing}—»— y
+    `_said` rompe fuerte si ese campo es `None`, que es lo correcto: un
+    reparo que dijera «se rige por None» afirma algo falso sobre la norma.
+
+    La guarda de import de `gate.py` solo mira la **ortografía** del
+    marcador. Lo que cierra el caso es el `when` de la regla, y acá se
+    verifica: con el campo nombrado vacío, no hay evidencia que la haga
+    disparar. Cuatro campos de `Evidence` son `| None`, así que sin esto
+    una regla nueva puede nombrar uno y romper frente al directivo.
+
+    **Y con los otros campos variando, que es lo que lo vuelve una
+    prueba.** La primera versión ponía el campo en `None` y dejaba el
+    resto en sus defaults: pasaba porque con esos defaults la regla no
+    dispara *por otro motivo*, y un mutante que nombra `superseded` en
+    `sin_entrada` —cuyo `when` solo mira `entered`— la sobrevivió.
+
+    Vive acá y no en otro `assert` de módulo porque `python -O` los
+    borra: el de `gate.py` protege el runtime, esto protege la propiedad.
+    """
+    from string import Formatter
+
+    from policies.gate import RULES
+
+    named = [
+        (rule, name)
+        for rule in RULES
+        for _, name, _, _ in Formatter().parse(rule.because)
+        if name is not None
+    ]
+    assert named, "si ningún motivo nombra un campo, esto dejó de medir algo"
+    for rule, name in named:
+        fields = {
+            "answered": answered, "entered": entered, "has_sheet": has_sheet,
+            "governing_held": held, "affinity": affinity,
+            "by_elimination": by_elimination,
+        }
+        # Después de los otros, para que nombrar uno de ellos lo gane.
+        fields[name] = None
+        assert not rule.when(Evidence(**fields)), (
+            f"«{rule.name}» nombra «{name}» y dispara con ese campo vacío"
+        )
 
 
 def test_a_case_only_declares_what_something_can_read():

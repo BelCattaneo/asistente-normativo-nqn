@@ -286,12 +286,22 @@ RULES: tuple[Rule, ...] = (
 #: directivo. Una comprensión y no un `for`, que dejaría sus variables
 #: como globales del módulo.
 #:
+#: **Chequea la ortografía del marcador y nada más.** Que el campo
+#: nombrado *esté* cuando la regla dispara no lo verifica esto: cuatro
+#: campos de `Evidence` son `| None` y `_said` los filtra, así que un
+#: motivo que nombre uno sin que su propio `when` lo exija importa sin
+#: ruido y rompe recién al disparar. Lo que cierra ese caso es el `when`
+#: de cada regla, y lo verifica
+#: `test_contratos.test_a_reason_that_names_a_field_cannot_fire_without_it`
+#: — un test y no otro `assert` porque `python -O` los borra.
+#:
 #: `None` como nombre es «este tramo es literal», que es casi todo motivo.
+_NAMEABLE = {spec.name for spec in fields(Evidence)}
 _UNNAMEABLE = [
     (rule.name, named)
     for rule in RULES
     for _, named, _, _ in Formatter().parse(rule.because)
-    if named is not None and named not in {spec.name for spec in fields(Evidence)}
+    if named is not None and named not in _NAMEABLE
 ]
 assert not _UNNAMEABLE, f"motivos que nombran lo que no es evidencia: {_UNNAMEABLE}"
 
@@ -307,9 +317,10 @@ def _said(because: str, evidence: Evidence) -> str:
 
     Si el campo no está, el `format_map` rompe fuerte. Es lo que
     corresponde: un reparo que dice «se rige por None» afirma algo falso
-    sobre la norma. Para `RULES` es un camino que no se puede recorrer —la
-    guarda de arriba y el `when` de cada regla lo cierran— y para una
-    tabla pasada a mano rompe, que es lo que un test fija.
+    sobre la norma. Para `RULES` es un camino que no se puede recorrer, y
+    lo cierra **el `when` de cada regla** y no la guarda de arriba, que
+    solo mira cómo está escrito el marcador; para una tabla pasada a mano
+    rompe, que es lo que un test fija.
 
     Los campos se leen de los **declarados** y no de `vars()`: lo
     segundo depende de que `Evidence` no use `slots`, que es un supuesto
