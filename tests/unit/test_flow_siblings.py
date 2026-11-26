@@ -45,6 +45,8 @@ class FakeAnswer:
     ficha: object = None
     entry: str | None = None
     notes: tuple[str, ...] = ()
+    verdict: object = None
+    by_elimination: bool = False
 
 
 def state(graph_entry="provision:ANEXO_II:6:g", ficha=None):
@@ -128,3 +130,37 @@ def test_without_a_ficha_there_is_nothing_to_disambiguate(juez):
     juez({AGENTE})
     got = disambiguate(State(case=Case(asked="x"), answer=None), GRAPH, ask=True)
     assert got.trace == []
+
+
+def test_the_policy_decides_on_the_chosen_ficha_and_not_on_the_one_replaced(juez):
+    """`flow.policy` lee `answer.verdict.evidence`, y esa evidencia la
+
+    calculó `resolve` con la ficha **ambigua**. Si la elección no la
+    recalcula, la política decide sobre columnas que ya no están: cuenta
+    las de la ficha que descartó, y desde §M41 decide con la hoja
+    descartada si pone la salvedad de vigencia o no.
+    """
+    juez({HIJOS})
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert got.answer.verdict is not None, "la elección deja un veredicto"
+    assert got.answer.verdict.evidence.answered == len(got.answer.ficha.fields)
+
+
+def test_the_affinity_survives_the_recalculation(juez):
+    """La afinidad no se puede recalcular acá —sale del recuperador, no de
+
+    la ficha— así que viaja de la evidencia vieja a la nueva. Perderla
+    desactivaría el piso de §M22 en silencio: `fuera_de_dominio` es la
+    primera regla de la política y mira exactamente ese número.
+    """
+    from policies.gate import Evidence, Outcome, Verdict
+
+    inicial = Verdict(Outcome.REFER, "fuera_de_dominio", "x", Evidence(affinity=0.5))
+    caso = Case(asked="una docente titular se casa", escalafon="Docente")
+    partida = State(case=caso, answer=FakeAnswer(caso, FakeFicha(),
+                                                 "provision:ANEXO_II:6:g", (), inicial))
+    juez({HIJOS})
+    got = disambiguate(partida, GRAPH, ask=True)
+    assert got.answer.verdict.evidence.affinity == 0.5
+    assert got.answer.verdict.outcome is Outcome.REFER, "y el piso sigue decidiendo"
+

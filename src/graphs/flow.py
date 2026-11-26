@@ -22,7 +22,7 @@ from dataclasses import dataclass, field, replace
 from pydantic import ValidationError
 
 from agents.verifier import Checked, check, judges
-from answer import CONSIDERED, Answer, resolve
+from answer import CONSIDERED, Answer, _evidence, resolve
 from kg.build import Graph
 from kg.ficha import Case, fill
 from kg.query import closure
@@ -167,7 +167,24 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
     # serían dos días» sobre una consulta que no lo preguntó es ruido —
     # la alternativa importa cuando el sistema **no** pudo decidir, y ahí
     # lo que corresponde es preguntar y no aclarar.
-    state.answer = replace(answer, ficha=ficha)
+    # **Y la evidencia se recalcula.** `policy` decide sobre
+    # `answer.verdict.evidence`, que `resolve` armó con la ficha ambigua:
+    # dejarla haría que la política contara las columnas de la ficha que
+    # esta elección acaba de descartar, y desde §M41 —donde la vigencia
+    # sin verificar califica la respuesta en vez de cancelarla— decidiría
+    # con la hoja descartada si la salvedad corresponde. Es `_evidence`
+    # de `answer` y no una copia: lo que la política mira tiene que salir
+    # de un solo lugar, que es la lección de `derived()` implementado dos
+    # veces (regla 9).
+    close = answer.verdict.evidence.affinity if answer.verdict else None
+    state.answer = replace(
+        answer,
+        ficha=ficha,
+        verdict=decide(_evidence(
+            graph, answer.case, ficha, answer.entry, close,
+            by_elimination=answer.by_elimination,
+        )),
+    )
     state.trace.append(f"desambigua({len(hermanas)} hojas → 1)")
     return state
 
