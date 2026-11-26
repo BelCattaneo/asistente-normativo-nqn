@@ -10,6 +10,8 @@ obvious way, which answered from the wrong sheet 11 times of 38.
 
 from dataclasses import dataclass
 
+import pytest
+
 from answer import AFFINITY, resolve
 from kg.build import Graph
 from kg.ficha import Case
@@ -335,6 +337,29 @@ def test_the_ficha_travels_with_the_verdict_and_not_instead_of_it():
     assert got.verdict is not None and not got.verdict.emits, "y la política no la emite"
     assert got.verdict.rule == "sin_norma"
     assert "ninguna norma" in got.verdict.because
+
+
+def test_a_norm_node_without_its_citation_breaks_instead_of_lying():
+    """Un nodo `norm` sin cita no puede volver `None` en silencio.
+
+    Si volviera, la evidencia diría que la hoja no nombra ninguna norma:
+    la regla pasaría a `sin_norma`, el directivo leería «la hoja no
+    nombra ninguna norma» —falso, la nombra— y encima abstenida. Un nodo
+    así no existe hoy —un solo sitio escribe la cita y el build reporta
+    el que no la tenga— y esto fija qué pasa si alguna vez existe.
+    """
+    graph = Graph(
+        {
+            "provision:ANEXO_II:6:g": {"kind": "provision"},
+            "sheet:M:63:0": {
+                "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:ley:1878:-",
+            },
+            "norm:ley:1878:-": {"kind": "norm", "held": False},
+        },
+        (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
+    )
+    with pytest.raises(KeyError):
+        resolve(Case(asked="x"), graph, Returning(records=[passage(6, "g")]))
 
 
 def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():

@@ -437,7 +437,14 @@ def _evidence(
         # `norm:ley:1974:-` y la cita «Ley 1974», y sintetizarla sería
         # inventar la que el grafo ya tiene. Un solo sitio la escribe
         # —`kg/build.py:873`— y los 39 nodos `norm` la tienen.
-        governing=ruling and graph.nodes[ruling].get("citation"),
+        #
+        # Por índice y no con `.get`: un nodo sin cita volvería `None` y
+        # eso no falla, **miente**. La evidencia diría que la hoja no
+        # nombra ninguna norma, la regla pasaría a ser `sin_norma` y el
+        # directivo leería ese motivo —falso— y además abstenido, cuando
+        # la hoja sí nombra su norma. Romper acá es lo correcto, y el
+        # build ya lo reporta antes de llegar.
+        governing=ruling and graph.nodes[ruling]["citation"],
         governing_held=bool(ruling) and bool(graph.nodes[ruling].get("held")),
         affinity=close,
         by_elimination=by_elimination,
