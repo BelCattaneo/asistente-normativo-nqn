@@ -556,6 +556,41 @@ async function revelar(pasos, fila) {
   return panel;
 }
 
+//: Lo que el servidor contestó, **sin asumir que es JSON**. `text()` no
+//: puede tirar y `json()` sí: medido sobre esta app, una excepción no
+//: manejada se contestaba en `text/plain` con el cuerpo `Internal Server
+//: Error`, así que parsear antes de mirar el status convertía un 500 en
+//: «no se pudo llegar al servidor». Es el lector tolerante: se lee lo que
+//: vino y se intenta entenderlo, no al revés.
+async function leer(respuesta) {
+  const crudo = await respuesta.text();
+  try {
+    return { cuerpo: JSON.parse(crudo), crudo };
+  } catch {
+    return { cuerpo: null, crudo };
+  }
+}
+
+//: Las **dos** cosas que un error contestado puede ser, que no son la
+//: tercera. 4xx es de la consulta —el contrato la rechazó— y 5xx es del
+//: servidor; «no hubo respuesta» no tiene status porque no hubo
+//: respuesta, y ésa la dice el `catch`. Hoy las tres decían la tercera.
+//:
+//: El detalle sale de `detail`, que la API garantiza **texto** desde
+//: `#85` (`api.py`, `_errors_speak_one_shape`), y si lo que contestó no
+//: es esta app —un proxy, un 502— se muestra el cuerpo crudo recortado.
+function problema(respuesta, cuerpo, crudo) {
+  const detalle = typeof cuerpo?.detail === "string" ? cuerpo.detail : texto(crudo).slice(0, 300);
+  const titulo = respuesta.status >= 500
+    ? "El servidor falló al resolver esta consulta."
+    : "La consulta no se pudo procesar.";
+  return { titulo, detalle: `HTTP ${respuesta.status}: ${detalle}` };
+}
+
+function fallo(titulo, detalle) {
+  return `<p>${escapar(titulo)}</p><p class="regla">${escapar(detalle)}</p>`;
+}
+
 async function preguntar(caso) {
   CASO = caso;
   const esperando = turno("el", "Asistente", esperar("Buscando en la normativa"));
@@ -564,13 +599,11 @@ async function preguntar(caso) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
-    const cuerpo = await respuesta.json();
+    const { cuerpo, crudo } = await leer(respuesta);
     if (!respuesta.ok) {
       esperando.remove();
-      turno("el", "Asistente",
-            `<p>La consulta no se pudo procesar.</p><p class="regla">${
-              escapar(JSON.stringify(cuerpo.detail)).slice(0, 300)}</p>`,
-            "abstener_y_derivar");
+      const { titulo, detalle } = problema(respuesta, cuerpo, crudo);
+      turno("el", "Asistente", fallo(titulo, detalle), "abstener_y_derivar");
       return;
     }
     // El turno que decía «Buscando» pasa a contar lo que encontró, y se
@@ -583,8 +616,9 @@ async function preguntar(caso) {
     if (panel) panel.open = false;
   } catch (error) {
     esperando.remove();
-    turno("el", "Asistente", `<p>No se pudo llegar al servidor.</p>
-      <p class="regla">${escapar(error.message)}</p>`, "abstener_y_derivar");
+    turno("el", "Asistente",
+          fallo("No se pudo llegar al servidor.", error.message),
+          "abstener_y_derivar");
   }
 }
 
@@ -608,10 +642,11 @@ async function derivar(boton, caso) {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
-    const cuerpo = await respuesta.json();
+    const { cuerpo, crudo } = await leer(respuesta);
     fila.remove();
     if (!respuesta.ok) {
-      turno("el", "Asistente", `<p class="regla">${escapar(cuerpo.detail)}</p>`);
+      const { titulo, detalle } = problema(respuesta, cuerpo, crudo);
+      turno("el", "Asistente", fallo(titulo, detalle));
       return;
     }
     // Se muestra lo que salió y no un «listo»: confirmar a ciegas no es
@@ -621,7 +656,7 @@ async function derivar(boton, caso) {
       <div class="rastro">${escapar(cuerpo.notice)}</div></details>`);
   } catch (error) {
     fila.remove();
-    turno("el", "Asistente", `<p class="regla">${escapar(error.message)}</p>`);
+    turno("el", "Asistente", fallo("No se pudo llegar al servidor.", error.message));
   }
 }
 

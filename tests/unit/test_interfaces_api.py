@@ -13,6 +13,7 @@ puede ver:
    respuesta no se puede auditar, que es el ítem 3 de la consigna.
 """
 
+import json
 import shutil
 import subprocess
 from dataclasses import dataclass
@@ -939,6 +940,12 @@ def _js(nombre: str) -> str:
     """
     page = _page()
     start = page.index(f"function {nombre}(")
+    # El `async` es parte de la función y no del contexto: sin él, node
+    # compila el cuerpo como síncrono y el primer `await` es un
+    # `SyntaxError`. El extractor sólo había sacado funciones síncronas
+    # hasta ahora, así que el hueco salió recién al extraer `leer`.
+    if page[max(0, start - 6):start] == "async ":
+        start -= 6
     depth, at = 0, page.index("{", start)
     for position in range(at, len(page)):
         depth += (page[position] == "{") - (page[position] == "}")
@@ -1048,3 +1055,115 @@ def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
     servicio = Service(graph=GRAPH, hybrid=Explota(records=[passage(6, "g")]), verifier=False)
     with pytest.raises(RuntimeError, match="el índice no se pudo leer"):
         TestClient(create_app(servicio)).post("/consult", json={"asked": "x"})
+
+
+# --- el camino de error de la página, ejecutado ------------------------
+#
+# `#85` otra vez, del otro lado. Lo que se corre son **las funciones de
+# la página**, extraídas por nombre, con `fetch` y el DOM stubbeados: lo
+# que se afirma es qué texto recibió `turno`, no cómo se ve. `escapar` se
+# stubbea —necesita un `document`— así que lo que haga con los caracteres
+# no está bajo prueba acá; lo está en el test de `contenido`.
+
+_STUBS = """
+let CASO = null;
+const recibido = [];
+const boton = { disabled: false };
+const texto = (s) => String(s ?? "");
+function escapar(s) { return texto(s); }
+function esperar(t) { return "<p>" + texto(t) + "</p>"; }
+function turno(quien, nombre, html, clase = "") {
+  recibido.push({ quien, nombre, html, clase });
+  return { remove() {}, querySelector() { return { remove() {} }; } };
+}
+async function revelar() { return null; }
+function contesta(cuerpo) { recibido.push({ contestado: true, regla: cuerpo.rule }); }
+"""
+
+
+def _corre(funciones: tuple[str, ...], guion: str) -> list[dict]:
+    """Las funciones de la página corridas en node, y lo que `turno` recibió."""
+    node = shutil.which("node")
+    if not node:
+        pytest.skip("node no está instalado")
+    programa = "\n".join((
+        _STUBS,
+        *(_js(nombre) for nombre in funciones),
+        "(async () => {",
+        guion,
+        'process.stdout.write(JSON.stringify({ recibido, boton }));',
+        "})();",
+    ))
+    salida = subprocess.run([node, "-e", programa], capture_output=True, text=True, timeout=30)
+    assert salida.returncode == 0, salida.stderr
+    return json.loads(salida.stdout)
+
+
+#: Los cuatro escenarios, con los cuerpos **medidos** sobre esta app.
+_FALLAS = {
+    "500 con json": (
+        'globalThis.fetch = async () => ({ ok: false, status: 500,'
+        ' text: async () => \'{"detail":"RuntimeError: el índice no se pudo leer"}\' });',
+        "El servidor falló", "el índice no se pudo leer",
+    ),
+    "500 en texto plano": (
+        "globalThis.fetch = async () => ({ ok: false, status: 500,"
+        " text: async () => 'Internal Server Error' });",
+        "El servidor falló", "Internal Server Error",
+    ),
+    "422 del contrato": (
+        'globalThis.fetch = async () => ({ ok: false, status: 422,'
+        ' text: async () => \'{"detail":"escalafon: Input should be Docente or General"}\' });',
+        "no se pudo procesar", "escalafon",
+    ),
+    "el fetch tira": (
+        "globalThis.fetch = async () => { throw new Error('Failed to fetch'); };",
+        "No se pudo llegar al servidor", "Failed to fetch",
+    ),
+}
+
+
+@pytest.mark.parametrize("caso", list(_FALLAS))
+def test_the_page_tells_a_server_error_from_a_server_it_could_not_reach(caso):
+    """**Tres cosas distintas y la página decía la tercera para las tres.**
+
+    `index.html` parseaba con `respuesta.json()` antes de mirar
+    `respuesta.ok`, así que el 500 en `text/plain` —medido: es lo que
+    FastAPI contesta sin manejador— hacía tirar el parseo, caía en el
+    `catch` y el directivo leía «no se pudo llegar al servidor». El
+    servidor había contestado, y el mensaje manda a revisar la red cuando
+    hay que revisar el log.
+
+    Los tres estados son los que HTTP puede expresar más el que no puede:
+    4xx es de la consulta, 5xx es del servidor, y «no hubo respuesta» no
+    tiene status porque no hubo respuesta.
+    """
+    guion, titulo, detalle = _FALLAS[caso]
+    visto = _corre(
+        ("leer", "problema", "fallo", "preguntar"),
+        guion + '\nawait preguntar({ asked: "x" });',
+    )
+    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
+    assert titulo in dicho, dicho[:200]
+    assert detalle in dicho, dicho[:200]
+
+
+@pytest.mark.parametrize("caso", list(_FALLAS))
+def test_the_delivery_says_the_same_three_things(caso):
+    """`derivar()` tenía el mismo defecto y uno propio: interpolaba
+
+    `cuerpo.detail` sin serializar, así que la lista del 422 salía como
+    `[object Object]`. Desde que la API contesta una sola forma no hay
+    nada que serializar, y lo que falta es que distinga las tres fallas
+    igual que `preguntar`.
+    """
+    guion, titulo, detalle = _FALLAS[caso]
+    visto = _corre(
+        ("leer", "problema", "fallo", "derivar"),
+        guion + '\nawait derivar(boton, { asked: "x" });',
+    )
+    dicho = " ".join(t.get("html", "") for t in visto["recibido"])
+    assert titulo in dicho, dicho[:200]
+    assert detalle in dicho, dicho[:200]
+    assert "[object Object]" not in dicho
+
