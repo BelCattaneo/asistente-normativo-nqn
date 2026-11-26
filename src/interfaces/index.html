@@ -452,6 +452,29 @@ function why(changes, question) {
   return `${question} Según el puesto ${cambian} ${nombres}.`;
 }
 
+//: Lo que el borde pidió y esta pantalla no sabe ofrecer, ya dicho.
+//:
+//: **Se dice, no se descarta.** Antes un `continue` lo tiraba y la
+//: burbuja quedaba muda: «necesito un dato más» sin decir cuál y sin
+//: nada que tocar, y el directivo no tiene de dónde saber que la que no
+//: llega es la pantalla.
+//:
+//: `ASKING` sigue filtrado por `OPTIONS` y eso **no** es un descuido:
+//: `understood` lee `OPTIONS[ASKING].valores`, así que un campo que no
+//: esté declarado lo haría tirar `TypeError` en cuanto alguien tipee. O
+//: sea que acá se nombra el dato y no se promete poder recibirlo.
+//:
+//: Hoy devuelve vacío siempre: `decisive_gaps` tiene un solo productor
+//: —`answer.py:428-432`, fijo en `escalafon`— y `escalafon` está
+//: declarado. Es para el día que la política pida otra cosa, que es la
+//: mitad verdadera de `#74` una vez medido que el sexo del agente no es
+//: un dato preguntable: las dos hojas que lo nombran no tienen
+//: contraparte, así que la licencia ya lo lleva en el título.
+function unofferable(asksFor) {
+  return (asksFor || []).filter((field) => !OPTIONS[field]).map(
+    (field) => `Me falta un dato que esta pantalla todavía no sabe pedir: «${field}».`);
+}
+
 //: Un reparo: lo que el sistema sabe que puede estar mal en lo que acaba
 //: de decir. Negrita con `**` porque el texto viene del borde en
 //: castellano y escaparlo entero mataría el énfasis que señala la parte
@@ -492,6 +515,13 @@ function render(r) {
   // El sistema preguntó: una línea con el porqué concreto, y el turno
   // siguiente. Pedir «escalafón» a secas es un formulario; decir qué
   // cambia es explicar por qué todavía no se puede contestar.
+  const sinOfrecer = unofferable(r.asks_for);
+  for (const dicho of sinOfrecer) {
+    const linea = document.createElement("p");
+    linea.className = "reparo";
+    linea.textContent = dicho;
+    burbuja.appendChild(linea);
+  }
   for (const falta of r.asks_for || []) {
     const pide = OPTIONS[falta];
     if (!pide) continue;
@@ -505,10 +535,16 @@ function render(r) {
     wire(caja, CASE);
   }
 
-  // Derivar solo cuando **se abstuvo**, no cuando está preguntando:
+  // Derivar cuando **se abstuvo**, y no cuando está preguntando:
   // ofrecerlo mientras espera una respuesta de dos opciones invita a
   // mandarle a Dirección de Personal algo que se resuelve con un clic.
-  if (r.decision === "abstener_y_derivar") {
+  //
+  // Y también cuando pidió un dato que la pantalla no sabe ofrecer,
+  // porque ahí el razonamiento de arriba no aplica: no hay dos opciones
+  // que resuelvan nada, no hay nada que clickear, y sin esto la consulta
+  // queda sin salida —decirle que falta un dato y no darle cómo seguir
+  // es peor que la burbuja muda que esto vino a arreglar—.
+  if (r.decision === "abstener_y_derivar" || sinOfrecer.length) {
     const caja = document.createElement("div");
     caja.className = "opciones";
     caja.innerHTML = `<button type="button" id="derivar">Derivar a Dirección de Personal →</button>`;

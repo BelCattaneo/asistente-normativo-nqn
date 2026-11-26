@@ -675,6 +675,33 @@ def test_asking_for_a_datum_puts_the_question_first_and_the_motive_short():
     assert all(line.startswith("¿") for line in said), "la pregunta va primero"
 
 
+def test_a_datum_the_page_cannot_offer_is_said_and_not_dropped():
+    """Lo que el borde pide y la pantalla no sabe ofrecer se nombra.
+
+    Antes un `continue` lo tiraba, y la burbuja quedaba muda: la política
+    decide `pedir_dato`, la respuesta dice «necesito un dato más» y no
+    había ni cuál dato ni nada que tocar. El directivo no tiene de dónde
+    saber que la que no llega es la pantalla.
+
+    Hoy no se puede llegar: `decisive_gaps` tiene un solo productor
+    —`answer.py:428-432`, fijo en `escalafon`— y `escalafon` está en
+    `OPTIONS`. Esto fija qué pasa el día que la política pida otra cosa.
+    """
+    seen = _run(
+        ("unofferable",),
+        'received.push({ said: unofferable(["sexo"]) });'
+        'received.push({ said: unofferable(["escalafon"]) });'
+        'received.push({ said: unofferable(["escalafon", "sexo"]) });'
+        "received.push({ said: unofferable(undefined) });",
+        _js_const("OPTIONS"),
+    )
+    said = [turn["said"] for turn in seen["received"]]
+    assert said[0] == ["Me falta un dato que esta pantalla todavía no sabe pedir: «sexo»."]
+    assert said[1] == [], "el escalafón sí lo sabe ofrecer, y con botones"
+    assert said[2] == said[0], "nombra solo el que no sabe, no los dos"
+    assert said[3] == [], "sin nada pedido no inventa un reparo"
+
+
 def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):
     """Confirmar a ciegas no es confirmar."""
     assert "cuerpo.notice" in client.get("/").text
