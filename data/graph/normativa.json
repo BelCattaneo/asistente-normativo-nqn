@@ -4164,6 +4164,66 @@
    "citation": "EPCAPP Cap. VI · Art. 53°",
    "regulation_status": "unpaired"
   },
+  "provision:EPCAPP:53:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 53,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 53° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:53:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 53,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 53° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:53:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 53,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 53° inciso c)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:53:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 53,
+   "inciso": "d",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 53° inciso d)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:53:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 53,
+   "inciso": "e",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 53° inciso e)",
+   "regulation_status": "unpaired"
+  },
   "provision:EPCAPP:54:-": {
    "kind": "provision",
    "nature": "norma",
@@ -4174,6 +4234,30 @@
    "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 54°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:54:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 54,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 54° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:54:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 54,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 54° inciso b)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:55:-": {
@@ -4258,6 +4342,42 @@
    "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 60°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:60:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 60,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 60° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:60:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 60,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 60° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:60:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 60,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR VACACIONES (ORDINARIA)",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 60° inciso c)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:61:-": {
@@ -4452,6 +4572,42 @@
    "citation": "EPCAPP Cap. VI · Art. 75°",
    "regulation_status": "unpaired"
   },
+  "provision:EPCAPP:75:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 75,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR MATERNIDAD PARA ATENCION DEL LACTANTE",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 75° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:75:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 75,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR MATERNIDAD PARA ATENCION DEL LACTANTE",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 75° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:75:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 75,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA POR MATERNIDAD PARA ATENCION DEL LACTANTE",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 75° inciso c)",
+   "regulation_status": "unpaired"
+  },
   "provision:EPCAPP:76:-": {
    "kind": "provision",
    "nature": "norma",
@@ -4462,6 +4618,54 @@
    "topic": "LICENCIA PARA CUMPLIR CON EL SERVICIO MILITAR",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 76°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:76:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 76,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA CUMPLIR CON EL SERVICIO MILITAR",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 76° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:76:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 76,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA CUMPLIR CON EL SERVICIO MILITAR",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 76° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:76:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 76,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA CUMPLIR CON EL SERVICIO MILITAR",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 76° inciso c)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:76:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 76,
+   "inciso": "d",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA CUMPLIR CON EL SERVICIO MILITAR",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 76° inciso d)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:77:-": {
@@ -4476,6 +4680,42 @@
    "citation": "EPCAPP Cap. VI · Art. 77°",
    "regulation_status": "unpaired"
   },
+  "provision:EPCAPP:77:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 77,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACIÓN POLITICA EN EL ORDEN NACIONAL, PROVINCIAL O MUNICIPAL",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 77° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:77:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 77,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACIÓN POLITICA EN EL ORDEN NACIONAL, PROVINCIAL O MUNICIPAL",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 77° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:77:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 77,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACIÓN POLITICA EN EL ORDEN NACIONAL, PROVINCIAL O MUNICIPAL",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 77° inciso c)",
+   "regulation_status": "unpaired"
+  },
   "provision:EPCAPP:78:-": {
    "kind": "provision",
    "nature": "norma",
@@ -4486,6 +4726,78 @@
    "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 78°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso c)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "d",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso d)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:e": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "e",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso e)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:78:f": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 78,
+   "inciso": "f",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIAS POR ASUNTOS FAMILIARES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 78° inciso f)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:79:-": {
@@ -4524,6 +4836,30 @@
    "citation": "EPCAPP Cap. VI · Art. 80°",
    "regulation_status": "unpaired"
   },
+  "provision:EPCAPP:80:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 80,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA EXCEPCIONAL",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 80° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:80:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 80,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA EXCEPCIONAL",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 80° inciso b)",
+   "regulation_status": "unpaired"
+  },
   "provision:EPCAPP:81:-": {
    "kind": "provision",
    "nature": "norma",
@@ -4546,6 +4882,30 @@
    "topic": "LICENCIA PARA ESTUDIOS EN LOS ESTABLECIMIENTOS E INCORPORADOS NACIONALES PROVINCIALES O MUNICIPALES",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 82°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:82:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 82,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA ESTUDIOS EN LOS ESTABLECIMIENTOS E INCORPORADOS NACIONALES PROVINCIALES O MUNICIPALES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 82° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:82:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 82,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "LICENCIA PARA ESTUDIOS EN LOS ESTABLECIMIENTOS E INCORPORADOS NACIONALES PROVINCIALES O MUNICIPALES",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 82° inciso b)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:83:-": {
@@ -4762,6 +5122,54 @@
    "topic": "DISPOSICIONES COMUNES A ESTE CAPITULO",
    "titulo": "LICENCIAS",
    "citation": "EPCAPP Cap. VI · Art. 99°",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:99:a": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 99,
+   "inciso": "a",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "DISPOSICIONES COMUNES A ESTE CAPITULO",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 99° inciso a)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:99:b": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 99,
+   "inciso": "b",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "DISPOSICIONES COMUNES A ESTE CAPITULO",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 99° inciso b)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:99:c": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 99,
+   "inciso": "c",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "DISPOSICIONES COMUNES A ESTE CAPITULO",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 99° inciso c)",
+   "regulation_status": "unpaired"
+  },
+  "provision:EPCAPP:99:d": {
+   "kind": "provision",
+   "nature": "norma",
+   "article": 99,
+   "inciso": "d",
+   "annex": null,
+   "escalafon": "General",
+   "topic": "DISPOSICIONES COMUNES A ESTE CAPITULO",
+   "titulo": "LICENCIAS",
+   "citation": "EPCAPP Cap. VI · Art. 99° inciso d)",
    "regulation_status": "unpaired"
   },
   "provision:EPCAPP:9:-": {
@@ -7813,49 +8221,49 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:62:0",
-   "end": "provision:EPCAPP:77:-",
+   "end": "provision:EPCAPP:77:a",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:63:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:a",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:64:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:b",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:65:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:c",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:66:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:d",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:67:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:e",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:68:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:f",
    "source": "epcapp.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:69:0",
-   "end": "provision:EPCAPP:78:-",
+   "end": "provision:EPCAPP:78:f",
    "source": "epcapp.json"
   },
   {

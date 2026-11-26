@@ -543,6 +543,35 @@ CITATION_RE = re.compile(
 )
 REGIMEN_RE = re.compile(r"R[eé]gimen\s+de\s+Licencias", re.IGNORECASE)
 
+#: How a general sheet names the inciso **inside** the article, which is
+#: the unit its licence actually is. Measured over the 24: eight print
+#: one, and the spelling moves as everything in this column moves —
+#: `Art. 78 Inc. a)`, `Art 78 inc. f`, `An. 77 Inc. a)`, and one trailing
+#: a stray `0` from the scan.
+#:
+#: Two of the 24 print a **run** of them —`Art. 76 Incisos a) b) c) d)`,
+#: `Art. 80 Incisos a) yb)`— and the plural deliberately does not match:
+#: that sheet documents the whole enumeration, so grounding it in the
+#: first item would answer with a quarter of what it says.
+#:
+#: The `\b` before the letter is what makes the plural miss, and it was
+#: the real build that said so: without it `Inciso` matches and the `s`
+#: of `Incisos` is read as the letter, so both sheets grounded in «Art.
+#: 76° inciso s)» — a citation to an inciso that cannot exist. The test
+#: that was supposed to pin this passed anyway, because the note it
+#: asserted is the one the fallback writes.
+#:
+#: Separate from `CITATION_RE` and not an extension of it, because that
+#: one is shared with the docente side, where `Inciso 1)`, `Inciso 2)`
+#: and `Inciso 4)` appear on ten sheets and belong to **other decrees** —
+#: 675/87, 395/88, 679/87 — not to the Regimen. Widening the shared
+#: pattern would move 31 citations that all resolve today.
+EPCAPP_CITATION_RE = re.compile(
+    r"""\bA[rn][tl]?(?:[íi]culos?)?\.?,?\s*:?\s*(\d{1,3})"""
+    r"""\s*[°ºo*%”?9'"\s]*(?:Inc(?:iso)?\.?\s*,?\s*\b(ll|[a-zñ])\)?)?""",
+    re.IGNORECASE,
+)
+
 #: How a sheet of the escalafón general names its statute. Measured: all
 #: **24** general sheets print `EPCAPP` under `REGLAMENTACION VIGENTE`,
 #: usually beside `Ley 1974` and `Decreto 1853/58` — the statute, its law
@@ -661,6 +690,22 @@ def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> None:
             )
 
 
+def _items_of(
+    provision: str, known: dict[tuple[int, str | None], tuple[str, str | None]]
+) -> tuple[int, int] | None:
+    """The article this lead belongs to and how many items it enumerates.
+
+    Read off the same dictionary the grounding resolves against, so it
+    cannot drift from it: asking the records again would be a second
+    source of truth for one fact.
+    """
+    for (article, inciso), (name, _) in known.items():
+        if inciso is None and name == provision:
+            count = sum(1 for number, letter in known if number == article and letter)
+            return (article, count) if count else None
+    return None
+
+
 def _general_grounds(
     epcapp: list[dict], licences: list[dict], nodes: dict[str, dict]
 ) -> tuple[list[Edge], list[str]]:
@@ -688,14 +733,14 @@ def _general_grounds(
     names it. Measured, 4 of the 11 cited articles of the chapter are in
     that position.
     """
-    known: dict[int, tuple[str, str | None]] = {
-        record["article"]: (provision_id(record), record.get("capitulo"))
+    known: dict[tuple[int, str | None], tuple[str, str | None]] = {
+        (record["article"], record.get("inciso")): (provision_id(record), record.get("capitulo"))
         for record in epcapp
         if record.get("article") and record["nature"] == "norma"
     }
     if not known:
         return [], []
-    last = max(known)
+    last = max(article for article, _ in known)
 
     edges: list[Edge] = []
     notes: list[str] = []
@@ -708,14 +753,40 @@ def _general_grounds(
         if sheet not in nodes:
             continue
         resolved: list[tuple[str, str | None]] = []
-        for cited, _ in CITATION_RE.findall(text):
-            for article, _ in _readings(int(cited), None, last):
-                if article in known:
-                    resolved.append(known[article])
+        fell_back = False
+        for cited, named in EPCAPP_CITATION_RE.findall(text):
+            for reading in _readings(int(cited), (named or "").lower() or None, last):
+                if reading in known:
+                    resolved.append(known[reading])
+                    break
+                # The inciso is named and the parse does not have it: a
+                # mis-scanned letter, or a line the read lost. The
+                # article is the best true answer and the only one left,
+                # so it is taken and said out loud — the alternative is a
+                # sheet that reaches nothing and nobody notices.
+                if reading[1] and (reading[0], None) in known:
+                    notes.append(
+                        f"{sheet} cites Art. {reading[0]}° inciso {reading[1]}), which the "
+                        f"statute as read does not have — grounded in the article"
+                    )
+                    resolved.append(known[(reading[0], None)])
+                    fell_back = True
                     break
         inside = [name for name, chapter in resolved if chapter == LICENCES_CHAPTER]
         if inside:
             edges.append(Edge("grounded_in", sheet, inside[0], "epcapp.json"))
+            lead = not fell_back and inside[0].endswith(":-")
+            if lead and (items := _items_of(inside[0], known)):
+                # The sheet names the article of an enumeration — the two
+                # that print `Incisos a) b) c) d)`— so it lands on the
+                # lead, which announces the items without stating any of
+                # them. Not an error and not silent either: it is the
+                # ceiling of «one edge per sheet» for a sheet that really
+                # documents four.
+                notes.append(
+                    f"{sheet} grounds in Art. {items[0]}°, whose {items[1]} incisos are "
+                    "nodes of their own — the lead only announces them"
+                )
         elif resolved:
             edges.append(Edge("grounded_in", sheet, resolved[0][0], "epcapp.json"))
             notes.append(

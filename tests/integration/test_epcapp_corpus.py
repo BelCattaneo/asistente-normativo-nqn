@@ -52,12 +52,40 @@ def test_it_reports_the_three_defects_of_the_source(reading):
     """Two misprinted chapter numerals and one title the index gets wrong.
 
     Each corrupts a different field, and all three are the document
-    disagreeing with itself rather than the parser guessing.
+    disagreeing with itself rather than the parser guessing. Counted by
+    shape and no longer by length: reading the chapter on licences by
+    inciso added two reports that are **decisions** and not defects —
+    what was left whole, and what was not read as an item — and a
+    total that mixes the two says nothing about either.
     """
-    assert len(reading.repairs) == 3
     assert any("CAPITULO IV" in r and "V (DERECHOS)" in r for r in reading.repairs)
     assert any("CAPITULO VII" in r and "VIII (EGRESO)" in r for r in reading.repairs)
     assert any("'INGRESO'" in r and "'EGRESO'" in r for r in reading.repairs)
+
+
+def test_what_the_inciso_split_declined_to_read_is_reported(reading):
+    """Both halves of the decision, on the real file. The split is
+
+    confined to `CAPITULO VI` —15 articles enumerate outside it and
+    keep their items in their own text— and inside it 11 inciso-shaped
+    lines are section titles of the chapter rather than items of the
+    article above them.
+    """
+    assert any("15 articles enumerate incisos outside CAPITULO VI" in r for r in reading.repairs)
+    assert any("11 inciso-shaped lines are section titles" in r for r in reading.repairs)
+
+
+def test_the_six_licences_of_article_seventy_eight_are_six_records(reading):
+    """The article the Manual cites item by item —`Art. 78 Inc. a)` …
+
+    `Inc. f`— and the reason this parser was rewritten: while it was one
+    record its six sheets grounded in one node, and the ficha the
+    directivo received had 2 of its 12 columns filled.
+    """
+    article = next(a for a in reading.articles if a.number == 78)
+    assert [i.letter for i in article.incisos] == ["a", "b", "c", "d", "e", "f"]
+    assert article.incisos[0].passage == "Por Matrimonio\na) Del agente: diez (10) días;"
+    assert "diez (10) días" not in article.text, "the lead announces the items, it is not them"
 
 
 def test_the_licences_chapter_holds_the_articles_the_manual_cites(reading):

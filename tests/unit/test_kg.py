@@ -266,6 +266,105 @@ def article(number, capitulo):
     }
 
 
+def inciso(number, letter, capitulo):
+    return {
+        "article": number, "inciso": letter, "nature": "norma", "annex": None,
+        "source": {"norm": "EPCAPP"}, "capitulo": capitulo,
+        "citation": f"EPCAPP Cap. {capitulo} · Art. {number}° inciso {letter})",
+        "regulation_status": "unpaired",
+    }
+
+
+def test_a_general_sheet_grounds_in_the_inciso_it_names():
+    """Which is the whole point of reading the statute by inciso. Six
+
+    sheets cite an inciso of `Artículo 78°` and while all six grounded
+    in the article, entering it reached all six: no column agreed and
+    the ficha came out with 2 of its 12 filled.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    # in the order `to_records` produces: the lead, then its items. The
+    # sheet cites the **first** of them on purpose — keyed by article
+    # alone, the dict kept whichever record came last and this passed
+    # while the grounding was still blind to the inciso.
+    epcapp = [article(78, "VI"), inciso(78, "a", "VI"), inciso(78, "b", "VI")]
+    cited = "EPCAPP Ley 1974 Decreto 1853/58 Art. 78 Inc. a)"
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([general(cited)], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general(cited)], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:78:a"]
+    assert notes == []
+
+
+def test_the_spellings_the_manual_actually_uses_are_all_read():
+    """Measured over the eight sheets that name one: the dot comes and
+
+    goes, the case changes, `Art` loses its stop, `An.` replaces it and
+    one of them trails a stray `0` from the scan. Fixing a single
+    spelling loses content in silence, which this corpus has paid for.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(78, "VI"), inciso(78, "c", "VI"), inciso(78, "f", "VI")]
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    for cited, expected in (
+        ("EPCAPP Art. 78 Inc. c) 0", "provision:EPCAPP:78:c"),
+        ("EPCAPP Art 78 inc. f", "provision:EPCAPP:78:f"),
+        ("EPCAPP An. 78 Inc f", "provision:EPCAPP:78:f"),
+        ("EPCAPP Art. 78 Inciso c)", "provision:EPCAPP:78:c"),
+    ):
+        _sheets([general(cited)], [], nodes)
+        edges, _ = _general_grounds(epcapp, [general(cited)], nodes)
+        assert [e.end for e in edges] == [expected], cited
+
+
+def test_a_run_of_incisos_grounds_in_the_article_and_says_so():
+    """`Art. 76 Incisos a) b) c) d)` is one sheet about the whole
+
+    enumeration, so grounding it in the first item would answer with a
+    quarter of what it documents. The plural deliberately does not
+    match, and the sheet keeps the article — which is reported, because
+    an article whose items are now separate records holds only the lead
+    that announces them.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(76, "VI"), inciso(76, "a", "VI"), inciso(76, "b", "VI")]
+    cited = "EPCAPP Ley 1974 Decreto 1853/58 Art. 76 Incisos a) b)"
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([general(cited)], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general(cited)], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:76:-"]
+    # the note of the lead, and **not** the one the fallback writes: with
+    # the plural read as a letter the sheet grounds in the article too,
+    # by way of «inciso s)», and this asserted only the article number.
+    assert len(notes) == 1 and "incisos are nodes of their own" in notes[0]
+
+
+def test_an_inciso_the_statute_does_not_have_falls_back_to_the_article():
+    """Propose, then keep what the document confirms. A citation to an
+
+    inciso the parse never produced is either a mis-scan or a line the
+    read lost, and in both cases the article is the best true answer —
+    said out loud, because the alternative is a sheet that silently
+    reaches nothing.
+    """
+    from kg.build import _epcapp_provisions, _general_grounds, _sheets
+
+    epcapp = [article(78, "VI"), inciso(78, "a", "VI")]
+    cited = "EPCAPP Ley 1974 Art. 78 Inc. z)"
+    nodes = {}
+    _epcapp_provisions(epcapp, nodes)
+    _sheets([general(cited)], [], nodes)
+    edges, notes = _general_grounds(epcapp, [general(cited)], nodes)
+    assert [e.end for e in edges] == ["provision:EPCAPP:78:-"]
+    assert len(notes) == 1 and "z" in notes[0]
+
+
 def test_a_general_sheet_grounds_in_the_epcapp_article_it_names():
     from kg.build import _epcapp_provisions, _general_grounds, _sheets
 
