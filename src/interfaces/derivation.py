@@ -73,12 +73,22 @@ def seal_of(records: list[dict]) -> Seal:
     prometería una frescura que el documento más viejo no tiene. Medido,
     el corpus tiene dos fechas y 763 de sus 1.667 pasajes son de la vieja.
 
-    `[i]` **Cuenta el corpus recuperable, que no es todo lo que el sistema
-    lee.** Medido, da 101 documentos: las 86 hojas del Manual son nodos
-    del grafo y no pasajes, así que no entran. Y cuenta por nombre de
-    archivo, de modo que los dos escaneos distintos del Régimen que §M32
-    encontró bajo el mismo nombre cuentan como uno. Las dos cosas
-    subestiman, que es la dirección en la que un sello puede equivocarse.
+    `[i]` **Cuenta los pasajes que se le pasan, y el borde le pasa los que
+    el producto puede alcanzar.** Medido, da 100 documentos: las 86 hojas
+    del Manual son nodos del grafo y no pasajes, así que no entran; y
+    cuenta por nombre de archivo, de modo que los dos escaneos distintos
+    del Régimen que §M32 encontró bajo el mismo nombre cuentan como uno.
+    Las dos cosas subestiman, que es la dirección en la que un sello puede
+    equivocarse.
+
+    `[!]` **Y por eso el filtro lo aplica el llamador y no esta función.**
+    Desde `#114` el producto no busca la segunda copia de tres documentos
+    parseados, y la del Estatuto es el único registro de su nombre de
+    archivo: pasarle `hybrid.records` entero diría 101 cuando el sistema
+    llega a 100 — un sobreconteo, que es la dirección en la que el párrafo
+    de arriba promete que **no** se equivoca. Quién puede alcanzar qué es
+    del recuperador, así que la decisión vive en `api.py` y acá se cuenta
+    lo que llega.
     """
     dates = {
         record["source"]["harvested_on"]

@@ -47,7 +47,7 @@ from kg.build import Graph, ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
 from kg.query import closure
 from policies.gate import Outcome
-from rag.retrievers.hybrid import Hybrid
+from rag.retrievers.hybrid import Hybrid, once
 
 #: La interfaz, al lado del código que la sirve. Un archivo y no una
 #: plantilla: `#46` pide *«HTML servido por FastAPI con los tokens de marca
@@ -426,7 +426,14 @@ def create_app(service: Service) -> FastAPI:
 
     # El sello se calcula una vez: el corpus no cambia entre peticiones, y
     # recalcularlo sería recorrer 1.667 pasajes por consulta.
-    seal: Seal = seal_of(service.hybrid.records)
+    # **Los pasajes que el producto puede alcanzar, no todos los cargados.**
+    # Desde `#114` el `keep` del producto deja afuera la segunda copia que
+    # la cosecha tiene de tres documentos parseados, y uno de los tres
+    # —la copia del Estatuto— es el único registro de su nombre de
+    # archivo. Sin este filtro el sello diría «101 documentos» cuando el
+    # sistema llega a 100: una cifra que el directivo lee, y que el
+    # docstring de `seal_of` promete que sólo puede subestimar.
+    seal: Seal = seal_of([r for r in service.hybrid.records if once(r)])
     outbox = service.outbox or ToLedger()
 
     def why_it_asks(state) -> dict[str, dict[str, str]]:  # noqa: ANN001
