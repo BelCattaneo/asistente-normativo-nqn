@@ -397,10 +397,22 @@ VECTORS = Path("data/interim/vectors")
 #: respuesta, es una etiqueta. Lo que una hoja contesta es *«¿es ésta la
 #: licencia correcta?»*, que es **otra pregunta y otra escala**.
 #:
-#: Así que las hojas se buscan aparte y las juzga el Verificador, que es
-#: el que sabe contestar esa otra pregunta (§M39, 4 de 4). `hojas.json` se
-#: sigue escribiendo y `Findable` lo valida; lo que no se hace es meterlo
-#: a competir en un ranking de pasajes.
+#: Así que las hojas **no compiten en este ranking**, y eso es lo único
+#: que esta constante decide.
+#:
+#: `[!]` **Y acá decía además «las hojas se buscan aparte y las juzga el
+#: Verificador», que era falso.** Nada las busca: `hojas.json` se escribe
+#: y **ningún módulo lo lee** (`grep -rn "hojas.json" src scripts tests`
+#: devuelve sólo esta línea y el `write_json` que lo produce). Lo que el
+#: Verificador juzga son los títulos que la recuperación **de pasajes**
+#: ya alcanzó —`judges(question, titles)` sobre `ficha.supports`— que es
+#: otra cosa: juzga lo que se encontró, no busca entre los 86.
+#:
+#: La ruta separada que sí tendría sentido —la hoja contestando «¿es ésta
+#: la licencia correcta?» sin pasar por el cross-encoder— **no está
+#: construida**, y §M40 midió por qué no se priorizó: lo que daría está
+#: concentrado en la forma de pregunta que copia el título, que es la que
+#: ya anda al 94% (§M48). Es `#111`, cerrado con esa medición.
 RETRIEVABLE = ("regimen", "estatuto", "epcapp", "cosechadas")
 
 

@@ -286,11 +286,18 @@ class Findable(Cited):
     """Un nodo del grafo puesto a disposición del **buscador**.
 
     La clase 6 cierra su tratamiento de GraphRAG diciendo que los dos se
-    integran — *«el retriever = KG + VectorRAG»*— y hasta acá el grafo era
-    sólo expansión río abajo: se buscaba sobre los pasajes de texto y
-    recién después se caminaba la clausura. Los 86 títulos de hoja, que
-    son los **nombres de las licencias** y lo que una persona escribe, no
-    estaban en el índice.
+    integran — *«el retriever = KG + VectorRAG»*— y el grafo es sólo
+    expansión río abajo: se busca sobre los pasajes de texto y recién
+    después se camina la clausura. Los 86 títulos de hoja, que son los
+    **nombres de las licencias** y lo que una persona escribe, no están en
+    el índice.
+
+    `[!]` **Y siguen sin estarlo, porque medirlo lo refutó.** Esta capa se
+    escribe y **ningún módulo la lee**: §M40 midió que buscar por título
+    acierta 6% en la forma `nota` y 12% en `documento` —peor que el
+    pipeline— y que el 53% global lo cargaba entero el 48% de casos cuya
+    pregunta **es** el título. Queda escrita como la evidencia de esa
+    medición, igual que la configuración descartada del reordenador.
 
     Es un modelo y no un diccionario por lo que `write_json` tiene
     escrito: *«an export that cannot be re-validated is a copy of the

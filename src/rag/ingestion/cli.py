@@ -614,11 +614,29 @@ def as_findable(licences: list[Licence]) -> list[Findable]:
     **nombres de las licencias**, lo que un directivo escribe— no estaban
     en el índice.
 
-    Medido: comparar la pregunta contra estos 86 títulos encuentra la hoja
-    correcta en **5 de los 8 casos escritos a mano**; el pipeline entero
-    sobre los 1.667 pasajes encuentra 2. Y entrar por la hoja resuelve de
-    paso la ambigüedad de las hojas hermanas, porque `fill` entra por una
-    y no por su clausura — *«the most specific thing asked about wins»*.
+    `[!]` **El número que justificaba esto resultó un artefacto, y esta
+    capa es la evidencia de §M40.** Decía: *«comparar la pregunta contra
+    estos 86 títulos encuentra la hoja correcta en 5 de los 8 casos
+    escritos a mano; el pipeline entero encuentra 2»*. Cinco de esos 8
+    casos **nombran la licencia casi literalmente**, y partido por forma
+    sobre los 100 el resultado es otro:
+
+        documento   4 de 34   12%
+        nota        1 de 18    6%
+        titulo     48 de 48  100%   <- la pregunta ES el título
+        TOTAL      53 de 100  53%
+
+    El 53% lo carga entero el 48% circular, y en las dos formas que se
+    parecen a una consulta real da **6% y 12%, peor que el pipeline que ya
+    existe**. Indexarlas junto a los pasajes tampoco movió nada, y §M40
+    midió la causa: el cross-encoder puntúa un título **peor que un
+    distractor al azar**, porque contesta «¿este texto contiene la
+    respuesta?» y un título no contiene ninguna.
+
+    **Se sigue escribiendo igual, y por la misma razón que la
+    configuración alternativa del reordenador sigue implementada**: es el
+    mecanismo detrás de una medición que el informe lleva, y borrarlo
+    borraría cómo se obtuvo. Hoy **nada lo lee** (`#111`, `#106`).
 
     El texto es **el título y nada más**, que es lo que se midió. Agregarle
     el tema o la norma sería ensanchar la consulta sin número que lo
