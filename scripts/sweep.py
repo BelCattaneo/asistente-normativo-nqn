@@ -69,7 +69,7 @@ from evaluation.scoring import (  # noqa: E402
     judgement,
     verdict,
 )
-from graphs.flow import run  # noqa: E402
+from graphs.flow import State, run  # noqa: E402
 from interfaces.api import verifier_on  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
@@ -149,9 +149,7 @@ def arm_nodes(
     return {"ranked": ranked[: max(CUTS)]}
 
 
-def _turn_played(
-    case: dict, graph: Graph, hybrid: Hybrid, judged: object
-) -> dict:
+def _turn_played(case: dict, graph: Graph, hybrid: Hybrid, judged: State) -> dict:
     """Si pidió el dato, y si con el dato dicho contesta lo correcto.
 
     Dos campos y no uno porque son dos fallas distintas: pedir el dato
@@ -161,14 +159,22 @@ def _turn_played(
     El dato se pasa como lo pasaría el borde —un `Case` nuevo con el
     escalafón puesto— y no inyectando en el estado: es el mismo camino
     que `interfaces.api` recorre cuando el directivo clickea el botón.
+
+    Las dos guardas son la misma y van juntas a propósito: `flow.run`
+    fija `state.answer` en su primera línea, así que un `None` no es un
+    caso a cubrir sino que el recorrido cambió. La versión anterior tenía
+    la primera como aserción y la segunda como `if … else None`, que es
+    peor que cualquiera de las dos sola: leído, decía que una podía
+    pasar y la otra no, sobre el mismo invariante.
     """
     turn = case["turns"][0]
-    asking = asked_for(judged.verdict, judged.answer.entry if judged.answer else None,
-                       turn["datum"])
     said = Case(asked=case["asked"], escalafon=turn["answer"])
     after = run(said, graph, hybrid, ask=verifier_on())
+    assert judged.answer is not None and after.answer is not None, (
+        "el recorrido no dejó respuesta"
+    )
     return {
-        "asking": asking,
+        "asking": asked_for(judged.verdict, judged.answer.entry, turn["datum"]),
         "after": {
             "ficha": verdict(graph, after.answer, case["expects"]["title"]),
             "rule": after.verdict.rule if after.verdict else None,
@@ -451,10 +457,29 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             # reportan las dos mitades: si pidió el dato, y si con el
             # dato dicho contesta lo correcto.
             pedir = Counter(r.get("asking") for r in charla if r.get("asking"))
-            lines.append(
-                f"    pregunta · conversación ({len(charla)}): "
-                + " · ".join(f"{v} {pedir[v]}" for v in ASK_VERDICTS if pedir[v])
-            )
+            if pedir:
+                # La conservación en la línea: `ASK_VERDICTS` fija qué se
+                # imprime, así que una etiqueta nueva que no esté ahí
+                # desaparecería del reporte sin dejar rastro. El total
+                # dicho al lado es lo que lo vuelve visible.
+                dichos = sum(pedir[v] for v in ASK_VERDICTS)
+                falta = (
+                    f" · {len(charla) - dichos} sin etiqueta que esta línea sepa nombrar"
+                    if dichos != len(charla)
+                    else ""
+                )
+                lines.append(
+                    f"    pregunta · conversación ({len(charla)}): "
+                    + " · ".join(f"{v} {pedir[v]}" for v in ASK_VERDICTS if pedir[v])
+                    + falta
+                )
+            else:
+                # Un brazo que puntúa fichas y no juega los turnos: decirlo
+                # en vez de imprimir el encabezado con la lista vacía.
+                lines.append(
+                    f"    conversación ({len(charla)}): este brazo no juega los turnos, "
+                    "así que no se puntúa si el sistema pregunta"
+                )
             jugados = [r["after"] for r in charla if r.get("after")]
             if jugados:
                 emite = [a for a in jugados if a["emits"]]

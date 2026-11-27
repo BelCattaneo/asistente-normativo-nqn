@@ -29,9 +29,10 @@ from __future__ import annotations
 from collections.abc import Sequence
 from dataclasses import dataclass
 
+from agents.verifier import Checked
 from answer import Answer
 from kg.build import Graph
-from policies.gate import Outcome
+from policies.gate import Outcome, Verdict
 from rag.ingestion.record import LICENCE_FIELDS
 
 #: Right licence, wrong escalafón — its own verdict and not a plain miss.
@@ -278,7 +279,7 @@ DID_NOT_ASK = "no pregunta — se abstiene"
 ASK_VERDICTS = (ASKED, ASKED_WRONG, ANSWERED_ANYWAY, DID_NOT_ASK, NO_ENTRY)
 
 
-def asked_for(verdict: object | None, entry: str | None, datum: str) -> str:
+def asked_for(verdict: Verdict | None, entry: str | None, datum: str) -> str:
     """Si se pidió ese dato, leído del veredicto y no de una `Answer`.
 
     El cuerpo que `verdict_asking` tenía, extraído para que el barrido
@@ -331,7 +332,7 @@ NOTHING_TO_JUDGE = "nada que juzgar"
 NOT_CHECKED = "sin chequeo"
 
 
-def judgement(checked: object | None) -> str:
+def judgement(checked: Checked | None) -> str:
     """Cuál de los tres estados, leído de lo que el Verificador devolvió.
 
     `because` es lo que separa el instrumento roto de los otros dos:
