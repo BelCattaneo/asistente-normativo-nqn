@@ -3163,6 +3163,34 @@ copian el título**:
 **67% muere en recuperación**, así que ni la política ni el Verificador ni la ventana pueden mover
 esos 35. ¿Qué los tapa?
 
+`[!]` **Esa clasificación tiene una etiqueta falsa y la segunda fila no es una pérdida.** Clasifica
+por «primera falla de la cadena», y la cadena no es una cadena: el producto **busca la entrada
+sobre la ventana de 30** y recién corta las citas en 5 (`answer.py:285-291`, que es `#101` ya
+implementado). Así que «entra en 20 y no en 5» no pierde nada por sí mismo. Clasificado por
+**resultado**, sobre la corrida de hoy:
+
+```
+los 100 · dónde está el objetivo    n   ficha ok   termina bien
+  en el top 5                      42        42            35      100% de ficha correcta
+  del 6 al 20                      21        13             9       62%
+  no entra ni en 20                37         4             0       11%, y cero terminan bien
+
+los 52 que no copian el título      n   ficha ok   termina bien
+  en el top 5                       8         8             5
+  del 6 al 20                      13         7             6
+  no entra ni en 20                31         3             0
+```
+
+Lo que esto dice es más fuerte y más simple que la tabla de arriba:
+
+* **La ventana de 30 rescata la banda del 6 al 20**: 13 de 21 dan ficha correcta y 9 terminan bien.
+  Si la entrada se buscara sólo entre 5, esos 13 no existirían. `#101` funciona y se puede ver.
+* **El muro es «no entra ni en 20»**: 37 casos, de los que **cero terminan bien**. Y de los 52 que
+  no copian el título, **31 están ahí**.
+* **Y el puesto predice el resultado casi perfecto**: 100% de ficha correcta en el top 5, 62% del 6
+  al 20, 11% más abajo. No es una sorpresa, es el techo de recuperación otra vez — pero cuantificado
+  por banda, dice dónde no sirve tocar nada que no sea recuperación.
+
 `[m]` **Una segunda copia de tres documentos que ya están parseados.** Medido: la cosecha tiene el
 Estatuto como 240 páginas, el Régimen como 70 y el EPCAPP como 28 — **338 pasajes, el 45% de la
 capa cosechada y el 20% de los 1.701 recuperables**. Ningún hash de texto coincide entre las dos
