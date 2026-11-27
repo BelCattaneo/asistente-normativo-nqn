@@ -50,8 +50,8 @@ from sentence_transformers import SentenceTransformer
 
 sys.path.insert(0, "src")
 
-from evaluation.sample import BY_HAND, derived, targets, unreachable  # noqa: E402
-from kg.build import load  # noqa: E402
+from evaluation.sample import BY_HAND, derived, targets, unreachable
+from kg.build import load
 
 #: Each model with the prefixes it was trained to expect. The E5 family
 #: is asymmetric — it wants `query: ` on the question and `passage: ` on

@@ -319,46 +319,25 @@ def _glued(number: str, other: str) -> bool:
     return number.startswith(its_number) and number.endswith(its_year[-2:])
 
 
-def _suspect_numbers(graph: Graph) -> list[str]:
-    """Norm nodes whose number may not be the number the norm carries.
+def _how_many_sheets(edges: dict[str, int], name: str) -> str:
+    """`1 sheets` is what a count printed without its grammar.
 
-    Reported and **not merged**, and that is the whole decision: merging
-    `Decreto 1853/53` into `Decreto 1853/58` asserts they are the same
-    norm, and nothing in the corpus says so. A year read wrong and a
-    genuine amendment of the same number look identical from here. What
-    the build can do is refuse to let it pass unseen — §M45 is the same
-    shape, one level up: the honest move is to carry the doubt, not to
-    resolve it by construction.
+    Named the long way because `_sheets` is taken by the builder that
+    makes the sheet nodes, and the short name shadowed it — the tests
+    import both from this module and only the collision said so.
+    """
+    return f"{edges[name]} sheet" + ("" if edges[name] == 1 else "s")
 
-    Two checks, both exact rather than fuzzy, because a fuzzy one over
-    39 nodes would report noise and get ignored:
 
-    * **Same kind and number, more than one year.** Measured, it catches
-      `decreto 1853` and nothing else: `/53` with 1 edge against `/58`
-      with 22, which is the 8 read as a 3 (§M32 measured the re-OCR
-      reading digits worse, §B3 — `53`→`33`, `91`→`9]`). The edge counts are
-      in the note because they are what tells a twin from an amendment.
-    * **A number longer than five digits.** `Decreto 1429173` is
-      `1429/73` with the slash eaten, and it is the shape that makes the
-      first check blind: the year moved **into** the number, so there is
-      nothing to group by. Five and not four because `Ley 14473` is a
-      real national law of five digits.
+def _same_number(graph: Graph, edges: dict[str, int]) -> list[str]:
+    """Two nodes of the same kind and number, one year apart or misread.
+
+    Measured, the graph has one: `Decreto 1853/58` with 22 sheets against
+    `Decreto 1853/53` with 1, which is the 8 read as a 3. The edge counts
+    travel in the note because they are what tells a twin from a real
+    amendment — 22 against 1 is a scan, not a reform.
     """
     found: list[str] = []
-    edges: dict[str, int] = defaultdict(int)
-    for edge in graph.edges:
-        if edge.kind == "governs_for":
-            edges[edge.end] += 1
-
-    def sheets(name: str) -> str:
-        """`1 sheets` is what a count printed without its grammar."""
-        return f"{edges[name]} sheet" + ("" if edges[name] == 1 else "s")
-
-    named_by: dict[str, set[str]] = defaultdict(set)
-    for edge in graph.edges:
-        if edge.kind == "governs_for":
-            named_by[edge.start].add(edge.end)
-
     by_number: dict[tuple[str, str], list[str]] = defaultdict(list)
     for name, node in graph.nodes.items():
         if node["kind"] != "norm":
@@ -370,7 +349,7 @@ def _suspect_numbers(graph: Graph) -> list[str]:
         if len(names) < 2:
             continue
         said = " against ".join(
-            f"{graph.nodes[name]['citation']} ({sheets(name)})"
+            f"{graph.nodes[name]['citation']} ({_how_many_sheets(edges, name)})"
             for name in sorted(names, key=lambda n: -edges[n])
         )
         years = [name.split(":")[3] for name in names]
@@ -388,30 +367,38 @@ def _suspect_numbers(graph: Graph) -> list[str]:
         found.append(
             f"SAME NUMBER — norm: {kind} {number} is {len(names)} nodes {how} — {said}"
         )
+    return found
 
-    # The number shared across **kinds**, which grouping by (kind, number)
-    # can never see. Measured, the graph has one: `Ley 1429` with 1 sheet
-    # and `held=False` against `Decreto 1429/73` with 31 and `held=True`,
-    # and one cell names both — `«… Dto. 1429/73 Dto. 389/87 Adultos Ley
-    # 1429»`. It matters because `RANK` puts a law over a decree
-    # (`norms.py:35`), so `rules()` leaves that sheet ruled by the node
-    # the corpus does not have, and the sheet counts among the 46 whose
-    # vigencia cannot be checked while the corpus holds a norm it names.
-    #
-    # Reported and not resolved, same as every other one here: «Adultos
-    # **Ley 1429**» reads like a real separate citation about adult
-    # education, not like the decree misread, and the corpus cannot
-    # settle it. What it buys is that the doubt is on screen.
-    by_bare_number: dict[str, list[str]] = defaultdict(list)
+
+def _other_kind(graph: Graph, edges: dict[str, int]) -> list[str]:
+    """The number shared across **kinds**, which grouping by (kind, number)
+    can never see.
+
+    Measured, the graph has one: `Ley 1429` with 1 sheet and `held=False`
+    against `Decreto 1429/73` with 31 and `held=True`, and one cell names
+    both — `«… Dto. 1429/73 Dto. 389/87 Adultos Ley 1429»`. It matters
+    because `RANK` puts a law over a decree (`norms.py:35`), so `rules()`
+    leaves that sheet ruled by the node the corpus does not have, and the
+    sheet counts among the 46 whose vigencia cannot be checked while the
+    corpus holds a norm it names. That is why the note says which of the
+    two is held: it is the half that explains why to look.
+
+    Reported and not resolved, same as every other one here: «Adultos
+    **Ley 1429**» reads like a real separate citation about adult
+    education, not like the decree misread, and the corpus cannot settle
+    it. What it buys is that the doubt is on screen.
+    """
+    found: list[str] = []
+    by_bare: dict[str, list[str]] = defaultdict(list)
     for name, node in graph.nodes.items():
         if node["kind"] == "norm":
-            by_bare_number[name.split(":")[2]].append(name)
-    for number, names in sorted(by_bare_number.items()):
+            by_bare[name.split(":")[2]].append(name)
+    for number, names in sorted(by_bare.items()):
         kinds = {name.split(":")[1] for name in names}
         if len(kinds) < 2:
             continue
         said = " against ".join(
-            f"{graph.nodes[name]['citation']} ({sheets(name)}"
+            f"{graph.nodes[name]['citation']} ({_how_many_sheets(edges, name)}"
             + (", held)" if graph.nodes[name].get("held") else ", not held)")
             for name in sorted(names, key=lambda n: -edges[n])
         )
@@ -419,21 +406,34 @@ def _suspect_numbers(graph: Graph) -> list[str]:
             f"SAME NUMBER, OTHER KIND — norm: {number} is {' and '.join(sorted(kinds))} "
             f"— {said}"
         )
+    return found
 
+
+def _number_too_long(
+    graph: Graph, edges: dict[str, int], named_by: dict[str, set[str]]
+) -> list[str]:
+    """A number longer than five digits: the year read **into** it.
+
+    `Decreto 1429173` is `1429/73` with the slash eaten, and it is the
+    shape that makes `_same_number` blind — the year moved inside the
+    number, so there is nothing to group by. Five and not four because
+    `Ley 14473` is a real national law of five digits.
+
+    **And the co-occurrence is the strongest thing this check has.**
+    `1 sheet names it` reads like isolation, and the corpus has the
+    opposite: the one sheet that names `Dto. 1429173` names
+    `Dto. 1429/73` in the **same cell**. A number that begins with
+    another's number and ends with its two-digit year, cited beside it,
+    is near proof that the slash was eaten — and leaving it out of the
+    note threw away the evidence the reader needs.
+    """
+    found: list[str] = []
     for name, node in sorted(graph.nodes.items()):
         if node["kind"] != "norm":
             continue
         number = name.split(":")[2]
         if len(number) <= 5:
             continue
-        # **The co-occurrence, which is the strongest thing this check
-        # has.** `1 sheet names it` reads like isolation, and what the
-        # corpus has is the opposite: the one sheet that names
-        # `Dto. 1429173` names `Dto. 1429/73` in the **same cell**. A
-        # number that begins with another's number and ends with its
-        # two-digit year, cited beside it, is near proof that the slash
-        # was eaten — and leaving it out of the note threw away the
-        # evidence the reader needs.
         beside = sorted({
             graph.nodes[other]["citation"]
             for named in named_by.values() if name in named
@@ -442,11 +442,47 @@ def _suspect_numbers(graph: Graph) -> list[str]:
         })
         found.append(
             f"NUMBER TOO LONG — norm: «{node['citation']}» carries {len(number)} digits "
-            f"and {sheets(name)} names it"
+            f"and {_how_many_sheets(edges, name)} names it"
             + (f", in the same cell as {' and '.join(beside)}" if beside else "")
             + ", so the year may have been read into the number"
         )
     return found
+
+
+def _suspect_numbers(graph: Graph) -> list[str]:
+    """Norm nodes whose number may not be the number the norm carries.
+
+    Reported and **not merged**, and that is the whole decision: merging
+    `Decreto 1853/53` into `Decreto 1853/58` asserts they are the same
+    norm, and nothing in the corpus says so. A year read wrong and a
+    genuine amendment of the same number look identical from here. What
+    the build can do is refuse to let it pass unseen — §M45 is the same
+    shape, one level up: the honest move is to carry the doubt, not to
+    resolve it by construction.
+
+    **Three checks, each exact rather than fuzzy**, because a fuzzy one
+    over 39 nodes would report noise and get ignored. Each one lives in
+    its own function and each is blind to what the next one sees: the
+    same number under one kind, the same number across kinds, and the
+    number that swallowed its year. Measured, each catches exactly one
+    node of the graph and no other.
+
+    They were one function and `C901` measured it at **19** — the third
+    worst of the repo — which is what a loop per check inside one body
+    reads like. The two indexes they share are built once, here.
+    """
+    edges: dict[str, int] = defaultdict(int)
+    named_by: dict[str, set[str]] = defaultdict(set)
+    for edge in graph.edges:
+        if edge.kind == "governs_for":
+            edges[edge.end] += 1
+            named_by[edge.start].add(edge.end)
+
+    return (
+        _same_number(graph, edges)
+        + _other_kind(graph, edges)
+        + _number_too_long(graph, edges, named_by)
+    )
 
 
 def _conserved(

@@ -404,7 +404,7 @@ def horizontal_rules(image: Image.Image, fraction: float = FULL_WIDTH) -> list[i
     so it contributes none and stays out of the grid.
     """
     ink = _ink(image)
-    height, width = ink.shape
+    width = ink.shape[1]
     return _merge(np.flatnonzero(ink.sum(axis=1) > width * fraction).tolist())
 
 

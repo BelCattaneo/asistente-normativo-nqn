@@ -30,17 +30,17 @@ import sys
 
 sys.path.insert(0, "src")
 
-from evaluation.metrics import REPORTED_AT as TOP  # noqa: E402
-from evaluation.metrics import place  # noqa: E402
-from evaluation.sample import (  # noqa: E402
+from evaluation.metrics import REPORTED_AT as TOP
+from evaluation.metrics import place
+from evaluation.sample import (
     BY_HAND,
     derived,
     targets,
     unreachable,
     untitled,
 )
-from kg.build import Graph, load  # noqa: E402
-from rag.retrievers.hybrid import (  # noqa: E402
+from kg.build import Graph, load
+from rag.retrievers.hybrid import (
     PER_ARM,
     RERANKER,
     WINDOW,

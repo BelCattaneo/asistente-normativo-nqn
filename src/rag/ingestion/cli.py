@@ -386,7 +386,7 @@ CELL_FIXES = Path("data/transcriptions/celdas.json")
 MUST_ANSWER = tuple(LICENCE_FIELDS[CANONICAL_HEADERS.index(name)] for name in REQUIRED)
 
 
-def _tables(source: Source, readings: tuple[Path, ...]) -> tuple[dict[int, str], dict[int, Table]]:
+def _tables(readings: tuple[Path, ...]) -> tuple[dict[int, str], dict[int, Table]]:
     """Each page's title, and its table read from every OCR pass at once.
 
     Neither page segmentation mode wins everywhere, and they do not fail
@@ -549,7 +549,7 @@ def build_manual(out_dir: Path, topics: dict[tuple[str, int], str] | None = None
         # from, so the citation names the sheet rather than a number
         # arithmetic guessed at.
         source = source.model_copy(update={"printed_pages": sources.printed_pages(available[0])})
-        titles, tables = _tables(source, available)
+        titles, tables = _tables(available)
         pdf = available[0]
         for page in sorted(tables):
             table = tables[page]

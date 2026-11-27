@@ -28,13 +28,13 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import Graph, load  # noqa: E402
-from kg.query import closure  # noqa: E402
-from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave  # noqa: E402
+from kg.build import Graph, load
+from kg.query import closure
+from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave
 
 sys.path.insert(0, "scripts/measurements")
-from evaluation.sample import BY_HAND, derived, targets  # noqa: E402
-from kg.build import node_of  # noqa: E402
+from evaluation.sample import BY_HAND, derived, targets
+from kg.build import node_of
 
 #: Lo que llega al redactor. Propio de esta medición: importarlo de M11
 #: ataba un script a otro, y el muestreo ya vive en `src/evaluation`.

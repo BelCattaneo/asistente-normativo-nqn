@@ -37,9 +37,9 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-import numpy as np  # noqa: E402
+import numpy as np
 
-from rag.retrievers.hybrid import (  # noqa: E402
+from rag.retrievers.hybrid import (
     ASK,
     PER_ARM,
     SAY,
@@ -50,10 +50,10 @@ from rag.retrievers.hybrid import (  # noqa: E402
 )
 
 sys.path.insert(0, "scripts/measurements")
-from evaluation.metrics import REPORTED_AT as TOP  # noqa: E402
-from evaluation.metrics import place  # noqa: E402
-from evaluation.sample import BY_HAND, derived, targets  # noqa: E402
-from kg.build import load  # noqa: E402
+from evaluation.metrics import REPORTED_AT as TOP
+from evaluation.metrics import place
+from evaluation.sample import BY_HAND, derived, targets
+from kg.build import load
 
 #: Which generator writes the hypothetical passages. Pass another as argv[1]
 #: to re-measure with it; the cache is keyed by model, so each one keeps its

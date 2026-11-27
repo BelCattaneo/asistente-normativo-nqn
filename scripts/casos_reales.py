@@ -16,13 +16,18 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-from answer import retriever  # noqa: E402
-from evaluation.real_cases import PASA, RealCase, check, load  # noqa: E402
-from evaluation.scoring import sheets_of  # noqa: E402
-from graphs.flow import run  # noqa: E402
-from interfaces.api import verifier_on  # noqa: E402
-from kg.build import load as load_graph  # noqa: E402
-from kg.ficha import Case  # noqa: E402
+# Los imports van después del `sys.path` porque `src` no es un paquete
+# instalable (`#107`) y sin esto no resuelven. Acá había una supresión de
+# `E402` por línea: no suprimían nada —esa regla no la reporta `ruff` ni
+# con `--preview`— así que afirmaban una regla que este repo no corre.
+
+from answer import retriever
+from evaluation.real_cases import PASA, RealCase, check, load
+from evaluation.scoring import sheets_of
+from graphs.flow import run
+from interfaces.api import verifier_on
+from kg.build import load as load_graph
+from kg.ficha import Case
 
 CASOS = Path("data/evaluation/casos_reales.jsonl")
 

@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from rag.ingestion.columns import Line, PageColumns, split_document
-from rag.ingestion.patterns import (  # noqa: I001
+from rag.ingestion.patterns import (
     ANNEX_RE,
     ARTICLE_RE,
     INCISO_RE,

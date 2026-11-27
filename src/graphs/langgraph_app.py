@@ -23,7 +23,7 @@ from kg.ficha import Case
 from rag.retrievers.hybrid import Hybrid
 
 
-def last(_: Any, new: Any) -> Any:  # noqa: ANN401
+def last(_: Any, new: Any) -> Any:
     """Reductor: gana lo último que escribió un nodo."""
     return new
 
@@ -41,7 +41,7 @@ class Flow(TypedDict, total=False):
 
 def build(
     graph: Graph, hybrid: Hybrid, *, budget: int = RETRIES, ask: bool = True
-) -> Any:  # noqa: ANN401
+) -> Any:
     """El grafo compilado: `normativo → [reintento] → verificador → política`.
 
     Las dos aristas condicionales son las del plan. La primera puede

@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 
 from rag.ingestion.columns import PageColumns, split_document
-from rag.ingestion.patterns import (  # noqa: I001
+from rag.ingestion.patterns import (
     ARTICLE_RE,
     CHAPTER_RE,
     NORM_MARKER_RE,

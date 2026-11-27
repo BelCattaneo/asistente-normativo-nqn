@@ -151,7 +151,7 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
         state.trace.append(f"desambigua({len(hermanas)} hojas, {len(elegidas)} aceptadas)")
         return state
 
-    title, sheet = elegidas[0]
+    sheet = elegidas[0][1]
     try:
         ficha = fill(graph, closure(graph, sheet), answer.case)
     except ValidationError:

@@ -42,18 +42,23 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-from answer import resolve, retriever  # noqa: E402
-from evaluation.cases import OUT as CASES  # noqa: E402
-from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
-from evaluation.ranking import (  # noqa: E402
+# Los imports van después del `sys.path` porque `src` no es un paquete
+# instalable (`#107`) y sin esto no resuelven. Acá había una supresión de
+# `E402` por línea: no suprimían nada —esa regla no la reporta `ruff` ni
+# con `--preview`— así que afirmaban una regla que este repo no corre.
+
+from answer import resolve, retriever
+from evaluation.cases import OUT as CASES
+from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k
+from evaluation.ranking import (
     delivered,
     passage_ids,
     relevant_by_text,
     relevant_for,
     text_of,
 )
-from evaluation.rubric import corpus_texts, parts_of, rubric  # noqa: E402
-from evaluation.scoring import (  # noqa: E402
+from evaluation.rubric import corpus_texts, parts_of, rubric
+from evaluation.scoring import (
     ASK_VERDICTS,
     COPIES_THE_TITLE,
     HIT,
@@ -69,12 +74,12 @@ from evaluation.scoring import (  # noqa: E402
     judgement,
     verdict,
 )
-from graphs.flow import State, run  # noqa: E402
-from interfaces.api import verifier_on  # noqa: E402
-from kg.build import Graph, load, node_of  # noqa: E402
-from kg.ficha import Case  # noqa: E402
-from kg.query import closure  # noqa: E402
-from rag.retrievers.hybrid import Hybrid, serves  # noqa: E402
+from graphs.flow import State, run
+from interfaces.api import verifier_on
+from kg.build import Graph, load, node_of
+from kg.ficha import Case
+from kg.query import closure
+from rag.retrievers.hybrid import Hybrid, serves
 
 RUNS = Path("data/evaluation/runs")
 
@@ -349,6 +354,13 @@ def arm_parsed(
     return {"ranked": [names[where[id(f.record)]] for f in found]}
 
 
+#: Los cinco brazos, con **una sola firma**: `(case, graph, hybrid, names,
+#: texts)`. Por eso varios ignoran argumentos —el crudo no toca el grafo,
+#: el de nodos no necesita los textos— y eso no es descuido: es lo que
+#: permite que `main` los corra en un bucle y que agregar un brazo no
+#: cambie a los demás. `ruff --extend-select ARG` reporta nueve, y son
+#: estos; están acá nombrados para que la próxima revisión no los
+#: "arregle" rompiendo el tipo del diccionario.
 ARMS: dict[str, Callable[[dict, Graph, Hybrid, list[str], dict[str, str]], dict]] = {
     "B-crudas": arm_raw,
     "C3-parseadas": arm_parsed,

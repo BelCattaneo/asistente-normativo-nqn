@@ -26,12 +26,12 @@ import sys
 
 sys.path.insert(0, "src")
 
-from answer import CONSIDERED, resolve, retriever  # noqa: E402
-from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived  # noqa: E402
-from evaluation.scoring import HIT, VERDICTS, verdict  # noqa: E402
-from kg.build import Graph, load  # noqa: E402
-from kg.ficha import Case  # noqa: E402
-from rag.retrievers.hybrid import Hybrid  # noqa: E402
+from answer import CONSIDERED, resolve, retriever
+from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived
+from evaluation.scoring import HIT, VERDICTS, verdict
+from kg.build import Graph, load
+from kg.ficha import Case
+from rag.retrievers.hybrid import Hybrid
 
 sys.path.insert(0, "scripts/measurements")
 
