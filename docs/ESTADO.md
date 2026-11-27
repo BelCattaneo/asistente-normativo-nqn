@@ -1279,6 +1279,36 @@ Igualados de verdad —los tres por `search`, mismo presupuesto, mismo reordenad
 
 Donde sí se ve es en **MRR**. Quedarse con lo que el grafo sostiene sube el objetivo de 0,306 a **0,445**; agregarle la clausura lo baja a 0,397. **Así que el mecanismo que esta sección afirmaba era correcto** —la clausura empuja lo relevante hacia abajo, porque los nodos que alcanza ocupan lugares antes— solo que vive en MRR y no en recall, y el número que se le atribuía era de otra causa. Es coherente con §M14 por una razón más precisa que «completitud, no recall»: el valor del grafo es **nombrar nodos que el recuperador nunca devolvió**, que es lo que llena una ficha, y eso ningún ranking sobre lo recuperado lo mide.
 
+`[!]` **Remedido el 27 de noviembre, el «idéntico» ya no se sostiene y el mecanismo sí.** Lo
+encontró revisar `#114`: los brazos C y C2 usan el `keep` del producto, así que cambiaron con él, y
+había que volver a correrlos. Sobre el corpus de hoy —que no es el de esta medición: §M41 reparseó
+el EPCAPP de 160 a 194 pasajes y §M46 agregó una arista— los cinco brazos dan:
+
+```
+brazo                    R@20  nDCG@20    MRR
+B · crudas              0,710    0,462   0,401
+C · todos los pasajes   0,610    0,432   0,380
+C2 · solo con nodo      0,610    0,478   0,436
+C3 · parseadas          0,690    0,492   0,434
+D · nodos + clausura    0,630    0,441   0,388
+```
+
+Dos correcciones y una confirmación:
+
+* **El R@20 ya no es idéntico**: D queda **2 puntos sobre C y C2** —dos casos de 100—, así que «el
+  grafo lo cambia **cero**» pasa a ser «lo cambia poco y hacia arriba». La diferencia es chica y la
+  afirmación fuerte era de más.
+* **El control crudo gana en R@20** (0,710), por encima de las parseadas (0,690) y del grafo
+  (0,630). **No contradice a §M32**, cuya tesis es de *costo a igual recall* —B entrega 8,5k de
+  contexto por consulta contra 1,0k de D, ocho veces— pero es un número que el informe no puede
+  encontrar de sorpresa: si alguien pregunta «¿y el recall crudo?», la respuesta es que es más alto
+  y cuesta ocho veces el contexto.
+* **Y el mecanismo de esta sección queda confirmado con números nuevos.** Quedarse con lo que el
+  grafo sostiene sube el MRR de **0,380 a 0,436**, y agregarle la clausura lo baja a **0,388**. Es
+  exactamente lo que esta sección afirmaba —la clausura empuja lo relevante hacia abajo porque los
+  nodos que alcanza ocupan lugares antes— medido de nuevo sobre otro corpus. La conclusión se
+  sostiene; las cifras de la tabla de arriba son de noviembre y hay que citarlas con su fecha.
+
 `[v]` **Y es la cuarta vez en el proyecto que la métrica decide la conclusión.** Acá en una forma nueva: las dos comparaciones posibles —igual presupuesto de entrada o igual largo de salida— **dan signos opuestos** para la clausura, y las dos son legítimas. §M18 pregunta qué aporta el grafo al mismo índice, así que la de entrada es la que corresponde; `scripts/sweep.py` lleva el brazo C′ para que el aislamiento sea código y no un análisis aparte.
 
 #### Amenazas a la validez
