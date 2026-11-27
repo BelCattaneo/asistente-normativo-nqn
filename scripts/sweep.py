@@ -296,7 +296,7 @@ def arm_graph(
         # las pliegue. Van desde `emitted` y no desde `answer`: el punto
         # de operación es `CONSIDERED`, y con `max(CUTS)` el sistema arma
         # 96 fichas en vez de 77 y tres de los cuatro titulares cambian.
-        "rubric": parts_of(graph, emitted, texts, case["expects"]),
+        "rubric": parts_of(graph, emitted, texts, case["expects"], judged.verdict),
         "notes": list(emitted.notes),
         # **El turno que el set declara, jugado.** Los 21 casos de
         # conversación traen `{"expects": "pedir_dato", "datum":

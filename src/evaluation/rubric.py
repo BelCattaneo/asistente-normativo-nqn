@@ -40,6 +40,7 @@ from dataclasses import dataclass
 from answer import REFUSED, Answer
 from evaluation.scoring import HIT, Columns, answerable, columns
 from kg.build import Graph, node_of
+from policies.gate import Verdict
 from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM
 
 #: Dígitos sueltos de un valor. `Veintiocho (28) días` tiene el 28 escrito
@@ -252,15 +253,27 @@ def cited(answer: Answer, texts: dict[str, str]) -> Cited:
     return Cited(checkable, grounded, administrative, unverifiable)
 
 
-def abstained(answer: Answer, graph: Graph, provision: str, sheet: str) -> Abstained:
+def abstained(
+    verdict: Verdict | None, graph: Graph, provision: str, sheet: str
+) -> Abstained:
     """Abstención correcta de un caso: si se abstuvo, si no era contestable.
 
     La abstención la define **la política** y no la ausencia de ficha: el
     plan dice que la ficha se muestra incluso cuando el veredicto es
     abstenerse (`answer.py:134-141`), así que lo que cuenta es
     `verdict.emits`.
+
+    `[!]` **Y recibe el veredicto en vez de sacarlo de la `Answer`, porque
+    sacarlo de ahí contaba otra cosa.** `flow.policy` recalcula con lo que
+    dijo el Verificador y deja el de la `Answer` viejo en el mismo objeto;
+    esta función leía ese. Medido sobre los 100: el producto **no emite en
+    47 casos** y esto contaba **17** — los 30 de diferencia son los que
+    frena la regla del juez. Era el defecto de `#82` sobreviviendo en una
+    de las cuatro métricas que la consigna pide por nombre, y el tercer
+    lugar donde los dos veredictos se confundieron (los otros dos:
+    `scoring.asked_for` y el campo `policy` del barrido).
     """
-    held = bool(answer.verdict and not answer.verdict.emits)
+    held = bool(verdict and not verdict.emits)
     return Abstained(
         abstentions=int(held),
         unanswerable=int(held and not answerable(graph, provision, sheet)),
@@ -336,16 +349,33 @@ def rubric(rows: list[dict], *, right: str = HIT) -> Rubric:
     )
 
 
-def parts_of(graph: Graph, answer: Answer, texts: dict[str, str], expects: dict) -> dict[str, int]:
+def parts_of(
+    graph: Graph,
+    answer: Answer,
+    texts: dict[str, str],
+    expects: dict,
+    verdict: Verdict | None = None,
+) -> dict[str, int]:
     """Lo que una fila guarda para que `rubric` pueda plegarla.
 
     Enteros y no dataclases porque la fila se serializa a JSONL, y el
     pliegue reconstruye. Vive acá y no en `scripts/` por la regla 9: lo
     que una medición usa para decidir no vive en un script.
+
+    `verdict` es **el que el producto muestra** —`state.verdict`, después
+    del Verificador— y por omisión cae al de la `Answer`, que es el de
+    antes. El default existe para los llamadores que no corren el
+    recorrido entero; el barrido pasa el bueno y por eso su «Abstención
+    correcta» dejó de contar 17 donde el producto se abstiene 47.
     """
     cov = coverage(graph, answer, expects["sheet"])
     cit = cited(answer, texts)
-    abs_ = abstained(answer, graph, expects["provision"], expects["sheet"])
+    abs_ = abstained(
+        verdict if verdict is not None else answer.verdict,
+        graph,
+        expects["provision"],
+        expects["sheet"],
+    )
     con = contract(answer)
     return {
         "expected": cov.expected,

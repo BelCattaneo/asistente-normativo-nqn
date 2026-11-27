@@ -194,21 +194,21 @@ def test_an_abstention_is_what_the_policy_decided_and_not_a_missing_ficha():
         ficha=FakeFicha(days=FakeSupported("20", "provision:A:3:a")),
         verdict=decided(Outcome.ASK, "falta_dato_determinante"),
     )
-    assert abstained(answer, GRAFO, "provision:A:3:a", "sheet:M:1:0").abstentions == 1
+    assert abstained(answer.verdict, GRAFO, "provision:A:3:a", "sheet:M:1:0").abstentions == 1
 
 
 def test_a_ficha_that_emits_is_not_an_abstention():
     answer = Answer(
         case=Case(asked="x"), ficha=FakeFicha(), verdict=decided(Outcome.EMIT, "completa")
     )
-    assert abstained(answer, GRAFO, "provision:A:3:a", "sheet:M:1:0") == Abstained(0, 0)
+    assert abstained(answer.verdict, GRAFO, "provision:A:3:a", "sheet:M:1:0") == Abstained(0, 0)
 
 
 def test_an_answer_with_no_verdict_is_not_counted_as_an_abstention():
     """`verdict is None` significa que no se consultó la política, no que
     se haya abstenido."""
     answer = Answer(case=Case(asked="x"), ficha=None, verdict=None)
-    assert abstained(answer, GRAFO, "provision:A:3:a", "sheet:M:1:0") == Abstained(0, 0)
+    assert abstained(answer.verdict, GRAFO, "provision:A:3:a", "sheet:M:1:0") == Abstained(0, 0)
 
 
 #: Un caso contestable es uno donde la hoja **se alcanza** desde la
@@ -227,7 +227,7 @@ def test_an_abstention_on_an_answerable_case_is_a_failure_and_not_a_hit():
     answer = Answer(
         case=Case(asked="x"), ficha=None, verdict=decided(Outcome.REFER, "sin_hoja")
     )
-    got = abstained(answer, CONTESTABLE, "provision:A:3:a", "sheet:M:1:0")
+    got = abstained(answer.verdict, CONTESTABLE, "provision:A:3:a", "sheet:M:1:0")
     assert got == Abstained(abstentions=1, unanswerable=0)
     assert got.rate == 0.0
 
@@ -239,7 +239,7 @@ def test_an_abstention_on_a_case_with_no_path_to_its_sheet_is_a_hit():
         case=Case(asked="x"), ficha=None, verdict=decided(Outcome.REFER, "sin_hoja")
     )
     suelto = Graph(dict(CONTESTABLE.nodes), ())
-    got = abstained(answer, suelto, "provision:A:3:a", "sheet:M:1:0")
+    got = abstained(answer.verdict, suelto, "provision:A:3:a", "sheet:M:1:0")
     assert got == Abstained(abstentions=1, unanswerable=1)
     assert got.rate == 1.0
 
@@ -402,3 +402,40 @@ def test_folded_drops_the_accents_so_a_number_can_be_found_beside_them():
 @pytest.mark.parametrize("empty", [None, ""])
 def test_folded_survives_a_record_with_no_text(empty):
     assert folded(empty) == ""
+
+
+def test_the_abstention_is_read_from_the_verdict_the_product_shows():
+    """El bug que esta firma vino a cerrar, fijado.
+
+    `flow.policy` recalcula el veredicto con lo que dijo el Verificador y
+    lo deja en `state.verdict`; **no** actualiza el de la `Answer`, que
+    queda viejo en el mismo objeto. Esta función leía ese, y entonces
+    «Abstención correcta» contaba las abstenciones de **antes** del juez.
+
+    Medido sobre los 100 casos: el producto no emite en **47** y esto
+    contaba **17** — los 30 de diferencia son los que frena la regla
+    `no_contesta_lo_preguntado`. Era `#82` sobreviviendo en una de las
+    cuatro métricas que la consigna pide por nombre.
+
+    Acá la `Answer` dice `EMIT` y el veredicto del producto dice `REFER`:
+    si se leyera la `Answer`, esto contaría cero abstenciones sobre un
+    caso donde el sistema se abstuvo.
+    """
+    answer = Answer(
+        case=Case(asked="x"),
+        ficha=FakeFicha(days=FakeSupported("20", "provision:A:3:a")),
+        verdict=decided(Outcome.EMIT, "completa"),
+    )
+    final = decided(Outcome.REFER, "no_contesta_lo_preguntado")
+
+    assert abstained(answer.verdict, GRAFO, "provision:A:3:a", "sheet:M:1:0").abstentions == 0
+    assert abstained(final, GRAFO, "provision:A:3:a", "sheet:M:1:0").abstentions == 1
+
+    # Y `parts_of` lo pasa: sin el argumento cae al de la `Answer`, que es
+    # lo que hacen los llamadores que no corren el recorrido entero.
+    puesto = parts_of(GRAFO, answer, NORMA, {"sheet": "sheet:M:1:0",
+                                             "provision": "provision:A:3:a"}, final)
+    por_omision = parts_of(GRAFO, answer, NORMA, {"sheet": "sheet:M:1:0",
+                                                  "provision": "provision:A:3:a"})
+    assert puesto["abstentions"] == 1
+    assert por_omision["abstentions"] == 0
