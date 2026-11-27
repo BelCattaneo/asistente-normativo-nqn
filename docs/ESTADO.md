@@ -1285,24 +1285,29 @@ había que volver a correrlos. Sobre el corpus de hoy —que no es el de esta me
 el EPCAPP de 160 a 194 pasajes y §M46 agregó una arista— los cinco brazos dan:
 
 ```
-brazo                    R@20  nDCG@20    MRR
-B · crudas              0,710    0,462   0,401
-C · todos los pasajes   0,610    0,432   0,380
-C2 · solo con nodo      0,610    0,478   0,436
-C3 · parseadas          0,690    0,492   0,434
-D · nodos + clausura    0,630    0,441   0,388
+brazo                    R@20  nDCG@20    MRR     relevancia
+C · todos los pasajes   0,610    0,432   0,380    identidad de nodo
+C2 · solo con nodo      0,610    0,478   0,436    identidad de nodo
+D · nodos + clausura    0,630    0,441   0,388    identidad de nodo
+— — — — — no comparables con los de arriba — — — —
+B · crudas              0,710    0,462   0,401    contención de texto
+C3 · parseadas          0,690    0,492   0,434    contención de texto
 ```
 
-Dos correcciones y una confirmación:
+`[!]` **La línea del medio es una corrección de esta misma corrección.** La primera versión de este
+párrafo decía «el control crudo gana en R@20, 0,710 contra 0,630 del grafo» — y es inválido:
+`BY_TEXT = ("B-crudas", "C3-parseadas")` (`sweep.py:373`), así que esos dos miden relevancia por
+**contención de texto dentro de su propia capa** y los otros tres por **identidad de nodo**. Son
+dos monedas, sobre dos conjuntos de candidatos distintos. El encabezado de cada corrida lo dice
+—*«relevancia por identidad de nodo»* contra *«por contención de texto»*— y yo lo leí por encima.
+Es exactamente el error del que **esta sección** habla, cometido al corregirla: comparar brazos que
+no están igualados y sacar una conclusión del número.
 
-* **El R@20 ya no es idéntico**: D queda **2 puntos sobre C y C2** —dos casos de 100—, así que «el
-  grafo lo cambia **cero**» pasa a ser «lo cambia poco y hacia arriba». La diferencia es chica y la
-  afirmación fuerte era de más.
-* **El control crudo gana en R@20** (0,710), por encima de las parseadas (0,690) y del grafo
-  (0,630). **No contradice a §M32**, cuya tesis es de *costo a igual recall* —B entrega 8,5k de
-  contexto por consulta contra 1,0k de D, ocho veces— pero es un número que el informe no puede
-  encontrar de sorpresa: si alguien pregunta «¿y el recall crudo?», la respuesta es que es más alto
-  y cuesta ocho veces el contexto.
+Una corrección y una confirmación, entonces:
+
+* **El R@20 ya no es idéntico** entre los tres que sí son comparables: D queda **2 puntos sobre C y
+  C2** —dos casos de 100—, así que «el grafo lo cambia **cero**» pasa a ser «lo cambia poco y hacia
+  arriba». La diferencia es chica y la afirmación fuerte era de más.
 * **Y el mecanismo de esta sección queda confirmado con números nuevos.** Quedarse con lo que el
   grafo sostiene sube el MRR de **0,380 a 0,436**, y agregarle la clausura lo baja a **0,388**. Es
   exactamente lo que esta sección afirmaba —la clausura empuja lo relevante hacia abajo porque los
