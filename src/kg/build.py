@@ -286,6 +286,72 @@ def _unreadable(graph: Graph) -> list[str]:
     return found
 
 
+def _ocr_twins(graph: Graph) -> list[str]:
+    """Norm nodes that look like the scan's reading of another one.
+
+    Reported and **not merged**, and that is the whole decision: merging
+    `Decreto 1853/53` into `Decreto 1853/58` asserts they are the same
+    norm, and nothing in the corpus says so. A year read wrong and a
+    genuine amendment of the same number look identical from here. What
+    the build can do is refuse to let it pass unseen — §M45 is the same
+    shape, one level up: the honest move is to carry the doubt, not to
+    resolve it by construction.
+
+    Two checks, both exact rather than fuzzy, because a fuzzy one over
+    39 nodes would report noise and get ignored:
+
+    * **Same kind and number, more than one year.** Measured, it catches
+      `decreto 1853` and nothing else: `/53` with 1 edge against `/58`
+      with 22, which is the 8 read as a 3 (§M32 measured the re-OCR
+      reading digits worse — `53`→`33`, `91`→`9]`). The edge counts are
+      in the note because they are what tells a twin from an amendment.
+    * **A number longer than five digits.** `Decreto 1429173` is
+      `1429/73` with the slash eaten, and it is the shape that makes the
+      first check blind: the year moved **into** the number, so there is
+      nothing to group by. Five and not four because `Ley 14473` is a
+      real national law of five digits.
+    """
+    found: list[str] = []
+    edges: dict[str, int] = defaultdict(int)
+    for edge in graph.edges:
+        if edge.kind == "governs_for":
+            edges[edge.end] += 1
+
+    def sheets(name: str) -> str:
+        """`1 sheets` is what a count printed without its grammar."""
+        return f"{edges[name]} sheet" + ("" if edges[name] == 1 else "s")
+
+    by_number: dict[tuple[str, str], list[str]] = defaultdict(list)
+    for name, node in graph.nodes.items():
+        if node["kind"] != "norm":
+            continue
+        _, kind, number, _ = name.split(":")
+        by_number[(kind, number)].append(name)
+
+    for (kind, number), names in sorted(by_number.items()):
+        if len(names) < 2:
+            continue
+        said = " against ".join(
+            f"{graph.nodes[name]['citation']} ({sheets(name)})"
+            for name in sorted(names, key=lambda n: -edges[n])
+        )
+        found.append(
+            f"SAME NUMBER — norm: {kind} {number} is {len(names)} nodes, one year apart "
+            f"or one digit misread — {said}"
+        )
+
+    for name, node in sorted(graph.nodes.items()):
+        if node["kind"] != "norm":
+            continue
+        if len(name.split(":")[2]) > 5:
+            found.append(
+                f"NUMBER TOO LONG — norm: «{node['citation']}» carries "
+                f"{len(name.split(':')[2])} digits and {sheets(name)} names it, "
+                "so the year may have been read into the number"
+            )
+    return found
+
+
 def _conserved(
     graph: Graph,
     regimen: list[dict],
@@ -351,6 +417,7 @@ def _conserved(
             f"NO CITATION — norm: {len(uncited)} of them carry none and the policy "
             f"names the one that rules each sheet — {uncited[0]}"
         )
+    found += _ocr_twins(graph)
     regulations = sum(
         1 for r in regimen if r["article"] and r["nature"] == "reglamentacion"
     )

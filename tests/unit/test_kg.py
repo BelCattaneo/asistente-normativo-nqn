@@ -9,7 +9,7 @@ nobody could build says so out loud.
 
 import pytest
 
-from kg.build import Graph, _provisions, _sheets, build
+from kg.build import Graph, _ocr_twins, _provisions, _sheets, build
 from kg.vocabulary import UNPOPULATED, Edge, node_id
 
 
@@ -160,6 +160,62 @@ def test_a_graph_short_of_the_corpus_says_so(tmp_path):
     ]))
     _, missing = build(tmp_path)
     assert [m for m in missing if m.startswith("regulates")] == []
+
+
+def _norm(number: str, year: str, citation: str) -> tuple[str, dict]:
+    return f"norm:decreto:{number}:{year}", {"kind": "norm", "citation": citation}
+
+
+def test_two_nodes_of_one_number_are_reported_and_not_merged():
+    """`Decreto 1853/53` is the 8 read as a 3, and merging it would be a
+    claim the corpus does not make: a year read wrong and a real
+    amendment of the same number look the same from here.
+
+    The edge counts travel in the note because they are what tells one
+    from the other — 22 sheets against 1 is a scan, not a reform.
+    """
+    nodes = dict((
+        _norm("1853", "1958", "Decreto 1853/58"),
+        _norm("1853", "1953", "Decreto 1853/53"),
+        ("sheet:A:1:0", {"kind": "sheet"}),
+        ("sheet:B:2:0", {"kind": "sheet"}),
+        ("sheet:C:3:0", {"kind": "sheet"}),
+    ))
+    graph = Graph(nodes, (
+        Edge("governs_for", "sheet:A:1:0", "norm:decreto:1853:1958", "l.json"),
+        Edge("governs_for", "sheet:B:2:0", "norm:decreto:1853:1958", "l.json"),
+        Edge("governs_for", "sheet:C:3:0", "norm:decreto:1853:1953", "l.json"),
+    ))
+    said = [note for note in _ocr_twins(graph) if "SAME NUMBER" in note]
+    assert len(said) == 1, said
+    assert "decreto 1853 is 2 nodes" in said[0]
+    assert "Decreto 1853/58 (2 sheets) against Decreto 1853/53 (1 sheet)" in said[0]
+    # Y los dos nodos siguen ahí: reportar no es fusionar.
+    assert {"norm:decreto:1853:1958", "norm:decreto:1853:1953"} <= set(graph.nodes)
+
+
+def test_one_node_of_a_number_is_not_a_twin():
+    """Si bastara con que exista un nodo, esto reportaría los 39."""
+    graph = Graph(dict((_norm("1853", "1958", "Decreto 1853/58"),)), ())
+    assert [note for note in _ocr_twins(graph) if "SAME NUMBER" in note] == []
+
+
+def test_a_number_that_swallowed_its_year_is_reported():
+    """`Decreto 1429173` es `1429/73` con la barra comida, y es la forma
+    que deja ciego al chequeo de arriba: el año se metió **dentro** del
+    número, así que no hay por qué agrupar.
+
+    Cinco dígitos y no cuatro porque `Ley 14473` es una ley nacional de
+    verdad, con cinco: un umbral más bajo la reportaría.
+    """
+    graph = Graph(dict((
+        _norm("1429173", "-", "Decreto 1429173"),
+        ("norm:ley:14473:-", {"kind": "norm", "citation": "Ley 14473"}),
+    )), ())
+    said = [note for note in _ocr_twins(graph) if "TOO LONG" in note]
+    assert len(said) == 1, said
+    assert "Decreto 1429173" in said[0] and "7 digits" in said[0]
+    assert "14473" not in said[0], "una ley de cinco dígitos no es un error de OCR"
 
 
 def test_a_node_missing_for_a_record_is_reported(tmp_path):
