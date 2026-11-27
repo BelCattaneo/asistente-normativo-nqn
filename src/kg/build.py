@@ -307,6 +307,16 @@ def _digits_apart(one: str, other: str) -> int | None:
     return sum(a != b for a, b in zip(one, other, strict=True))
 
 
+def _glued(number: str, other: str) -> bool:
+    """Whether `number` is `other`'s number with its year glued on.
+
+    `1429173` against `norm:decreto:1429:1973`: starts with `1429` and
+    ends with `73`, which is `1429/73` with the slash read as a digit.
+    """
+    _, _, its_number, its_year = other.split(":")
+    return number.startswith(its_number) and number.endswith(its_year[-2:])
+
+
 def _suspect_numbers(graph: Graph) -> list[str]:
     """Norm nodes whose number may not be the number the norm carries.
 
@@ -342,6 +352,11 @@ def _suspect_numbers(graph: Graph) -> list[str]:
         """`1 sheets` is what a count printed without its grammar."""
         return f"{edges[name]} sheet" + ("" if edges[name] == 1 else "s")
 
+    named_by: dict[str, set[str]] = defaultdict(set)
+    for edge in graph.edges:
+        if edge.kind == "governs_for":
+            named_by[edge.start].add(edge.end)
+
     by_number: dict[tuple[str, str], list[str]] = defaultdict(list)
     for name, node in graph.nodes.items():
         if node["kind"] != "norm":
@@ -358,7 +373,13 @@ def _suspect_numbers(graph: Graph) -> list[str]:
         )
         years = [name.split(":")[3] for name in names]
         apart = _digits_apart(*years) if len(years) == 2 else None
-        if apart is None:
+        if "-" in years:
+            # One of them carries no year, which is the one shape where
+            # merging would be **right**: the Manual wrote the number
+            # without its year, and both citations name one norm. Said
+            # apart so nobody reads it as the scan's doing.
+            how = "one of them written without its year, so they may be one norm"
+        elif apart is None:
             how = "whose years cannot be compared"
         else:
             how = f"whose years differ in {apart} digit" + ("" if apart == 1 else "s")
@@ -366,15 +387,63 @@ def _suspect_numbers(graph: Graph) -> list[str]:
             f"SAME NUMBER — norm: {kind} {number} is {len(names)} nodes {how} — {said}"
         )
 
+    # The number shared across **kinds**, which grouping by (kind, number)
+    # can never see. Measured, the graph has one: `Ley 1429` with 1 sheet
+    # and `held=False` against `Decreto 1429/73` with 31 and `held=True`,
+    # and one cell names both — `«… Dto. 1429/73 Dto. 389/87 Adultos Ley
+    # 1429»`. It matters because `RANK` puts a law over a decree
+    # (`norms.py:35`), so `rules()` leaves that sheet ruled by the node
+    # the corpus does not have, and the sheet counts among the 46 whose
+    # vigencia cannot be checked while the corpus holds a norm it names.
+    #
+    # Reported and not resolved, same as every other one here: «Adultos
+    # **Ley 1429**» reads like a real separate citation about adult
+    # education, not like the decree misread, and the corpus cannot
+    # settle it. What it buys is that the doubt is on screen.
+    by_bare_number: dict[str, list[str]] = defaultdict(list)
+    for name, node in graph.nodes.items():
+        if node["kind"] == "norm":
+            by_bare_number[name.split(":")[2]].append(name)
+    for number, names in sorted(by_bare_number.items()):
+        kinds = {name.split(":")[1] for name in names}
+        if len(kinds) < 2:
+            continue
+        said = " against ".join(
+            f"{graph.nodes[name]['citation']} ({sheets(name)}"
+            + (", held)" if graph.nodes[name].get("held") else ", not held)")
+            for name in sorted(names, key=lambda n: -edges[n])
+        )
+        found.append(
+            f"SAME NUMBER, OTHER KIND — norm: {number} is {' and '.join(sorted(kinds))} "
+            f"— {said}"
+        )
+
     for name, node in sorted(graph.nodes.items()):
         if node["kind"] != "norm":
             continue
-        if len(name.split(":")[2]) > 5:
-            found.append(
-                f"NUMBER TOO LONG — norm: «{node['citation']}» carries "
-                f"{len(name.split(':')[2])} digits and {sheets(name)} names it, "
-                "so the year may have been read into the number"
-            )
+        number = name.split(":")[2]
+        if len(number) <= 5:
+            continue
+        # **The co-occurrence, which is the strongest thing this check
+        # has.** `1 sheet names it` reads like isolation, and what the
+        # corpus has is the opposite: the one sheet that names
+        # `Dto. 1429173` names `Dto. 1429/73` in the **same cell**. A
+        # number that begins with another's number and ends with its
+        # two-digit year, cited beside it, is near proof that the slash
+        # was eaten — and leaving it out of the note threw away the
+        # evidence the reader needs.
+        beside = sorted({
+            graph.nodes[other]["citation"]
+            for named in named_by.values() if name in named
+            for other in named
+            if other != name and _glued(number, other)
+        })
+        found.append(
+            f"NUMBER TOO LONG — norm: «{node['citation']}» carries {len(number)} digits "
+            f"and {sheets(name)} names it"
+            + (f", in the same cell as {' and '.join(beside)}" if beside else "")
+            + ", so the year may have been read into the number"
+        )
     return found
 
 

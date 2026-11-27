@@ -240,7 +240,85 @@ def test_a_number_that_swallowed_its_year_is_reported():
     said = [note for note in _suspect_numbers(graph) if "TOO LONG" in note]
     assert len(said) == 1, said
     assert "Decreto 1429173" in said[0] and "7 digits" in said[0]
-    assert "14473" not in said[0], "una ley de cinco dígitos no es un error de OCR"
+    assert all("14473" not in note for note in said), (
+        "una ley de cinco dígitos no es un error de OCR — y sobre todas las notas, "
+        "que es lo que la aserción quería decir"
+    )
+
+
+def test_a_number_shared_across_kinds_is_reported_with_which_one_is_held():
+    """`Ley 1429` contra `Decreto 1429/73`, que agrupar por tipo no ve.
+
+    Importa porque `RANK` pone una ley sobre un decreto (`norms.py:35`),
+    así que `rules()` deja la hoja regida por el nodo que el corpus **no**
+    tiene, y esa hoja cuenta entre las 46 sin vigencia chequeable aunque
+    el corpus tenga una norma que ella nombra. Por eso la nota dice cuál
+    de los dos está: es la mitad que explica por qué conviene mirarlo.
+
+    Se reporta y no se resuelve: «Adultos Ley 1429» se lee como una cita
+    aparte y real sobre educación de adultos, no como el decreto mal
+    leído, y el corpus no lo puede dirimir.
+    """
+    nodes = {
+        "norm:decreto:1429:1973": {"kind": "norm", "citation": "Decreto 1429/73",
+                                   "held": True},
+        "norm:ley:1429:-": {"kind": "norm", "citation": "Ley 1429", "held": False},
+        "sheet:A:1:0": {"kind": "sheet"},
+    }
+    graph = Graph(nodes, (
+        Edge("governs_for", "sheet:A:1:0", "norm:decreto:1429:1973", "l.json"),
+        Edge("governs_for", "sheet:A:1:0", "norm:ley:1429:-", "l.json"),
+    ))
+    said = [n for n in _suspect_numbers(graph) if "OTHER KIND" in n]
+    assert len(said) == 1, said
+    assert "1429 is decreto and ley" in said[0]
+    assert "Decreto 1429/73 (1 sheet, held)" in said[0]
+    assert "Ley 1429 (1 sheet, not held)" in said[0]
+
+
+def test_a_number_written_without_its_year_is_not_called_a_misread():
+    """Mismo tipo y número, uno con año y otro sin: es el **único** caso
+    donde fusionar sería correcto —el Manual escribió el número pelado y
+    las dos citas nombran una norma— así que la nota lo dice aparte.
+
+    Hay 11 nodos `norm:*:*:-` en el grafo, así que la forma existe.
+    """
+    nodes = {
+        "norm:decreto:1853:1958": {"kind": "norm", "citation": "Decreto 1853/58"},
+        "norm:decreto:1853:-": {"kind": "norm", "citation": "Decreto 1853"},
+    }
+    said = [n for n in _suspect_numbers(Graph(nodes, ())) if "SAME NUMBER —" in n]
+    assert len(said) == 1, said
+    assert "written without its year, so they may be one norm" in said[0]
+    assert "differ in" not in said[0], "no es una diferencia de dígitos"
+
+
+def test_the_long_number_note_carries_the_cell_it_shares():
+    """«1 sheet names it» se lee como aislamiento, y lo que hay es lo
+    contrario: la única hoja que nombra `Dto. 1429173` nombra
+    `Dto. 1429/73` en la **misma celda**. Un número que empieza con el
+    número del otro y termina con su año de dos dígitos, citado al lado,
+    es casi prueba de que la barra se comió — y dejarlo afuera de la nota
+    tiraba la evidencia que el que lee necesita.
+    """
+    nodes = {
+        "norm:decreto:1429173:-": {"kind": "norm", "citation": "Decreto 1429173"},
+        "norm:decreto:1429:1973": {"kind": "norm", "citation": "Decreto 1429/73"},
+        "sheet:A:1:0": {"kind": "sheet"},
+    }
+    juntas = Graph(nodes, (
+        Edge("governs_for", "sheet:A:1:0", "norm:decreto:1429173:-", "l.json"),
+        Edge("governs_for", "sheet:A:1:0", "norm:decreto:1429:1973", "l.json"),
+    ))
+    said = [n for n in _suspect_numbers(juntas) if "TOO LONG" in n]
+    assert "in the same cell as Decreto 1429/73" in said[0], said
+
+    # Y sin la co-ocurrencia la nota no la inventa.
+    aparte = Graph(nodes, (
+        Edge("governs_for", "sheet:A:1:0", "norm:decreto:1429173:-", "l.json"),
+    ))
+    said = [n for n in _suspect_numbers(aparte) if "TOO LONG" in n]
+    assert "same cell" not in said[0], said
 
 
 def test_a_node_missing_for_a_record_is_reported(tmp_path):
