@@ -38,18 +38,28 @@ RANK = {"ley": 3, "decreto": 2, "res": 1, "disp": 1, "circular": 0}
 #: does to it: `Dto.`, `Dec.`, `Res. N*`, `Ley N°`, and the year after a
 #: slash when there is one — a law is identified by number alone.
 #:
-#: The `\s*` **before** the period is the scan too, and it cost a norm:
+#: Whitespace **before** the period is the scan too, and it cost a norm:
 #: one sheet reads `Decreto . 1853/58`, with the space on the wrong side
 #: of the dot. Without it the match did not degrade, it **vanished** —
-#: `\s*` ate the space, `[°º*?o]?` did not take the dot, and the number
-#: group had to start at `.` and failed — so the mention disappeared
-#: leaving nothing to report. Measured over the whole corpus, tolerating
-#: it reads **one more mention and loses none**: zero new matches across
-#: the 744 harvested pages, the 194 EPCAPP records and the whole regime,
-#: which is all the running prose there is. Fixing one notation is what
-#: loses content in silence; this is the same lesson as `Dto.`/`Dec.`.
+#: the number group had to start at `.` and failed — so the mention
+#: disappeared leaving nothing to report. Measured over every string of
+#: the eight files in `data/processed` (24.583 of them): tolerating it
+#: reads **one more mention and loses none**. Fixing one notation is
+#: what loses content in silence; same lesson as `Dto.`/`Dec.`.
+#:
+#: It is an **atomic group** and not a plain `\s*\.?,?\s*` because three
+#: whitespace quantifiers in a row, separated by optionals, backtrack
+#: cubically: measured on `"Ley" + " " * k + "x"`, the plain form takes
+#: 1,5 s at k=800 and **11,7 s** at k=1600, while this one is linear —
+#: 0,015 ms at k=1600 and 0,25 ms at k=25.600. The tolerance is
+#: identical (same +1 and −0 over the same 24.583 strings); what the
+#: group removes is only the giving-back that nothing here needs. Not
+#: reachable from the pipeline today — measured, the longest run of
+#: whitespace after a kind word in the corpus is **one** character,
+#: because `columns.py:86` rebuilds the text with `" ".join` — and the
+#: cliff would be waiting the day `read()` is handed raw text.
 NORM_RE = re.compile(
-    r"\b(Ley|Decreto|Dto|Dec|Resoluci[oó]n|Res|Disp\w*|Circular)\b\s*\.?,?\s*"
+    r"\b(Ley|Decreto|Dto|Dec|Resoluci[oó]n|Res|Disp\w*|Circular)\b(?>\s*\.?,?\s*)"
     r"N?[°º*?o]?\s*([\d.]*\d)\s*(?:/\s*(\d{2,4}))?",
     re.IGNORECASE,
 )

@@ -47,18 +47,43 @@ def test_the_scan_can_put_the_space_on_the_wrong_side_of_the_dot():
     ]
 
 
-def test_tolerating_the_loose_dot_does_not_invent_norms():
-    r"""El `\s*` nuevo es antes de un punto **opcional**, así que podría
-    agarrar un número que empieza una oración después de la palabra.
+def test_what_the_loose_dot_opens_and_what_it_costs():
+    r"""Lo que el `\s*` nuevo abre, dicho con los casos que lo abren.
 
-    Medido sobre las cuatro fuentes del corpus —licencias, régimen, las
-    744 páginas cosechadas y los 194 registros del EPCAPP—: **+1
-    mención y −0**. O sea que sobre toda la prosa corrida que hay, el
-    único cambio es la hoja de maternidad. Esto fija los casos que
-    podrían haber salido mal.
+    La versión anterior de este test no fijaba **nada** del cambio: sus
+    cuatro casos pasaban igual con el regex viejo, porque el `\s*` sólo
+    cambia el resultado cuando hay espacio **antes** de un punto o una
+    coma, y ninguno tenía esa forma. Lo encontró una revisión corriendo
+    sus aserciones contra el regex anterior.
+
+    Los dos primeros son lo que el cambio gana: la cita separada. El
+    tercero es lo que **cuesta**, y se escribe como lo que es — un punto
+    final seguido de un número se lee como norma. **No es alcanzable por
+    el pipeline**: medido sobre las ocho fuentes de `data/processed`, la
+    corrida máxima de espacios después de una palabra clave es **un**
+    carácter, porque `columns.py:86` rearma el texto con `" ".join`. Y
+    queda fijado para el día que `read()` reciba texto crudo, que es
+    cuando el costo se vuelve alcanzable.
     """
-    assert read("según la Ley. 1159 no corresponde") == [Identity("ley", 1159, None)]
-    assert read("lo dispuesto por Ley.") == []
+    assert read("Decreto . 1853/58") == [Identity("decreto", 1853, 1958)]
+    assert read("la Resolución . 1405") == [Identity("res", 1405, None)]
+    assert read("ver el Decreto .\n\n4 de mayo") == [Identity("decreto", 4, None)], (
+        "lo que el cambio cuesta, y el pipeline no puede alcanzar"
+    )
+
+
+def test_the_tolerance_does_not_span_words_or_runs_of_punctuation():
+    r"""El grupo atómico tiene la tolerancia **exacta** del `\s*\.?,?\s*`
+    que reemplaza, y eso importa.
+
+    Con una clase más ancha —`[\s.,]*`, que también saca el cliff— una
+    clase se come **corridas** de comas y puntos, y aparece un falso
+    positivo que el corpus tiene de verdad: este fragmento, que es cómo
+    el escaneo dejó el número de una resolución, se lee como `Res. 0`.
+    Medido sobre las ocho fuentes: **+2** menciones con la clase, **+1**
+    con el grupo. La primera cadena es textual de `cosechadas.json`.
+    """
+    assert read("RESOLUCION , .,,0 1 4 5 5 KT-- EXPEDIENTE N° 8120-001583/2018") == []
     assert read("el Decreto y 42 agentes") == []
     assert read("Art. 12 inciso 2) y Art. 4°") == []
 
