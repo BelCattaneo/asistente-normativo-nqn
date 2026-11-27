@@ -2857,8 +2857,12 @@ estaba escrita sino cuánto estaba afirmando.
 
 ### M46 — Un espacio del lado equivocado del punto borra una norma sin dejar rastro
 
-**Pregunta**: `Decreto 1853/58` aparece en la columna `REGLAMENTACION VIGENTE` de 23 hojas y el
-grafo registraba 22 aristas. ¿Qué pasa con la que falta?
+**Pregunta**: 23 hojas nombran *1853 en alguna forma* en su columna `REGLAMENTACION VIGENTE`, y
+el grafo registraba 22 aristas a los dos nodos de ese número. ¿Qué pasa con la que falta?
+
+`[!]` El encabezado de esta sección decía «`Decreto 1853/58` aparece en la columna de 23 hojas», y
+conflaciona: con esa norma son **22** —21 bien escritas más la de maternidad— y la 23ª escribe
+`Decreto 1853/53`, que el bloque de abajo llama, correctamente, otra norma.
 
 `[m]` **Las tres notaciones de `1853` que trae el Manual, contadas:**
 
@@ -2897,7 +2901,8 @@ mención que faltaba **sin** cambiar qué norma rige ninguna hoja, así que no h
 re-medir.
 
 `[v]` **Y el gemelo del OCR se reporta, no se fusiona.** `Decreto 1853/53` es un decreto de 1953
-que no existe, con su hoja apuntándole. Fusionarlo en `/58` afirmaría que son la misma norma, y
+con una sola hoja apuntándole — y si existe o no, el corpus no lo dice, que es justo lo que el
+docstring de la función evita afirmar. Fusionarlo en `/58` afirmaría que son la misma norma, y
 desde acá **un año leído mal y una modificatoria real del mismo número se ven igual** — es §M45 un
 nivel más abajo, y la salida honesta es cargar la duda, no resolverla por construcción. Así que
 `_ocr_twins` la hace ruidosa en cada build, con los conteos que distinguen un caso del otro:
@@ -2923,10 +2928,47 @@ llamarlas «un dígito mal leído» invitaba a fusionar justo ese par. Hoy no ch
 del 88 llega a ser nodo, así que era un falso positivo esperando.
 
 Lo que la nota lleva ahora es **el discriminador y no el veredicto**: en cuántos dígitos difieren
-los años. `1958` contra `1953` es **uno**, que es la forma que §M32 midió produciendo el re-OCR;
+los años. `1958` contra `1953` es **uno**, que es la forma que §B3 midió produciendo el re-OCR;
 `1988` contra `2013` son **los cuatro**. Sigue sin ser prueba —una modificatoria real puede caer a
 un dígito— y es lo que le falta a los conteos de aristas, que en un par de 1 contra 1 no dicen
 nada. La función pasó a llamarse `_suspect_numbers` por lo mismo: nombraba una conclusión.
+
+`[!]` **Y había un tercer gemelo que el chequeo no podía ver: el que comparte número con otro
+tipo.** Agrupar por `(tipo, número)` nunca compara `Ley 1429` con `Decreto 1429/73`, y el grafo
+tiene ese par — 1 arista y `held=False` contra 31 y `held=True`, con una celda que los nombra a los
+dos: *«… Dto. 1429/73 Dto. 389/87 Adultos Ley 1429»*. Importa porque `RANK` pone una ley sobre un
+decreto (`norms.py:35`), así que `rules()` deja esa hoja regida por el nodo que el corpus **no**
+tiene, y cuenta entre las 46 sin vigencia chequeable mientras el corpus sostiene una norma que ella
+nombra.
+
+Se reporta y no se resuelve, igual que los otros: «Adultos **Ley 1429**» se lee como una cita
+aparte y real sobre educación de adultos, no como el decreto mal leído, y el corpus no lo dirime.
+La nota dice cuál de los dos está sostenido, que es la mitad que explica por qué conviene mirarlo.
+
+Y dos formas más que el chequeo ahora distingue en vez de confundir: **el año ausente** —mismo tipo
+y número, uno con año y otro sin, que es el **único** caso donde fusionar sería correcto porque el
+Manual escribió el número pelado; hay 11 nodos `norm:*:*:-`— y **la co-ocurrencia en la celda**, que
+era la mejor prueba que la nota del número largo se estaba guardando: la única hoja que nombra
+`Dto. 1429173` nombra `Dto. 1429/73` **en la misma celda**, y «1 sheet names it» se leía como
+aislamiento.
+
+`[!]` **El regex del arreglo traía un cliff de backtracking.** Tres `\s*` seguidos separados por
+opcionales retroceden en cubo: medido sobre `"Ley" + " " * k + "x"`, 1,5 s con k=800, **11,7 s** con
+k=1600 y **~24 minutos** con k=8000, contra el cuadrático de la forma anterior. No alcanzable por el
+pipeline —la corrida máxima de espacios tras una palabra clave en las ocho fuentes es de **un**
+carácter, porque `columns.py:86` rearma el texto con `" ".join`— y era una mina para cualquier
+llamador que le pase texto crudo de PDF. Ahora es un **grupo atómico**, lineal: 0,015 ms con k=1600
+y 0,25 ms con k=25.600, con la tolerancia idéntica. Y «idéntica» hay que tomarlo literal: la clase
+más ancha que también saca el cliff —`[\s.,]*`— cruza palabras y agrega un falso positivo real del
+corpus, `'RESOLUCION , .,,0 1 4 5 5'` leído como `Res. 0`. Medido sobre los 24.583 strings de las
+ocho fuentes: **+2** con la clase, **+1** con el grupo.
+
+`[i]` **Y el test que decía cuidar eso no cuidaba nada.** Sus cuatro casos pasaban igual con el
+regex anterior, porque el `\s*` sólo cambia el resultado cuando hay espacio **antes** de un punto o
+una coma, y ninguno tenía esa forma. Lo encontró una revisión corriendo sus aserciones contra el
+regex viejo. Ahora fija lo que el cambio abre y también **lo que cuesta**: `«ver el Decreto .\n\n4
+de mayo»` se lee como `Decreto 4`, que es un falso positivo que el pipeline no puede alcanzar hoy y
+sí el día que `read()` reciba texto crudo.
 
 ## Las épicas ①–⑤ quedan cerradas
 

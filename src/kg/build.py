@@ -281,7 +281,9 @@ def _unreadable(graph: Graph) -> list[str]:
         )
     if unruled:
         found.append(
-            f"incomplete — governs_for: {len(unruled)} sheets name no norm at all"
+            f"incomplete — governs_for: {len(unruled)} "
+            + ("sheet names" if len(unruled) == 1 else "sheets name")
+            + " no norm at all"
         )
     return found
 
@@ -291,7 +293,7 @@ def _digits_apart(one: str, other: str) -> int | None:
 
     The discriminator the edge counts cannot give. The years are stored
     with four digits, so `1958` against `1953` is **one** digit — the
-    shape §M32 measured the re-OCR producing, `53`→`33`, `91`→`9]` —
+    shape §B3 measured the re-OCR producing, `53`→`33`, `91`→`9]` —
     while `1988` against `2013` is all four. And the corpus holds exactly
     that second pair: `Res. N? 1405/88` on a sheet and `Res 1405/13` in
     the harvested layer, which `norms.py:73` already documents as **two
@@ -334,7 +336,7 @@ def _suspect_numbers(graph: Graph) -> list[str]:
     * **Same kind and number, more than one year.** Measured, it catches
       `decreto 1853` and nothing else: `/53` with 1 edge against `/58`
       with 22, which is the 8 read as a 3 (§M32 measured the re-OCR
-      reading digits worse — `53`→`33`, `91`→`9]`). The edge counts are
+      reading digits worse, §B3 — `53`→`33`, `91`→`9]`). The edge counts are
       in the note because they are what tells a twin from an amendment.
     * **A number longer than five digits.** `Decreto 1429173` is
       `1429/73` with the slash eaten, and it is the shape that makes the
@@ -1026,9 +1028,9 @@ def _general_grounds(
 def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) -> list[Edge]:
     """Each sheet joined to the norms it names, and which of them rules.
 
-    `held` is the field that matters. Measured, **29 of the 38 norms the
-    sheets name are not in the corpus**, and 46 of the 86 sheets have a
-    ruling norm nobody can read. The system can still answer from
+    `held` is the field that matters. Measured on the committed graph,
+    **30 of the 39 norms the sheets name are not in the corpus**, and 46
+    of the 86 sheets have a ruling norm nobody can read. The system can still answer from
     the Manual's own tabulation — that is what the Manual is for — but
     it cannot check that the norm still says what the Manual says it
     says, and an answer that does not carry that distinction is claiming

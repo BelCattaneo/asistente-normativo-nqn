@@ -18,10 +18,11 @@ be second-guessing the body that wrote the rules.
 What is left to decide is which of the norms **one sheet names** carries
 the current text, and there hierarchy and then date do settle it.
 
-The catch, measured: of the 38 norms the sheets name, **28 are not in
-the corpus**, and 36 of the 86 sheets rest entirely on norms nobody can
-read. That is not a defect of this module — it is the vigencia risk,
-and the only honest thing to do with it is carry it in the answer.
+The catch, measured on the committed graph: of the 39 norms the sheets
+name, **30 are not in the corpus**, and the build reports 46 of the 86
+sheets resting on a ruling norm nobody can read. That is not a defect of
+this module — it is the vigencia risk, and the only honest thing to do
+with it is carry it in the answer.
 """
 
 from __future__ import annotations
