@@ -7731,6 +7731,13 @@
   {
    "kind": "governs_for",
    "start": "sheet:Manual_de_procedimientos_parte_II:58:0",
+   "end": "norm:decreto:1853:1958",
+   "source": "licencias.json",
+   "escalafon": "General"
+  },
+  {
+   "kind": "governs_for",
+   "start": "sheet:Manual_de_procedimientos_parte_II:58:0",
    "end": "norm:ley:1159:-",
    "source": "licencias.json",
    "escalafon": "General"

@@ -37,8 +37,19 @@ RANK = {"ley": 3, "decreto": 2, "res": 1, "disp": 1, "circular": 0}
 #: How the Manual writes a norm in running text, with what the 1995 scan
 #: does to it: `Dto.`, `Dec.`, `Res. N*`, `Ley N°`, and the year after a
 #: slash when there is one — a law is identified by number alone.
+#:
+#: The `\s*` **before** the period is the scan too, and it cost a norm:
+#: one sheet reads `Decreto . 1853/58`, with the space on the wrong side
+#: of the dot. Without it the match did not degrade, it **vanished** —
+#: `\s*` ate the space, `[°º*?o]?` did not take the dot, and the number
+#: group had to start at `.` and failed — so the mention disappeared
+#: leaving nothing to report. Measured over the whole corpus, tolerating
+#: it reads **one more mention and loses none**: zero new matches across
+#: the 744 harvested pages, the 194 EPCAPP records and the whole regime,
+#: which is all the running prose there is. Fixing one notation is what
+#: loses content in silence; this is the same lesson as `Dto.`/`Dec.`.
 NORM_RE = re.compile(
-    r"\b(Ley|Decreto|Dto|Dec|Resoluci[oó]n|Res|Disp\w*|Circular)\b\.?,?\s*"
+    r"\b(Ley|Decreto|Dto|Dec|Resoluci[oó]n|Res|Disp\w*|Circular)\b\s*\.?,?\s*"
     r"N?[°º*?o]?\s*([\d.]*\d)\s*(?:/\s*(\d{2,4}))?",
     re.IGNORECASE,
 )

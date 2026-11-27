@@ -21,6 +21,48 @@ def test_the_scan_spells_it_six_ways_and_they_are_one_norm():
         assert read(text) == [Identity("decreto", 1429, 1973)], text
 
 
+def test_the_scan_can_put_the_space_on_the_wrong_side_of_the_dot():
+    r"""`Decreto . 1853/58` — y sin esto la mención no se degrada, se cae.
+
+    Las tres notaciones de `1853` que el Manual trae, contadas: 21 hojas
+    escriben `Decreto 1853/58`, una `Decreto . 1853/58` y una
+    `Decreto 1853/53`, que es el 8 leído como 3 y es otra norma. La del
+    medio devolvía **nada**: el `\s*` se comía el espacio, `[°º*?o]?` no
+    tomaba el punto y el grupo del número tenía que arrancar en `.`.
+
+    Se caía entera y sin dejar rastro, que es lo que la vuelve grave: la
+    hoja de maternidad perdía la reglamentación que las otras 22 tienen
+    y nada lo reportaba, porque la que **rige** ahí es la Ley 1974 —de
+    rango mayor— y es la única que se chequea.
+    """
+    assert read("Decreto . 1853/58") == [Identity("decreto", 1853, 1958)]
+    assert read("Decreto 1853/58") == [Identity("decreto", 1853, 1958)]
+    assert read("Dto . 1429/73") == [Identity("decreto", 1429, 1973)]
+    assert read("Res . N* 1405/88") == [Identity("res", 1405, 1988)]
+    # La columna real de la hoja, entera: tres normas y las tres leídas.
+    assert read("EPCAPP Ley 1974 Decreto . 1853/58 Art. 73 y 74 Ley 1159 Art. 42 |") == [
+        Identity("ley", 1974, None),
+        Identity("decreto", 1853, 1958),
+        Identity("ley", 1159, None),
+    ]
+
+
+def test_tolerating_the_loose_dot_does_not_invent_norms():
+    r"""El `\s*` nuevo es antes de un punto **opcional**, así que podría
+    agarrar un número que empieza una oración después de la palabra.
+
+    Medido sobre las cuatro fuentes del corpus —licencias, régimen, las
+    744 páginas cosechadas y los 194 registros del EPCAPP—: **+1
+    mención y −0**. O sea que sobre toda la prosa corrida que hay, el
+    único cambio es la hoja de maternidad. Esto fija los casos que
+    podrían haber salido mal.
+    """
+    assert read("según la Ley. 1159 no corresponde") == [Identity("ley", 1159, None)]
+    assert read("lo dispuesto por Ley.") == []
+    assert read("el Decreto y 42 agentes") == []
+    assert read("Art. 12 inciso 2) y Art. 4°") == []
+
+
 def test_an_article_number_is_not_a_norm():
     """The Manual writes both in the same column.
 
