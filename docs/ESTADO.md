@@ -2970,6 +2970,61 @@ regex viejo. Ahora fija lo que el cambio abre y también **lo que cuesta**: `«v
 de mayo»` se lee como `Decreto 4`, que es un falso positivo que el pipeline no puede alcanzar hoy y
 sí el día que `read()` reciba texto crudo.
 
+### M47 — El titular del informe no salía de nada que viva en el repo
+
+**Pregunta**: el titular es *«52 aciertos, 8 fichas equivocadas, 87% de precisión»*
+(`INFORME.md:63`). `#119` dice que está dominado por la forma de pregunta que copia el título de la
+hoja. ¿A qué población corresponde?
+
+`[!]` **A ninguna que se pueda recalcular, y eso es más grave que el sesgo.** El barrido no
+guardaba la decisión de la política por caso: `rubric.decision` es `null` en las 100 filas, y lo
+que sí guarda es `ficha` —el veredicto de la **ficha**, que existe igual cuando la política decide
+no emitirla—. Agrupando por forma lo que la corrida traía da **57 acierta / 41 FICHA EQUIVOCADA**
+sobre 100, que no son los «52 / 8 / 60 emite» del titular. Esos se calcularon **a mano**.
+
+Es la regla 9 del método en el peor lugar posible —*«lo que produce los números del informe es lo
+único sin tests»*— y explica por qué la tabla por forma había que rehacerla en cada medición
+(§M35, §M37). La decisión estaba a una línea de distancia: `sweep.py` arma la fila desde `emitted`,
+que trae `emitted.verdict` con su regla y su `emits`.
+
+**Lo que se hizo.** La fila guarda `policy`, y el cálculo de las poblaciones se fue de `scripts/` a
+`evaluation.scoring.by_form` con tests y cuatro mutantes — porque es lo que decide a qué población
+corresponde cada número, y eso no puede vivir en un script (regla 9). El barrido sólo tabula:
+
+```
+emite · por forma          n  emite  acierta  errada  precisión  aciertos/n   ← Normativo solo
+  documento               34     29        9      20        31%        26%
+  nota                    18     17        3      14        18%        17%
+  titulo                  48     39       33       6        85%        69%
+  TOTAL                  100     85       45      40        53%        45%
+  sin copiar el título    52     46       12      34        26%        23%
+```
+
+`[!]` **Y medir destapó que los dos números en circulación son de dos pipelines distintos.** 53%
+acá contra 87% en el titular, y la diferencia no es el set ni la corrida: **este barrido no corre
+el Verificador**. `resolve()` no lo invoca —el flujo con el juez vive en `graphs.flow.run(ask=…)` y
+lo corre `casos_reales.py`— y §M42 midió que el Verificador **caza 27 de 34 fichas equivocadas**.
+Así que esta tabla es el **piso del Normativo solo**, y el encabezado lo dice. Decirlo es la misma
+lección del ticket un nivel más arriba: un número sin su población no describe nada, y «con o sin
+Verificador» es parte de la población.
+
+**Lo que queda, y es decisión de autor**: con qué número se titula. Las tres poblaciones están
+medidas y la pregunta que un jurado hace primero —¿y si la pregunta no copia el título?— ahora
+tiene respuesta en cada corrida en vez de a mano. Falta la misma tabla **con** Verificador, que es
+la que corresponde al producto y hoy no existe como corrida reproducible.
+
+`[v]` **Conservación de la recorrida de los cinco brazos**: `B`, `C`, `C2` y `C3` salen idénticos
+byte a byte, y `D` cambia sólo por el campo nuevo — mismas 100 filas, mismos ids, **cero**
+veredictos de ficha movidos y **cero** `recall@20` movidos. O sea que las corridas commiteadas ya
+eran consistentes con el código de hoy, y la arista que §M46 agregó no mueve ninguna métrica de
+recuperación. Los cinco brazos tardan 2:39.
+
+`[i]` **Y la palabra «cobertura» quedó reservada.** `INFORME.md:63` la usa para Context Recall
+(372/599 columnas) y también se usa para la fracción de casos contestados (60/100): dos números con
+la misma palabra, en la oración que va al informe. La columna nueva se llama **`aciertos/n`** por
+eso, y `Tally.solved` lo dice en su docstring. Nombrar la segunda «cobertura» habría reintroducido
+en el arreglo la ambigüedad que el ticket señala.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
