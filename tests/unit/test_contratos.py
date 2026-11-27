@@ -190,3 +190,74 @@ def test_the_two_coverages_of_evaluation_are_the_same_number():
             differs=answered - exact, missing=expected - exact, spurious=0,
         )
         assert columns.coverage == Coverage(expected=expected, resolved=exact).rate
+
+
+#: Los pares reales del Manual, como los escribe: la hoja Docente es la
+#: General más un paréntesis, y las expectativas a mano van en minúscula.
+TITULOS = (
+    ("LICENCIA POR MATRIMONIO DEL AGENTE", "LICENCIA POR MATRIMONIO DEL AGENTE"),
+    ("LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE (Con goce de haberes)",
+     "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE"),
+    ("licencia por maternidad", "LICENCIA POR MATERNIDAD"),
+    ("LICENCIA POR MATERNIDAD", "LICENCIA POR ADOPCION"),
+    ("", "LICENCIA POR MATERNIDAD"),
+)
+
+
+def test_the_two_same_licence_predicates_agree():
+    """`real_cases.same_licence` y `scoring._same_licence` contestan la
+    misma pregunta, y hasta ahora la contestaban con dos cuerpos.
+
+    El docstring del primero afirmaba que `scoring.py` «ya tiene esta
+    misma tolerancia» y al lado la volvía a escribir: la forma exacta del
+    `derived()` duplicado. Ahora delega, y esto lo ata — lo único propio
+    del de `real_cases` es plegar el caso, porque sus expectativas las
+    escribe una persona y el barrido las toma del corpus en mayúsculas.
+    """
+    from evaluation.real_cases import same_licence
+    from evaluation.scoring import _same_licence
+
+    for dicho, esperado in TITULOS:
+        assert same_licence(dicho, esperado) == _same_licence(
+            dicho.strip().upper(), esperado.strip().upper()
+        ), f"{dicho!r} contra {esperado!r}"
+
+
+def test_the_prefix_notion_and_the_parenthesis_notion_differ_in_exactly_one_pair():
+    """Y el tercero **no es la misma pregunta**, con su diferencia medida.
+
+    `_same_licence` acepta que un título sea **prefijo** del otro;
+    `kg.licence_of` saca el paréntesis y compara. Sobre los 69 títulos
+    distintos del Manual difieren en **un** par, y es cruzado de
+    escalafón: `LICENCIA PARA RENDIR EXAMEN` (Docente) contra
+    `… EN ESTABLECIMIENTOS INCORPORADOS, NACIONALES, PROV…` (General).
+
+    Consecuencia: `scoring.verdict` le da `OTHER_ESCALAFON` a esa
+    confusión y `ambiguous_titles` **no** la marca ambigua, así que nunca
+    dispara la repregunta. Cuál de las dos corresponde es una decisión de
+    autor; esto la deja **visible** y fija el número, para que el día que
+    alguien unifique los criterios aparezca un rojo en vez de un cambio
+    silencioso en la repregunta.
+    """
+    import itertools
+    import json
+    from pathlib import Path
+
+    from evaluation.scoring import _same_licence
+    from kg.build import licence_of
+
+    with Path("data/processed/licencias.json").open(encoding="utf-8") as handle:
+        hojas = json.load(handle)
+    titulos = sorted({x["title"] for x in hojas if x.get("title")})
+    assert len(titulos) == 69, f"el corpus cambió: {len(titulos)} títulos"
+    difieren = [
+        (a, b)
+        for a, b in itertools.combinations(titulos, 2)
+        if _same_licence(a, b) != (licence_of(a) == licence_of(b))
+    ]
+    assert len(difieren) == 1, difieren
+    uno, otro = difieren[0]
+    assert uno == "LICENCIA PARA RENDIR EXAMEN"
+    assert otro.startswith("LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS")
+    assert _same_licence(uno, otro), "el prefijo dice que son la misma"
+    assert licence_of(uno) != licence_of(otro), "y el paréntesis dice que no"

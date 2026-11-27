@@ -35,6 +35,8 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
+from evaluation.scoring import _same_licence
+
 #: Los tres desenlaces que un caso puede esperar. Cerrado a propósito: un
 #: `espera` que no esté acá es un error de tipeo en el archivo, y dejarlo
 #: pasar haría que el caso no se chequee y el set parezca más verde.
@@ -126,12 +128,17 @@ def same_licence(dicho: str, esperado: str) -> bool:
 
     El Manual escribe la hoja Docente como la General más un paréntesis
     —`… (Con goce de haberes)`—, así que exigir igualdad exacta mide la
-    maquetación del impreso de 1995 y no el sistema. `scoring.py` ya tiene
-    esta misma tolerancia en `_same_licence`, y este módulo la necesitaba
-    y no la tenía: marcaba como errada una respuesta correcta.
+    maquetación del impreso de 1995 y no el sistema.
+
+    `[!]` **Delega en `scoring._same_licence` en vez de repetirlo.** El
+    docstring anterior decía que `scoring.py` «ya tiene esta misma
+    tolerancia» y al lado la volvía a escribir — que es la forma exacta
+    del `derived()` implementado dos veces, donde arreglar uno dejó el bug
+    en el otro. Lo único propio de acá es plegar el caso, porque estas
+    expectativas las escribe una persona a mano y el barrido las toma del
+    corpus en mayúsculas. `test_contratos` ata los dos.
     """
-    a, b = dicho.strip().upper(), esperado.strip().upper()
-    return a.startswith(b) or b.startswith(a)
+    return _same_licence(dicho.strip().upper(), esperado.strip().upper())
 
 
 def check(case: RealCase, outcome: str, licences: tuple[str, ...], days: str | None) -> str:

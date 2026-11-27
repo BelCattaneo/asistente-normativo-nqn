@@ -138,8 +138,25 @@ def node_of(record: dict) -> str | None:
 
 #: El paréntesis con que el Manual marca la hoja docente de una licencia
 #: que los dos escalafones documentan — `… (Con goce de haberes)`.
-#: `evaluation/scoring.py:107-115` lo tenía medido y nombrado en
-#: `_same_licence` mientras esto comparaba cadenas exactas.
+#: `evaluation/scoring.py` lo tenía medido y nombrado en `_same_licence`
+#: mientras esto comparaba cadenas exactas.
+#:
+#: `[!]` **Y no son la misma pregunta, aunque el comentario lo sugería.**
+#: `_same_licence` acepta que un título sea **prefijo** del otro; esto
+#: saca el paréntesis y compara. Medido sobre los 69 títulos distintos:
+#: los dos criterios difieren en **exactamente un par**, y es cruzado de
+#: escalafón —
+#:
+#:     'LICENCIA PARA RENDIR EXAMEN'                     Docente
+#:     'LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS
+#:      INCORPORADOS, NACIONALES, PROV…'                 General
+#:
+#: donde el prefijo dice «la misma» y el paréntesis dice «distintas».
+#: Consecuencia concreta: `scoring.verdict` le da `OTHER_ESCALAFON` a esa
+#: confusión y `ambiguous_titles` **no** la marca ambigua, así que nunca
+#: dispara la repregunta. Cuál de las dos corresponde es una decisión de
+#: autor y no se toma acá: queda medida y fijada por un test, que es lo
+#: contrario de que se resuelva sola en silencio.
 _SPELLING_RE = re.compile(r"\s*\([^)]*\)\s*$")
 
 
