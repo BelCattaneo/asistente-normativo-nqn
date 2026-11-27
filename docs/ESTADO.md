@@ -3113,6 +3113,86 @@ medición: el barrido habría impreso los números del Normativo solo diciendo q
 `judgement` las separa por `because` —que sólo viene cuando se preguntó— y el encabezado lo dice:
 con el endpoint muerto sale *«juzgó 70, **falló en 30** — esos miden el Normativo solo»*.
 
+### M49 — El 20% del índice no podía ser entrada, y sacarlo es un canje
+
+**Pregunta**: el embudo por forma de pregunta dice dónde se mueren los casos. De los **52 que no
+copian el título**:
+
+```
+35  recuperación: el objetivo no entra ni en el top 20
+ 9  ventana: entra en 20 y no en 5
+ 5  termina bien
+ 3  ficha correcta que la política no emite
+```
+
+**67% muere en recuperación**, así que ni la política ni el Verificador ni la ventana pueden mover
+esos 35. ¿Qué los tapa?
+
+`[m]` **Una segunda copia de tres documentos que ya están parseados.** Medido: la cosecha tiene el
+Estatuto como 240 páginas, el Régimen como 70 y el EPCAPP como 28 — **338 pasajes, el 45% de la
+capa cosechada y el 20% de los 1.701 recuperables**. Ningún hash de texto coincide entre las dos
+copias porque el chunking difiere —artículo contra página—, así que ninguna deduplicación por
+contenido lo cazaría.
+
+Y **ninguno de los 338 puede ser entrada al grafo**: una página cruda no tiene artículo, así que no
+tiene nodo. Verificado sobre los 338: **cero** tienen artículo. Lo único que pueden hacer en una
+ventana es desplazar a uno que sí — que es el cuello que `#101` midió, y en su traza cuatro de los
+cinco pasajes que entraban eran páginas cosechadas.
+
+**El efecto, medido antes y después:**
+
+```
+                        antes   después
+R@20 total               0,59      0,63
+R@20 documento           0,35      0,44
+R@20 nota                0,28      0,33
+R@20 titulo              0,88      0,88    ← no estaba limitado por esto
+fichas correctas (79)      45        47
+fichas equivocadas (79)    32        28
+emite                      50        53
+acierta                    43        44
+errada                      7         9
+precisión                 86%       83%
+casos que terminan bien   43%       44%
+los 8 escritos a mano     4/8       4/8
+```
+
+`[!]` **Es un canje y hay que decirlo así.** La recuperación y la calidad de ficha mejoran sin
+ambigüedad —47 correctas contra 45, 28 equivocadas contra 32— y la precisión del titular **baja 3
+puntos**. Las dos cosas son ciertas.
+
+Lo que resuelve el signo es de dónde salen las 2 emisiones erradas nuevas, y no es de fichas
+peores: en los dos casos la ficha era `FICHA EQUIVOCADA` **antes y después**, y lo que cambió es
+que el Verificador, viendo otros títulos citados, pasó de decir «no contesta» a «contesta». O sea
+que la recuperación mejor le cambió la entrada al juez. Y a n=53 emisiones, **un caso son dos
+puntos de precisión**: el movimiento de 7 a 9 erradas son dos casos, contra 4 puntos de R@20 global
+y 9 de `documento`, que son señales más grandes y más robustas.
+
+`[v]` **Y no se pierde ninguna respuesta.** Los 8 casos escritos a mano siguen en 4 de 8, y los que
+contestan desde la ley suben de 1 a 3. El texto de los tres documentos sigue en el corpus con el
+chunking que §M32 midió como mejor; lo que se saca es la copia peor chunkeada.
+
+**Dos cosas que la implementación corrigió del ticket, las dos por medir:**
+
+`[!]` **Filtrar por `source.document`, como `#114` proponía, saca 656 y no 338.** Las capas
+parseadas llevan **el mismo nombre de archivo** —`epcapp.json` dice `EPCAPP-1.pdf`— así que por
+nombre solo se habría llevado las 194 provisiones del EPCAPP, que son la entrada de todo el
+escalafón general (§M15, §M41). Hacen falta **capa y nombre**: por capa sola se perderían los 406
+pasajes cosechados que son la única copia de su documento.
+
+`[!]` **Y el filtro no va en `load_corpus`.** El brazo B de §M32 busca el **mismo corpus cargado**
+con `keep=lambda r: r["corpus"] in RAW` (`sweep.py:324`), así que sacarlos de la carga cambiaría el
+control del experimento central: el brazo crudo tiene que incluir las copias crudas, porque eso
+*es* un RAG ingenuo sobre los PDF. Va en el `keep` del producto —`serves`, que por eso **ya no
+devuelve `None`**: «sin escalafón» quiere decir sin filtro *de escalafón*, no sin filtro—. Un
+corpus, un caché de vectores, dos consumidores. Verificado: `B`, `C`, `C2` y `C3` salen idénticos.
+
+`[i]` **Y movió un número que el directivo lee.** La copia cosechada del Estatuto es el único
+registro de su nombre de archivo —el parseado se llama `Estatuto-del-Docente-Ley-14473.pdf`— así
+que el sello pasaba a decir «101 documentos» cuando el producto llega a **100**. El contenido no se
+pierde, el nombre sí, y el docstring de `seal_of` prometía que sólo podía **subestimar**. Ahora el
+borde le pasa lo alcanzable y la promesa vuelve a ser cierta.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
