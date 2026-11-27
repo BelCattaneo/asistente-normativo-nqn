@@ -55,10 +55,15 @@ from evaluation.ranking import (  # noqa: E402
 from evaluation.rubric import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import (  # noqa: E402
     COPIES_THE_TITLE,
+    JUDGE_FAILED,
+    JUDGED,
+    NOT_CHECKED,
+    NOTHING_TO_JUDGE,
     VERDICTS,
     answerable,
     by_form,
     columns,
+    judgement,
     verdict,
 )
 from graphs.flow import run  # noqa: E402
@@ -158,7 +163,10 @@ def arm_graph(
     #
     # La **ficha** se arma con `CONSIDERED`, que es el punto de operación que
     # §M19 fijó. Informarla a 20 diría que el sistema emite 32 fichas
-    # equivocadas cuando en su configuración emite 10.
+    # equivocadas cuando en su configuración emite 10. Desde que esto
+    # corre `flow.run`, ese `top` no se escribe acá: lo pone el default de
+    # `flow.normative`, que es el mismo `CONSIDERED`. Queda dicho porque
+    # el comentario se podía leer contra una línea que ya no está.
     # Y la mitad que puntúa corre **el camino del producto** y no
     # `resolve()` solo: `flow.run` es normativo → desambiguación →
     # verificador → política, que es lo que el directivo recibe. Medido,
@@ -172,7 +180,12 @@ def arm_graph(
     asked = Case(asked=case["asked"], escalafon=case.get("escalafon"))
     answer = resolve(asked, graph, hybrid, top=max(CUTS))
     judged = run(asked, graph, hybrid, ask=verifier_on())
-    emitted = judged.answer if judged.answer else resolve(asked, graph, hybrid)
+    # Guarda y no `or resolve(...)`: `flow.normative` fija `state.answer`
+    # en la primera línea del recorrido, así que un `None` acá no es un
+    # caso a cubrir, es que el recorrido cambió — y un fallback silencioso
+    # correría una segunda recuperación midiendo otra cosa.
+    assert judged.answer is not None, "el recorrido no dejó respuesta"
+    emitted = judged.answer
     ranked: list[str] = []
     for found in answer.passages:
         name = node_of(found.record)
@@ -219,11 +232,20 @@ def arm_graph(
         # antes del juez y queda viejo ahí mismo. Leer el de la `Answer`
         # habría hecho todo este cambio para nada: el campo diría
         # «emite» donde el producto se abstiene.
+        #
+        # Y `judged` son **tres estados y no un booleano**, porque
+        # `Checked.answers` vale `None` por tres razones distintas
+        # (`verifier.py:119`, `:133`, `:136`): no había ficha ni entrada,
+        # no había título que juzgar, o se le preguntó y falló. Las dos
+        # primeras son casos legítimos; la tercera es el **instrumento
+        # roto**, y una medición que las cuenta juntas no puede distinguir
+        # «el juez dijo que no hay nada que juzgar» de «ollama no está».
+        # `because` es lo que las separa: sólo viene cuando se preguntó.
         "policy": (
             {
                 "rule": judged.verdict.rule,
                 "emits": judged.verdict.emits,
-                "judged": judged.checked.answers is not None if judged.checked else False,
+                "judged": judgement(judged.checked),
             }
             if judged.verdict
             else None
@@ -424,17 +446,24 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # que es fail-safe para el producto y **silencioso** para una
         # medición — sin esta cuenta, un juez caído imprime los números
         # del Normativo solo diciendo que son los del producto.
-        asked_judge = [r for r in rows if r.get("policy")]
-        got = sum(1 for r in asked_judge if (r["policy"] or {}).get("judged"))
-        if not got:
-            said = "← Normativo solo: el Verificador no juzgó un solo caso"
-        elif got < len(asked_judge):
+        hecho = Counter(
+            (r["policy"] or {}).get("judged") for r in rows if r.get("policy")
+        )
+        juzgo, fallo = hecho[JUDGED], hecho[JUDGE_FAILED]
+        if fallo:
+            # Primero y con nombre propio: es el instrumento roto, y un
+            # número medido con el juez caído no es el mismo número.
             said = (
-                f"← con Verificador, que juzgó {got} de {len(asked_judge)}"
-                " — en el resto no hubo juicio"
+                f"← Verificador: juzgó {juzgo}, **falló en {fallo}** — "
+                "esos miden el Normativo solo"
             )
+        elif not juzgo:
+            said = "← Normativo solo: no se le preguntó al Verificador en ningún caso"
         else:
-            said = f"← con Verificador, que juzgó los {got}"
+            sin = hecho[NOTHING_TO_JUDGE] + hecho[NOT_CHECKED]
+            said = f"← con Verificador, que juzgó {juzgo}" + (
+                f" · {sin} sin título que juzgar" if sin else ""
+            )
         lines.append(
             f"    {'emite · por forma':24} {'n':>3} {'emite':>6} {'acierta':>8}"
             f" {'errada':>7} {'precisión':>10} {'aciertos/n':>11}   {said}"

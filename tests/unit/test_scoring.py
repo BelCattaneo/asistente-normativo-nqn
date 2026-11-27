@@ -6,6 +6,7 @@ a precision the system does not have, and the error survives every later
 measurement that trusts the number.
 """
 
+from agents.verifier import Checked
 from answer import Answer
 from evaluation.scoring import (
     ANSWERED_ANYWAY,
@@ -16,8 +17,12 @@ from evaluation.scoring import (
     FROM_LAW,
     HIT,
     INVENTED,
+    JUDGE_FAILED,
+    JUDGED,
     NO_ENTRY,
     NO_SHEET,
+    NOT_CHECKED,
+    NOTHING_TO_JUDGE,
     OTHER_ESCALAFON,
     OTHER_PROVISION,
     UNSCORABLE,
@@ -25,6 +30,7 @@ from evaluation.scoring import (
     by_form,
     columns,
     escalafon_of,
+    judgement,
     sheets_of,
     verdict,
     verdict_asking,
@@ -405,3 +411,44 @@ def test_with_one_form_there_is_no_realistic_row_to_draw():
     más."""
     etiquetas = [t.label for t in by_form([_row("titulo", emits=True)])]
     assert etiquetas == ["titulo", "TOTAL"]
+
+
+# ----- qué hizo el Verificador: tres estados, no dos -------------------
+
+
+def test_a_judge_that_failed_is_not_a_case_with_nothing_to_judge():
+    """La distinción que protege la medición entera.
+
+    `Checked.answers` vale `None` por tres razones y sólo una es un
+    problema: sin ficha ni entrada, sin título que juzgar, o se preguntó
+    y falló. Contarlas juntas deja una corrida con ollama caído
+    imprimiendo los números del Normativo solo como si fueran los del
+    producto, y nadie lo puede ver leyendo la corrida. Es la regla 6:
+    qué vería si el instrumento estuviera roto.
+
+    Lo que las separa es `because`: `judges` sólo lo escribe cuando se le
+    preguntó y algo salió mal, y `check` lo deja en `None` cuando no
+    llegó a preguntar.
+    """
+    assert judgement(Checked(complete=True, missing_conditions=(), answers=True)) == JUDGED
+    assert judgement(Checked(complete=True, missing_conditions=(), answers=False)) == JUDGED
+    assert judgement(
+        Checked(
+            complete=True,
+            missing_conditions=(),
+            because="el verificador no respondió: URLError",
+        )
+    ) == JUDGE_FAILED
+    assert judgement(Checked(complete=True, missing_conditions=())) == NOTHING_TO_JUDGE
+    assert judgement(None) == NOT_CHECKED
+
+
+def test_a_judge_that_said_no_is_a_judgement_and_not_a_failure():
+    """`answers=False` es el juez trabajando: dijo que la ficha no
+    contesta. Tratarlo como falla contaría como instrumento roto justo
+    los casos donde el Verificador hace lo que vino a hacer — y §M42
+    midió que son 27 de 34."""
+    dijo_no = Checked(
+        complete=True, missing_conditions=(), answers=False, because="habla de otra licencia"
+    )
+    assert judgement(dijo_no) == JUDGED, "tiene motivo, pero también tiene veredicto"

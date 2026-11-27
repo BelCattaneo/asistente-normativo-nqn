@@ -301,6 +301,37 @@ def verdict_asking(answer: Answer, datum: str) -> str:
     return ASKED if datum in answer.verdict.evidence.decisive_gaps else ASKED_WRONG
 
 
+#: Qué hizo el Verificador en un caso. **Tres y no dos**, porque
+#: `Checked.answers` vale `None` por tres razones distintas y sólo una es
+#: un problema: no había ficha ni entrada (`verifier.py:119`), no había
+#: título que juzgar (`:133`), o se le preguntó y falló (`:136`, que
+#: devuelve `None` cuando ollama no está).
+#:
+#: Las dos primeras son casos legítimos del set. La tercera es el
+#: **instrumento roto**, y una medición que las cuenta juntas no puede
+#: distinguir «no había nada que juzgar» de «el juez no estaba» — que es
+#: la regla 6 del método: qué vería si el instrumento estuviera roto.
+JUDGED = "juzgó"
+JUDGE_FAILED = "falló"
+NOTHING_TO_JUDGE = "nada que juzgar"
+NOT_CHECKED = "sin chequeo"
+
+
+def judgement(checked: object | None) -> str:
+    """Cuál de los tres estados, leído de lo que el Verificador devolvió.
+
+    `because` es lo que separa el instrumento roto de los otros dos:
+    `judges` sólo lo escribe cuando se le preguntó y algo salió mal
+    —modelo caído, formato inesperado, o dos veredictos en una
+    respuesta—, y `check` lo deja en `None` cuando no llegó a preguntar.
+    """
+    if checked is None:
+        return NOT_CHECKED
+    if checked.answers is not None:
+        return JUDGED
+    return JUDGE_FAILED if checked.because else NOTHING_TO_JUDGE
+
+
 #: La forma de pregunta que **copia el título de la hoja**, y por eso no
 #: puede promediarse con las otras dos: §M25 midió que el acierto va del
 #: **33%** cuando la pregunta no comparte una palabra con la hoja al
