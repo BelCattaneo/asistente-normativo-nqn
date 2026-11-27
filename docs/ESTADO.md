@@ -2855,6 +2855,66 @@ resolver es #118.
 contiene». Una aserción sobre lo que la oración **no** puede afirmar, porque el defecto no era cómo
 estaba escrita sino cuánto estaba afirmando.
 
+### M46 — Un espacio del lado equivocado del punto borra una norma sin dejar rastro
+
+**Pregunta**: `Decreto 1853/58` aparece en la columna `REGLAMENTACION VIGENTE` de 23 hojas y el
+grafo registraba 22 aristas. ¿Qué pasa con la que falta?
+
+`[m]` **Las tres notaciones de `1853` que trae el Manual, contadas:**
+
+```
+21 hojas  «Decreto 1853/58»    → Decreto 1853/58
+ 1 hoja   «Decreto . 1853/58»  → NADA            ← maternidad, tomo II pág 58
+ 1 hoja   «Decreto 1853/53»    → otra norma      ← el 8 leído como 3, tomo II pág 72
+```
+
+La del medio no se degradaba: **se caía entera**. `NORM_RE` admitía el punto *pegado* a la palabra
+y después espacios, y el escaneo escribió el espacio **antes** del punto — así que `\s*` se comía
+el espacio, `[°º*?o]?` no tomaba el punto y el grupo del número tenía que arrancar en `.` y
+fallaba. La columna entera era
+`'EPCAPP Ley 1974 Decreto . 1853/58 Art. 73 y 74 Ley 1159 Art. 42 |'` y `read()` devolvía
+`['Ley 1974', 'Ley 1159']`: tres normas nombradas, dos leídas.
+
+**Por qué nada lo reportaba.** `_unreadable` mira las hojas sin norma y las hojas cuya norma **que
+rige** no está. Y ahí la que rige es la `Ley 1974` —rango 3 contra el 2 del decreto,
+`norms.py:35`—, así que la hoja pasaba los dos chequeos con una mención menos. Es la pérdida
+silenciosa en su forma más cara: el dato se leyó, se descartó y nadie contó el descarte.
+
+**El arreglo, y su medición antes de hacerlo.** Tolerar el espacio es una línea —`\b\s*\.?,?\s*`—
+y lo que había que medir no es si funciona sino **qué más agarra**. Sobre las cuatro fuentes del
+corpus —licencias, régimen, las 744 páginas cosechadas y los 194 registros del EPCAPP, o sea toda
+la prosa corrida que hay—: **+1 mención y −0**. Cero falsos positivos. Y en el grafo:
+
+```
+aristas al Decreto 1853/58    21 → 22        (contando los dos nodos de 1853, 22 → 23)
+nodos                        602 → 602       no hay norma nueva, ya existía
+aristas totales              437 → 438       exactamente una
+ruled_by de la hoja          Ley 1974 → Ley 1974     ninguna respuesta se mueve
+```
+
+Que el `ruled_by` no se mueva es parte del resultado y no un detalle: el arreglo devuelve una
+mención que faltaba **sin** cambiar qué norma rige ninguna hoja, así que no hay respuesta que
+re-medir.
+
+`[v]` **Y el gemelo del OCR se reporta, no se fusiona.** `Decreto 1853/53` es un decreto de 1953
+que no existe, con su hoja apuntándole. Fusionarlo en `/58` afirmaría que son la misma norma, y
+desde acá **un año leído mal y una modificatoria real del mismo número se ven igual** — es §M45 un
+nivel más abajo, y la salida honesta es cargar la duda, no resolverla por construcción. Así que
+`_ocr_twins` la hace ruidosa en cada build, con los conteos que distinguen un caso del otro:
+
+```
+/!\ SAME NUMBER — norm: decreto 1853 is 2 nodes, one year apart or one digit misread
+    — Decreto 1853/58 (22 sheets) against Decreto 1853/53 (1 sheet)
+/!\ NUMBER TOO LONG — norm: «Decreto 1429173» carries 7 digits and 1 sheet names it,
+    so the year may have been read into the number
+```
+
+22 contra 1 es un escaneo y no una reforma. El segundo chequeo existe porque la forma
+`Decreto 1429173` —`1429/73` con la barra comida— deja **ciego** al primero: el año se metió dentro
+del número, así que no hay por qué agrupar. Cinco dígitos y no cuatro, porque `Ley 14473` es una
+ley nacional de verdad. Medido: cada chequeo caza exactamente su fantasma y ningún otro de los 39
+nodos.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
