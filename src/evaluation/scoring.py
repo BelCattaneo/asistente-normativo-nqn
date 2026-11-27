@@ -299,3 +299,83 @@ def verdict_asking(answer: Answer, datum: str) -> str:
     if answer.verdict.outcome is not Outcome.ASK:
         return DID_NOT_ASK
     return ASKED if datum in answer.verdict.evidence.decisive_gaps else ASKED_WRONG
+
+
+#: La forma de pregunta que **copia el título de la hoja**, y por eso no
+#: puede promediarse con las otras dos: §M25 midió que el acierto va del
+#: **33%** cuando la pregunta no comparte una palabra con la hoja al
+#: **89%** cuando copia más de la mitad, y §M40 midió que una pregunta
+#: que copia el título mide otra cosa. Declarada acá y no en el script
+#: porque es lo que decide a qué población corresponde cada número.
+COPIES_THE_TITLE = "titulo"
+
+
+@dataclass(frozen=True)
+class Tally:
+    """Qué hizo una población de casos, condicionado a lo que se emite.
+
+    **Condicionado, porque «precisión» sólo puede contar lo que el
+    sistema afirma**: una ficha equivocada que la política frenó no es un
+    error que alguien vaya a leer. Es el mismo argumento que `columns` ya
+    aplicaba un nivel más abajo —doce columnas exactas *de otra
+    licencia* no significan nada— una población más arriba.
+
+    `emitted` sale de la decisión de la política y no del veredicto de la
+    ficha: son dos cosas distintas y confundirlas es cómo se escribió un
+    titular que no describía a ninguna forma de pregunta.
+    """
+
+    label: str
+    cases: int
+    emitted: int
+    right: int
+
+    @property
+    def wrong(self) -> int:
+        return self.emitted - self.right
+
+    @property
+    def precision(self) -> float | None:
+        """`None` y no 0 cuando no se emitió nada: no es precisión cero,
+        es que la pregunta no se puede hacer."""
+        return self.right / self.emitted if self.emitted else None
+
+    @property
+    def solved(self) -> float:
+        """De los casos, los que salieron bien. **No se llama
+        «cobertura»**: esa palabra ya nombra Context Recall, y la misma
+        palabra para dos números es cómo se escribió el titular."""
+        return self.right / self.cases if self.cases else 0.0
+
+
+def by_form(rows: list[dict], *, right: str = HIT) -> list[Tally]:
+    """Una fila por forma de pregunta, más el total y las realistas.
+
+    Las tres poblaciones que un informe necesita a la vez: cada forma por
+    separado, el promedio —que es el que no describe a ninguna— y las que
+    **no copian el título**, que es la pregunta que alguien que lea el
+    set hace primero.
+
+    Toma `rows` tal como las escribe el barrido, así que lo que decide
+    qué población es cuál vive acá y con tests, y el script sólo tabula.
+    """
+    def tally(label: str, group: list[dict]) -> Tally:
+        emitted = [r for r in group if (r.get("policy") or {}).get("emits")]
+        return Tally(
+            label=label,
+            cases=len(group),
+            emitted=len(emitted),
+            right=sum(1 for r in emitted if r.get("ficha") == right),
+        )
+
+    forms = sorted({r["form"] for r in rows})
+    found = [tally(form, [r for r in rows if r["form"] == form]) for form in forms]
+    found.append(tally("TOTAL", rows))
+    if COPIES_THE_TITLE in forms and len(forms) > 1:
+        found.append(
+            tally(
+                "sin copiar el título",
+                [r for r in rows if r["form"] != COPIES_THE_TITLE],
+            )
+        )
+    return found

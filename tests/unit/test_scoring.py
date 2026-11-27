@@ -22,6 +22,7 @@ from evaluation.scoring import (
     OTHER_PROVISION,
     UNSCORABLE,
     WRONG,
+    by_form,
     columns,
     escalafon_of,
     sheets_of,
@@ -334,3 +335,73 @@ def test_every_outcome_of_the_policy_maps_to_a_verdict():
     vistos = {verdict_asking(resolved(o, gaps=("escalafon",)), "escalafon") for o in Outcome}
     assert vistos <= set(ASK_VERDICTS)
     assert len(vistos) == len(list(Outcome)), f"dos desenlaces dan el mismo veredicto: {vistos}"
+
+
+# ----- por forma de pregunta, condicionado a lo que se emite -----------
+
+
+def _row(form: str, *, emits: bool, ficha: str = HIT) -> dict:
+    return {"form": form, "ficha": ficha, "policy": {"rule": "x", "emits": emits}}
+
+
+def test_precision_counts_only_what_the_policy_emits():
+    """Una ficha equivocada que la política frenó no es un error que
+    alguien vaya a leer, así que no cuenta contra la precisión. Es el
+    mismo argumento que `columns` aplica un nivel más abajo."""
+    rows = [
+        _row("titulo", emits=True),
+        _row("titulo", emits=True, ficha=WRONG),
+        _row("titulo", emits=False, ficha=WRONG),
+    ]
+    solo = next(t for t in by_form(rows) if t.label == "titulo")
+    assert (solo.cases, solo.emitted, solo.right, solo.wrong) == (3, 2, 1, 1)
+    assert solo.precision == 0.5, "la frenada no cuenta"
+    assert solo.solved == 1 / 3, "y los casos siguen siendo tres"
+
+
+def test_the_realistic_forms_get_their_own_row():
+    """La pregunta que alguien que lea el set hace primero: ¿y si la
+    pregunta no copia el título? Sin esta fila hay que calcularla a
+    mano, que es cómo el titular del informe quedó sin población."""
+    rows = [
+        _row("titulo", emits=True),
+        _row("titulo", emits=True),
+        _row("nota", emits=True, ficha=WRONG),
+        _row("documento", emits=True),
+    ]
+    found = {t.label: t for t in by_form(rows)}
+    assert found["titulo"].precision == 1.0
+    assert found["TOTAL"].precision == 0.75
+    assert found["sin copiar el título"].cases == 2
+    assert found["sin copiar el título"].precision == 0.5
+
+
+def test_the_total_is_the_sum_of_the_forms():
+    """Conservación: si la suma de las formas no da el total, una fila
+    se está contando dos veces o ninguna."""
+    rows = [
+        _row("titulo", emits=True), _row("titulo", emits=False, ficha=WRONG),
+        _row("nota", emits=True, ficha=WRONG), _row("documento", emits=True),
+    ]
+    found = {t.label: t for t in by_form(rows)}
+    formas = [t for t in by_form(rows) if t.label in {"titulo", "nota", "documento"}]
+    assert sum(t.cases for t in formas) == found["TOTAL"].cases
+    assert sum(t.emitted for t in formas) == found["TOTAL"].emitted
+    assert sum(t.right for t in formas) == found["TOTAL"].right
+
+
+def test_a_population_that_emits_nothing_has_no_precision():
+    """`None` y no cero: no es que la precisión sea mala, es que la
+    pregunta no se puede hacer. Un cero ahí promedia hacia abajo un
+    número que no existe."""
+    solo = next(t for t in by_form([_row("nota", emits=False)]) if t.label == "nota")
+    assert solo.precision is None
+    assert solo.solved == 0.0
+
+
+def test_with_one_form_there_is_no_realistic_row_to_draw():
+    """Si el set trae una sola forma, «sin copiar el título» sería la
+    misma fila con otro nombre, y repetirla se lee como una medición
+    más."""
+    etiquetas = [t.label for t in by_form([_row("titulo", emits=True)])]
+    assert etiquetas == ["titulo", "TOTAL"]

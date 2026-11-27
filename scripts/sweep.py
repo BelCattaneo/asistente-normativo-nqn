@@ -53,7 +53,14 @@ from evaluation.ranking import (  # noqa: E402
     text_of,
 )
 from evaluation.rubric import corpus_texts, parts_of, rubric  # noqa: E402
-from evaluation.scoring import VERDICTS, answerable, columns, verdict  # noqa: E402
+from evaluation.scoring import (  # noqa: E402
+    COPIES_THE_TITLE,
+    VERDICTS,
+    answerable,
+    by_form,
+    columns,
+    verdict,
+)
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from kg.query import closure  # noqa: E402
@@ -185,6 +192,19 @@ def arm_graph(
         },
         "answerable": answerable(graph, case["expects"]["provision"], case["expects"]["sheet"]),
         "by_elimination": emitted.by_elimination,
+        # **La decisión de la política, por caso.** Estaba acá y no se
+        # guardaba, y por eso el titular del informe —«52 aciertos, 8
+        # fichas equivocadas, 87%»— había que calcularlo a mano: el
+        # `ficha` de arriba es el veredicto de la **ficha**, que existe
+        # igual cuando la política decide no emitirla. Sin este campo,
+        # «precisión» no se podía condicionar a lo que el sistema
+        # realmente afirma, que es lo único que se le puede contar como
+        # acierto o error.
+        "policy": (
+            {"rule": emitted.verdict.rule, "emits": emitted.verdict.emits}
+            if emitted.verdict
+            else None
+        ),
         # Las cuatro métricas de la rúbrica, por caso, para que `rubric`
         # las pliegue. Van desde `emitted` y no desde `answer`: el punto
         # de operación es `CONSIDERED`, y con `max(CUTS)` el sistema arma
@@ -339,6 +359,70 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             lines.append(
                 f"    ficha · {kind} ({len(group)}): "
                 + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
+            )
+    if any(r.get("policy") for r in rows):
+        # **Por forma de pregunta, y condicionado a lo que la política
+        # emite.** Las dos mitades son necesarias y por separado no
+        # alcanzan.
+        #
+        # Condicionado, porque «precisión» sólo puede contar lo que el
+        # sistema **afirma**: una ficha equivocada que la política frenó
+        # no es un error que nadie vaya a leer. Es el mismo argumento que
+        # el bloque de columnas de abajo ya aplicaba un nivel más abajo.
+        #
+        # Y por forma, porque §M25 midió que el acierto va del **33%**
+        # cuando la pregunta no comparte una palabra con la hoja al
+        # **89%** cuando copia más de la mitad. La forma `titulo` copia
+        # el título, así que promediar las tres da un número que no
+        # describe a ninguna — y el titular del informe salía de ese
+        # promedio. La última fila es la que contesta la pregunta que un
+        # jurado hace primero: ¿y si la pregunta no copia el título?
+        #
+        # **Y esto mide el Normativo solo, sin Verificador**, que es lo
+        # que este script corre: `resolve()` no lo invoca, el flujo con
+        # el juez vive en `graphs.flow.run(ask=…)` y lo corre
+        # `casos_reales.py`. La diferencia no es de detalle: §M42 midió
+        # que el Verificador **caza 27 de 34 fichas equivocadas**, así
+        # que la precisión de acá es un piso y no el número del producto.
+        # Decirlo en el encabezado es la misma lección del ticket un
+        # nivel más arriba — un número sin su población no describe nada.
+        #
+        # La columna de la derecha **no** se llama «cobertura» a
+        # propósito: esa palabra ya nombra Context Recall (372/599
+        # columnas) y la fracción de casos contestados, y la misma
+        # palabra para dos números es cómo se escribió el titular que
+        # este bloque viene a arreglar.
+        lines.append(
+            f"    {'emite · por forma':24} {'n':>3} {'emite':>6} {'acierta':>8}"
+            f" {'errada':>7} {'precisión':>10} {'aciertos/n':>11}"
+            "   ← Normativo solo, sin Verificador"
+        )
+        for t in by_form(rows):
+            precision = "—" if t.precision is None else f"{t.precision:.0%}"
+            lines.append(
+                f"      {t.label:22} {t.cases:>3} {t.emitted:>6} {t.right:>8}"
+                f" {t.wrong:>7} {precision:>10} {t.solved:>10.0%}"
+            )
+        # Y las cuatro de la lámina 44 con el mismo corte, porque al menos
+        # Context Recall se calcula «de las fichas que aciertan» y esa
+        # población está dominada por una forma.
+        lines.append(
+            f"    {'rúbrica · por forma':24} {'recall':>7} {'citación':>9}"
+            f" {'abstención':>11} {'contrato':>9}"
+        )
+        forms = sorted({r["form"] for r in rows})
+        for label, group in (
+            *((form, [r for r in rows if r["form"] == form]) for form in forms),
+            ("TOTAL", rows),
+            ("sin copiar el título",
+             [r for r in rows if r["form"] != COPIES_THE_TITLE]),
+        ):
+            if not group or not any("rubric" in r for r in group):
+                continue
+            four = rubric(group)
+            lines.append(
+                f"      {label:22} {four.coverage.rate:>6.0%} {four.cited.rate:>9.0%}"
+                f" {four.abstained.rate:>11.0%} {four.contract.rate:>9.0%}"
             )
     if any("columns" in r for r in rows):
         # Condicionado al veredicto: una ficha de la licencia equivocada
