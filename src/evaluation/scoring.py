@@ -278,6 +278,26 @@ DID_NOT_ASK = "no pregunta — se abstiene"
 ASK_VERDICTS = (ASKED, ASKED_WRONG, ANSWERED_ANYWAY, DID_NOT_ASK, NO_ENTRY)
 
 
+def asked_for(verdict: object | None, entry: str | None, datum: str) -> str:
+    """Si se pidió ese dato, leído del veredicto y no de una `Answer`.
+
+    El cuerpo que `verdict_asking` tenía, extraído para que el barrido
+    pueda puntuar **el veredicto del producto**: `flow.policy` recalcula
+    el veredicto con lo que el Verificador dijo y lo deja en
+    `state.verdict`, y **no** actualiza el de la `Answer`, que queda
+    viejo ahí mismo. Puntuar por el de la `Answer` mediría la decisión
+    anterior al juez, que es el defecto que `#82` le encontró al barrido
+    un nivel más arriba.
+    """
+    if verdict is None or entry is None:
+        return NO_ENTRY
+    if verdict.outcome is Outcome.EMIT:
+        return ANSWERED_ANYWAY
+    if verdict.outcome is not Outcome.ASK:
+        return DID_NOT_ASK
+    return ASKED if datum in verdict.evidence.decisive_gaps else ASKED_WRONG
+
+
 def verdict_asking(answer: Answer, datum: str) -> str:
     """Si el sistema pidió el dato que el caso esperaba que pidiera.
 
@@ -292,13 +312,7 @@ def verdict_asking(answer: Answer, datum: str) -> str:
     caían ahí. Emitir es peligroso —la ficha sale de una de las dos
     licencias, elegida sola— y abstenerse es solo inútil.
     """
-    if answer.verdict is None or answer.entry is None:
-        return NO_ENTRY
-    if answer.verdict.outcome is Outcome.EMIT:
-        return ANSWERED_ANYWAY
-    if answer.verdict.outcome is not Outcome.ASK:
-        return DID_NOT_ASK
-    return ASKED if datum in answer.verdict.evidence.decisive_gaps else ASKED_WRONG
+    return asked_for(answer.verdict, answer.entry, datum)
 
 
 #: Qué hizo el Verificador en un caso. **Tres y no dos**, porque

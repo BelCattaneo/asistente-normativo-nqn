@@ -54,13 +54,16 @@ from evaluation.ranking import (  # noqa: E402
 )
 from evaluation.rubric import corpus_texts, parts_of, rubric  # noqa: E402
 from evaluation.scoring import (  # noqa: E402
+    ASK_VERDICTS,
     COPIES_THE_TITLE,
+    HIT,
     JUDGE_FAILED,
     JUDGED,
     NOT_CHECKED,
     NOTHING_TO_JUDGE,
     VERDICTS,
     answerable,
+    asked_for,
     by_form,
     columns,
     judgement,
@@ -144,6 +147,34 @@ def arm_nodes(
         if name and name in graph.nodes and name not in ranked:
             ranked.append(name)
     return {"ranked": ranked[: max(CUTS)]}
+
+
+def _turn_played(
+    case: dict, graph: Graph, hybrid: Hybrid, judged: object
+) -> dict:
+    """Si pidió el dato, y si con el dato dicho contesta lo correcto.
+
+    Dos campos y no uno porque son dos fallas distintas: pedir el dato
+    equivocado y, habiéndolo pedido bien, contestar mal después. Un solo
+    número las taparía, y el plan de la épica ④ promete las dos.
+
+    El dato se pasa como lo pasaría el borde —un `Case` nuevo con el
+    escalafón puesto— y no inyectando en el estado: es el mismo camino
+    que `interfaces.api` recorre cuando el directivo clickea el botón.
+    """
+    turn = case["turns"][0]
+    asking = asked_for(judged.verdict, judged.answer.entry if judged.answer else None,
+                       turn["datum"])
+    said = Case(asked=case["asked"], escalafon=turn["answer"])
+    after = run(said, graph, hybrid, ask=verifier_on())
+    return {
+        "asking": asking,
+        "after": {
+            "ficha": verdict(graph, after.answer, case["expects"]["title"]),
+            "rule": after.verdict.rule if after.verdict else None,
+            "emits": bool(after.verdict and after.verdict.emits),
+        },
+    }
 
 
 def arm_graph(
@@ -256,6 +287,15 @@ def arm_graph(
         # 96 fichas en vez de 77 y tres de los cuatro titulares cambian.
         "rubric": parts_of(graph, emitted, texts, case["expects"]),
         "notes": list(emitted.notes),
+        # **El turno que el set declara, jugado.** Los 21 casos de
+        # conversación traen `{"expects": "pedir_dato", "datum":
+        # "escalafon", "answer": "General"}` y el barrido los puntuaba
+        # por una ficha resuelta con `escalafon=None`: medía bien una
+        # pregunta que el caso nunca hizo (`#82`). Son dos cosas y las
+        # dos se pueden puntuar — si pidió el dato, y si con el dato
+        # dicho contesta lo correcto— y hasta hoy ninguna se medía:
+        # `verdict_asking` existía con 6 tests y **cero llamadores**.
+        **(_turn_played(case, graph, hybrid, judged) if case.get("turns") else {}),
     }
 
 
@@ -392,19 +432,38 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # puntuarlo por su respuesta es puntuar otra cosa — mide bien una
         # pregunta que el caso nunca hizo. Hasta que la épica ④ pueda
         # preguntar, se corren igual y se reportan separadas.
-        for kind, group in (
-            ("pregunta suelta", [r for r in rows if not r["conversation"]]),
-            ("conversación — espera pedir_dato", [r for r in rows if r["conversation"]]),
-        ):
-            if not group:
-                continue
-            tally = Counter(r["ficha"] for r in group if "ficha" in r)
-            # En el orden de `VERDICTS` y no alfabético: `acierta` y las dos
-            # formas de equivocarse van primero porque son lo que se lee.
+        suelta = [r for r in rows if not r["conversation"]]
+        charla = [r for r in rows if r["conversation"]]
+        tally = Counter(r["ficha"] for r in suelta if "ficha" in r)
+        # En el orden de `VERDICTS` y no alfabético: `acierta` y las dos
+        # formas de equivocarse van primero porque son lo que se lee.
+        lines.append(
+            f"    ficha · pregunta suelta ({len(suelta)}): "
+            + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
+        )
+        if charla:
+            # **Los de conversación se puntúan por lo que prueban.** La
+            # versión anterior los listaba por veredicto de ficha al lado
+            # de los sueltos, y eso es puntuar una pregunta que el caso
+            # nunca hizo: un caso que espera `pedir_dato` prueba **si el
+            # sistema pregunta**, y la ficha que se muestre al lado no lo
+            # cambia. Ahora se juega el turno declarado, así que se
+            # reportan las dos mitades: si pidió el dato, y si con el
+            # dato dicho contesta lo correcto.
+            pedir = Counter(r.get("asking") for r in charla if r.get("asking"))
             lines.append(
-                f"    ficha · {kind} ({len(group)}): "
-                + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
+                f"    pregunta · conversación ({len(charla)}): "
+                + " · ".join(f"{v} {pedir[v]}" for v in ASK_VERDICTS if pedir[v])
             )
+            jugados = [r["after"] for r in charla if r.get("after")]
+            if jugados:
+                emite = [a for a in jugados if a["emits"]]
+                bien = sum(1 for a in emite if a["ficha"] == HIT)
+                lines.append(
+                    f"    y con el dato dicho ({len(jugados)}): emite {len(emite)} · "
+                    f"acierta {bien} · errada {len(emite) - bien}"
+                    + (f" · precisión {bien / len(emite):.0%}" if emite else "")
+                )
     if any(r.get("policy") for r in rows):
         # **Por forma de pregunta, y condicionado a lo que la política
         # emite.** Las dos mitades son necesarias y por separado no

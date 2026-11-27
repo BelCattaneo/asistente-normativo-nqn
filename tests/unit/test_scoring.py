@@ -27,6 +27,7 @@ from evaluation.scoring import (
     OTHER_PROVISION,
     UNSCORABLE,
     WRONG,
+    asked_for,
     by_form,
     columns,
     escalafon_of,
@@ -452,3 +453,35 @@ def test_a_judge_that_said_no_is_a_judgement_and_not_a_failure():
         complete=True, missing_conditions=(), answers=False, because="habla de otra licencia"
     )
     assert judgement(dijo_no) == JUDGED, "tiene motivo, pero también tiene veredicto"
+
+
+def test_the_ask_is_scored_from_the_verdict_it_is_given_and_not_the_answer_s():
+    """El seam que el barrido necesita, y por qué existe.
+
+    `flow.policy` recalcula el veredicto con lo que el Verificador dijo y
+    lo deja en `state.verdict`; **no** actualiza el de la `Answer`, que
+    queda viejo en el mismo objeto. Así que hay dos veredictos y el que
+    el directivo recibe es el del estado.
+
+    Acá la `Answer` dice `EMIT` y el veredicto que se pasa dice `ASK`: si
+    `asked_for` leyera la `Answer`, puntuaría «contesta sin preguntar»
+    sobre un caso donde el producto preguntó. Es el defecto de `#82` un
+    nivel más abajo, y el barrido lo tendría si usara `verdict_asking`.
+    """
+    from policies.gate import Outcome
+
+    vieja = resolved(Outcome.EMIT)
+    assert verdict_asking(vieja, "escalafon") == ANSWERED_ANYWAY, "lo que dice la Answer"
+
+    final = decided(Outcome.ASK, gaps=("escalafon",))
+    assert asked_for(final, vieja.entry, "escalafon") == ASKED, "y lo que dice el producto"
+
+
+def test_without_an_entry_no_verdict_can_be_scored_as_asking():
+    """La guarda va antes que el veredicto: sin entrada al grafo no hubo
+    pregunta que juzgar, y el veredicto que venga no la inventa."""
+    from policies.gate import Outcome
+
+    final = decided(Outcome.ASK, gaps=("escalafon",))
+    assert asked_for(final, None, "escalafon") == NO_ENTRY
+    assert asked_for(None, "provision:A:1:-", "escalafon") == NO_ENTRY
