@@ -3117,14 +3117,16 @@ con el endpoint muerto sale *«juzgó 70, **falló en 30** — esos miden el Nor
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
 
-`[!]` **Ese conteo quedó corrido el mismo día y hay que leerlo con esto al lado.** Al 26 de
-noviembre son **60 cerrados y 64 abiertos**, y la cuenta se explica por fecha de apertura: los
+`[!]` **Ese conteo quedó corrido el mismo día y hay que leerlo con esto al lado.** Al 27 de
+noviembre son **64 cerrados y 61 abiertos**, y la cuenta se explica por fecha de apertura: los
 **14** de arriba son el backlog del 14 de noviembre, y **50 los abrió la revisión de código del
 25**. O sea que el número no se movió porque el trabajo se atrasara, sino porque leer el código
-encontró 50 cosas — 33 con etiqueta `bug` y **12 de `riesgo-alto`**.
+encontró 50 cosas — y de ésas, las que se cerraron desde entonces son las que estas mediciones
+documentan: `#74` (§M44), `#85`, `#83`, `#123` (§M46), `#119` en su mitad medible (§M47), y `#125`
+con `#82` (§M48).
 
 ```
-abiertos por épica   ① 6 · ② 3 · ③ 7 · ④ 6 · ⑤ 4 · ⑥ 18 · ⑦ 13 · ⑧ 5 · sin épica 2
+abiertos por épica   ① 6 · ② 2 · ③ 7 · ④ 6 · ⑤ 3 · ⑥ 17 · ⑦ 13 · ⑧ 5 · sin épica 2
 ```
 
 **Y «las épicas ①–⑤ quedan cerradas» sigue siendo cierto, pero de otra cosa.** Lo que cerró es su

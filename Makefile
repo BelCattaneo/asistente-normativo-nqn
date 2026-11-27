@@ -94,7 +94,16 @@ measure-answer: build-graph  ## Mide el pipeline entero, de la pregunta a la fic
 
 # Corre el set entero por los brazos que existen. Es el arnés de la épica ⑤:
 # los números del informe salen de acá y no de los andamios de §M11 a §M17.
-sweep: build-eval-set  ## Corre el set de 100 casos y saca las métricas (§M18, §M31)
+#
+# **El brazo D pide ollama**, porque desde `#125` corre el camino del
+# producto —normativo, desambiguación, Verificador y política— y no
+# `resolve()` solo: un barrido sin el juez informaba un piso llamándolo
+# precisión (§M47, §M48). Son ~115 llamadas a `gemma2:9b` a 1,2 s, así que
+# el brazo pasa de 51 s a **3:50** y los cinco de 2:39 a ~6 min. Sin
+# ollama, `VERIFIER=0 make sweep` mide el Normativo solo **y lo declara en
+# el encabezado**, que es la diferencia entre medir otra cosa y medir otra
+# cosa sin saberlo.
+sweep: build-eval-set  ## Los 100 casos y las métricas (§M18, §M31, §M48) · el brazo D pide ollama
 	PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py
 
 verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
@@ -102,6 +111,15 @@ verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salg
 	@# mete por su cuenta: el orden de un conjunto de strings entre
 	@# procesos. Los tests de `test_determinismo.py` verifican que la ruta
 	@# de ranking no dependa de eso; esto lo verifica de punta a punta.
+	@#
+	@# Sobre `C3` y no sobre `D` **a propósito**: desde `#125` el brazo D
+	@# tiene el modelo en el recorrido, así que su determinismo ya no es
+	@# una propiedad de este código. `TEMPERATURE = 0.0`
+	@# (`agents/verifier.py:47`) lo vuelve estable en la práctica —dos
+	@# corridas seguidas dieron los mismos 86%, 12/2/7 y 8 de 11— pero eso
+	@# es una propiedad del modelo y no algo que este target pueda exigir.
+	@# `C3` no llama al juez, así que acá se sigue verificando lo que este
+	@# repo controla.
 	@PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py C3-parseadas >/dev/null
 	@cp data/evaluation/runs/C3-parseadas.jsonl /tmp/determinismo-1.jsonl
 	@PYTHONPATH=src PYTHONHASHSEED=0 uv run python scripts/sweep.py C3-parseadas >/dev/null

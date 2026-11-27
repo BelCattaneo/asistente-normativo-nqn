@@ -18,7 +18,23 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 | 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
 | 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, corridas por `scripts/sweep.py` sobre 100 casos | ✅ con **dos resultados negativos declarados** |
 
-**Lo que el sistema contesta hoy, sobre los 100 casos**: **52 fichas correctas, 8 de la licencia equivocada** —87% de precisión sobre lo que emite—, 25 que encuentran la norma y no tienen hoja, y 15 sin entrada en el grafo, que se derivan. El punto de operación que lo produce está decidido y escrito: reordenador prendido y **decidiendo el orden**, 5 pasajes de entrada, `e5-base` (§M19, §M35, §M37). La configuración alternativa acierta 5 más y se equivoca 7 más, está implementada y testeada, y se descartó con el número.
+**Lo que el sistema contesta hoy, sobre los 100 casos** (§M48, y desde el 27 de noviembre sale de
+cada corrida del barrido en vez de calcularse a mano): de 100 preguntas emite **50** y de esas
+**43 son la ficha correcta y 7 la equivocada** — 86% de precisión sobre lo que afirma. El resto no
+sale: pide un dato que falta, o se abstiene y deriva.
+
+**Y el número no se puede leer sin la forma de la pregunta**, porque el set tiene tres y miden
+dificultades distintas (§M25, §M47):
+
+| forma de pregunta | n | precisión | de esas n, terminan bien |
+|---|---|---|---|
+| copia el título de la hoja | 48 | **94%** | 69% |
+| **no** copia el título (`nota` y `documento`) | 52 | **67%** | 19% |
+| las 100 | 100 | 86% | 43% |
+
+El punto de operación que lo produce está decidido y escrito: reordenador prendido y **decidiendo
+el orden**, 5 pasajes de entrada, `e5-base` (§M19, §M35, §M37). La configuración alternativa
+acierta 5 más y se equivoca 7 más, está implementada y testeada, y se descartó con el número.
 
 **Y uno de los dos opcionales**: la acción final disparada automáticamente, en
 `src/interfaces/derivation.py` — un webhook, no SMTP, porque mandar mail pide credenciales y este
@@ -134,12 +150,18 @@ Dos variables de entorno, y **no están las dos apagadas**:
 
 | variable | qué hace | por omisión |
 |---|---|---|
-| `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — §M39 lo midió partiendo a la mitad las fichas equivocadas, de 8 a 4 sobre 100 casos, al precio de una respuesta correcta |
+| `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — y §M48 lo midió sobre los 100 casos: frena **34 fichas equivocadas y 2 correctas**, 17 a 1. Dispara donde las preguntas son difíciles: 14 de los 18 casos `nota` y sólo 5 de los 48 que copian el título |
 | `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | sin destino: un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
 
 `[v]` **Y prenderlo no obliga a tener ollama.** Si el modelo no está, el Verificador devuelve «sin
 juicio» —que **no** es «no»— y el sistema contesta exactamente como antes. La degradación se anota en
 el recorrido como `verificador(sin juicio)`, así que se ve en «De dónde sale» en vez de suponerse.
+
+`[!]` **Para una medición eso no alcanza, y es distinto.** El mismo «sin juicio» que el producto
+maneja bien dejaría al barrido imprimiendo los números del Normativo solo como si fueran los del
+producto. Así que `make sweep` **declara** qué hizo el juez en cada caso —juzgó, no había título
+que juzgar, o se le preguntó y falló— y si falló en alguno lo dice en el encabezado (§M48). Con
+ollama apagado, `VERIFIER=0` es lo correcto: mide el Normativo solo y lo dice.
 
 Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
 de abajo, no la acción que la consigna pide.
@@ -524,6 +546,17 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M35 | el reordenador **pisaba** el orden tejido, y la configuración que teníamos era la peor de las tres |
 | §M36 | revisión de seguridad: cinco riesgos, **y el primero ya estaba advertido en §F** |
 | §M37 | la decisión del reordenador, y la tabla que faltaba: **precisión sobre cobertura, 87% contra 79%** |
+| §M38 | los reparos no salían del sistema, y la señal más filosa medía el eje equivocado |
+| §M39 | el Verificador caza lo que §M38 dejó pasar, **y se prende** |
+| §M40 | buscar por título de hoja no sirve, y **el 53% que parecía bueno era circular** |
+| §M41 | el EPCAPP se leía por artículo y **seis licencias compartían un nodo** |
+| §M42 | dieciséis fichas correctas que el directivo no veía, y la regla que las frenaba |
+| §M43 | «no saber el escalafón cambia la respuesta» **no estaba implementado** |
+| §M44 | el sexo del agente **no es un dato preguntable**, y el corpus lo demuestra |
+| §M45 | nombrar la norma volvió el reparo verificable, **y era falso en la mitad** |
+| §M46 | un espacio del lado equivocado del punto **borraba una norma sin dejar rastro** |
+| §M47 | el titular del informe **no salía de nada que viva en el repo** |
+| §M48 | el titular es reproducible —86%— y **toda la diferencia es una regla**: el Verificador |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
@@ -535,3 +568,9 @@ lo que se había celebrado como *«séptima vez, y la primera a favor»* era **l
 días desactualizados sin que nada los contradijera a la vista: lo que los delató fue **volver a correr
 el barrido**, no releerlos. Para cualquier cifra que importe, la fuente es `docs/ESTADO.md` y el
 comando es `make sweep`.
+
+Y volvió a pasar, con la misma forma y peor causa: el titular *«52 aciertos, 8 equivocadas, 87%»*
+no sólo estaba viejo —era de un cálculo **a mano**, porque el barrido no guardaba la decisión de la
+política y no había cómo recalcularlo (§M47)—. Desde §M48 sale de cada corrida, con el Verificador
+adentro y declarando si el juez juzgó. La lección se repitió en el mismo lugar, así que la regla
+ahora es más dura: **si una cifra de este archivo no la produce un comando, no va.**
