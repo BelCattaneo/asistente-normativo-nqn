@@ -9,7 +9,7 @@ nobody could build says so out loud.
 
 import pytest
 
-from kg.build import Graph, _ocr_twins, _provisions, _sheets, build
+from kg.build import Graph, _provisions, _sheets, _suspect_numbers, build
 from kg.vocabulary import UNPOPULATED, Edge, node_id
 
 
@@ -186,18 +186,43 @@ def test_two_nodes_of_one_number_are_reported_and_not_merged():
         Edge("governs_for", "sheet:B:2:0", "norm:decreto:1853:1958", "l.json"),
         Edge("governs_for", "sheet:C:3:0", "norm:decreto:1853:1953", "l.json"),
     ))
-    said = [note for note in _ocr_twins(graph) if "SAME NUMBER" in note]
+    said = [note for note in _suspect_numbers(graph) if "SAME NUMBER" in note]
     assert len(said) == 1, said
-    assert "decreto 1853 is 2 nodes" in said[0]
+    assert "decreto 1853 is 2 nodes whose years differ in 1 digit" in said[0]
     assert "Decreto 1853/58 (2 sheets) against Decreto 1853/53 (1 sheet)" in said[0]
     # Y los dos nodos siguen ahí: reportar no es fusionar.
     assert {"norm:decreto:1853:1958", "norm:decreto:1853:1953"} <= set(graph.nodes)
 
 
+def test_two_norms_the_corpus_says_are_different_are_not_called_a_misread():
+    """`Res. 1405/88` y `Res. 1405/13` son **dos normas distintas**, y el
+    proyecto ya lo tenía escrito (`norms.py:73`): la primera está en la
+    columna de una hoja, la segunda en la capa cosechada.
+
+    Comparten número, así que esto las reporta —que dos nodos compartan
+    número vale verse— pero la nota **no puede decir que una sea un error
+    de escaneo**: los años se guardan con cuatro dígitos, así que 1988 y
+    2013 difieren en los cuatro, contra el único dígito que separa a
+    1958 de 1953. Sin esta distinción el reporte invitaba a fusionarlas,
+    que es justo lo que `Identity` existe para impedir.
+
+    Hoy no chocan porque sólo la del 88 llega a ser nodo. Esto fija qué
+    dice el build el día que una hoja nombre la del 13.
+    """
+    nodes = {
+        "norm:res:1405:1988": {"kind": "norm", "citation": "Res. 1405/88"},
+        "norm:res:1405:2013": {"kind": "norm", "citation": "Res. 1405/13"},
+    }
+    said = [note for note in _suspect_numbers(Graph(nodes, ())) if "SAME NUMBER" in note]
+    assert len(said) == 1, said
+    assert "differ in 4 digits" in said[0]
+    assert "misread" not in said[0], "no puede afirmar que una sea un error de OCR"
+
+
 def test_one_node_of_a_number_is_not_a_twin():
     """Si bastara con que exista un nodo, esto reportaría los 39."""
     graph = Graph(dict((_norm("1853", "1958", "Decreto 1853/58"),)), ())
-    assert [note for note in _ocr_twins(graph) if "SAME NUMBER" in note] == []
+    assert [note for note in _suspect_numbers(graph) if "SAME NUMBER" in note] == []
 
 
 def test_a_number_that_swallowed_its_year_is_reported():
@@ -212,7 +237,7 @@ def test_a_number_that_swallowed_its_year_is_reported():
         _norm("1429173", "-", "Decreto 1429173"),
         ("norm:ley:14473:-", {"kind": "norm", "citation": "Ley 14473"}),
     )), ())
-    said = [note for note in _ocr_twins(graph) if "TOO LONG" in note]
+    said = [note for note in _suspect_numbers(graph) if "TOO LONG" in note]
     assert len(said) == 1, said
     assert "Decreto 1429173" in said[0] and "7 digits" in said[0]
     assert "14473" not in said[0], "una ley de cinco dígitos no es un error de OCR"

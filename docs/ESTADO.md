@@ -2915,6 +2915,19 @@ del número, así que no hay por qué agrupar. Cinco dígitos y no cuatro, porqu
 ley nacional de verdad. Medido: cada chequeo caza exactamente su fantasma y ningún otro de los 39
 nodos.
 
+`[!]` **Y la primera versión del reporte afirmaba OCR, que es lo que no puede saber.** Lo encontró
+revisar el commit: el corpus tiene `Res. N? 1405/88` en la columna de una hoja y `Res 1405/13` en
+la capa cosechada, y son **dos normas distintas** —`norms.py:73` ya lo tenía escrito, y es el caso
+que `Identity` existe para no fusionar—. Comparten número, así que el chequeo las reportaría, y
+llamarlas «un dígito mal leído» invitaba a fusionar justo ese par. Hoy no chocan porque sólo la
+del 88 llega a ser nodo, así que era un falso positivo esperando.
+
+Lo que la nota lleva ahora es **el discriminador y no el veredicto**: en cuántos dígitos difieren
+los años. `1958` contra `1953` es **uno**, que es la forma que §M32 midió produciendo el re-OCR;
+`1988` contra `2013` son **los cuatro**. Sigue sin ser prueba —una modificatoria real puede caer a
+un dígito— y es lo que le falta a los conteos de aristas, que en un par de 1 contra 1 no dicen
+nada. La función pasó a llamarse `_suspect_numbers` por lo mismo: nombraba una conclusión.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.

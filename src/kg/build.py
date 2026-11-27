@@ -286,8 +286,29 @@ def _unreadable(graph: Graph) -> list[str]:
     return found
 
 
-def _ocr_twins(graph: Graph) -> list[str]:
-    """Norm nodes that look like the scan's reading of another one.
+def _digits_apart(one: str, other: str) -> int | None:
+    """How many digits two years differ in, or None when they do not compare.
+
+    The discriminator the edge counts cannot give. The years are stored
+    with four digits, so `1958` against `1953` is **one** digit — the
+    shape §M32 measured the re-OCR producing, `53`→`33`, `91`→`9]` —
+    while `1988` against `2013` is all four. And the corpus holds exactly
+    that second pair: `Res. N? 1405/88` on a sheet and `Res 1405/13` in
+    the harvested layer, which `norms.py:73` already documents as **two
+    different norms**.
+
+    So the note carries the distance and never a verdict. A real
+    amendment can also land one digit away, and nothing here can tell
+    those apart — what this buys is that the person reading the build
+    sees which of the two shapes it is.
+    """
+    if len(one) != len(other) or not (one.isdigit() and other.isdigit()):
+        return None
+    return sum(a != b for a, b in zip(one, other, strict=True))
+
+
+def _suspect_numbers(graph: Graph) -> list[str]:
+    """Norm nodes whose number may not be the number the norm carries.
 
     Reported and **not merged**, and that is the whole decision: merging
     `Decreto 1853/53` into `Decreto 1853/58` asserts they are the same
@@ -335,9 +356,14 @@ def _ocr_twins(graph: Graph) -> list[str]:
             f"{graph.nodes[name]['citation']} ({sheets(name)})"
             for name in sorted(names, key=lambda n: -edges[n])
         )
+        years = [name.split(":")[3] for name in names]
+        apart = _digits_apart(*years) if len(years) == 2 else None
+        if apart is None:
+            how = "whose years cannot be compared"
+        else:
+            how = f"whose years differ in {apart} digit" + ("" if apart == 1 else "s")
         found.append(
-            f"SAME NUMBER — norm: {kind} {number} is {len(names)} nodes, one year apart "
-            f"or one digit misread — {said}"
+            f"SAME NUMBER — norm: {kind} {number} is {len(names)} nodes {how} — {said}"
         )
 
     for name, node in sorted(graph.nodes.items()):
@@ -417,7 +443,7 @@ def _conserved(
             f"NO CITATION — norm: {len(uncited)} of them carry none and the policy "
             f"names the one that rules each sheet — {uncited[0]}"
         )
-    found += _ocr_twins(graph)
+    found += _suspect_numbers(graph)
     regulations = sum(
         1 for r in regimen if r["article"] and r["nature"] == "reglamentacion"
     )
