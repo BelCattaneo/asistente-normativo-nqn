@@ -798,8 +798,12 @@ $("asked").addEventListener("keydown", (e) => {
   let estado = "";
   try {
     const salud = await (await fetch("/health")).json();
-    estado = `<p class="regla">Leyendo ${salud.passages} pasajes sobre ${
-      salud.nodes} nodos del grafo.</p>`;
+    // Escapados aunque sean enteros del contrato: es el único dato del
+    // servidor que entra a `innerHTML` sin pasar por el guardia, y
+    // «confío en que esto siempre va a ser un número» es la clase de
+    // supuesto que la auditoría de abajo existe para no tener que hacer.
+    estado = `<p class="regla">Leyendo ${escaped(salud.passages)} pasajes sobre ${
+      escaped(salud.nodes)} nodos del grafo.</p>`;
   } catch { /* es informativo: sin él la consulta sigue andando igual */ }
   const chips = EXAMPLES.map((q) =>
     `<button type="button" class="suave" data-q="${escaped(q)}">${escaped(q)}</button>`).join("");

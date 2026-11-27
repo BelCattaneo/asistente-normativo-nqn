@@ -147,6 +147,6 @@ run-unit-tests:  ## Solo los que no necesitan el corpus bajado
 	uv run pytest tests/unit -q
 
 lint-code:  ## ruff sobre código y tests
-	uv run ruff check src tests
+	uv run ruff check src tests scripts
 
 check-all: lint-code run-tests  ## Lo que tiene que pasar antes de un commit

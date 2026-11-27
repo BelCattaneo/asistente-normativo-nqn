@@ -1,6 +1,0 @@
-{
-  "name": "local-model",
-  "type": "language-model",
-  "inputs": ["prompt"],
-  "outputs": ["completion"]
-}

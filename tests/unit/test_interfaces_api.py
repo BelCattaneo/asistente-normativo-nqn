@@ -702,6 +702,51 @@ def test_a_datum_the_page_cannot_offer_is_said_and_not_dropped():
     assert said[3] == [], "sin nada pedido no inventa un reparo"
 
 
+def test_everything_interpolated_into_innerHTML_goes_through_the_guard(client):
+    r"""El guardia de la página, auditado donde sí se puede.
+
+    `escaped()` escapa usando `textContent` + `innerHTML`, que es el
+    serializador del navegador — **node no lo tiene**, así que ejecutar el
+    real en el arnés mediría el doble y no el guardia. Lo que sí se puede
+    verificar, y es lo que de verdad protege, es que **nada entre a
+    `innerHTML` sin pasar por él**: el agujero no sería un `escaped()`
+    roto, sería una interpolación nueva que no lo use.
+
+    Hacía falta porque el único test que lo nombraba buscaba la cadena
+    `"function escaped"` en la página, y el stub del arnés lo tenía como
+    `return asText(s)` —un no-op—. O sea que vaciar el guardia dejaba los
+    99 tests de la página en verde, con 31 lugares metiendo texto de OCR,
+    salida del modelo y lo que el directivo tipea dentro de `innerHTML`.
+
+    Las excepciones van nombradas una por una **a propósito**: agregar una
+    tiene que ser una edición deliberada con su razón, no un descuido que
+    el test tolera.
+    """
+    page = client.get("/").text
+    js = page[page.index("<script>") + len("<script>") : page.rindex("</script>")]
+
+    #: Lo que puede entrar sin escapar, y por qué. `html` es el parámetro
+    #: de «HTML ya armado» de `turn`, y lo que lo arma escapa sus partes;
+    #: `chips`, `HELP` y `estado` son HTML construido en la página, y sus
+    #: partes variables ya pasan por el guardia; `clase` es una clase CSS
+    #: y `pasos.length` un número.
+    POR_CONSTRUCCION = {"html", "chips", "HELP", "estado", "clase", "pasos.length"}
+
+    crudas = set()
+    for m in re.finditer(r"innerHTML\s*=\s*`", js):
+        fin = js.index("`;", m.end())
+        for hueco in re.finditer(r"\$\{([^}]*)\}", js[m.end() : fin], re.S):
+            expr = " ".join(hueco.group(1).split())
+            if "escaped(" in expr or "asCaveat(" in expr:
+                continue
+            crudas.add(expr)
+
+    assert crudas, "si no hay ninguna interpolación, este test dejó de mirar la página"
+    assert crudas <= POR_CONSTRUCCION, (
+        f"entra a innerHTML sin pasar por `escaped`: {sorted(crudas - POR_CONSTRUCCION)}"
+    )
+
+
 def test_the_interface_shows_what_was_sent_and_not_just_a_tick(client):
     """Confirmar a ciegas no es confirmar."""
     assert "cuerpo.notice" in client.get("/").text
@@ -1136,7 +1181,15 @@ let CASE = null;
 const received = [];
 const button = { disabled: false };
 const asText = (s) => String(s ?? "");
-function escaped(s) { return asText(s); }
+// **Escapa**, no pasa de largo. Era `return asText(s)` —un no-op— así
+// que todos los tests de la página renderizaban con el guardia apagado,
+// y un `escaped()` vaciado habría salido en verde. No es el escapado del
+// navegador —eso lo hace el serializador de `innerHTML`, que node no
+// tiene— así que lo que vale acá es el carácter que no debe salir crudo;
+// que el real use el mecanismo correcto lo audita `test_every_...`.
+function escaped(s) {
+  return asText(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
 function waiting(t) { return "<p>" + asText(t) + "</p>"; }
 function turn(who, name, html, cssClass = "") {
   received.push({ who, name, html, cssClass });

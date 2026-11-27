@@ -292,7 +292,7 @@ def once(record: dict) -> bool:
     return record.get("source", {}).get("document") not in TWICE
 
 
-def serves(escalafon: str | None) -> Callable[[dict], bool] | None:
+def serves(escalafon: str | None) -> Callable[[dict], bool]:
     """A `keep` predicate for one escalafón, or `None` to search everything.
 
     The two escalafones are **not** interchangeable: the same licence has

@@ -52,6 +52,7 @@ sys.path.insert(0, "src")
 
 from evaluation.sample import BY_HAND, derived, targets, unreachable
 from kg.build import load
+from rag.retrievers.hybrid import WINDOW
 
 #: Each model with the prefixes it was trained to expect. The E5 family
 #: is asymmetric — it wants `query: ` on the question and `passage: ` on
@@ -67,14 +68,18 @@ MODELS = [
     ("intfloat/multilingual-e5-large", "query: ", "passage: ", "asimétrico — 1024 dim"),
 ]
 
-#: Cuántos candidatos ve el reordenador. Es el número que decide la
+#: Cuántos candidatos ve el reordenador, **importado y no copiado**: era
+#: un `30` escrito acá, así que el día que `hybrid.WINDOW` se mueva esta
+#: tabla mediría otra ventana sin decirlo — la regla 6 textual. M11, M12 y
+#: M16 ya lo importaban; sólo este lo tenía a mano.
+#:
+#: Es el número que decide la
 #: lectura de la tabla B: un pasaje que cae fuera de esta ventana no
 #: llega al cross-encoder, así que **el peor caso importa más que la
 #: mediana** — una mediana excelente con un caso en el puesto 261 es un
 #: modelo que pierde esa pregunta entera.
-RERANKED = 30
+RERANKED = WINDOW
 
-CONTROL = MODELS[0][0]
 
 # Word for word from M4, so the two measurements can be read together.
 QUERY_ES = (

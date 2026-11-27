@@ -75,7 +75,6 @@ from kg.build import load
 #: Spanish-trained model of the Barcelona Supercomputing Center, landing
 #: below the general multilingual ones (ChrF 0.479).
 GENERATOR = "gemma2:9b"
-BASELINE = "qwen2.5:3b"
 OLLAMA = "http://localhost:11434/api/generate"
 
 #: Written **once**, generic, and frozen before any case was generated. It

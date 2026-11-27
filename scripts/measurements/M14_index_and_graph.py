@@ -33,12 +33,22 @@ from kg.query import closure
 from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave
 
 sys.path.insert(0, "scripts/measurements")
+from evaluation.metrics import REPORTED_AT
 from evaluation.sample import BY_HAND, derived, targets
 from kg.build import node_of
 
-#: Lo que llega al redactor. Propio de esta medición: importarlo de M11
-#: ataba un script a otro, y el muestreo ya vive en `src/evaluation`.
-TOP = 10
+#: El corte en que se **reporta**, importado de donde vive. Era un `10`
+#: escrito acá con el comentario «lo que llega al redactor», y eso es
+#: falso: al redactor llegan `WINDOW = 30` y después `CONSIDERED = 5`
+#: (`answer.py`). Confundir el corte de reporte con el punto de operación
+#: **es** el error que §M19 encontró, y `metrics.py:49-55` lo dice.
+#:
+#: El razonamiento viejo —«importarlo de M11 ataba un script a otro, y el
+#: muestreo ya vive en `src/evaluation`»— era correcto y apuntaba al lugar
+#: equivocado: no hay que importarlo de M11, hay que importarlo de
+#: `src/evaluation/metrics.py`, que es donde ese mismo comentario dice que
+#: viven estas cosas.
+TOP = REPORTED_AT
 
 
 def reachable(graph: Graph, nodes: list[str]) -> set[str]:

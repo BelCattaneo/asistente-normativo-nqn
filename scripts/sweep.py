@@ -348,7 +348,7 @@ def arm_parsed(
     found = hybrid.search(
         case["asked"],
         top=max(CUTS),
-        keep=lambda r: r["corpus"] in PARSED and (escalafon is None or escalafon(r)),
+        keep=lambda r: r["corpus"] in PARSED and escalafon(r),
     )
     where = {id(record): i for i, record in enumerate(hybrid.records)}
     return {"ranked": [names[where[id(f.record)]] for f in found]}
@@ -595,8 +595,12 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # Condicionado al veredicto: una ficha de la licencia equivocada
         # puede tener doce columnas exactas **de otra licencia**, así que
         # el promedio sobre todas no significaría nada.
-        aciertan = [r for r in rows if r.get("ficha") == "acierta"]
-        emitidas = [r for r in rows if "columns" in r and r["columns"]["answered"] >= 0]
+        # `HIT` y no el literal: es el único lugar del repo que lo
+        # escribía a mano, y si la constante cambia esta fila se vacía en
+        # silencio. Y `emitidas` tenía un `and answered >= 0` que no
+        # filtraba nada —`answered = len(got)`, nunca negativo—.
+        aciertan = [r for r in rows if r.get("ficha") == HIT]
+        emitidas = [r for r in rows if "columns" in r]
         for etiqueta, grupo in (("de las que aciertan", aciertan), ("de todas", emitidas)):
             if not grupo:
                 continue
@@ -607,7 +611,8 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             vacias = sum(1 for x in c if x["answered"] == 0)
             lines.append(
                 f"    columnas · {etiqueta} ({len(grupo)}): "
-                f"exactas {exacto}/{esperado} ({100 * exacto / esperado:.0f}%) · "
+                f"exactas {exacto}/{esperado} "
+                f"({100 * exacto / esperado if esperado else 0:.0f}%) · "
                 f"contestadas {contestado} · difieren {sum(x['differs'] for x in c)} · "
                 f"sin contestar {sum(x['missing'] for x in c)} · fichas en blanco {vacias}"
             )

@@ -445,19 +445,6 @@ def _bucket(value: float, edges: tuple[float, ...]) -> int | None:
     return None
 
 
-def read_table(pdf_path: Path | str, page_number: int, dpi: int = RENDER_DPI) -> Table | None:
-    """Read one page's table, keeping whatever did not fit in a cell.
-
-    Reads the page alone, so a table with rules the scan lost comes back
-    short. Use `read_tables` to let the whole pages repair it.
-    """
-    grid = find_grid(pdf_path, page_number, dpi)
-    if grid is None:
-        return None
-    with pdfplumber.open(str(pdf_path)) as document:
-        return _read(document.pages[page_number - 1], page_number, grid)
-
-
 def _read(page: pdfplumber.page.Page, page_number: int, grid: Grid) -> Table:
     words = words_of(page)
 
