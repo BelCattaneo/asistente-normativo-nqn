@@ -31,9 +31,7 @@ otra tarea. Se miden los dos y se reporta la diferencia.
 
 from __future__ import annotations
 
-import json
 import sys
-from pathlib import Path
 
 sys.path.insert(0, "src")
 
@@ -48,6 +46,7 @@ from rag.retrievers.hybrid import (
     fuse,
     weave,
 )
+from rag.retrievers.imagined import TERSE, imagined
 
 sys.path.insert(0, "scripts/measurements")
 from evaluation.metrics import REPORTED_AT as TOP
@@ -96,64 +95,14 @@ PROMPT = "\n".join([
     "sin markdown, sin titulos.",
 ])
 
-CACHE = Path("data/interim/hyde")
 
 
-#: The same idea asked for **terse**, which is the second half of the
-#: measurement. The provisions of this decree are line items —
-#: `g) Matrimonio: - Del agente: diez (10) días laborables.` is the whole
-#: passage, 50 words is the median of the layer — while the paragraph the
-#: first prompt asks for runs to about 150 and arrives full of legal
-#: furniture that matches other passages better. If dilution is the
-#: mechanism, this prompt recovers what the other one loses.
-TERSE = "\n".join([
-    "Un directivo escolar de Neuquen pregunta:",
-    "",
-    '"{question}"',
-    "",
-    "Respondé SOLO con el nombre formal que la normativa laboral le daria a",
-    "esa situacion, y la unidad en que se mide el beneficio. Maximo diez",
-    "palabras. Sin explicaciones, sin verbos, sin oraciones completas.",
-])
-
-
-def imagined(
-    question: str,
-    cache: Path = CACHE,
-    model: str | None = None,
-    prompt: str | None = None,
-) -> str:
-    """The hypothetical passage, generated once and kept.
-
-    Cached so the measurement reproduces without the model loaded, and so a
-    re-run costs nothing. Keyed by model **and** by the prompt, because
-    changing either makes a different measurement and silently reusing the
-    old generations would hide that.
-    """
-    import hashlib
-    import urllib.request
-
-    model, prompt = model or GENERATOR, prompt or PROMPT
-    stamp = hashlib.sha256((model + prompt).encode()).hexdigest()[:12]
-    path = cache / f"{model.replace(':', '_')}.{stamp}.json"
-    held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-    if question in held:
-        return held[question]
-
-    body = json.dumps({
-        "model": model,
-        "prompt": prompt.format(question=question),
-        "stream": False,
-        "options": {"temperature": 0.2, "num_predict": 200, "seed": 7},
-    }).encode()
-    request = urllib.request.Request(OLLAMA, body, {"Content-Type": "application/json"})
-    with urllib.request.urlopen(request, timeout=300) as answer:
-        written = json.loads(answer.read())["response"].strip()
-
-    held[question] = written
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(held, ensure_ascii=False, indent=1), encoding="utf-8")
-    return written
+#: `TERSE` e `imagined` **viven en `src/`** desde que la etapa shippeó:
+#: `rag.retrievers.imagined` los tiene y este script los importa. Tenerlos
+#: dos veces es el defecto que `derived()` ya costó — la medición y el
+#: producto se separan en silencio y el número deja de describir lo que
+#: corre. El prompt del párrafo se queda acá porque es el **control** de
+#: esta medición y el producto no lo usa.
 
 
 def densely(hybrid: Hybrid, text: str, prefix: str, top: int = PER_ARM) -> list[int]:

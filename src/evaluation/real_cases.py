@@ -47,7 +47,10 @@ EXPECTATIVAS = (RESPONDE, PREGUNTA, ABSTIENE)
 #: ignorarse: es la misma regla que `data/transcriptions/celdas.json`, y
 #: existe porque un campo mal tipeado que se ignora en silencio es un
 #: chequeo que no corre.
-CLAVES = {"pregunta", "espera", "licencia", "dias", "dato", "escalafon", "fuente"}
+CLAVES = {
+    "pregunta", "espera", "licencia", "dias", "dato", "escalafon", "fuente",
+    "solapamiento",
+}
 
 #: Marca de que la expectativa salió del **mismo archivo que lee el
 #: sistema**. Un caso así prueba que la consulta llegue a la hoja correcta
@@ -83,11 +86,63 @@ class RealCase:
     dias: str | None = None
     dato: str | None = None
     escalafon: str | None = None
+    #: Qué fracción de las palabras de la pregunta están en el título de
+    #: la hoja que debe encontrar. **Es la medida de si la pregunta se
+    #: parece a una pregunta.**
+    #:
+    #: El set derivado de 100 casos tiene **1,00 por construcción** en 48
+    #: de ellos —la pregunta *es* el título— y en los otros 52 es texto de
+    #: las columnas `OBSERVACIONES` y `DOCUMENTACION QUE AVALA` de la
+    #: misma hoja: **74 de 100 son texto copiado de la fila que es la
+    #: respuesta**. Por eso §M25 mide el acierto yendo del 33% al 89% con
+    #: el solapamiento, y por eso una técnica que traduce el registro
+    #: —HyDE— parecía empeorar el sistema: el benchmark premiaba el match
+    #: literal.
+    #:
+    #: Acá la mediana es **0,07**, y donde sube es porque la situación no
+    #: tiene sinónimo coloquial —«servicio militar», «donar sangre»— que
+    #: es un caso legítimamente fácil y hay que poder separarlo al leer
+    #: el número en vez de descubrirlo después.
+    solapamiento: float | None = None
 
     @property
     def circular(self) -> bool:
         """Si la expectativa salió del archivo que el sistema también lee."""
         return self.fuente.startswith(CIRCULAR)
+
+
+#: Los roles que el Manual reparte entre los dos escalafones: una maestra
+#: no puede ser del escalafón general ni un portero del docente. Están acá
+#: porque un caso que los mezcla **no es un caso difícil, es un caso
+#: equivocado**, y se escribe sin darse cuenta.
+#:
+#: Pasó: la primera versión del set generó un caso por escalafón con el
+#: **mismo texto**, así que «una maestra se casa» quedó también etiquetada
+#: como General. Ocho de cincuenta y uno. Lo cazó contar las preguntas
+#: repetidas, no leerlas.
+ROLES = {
+    "Docente": ("maestra", "maestro", "docente", "preceptor", "preceptora", "profesor"),
+    "General": ("portero", "portera", "auxiliar", "administrativo", "administrativa"),
+}
+
+
+def _contradice(crudo: dict) -> str | None:
+    """La palabra de la pregunta que pelea con el escalafón declarado.
+
+    `agente` no está en ninguna lista a propósito: el Manual lo usa para
+    los dos, y es justamente la palabra con la que se escriben los casos
+    que **tienen que preguntar** el escalafón.
+    """
+    declarado = crudo.get("escalafon")
+    if not declarado:
+        return None
+    for escalafon, roles in ROLES.items():
+        if escalafon == declarado:
+            continue
+        for rol in roles:
+            if rol in crudo["pregunta"].lower():
+                return rol
+    return None
 
 
 def load(path: Path) -> list[RealCase]:
@@ -117,6 +172,11 @@ def load(path: Path) -> list[RealCase]:
             raise ValueError(f"línea {numero}: `responde` sin decir qué licencia se espera")
         if crudo["espera"] == PREGUNTA and not crudo.get("dato"):
             raise ValueError(f"línea {numero}: `pregunta` sin decir qué dato se espera que pida")
+        if sobra := _contradice(crudo):
+            raise ValueError(
+                f"línea {numero}: la pregunta dice «{sobra}» y el caso declara "
+                f"escalafón {crudo['escalafon']!r} — el caso se contradice solo"
+            )
         casos.append(RealCase(**crudo))
     if not casos:
         raise ValueError(f"{path} no tiene un solo caso: el reporte saldría verde sin mirar nada")

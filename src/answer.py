@@ -41,6 +41,7 @@ from kg.ficha import Case, Ficha, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
+from rag.retrievers.imagined import imagined, imagining_on
 
 #: How many passages the closure is tried from. **Measured**, in §M19, and
 #: it was 10 for no reason — the first version of this line said «the same
@@ -282,7 +283,9 @@ def resolve(
     # **Lo que se cita no cambia**: `passages` sigue cortado en `top`, así
     # que el punto de operación de §M19 y los titulares de §M31 y §M37
     # siguen describiendo lo que el sistema entrega.
-    hallados = tuple(hybrid.search(case.asked, top=window, keep=keep))
+    termino = imagined(case.asked) if imagining_on() else ""
+    buscado = f"{case.asked} {termino}".strip() if termino else case.asked
+    hallados = tuple(hybrid.search(buscado, top=window, keep=keep))
     considered: list[str] = []
     for found in hallados:
         name = node_of(found.record)

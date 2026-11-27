@@ -1,0 +1,130 @@
+"""La consulta, dicha en el vocabulario del documento que se busca.
+
+**El lado de la consulta de la lámina 28**, «RAG - Estrategias de
+Recuperación» de `Clase1_PLN3.pdf`, que nombra cuatro: HyDE, query
+rewriting, query decomposition y multi-query diversificado. El sistema
+tenía siete etapas para **ordenar** candidatos y ninguna para arreglar la
+consulta, y ahí es donde se perdía: medido, de los 37 casos que no
+terminan bien **los 37 tienen su objetivo en el corpus buscable** y el
+recuperador no lo trae (§M49).
+
+La causa está medida dos veces y es la misma: el directivo y el decreto
+no usan las mismas palabras. §M25 midió el acierto yendo del **33%**
+cuando la pregunta no comparte una palabra con la hoja al **89%** cuando
+copia más de la mitad, y §M12 §C midió los tokens de la pregunta con
+**16% de precisión léxica** contra el pasaje objetivo.
+
+El mecanismo no es entender mejor la pregunta: es **traducir el
+registro**. El modelo escribe cómo nombraría la norma a esa situación y
+se busca con eso pegado a la pregunta. Puede equivocarse en los hechos y
+servir igual, porque lo único que aporta es vocabulario — no se le pide
+que sepa la respuesta, se le pide que sepa cómo se llama.
+
+`[m]` **Y acá vive el prompt que §M12 midió, no una copia.**
+`scripts/measurements/M12_hyde.py` lo importa de este módulo. Tenerlo dos
+veces es el defecto que este proyecto ya pagó con `derived()`: la
+medición y el producto se separan en silencio y entonces el número no
+describe lo que corre.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+#: `gemma2:9b` y no menos, y **no es un modelo más grande elegido a dedo**.
+#: §M12 midió que la capacidad aparece entre 4B y 9B, y que por debajo la
+#: etapa es **activamente dañina**: `qwen2.5:3b` contesta «Vacaciones» a
+#: una pregunta de matrimonio y `gemma3:4b` contesta «maternidad» por
+#: «matrimonio», que es peor que ruido porque es un término real del
+#: corpus y matchea fuerte los pasajes equivocados.
+#:
+#: Es el mismo modelo que el Verificador ya carga, así que la etapa no
+#: agrega una dependencia: agrega una llamada.
+GENERATOR = "gemma2:9b"
+ENDPOINT = "http://localhost:11434/api/generate"
+
+#: **El prompt terso, que es el que ganó.** §M12 midió los dos: pedir un
+#: párrafo en estilo de decreto **diluye** —48 tokens al 23% de precisión
+#: léxica— porque las provisiones de este decreto son renglones
+#: (`g) Matrimonio: - Del agente: diez (10) días laborables.` es el pasaje
+#: entero) y un párrafo llega lleno de mobiliario jurídico que matchea
+#: mejor otros pasajes.
+#:
+#: Escrito **una vez, en genérico y congelado** antes de generar un solo
+#: caso: no nombra ninguna licencia, ningún artículo y ningún número.
+TERSE = "\n".join([
+    "Un directivo escolar de Neuquen pregunta:",
+    "",
+    '"{question}"',
+    "",
+    "Respondé SOLO con el nombre formal que la normativa laboral le daria a",
+    "esa situacion, y la unidad en que se mide el beneficio. Maximo diez",
+    "palabras. Sin explicaciones, sin verbos, sin oraciones completas.",
+])
+
+#: Las generaciones versionadas, con la clave hecha del modelo **y** del
+#: prompt: cambiar cualquiera de los dos es otra medición, y reusar en
+#: silencio las viejas la esconderia.
+CACHE = Path("data/interim/hyde")
+
+
+def imagining_on() -> bool:
+    """Si la consulta se reescribe antes de buscar, leído del entorno.
+
+    `[!]` **Apagado por omisión, al revés que `verifier_on`, y lo decide
+    la medición.** Sobre las 51 preguntas en registro de directivo la
+    etapa queda **neutra en aciertos —21 de 51 con y sin— y agrega dos
+    licencias equivocadas** (5 a 7). Sobre el set derivado de 100 parecía
+    bajar la precisión de 83% a 72%, que era el instrumento equivocado
+    premiando el match literal; medida con el instrumento que mide la
+    tarea, no paga.
+    
+    Queda **implementada y medida, no descartada**, igual que la
+    configuración alternativa del reordenador: `IMAGINED=1` la prende, y
+    es lo que hay que correr para reproducir §M50.
+
+    Y una función y no dos lecturas de `os.environ`, por lo mismo que en
+    `verifier_on` — dos interruptores de la misma cosa se desincronizan.
+    """
+    return os.environ.get("IMAGINED") == "1"
+
+
+def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
+    """El término formal que la norma usaría, o `""` si no se pudo.
+
+    Cacheado para que una medición reproduzca sin el modelo cargado y una
+    re-corrida no cueste nada.
+
+    Devuelve `""` y no levanta cuando ollama no está, por la misma razón
+    que `judges` devuelve `None`: una etapa de recuperación caída no puede
+    tirar la consulta. Sin término, se busca con la pregunta sola, que es
+    exactamente lo que el sistema hacía antes.
+    """
+    stamp = hashlib.sha256((model + TERSE).encode()).hexdigest()[:12]
+    path = cache / f"{model.replace(':', '_')}.{stamp}.json"
+    held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+    if question in held:
+        return held[question]
+
+    body = json.dumps({
+        "model": model,
+        "prompt": TERSE.format(question=question),
+        "stream": False,
+        "options": {"temperature": 0.2, "num_predict": 200, "seed": 7},
+    }).encode()
+    try:
+        request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})
+        with urllib.request.urlopen(request, timeout=120) as answer:
+            written = json.loads(answer.read())["response"].strip()
+    except (urllib.error.URLError, TimeoutError, KeyError, OSError):
+        return ""
+
+    held[question] = written
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps(held, ensure_ascii=False, indent=1), encoding="utf-8")
+    return written

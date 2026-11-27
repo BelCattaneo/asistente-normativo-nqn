@@ -179,3 +179,56 @@ def test_the_sheet_suffix_of_the_docente_column_is_tolerated():
     Exigir igualdad exacta medía la maquetación de 1995."""
     assert check(responde(), "emitir",
                  ("LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",), None) == PASA
+
+
+def test_a_case_whose_role_fights_its_escalafon_does_not_load(tmp_path):
+    """Una maestra no puede ser del escalafón general.
+
+    No es un caso difícil, es un caso **equivocado**, y se escribe sin
+    darse cuenta: la primera versión de este set generó un caso por
+    escalafón con el **mismo texto**, así que «una maestra se casa» quedó
+    también etiquetada como `General`. Ocho de cincuenta y uno. Lo cazó
+    contar las preguntas repetidas, no leerlas — por eso la guarda va acá
+    y no en el criterio de quien escribe.
+    """
+    archivo = tmp_path / "casos.jsonl"
+    archivo.write_text(json.dumps({
+        "pregunta": "una maestra se casa, cuántos días le dan",
+        "espera": "responde", "licencia": "LICENCIA POR MATRIMONIO DEL AGENTE",
+        "escalafon": "General", "fuente": "licencias.json",
+    }) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="se contradice solo"):
+        load(archivo)
+
+
+def test_the_guard_catches_the_other_direction_too(tmp_path):
+    """Y un portero no puede ser del escalafón docente.
+
+    Las dos direcciones, porque un mutante lo pidió: vaciar la lista del
+    escalafón general no rompía ningún test, ya que el caso de arriba lo
+    caza la lista del docente. Una guarda con dos listas necesita dos
+    tests o la mitad no está probada.
+    """
+    archivo = tmp_path / "casos.jsonl"
+    archivo.write_text(json.dumps({
+        "pregunta": "un portero se casa, cuántos días le dan",
+        "espera": "responde", "licencia": "LICENCIA POR MATRIMONIO DEL AGENTE",
+        "escalafon": "Docente", "fuente": "licencias.json",
+    }) + "\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="se contradice solo"):
+        load(archivo)
+
+
+def test_the_word_the_manual_uses_for_both_is_not_a_contradiction(tmp_path):
+    """`agente` no está en ninguna de las dos listas **a propósito**: el
+    Manual lo usa para los dos escalafones, y es la palabra con la que se
+    escriben los casos que tienen que **preguntar** el escalafón. Si
+    contara como contradicción, la mitad conversacional del set no
+    cargaría."""
+    archivo = tmp_path / "casos.jsonl"
+    archivo.write_text(json.dumps({
+        "pregunta": "un agente se casa, cuántos días le dan",
+        "espera": "responde", "licencia": "LICENCIA POR MATRIMONIO DEL AGENTE",
+        "escalafon": "General", "fuente": "licencias.json",
+    }) + "\n", encoding="utf-8")
+    assert len(load(archivo)) == 1
