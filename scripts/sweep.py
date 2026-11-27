@@ -42,7 +42,7 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
-from answer import CONSIDERED, resolve, retriever  # noqa: E402
+from answer import resolve, retriever  # noqa: E402
 from evaluation.cases import OUT as CASES  # noqa: E402
 from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k  # noqa: E402
 from evaluation.ranking import (  # noqa: E402
@@ -61,6 +61,8 @@ from evaluation.scoring import (  # noqa: E402
     columns,
     verdict,
 )
+from graphs.flow import run  # noqa: E402
+from interfaces.api import verifier_on  # noqa: E402
 from kg.build import Graph, load, node_of  # noqa: E402
 from kg.ficha import Case  # noqa: E402
 from kg.query import closure  # noqa: E402
@@ -157,9 +159,20 @@ def arm_graph(
     # La **ficha** se arma con `CONSIDERED`, que es el punto de operación que
     # §M19 fijó. Informarla a 20 diría que el sistema emite 32 fichas
     # equivocadas cuando en su configuración emite 10.
+    # Y la mitad que puntúa corre **el camino del producto** y no
+    # `resolve()` solo: `flow.run` es normativo → desambiguación →
+    # verificador → política, que es lo que el directivo recibe. Medido,
+    # la diferencia no era de detalle — §M42 midió que el Verificador
+    # caza 27 de 34 fichas equivocadas, así que un barrido sin él
+    # informaba un piso llamándolo precisión (§M47, `#82`, `#125`).
+    #
+    # `ask=verifier_on()` y no una bandera de este script: el interruptor
+    # es el de la app, y dos interruptores es cómo se desincronizan — el
+    # docstring de `verifier_on` lleva ese error con su número.
     asked = Case(asked=case["asked"], escalafon=case.get("escalafon"))
     answer = resolve(asked, graph, hybrid, top=max(CUTS))
-    emitted = resolve(asked, graph, hybrid, top=CONSIDERED)
+    judged = run(asked, graph, hybrid, ask=verifier_on())
+    emitted = judged.answer if judged.answer else resolve(asked, graph, hybrid)
     ranked: list[str] = []
     for found in answer.passages:
         name = node_of(found.record)
@@ -200,9 +213,19 @@ def arm_graph(
         # «precisión» no se podía condicionar a lo que el sistema
         # realmente afirma, que es lo único que se le puede contar como
         # acierto o error.
+        # **De `judged.verdict` y no de `emitted.verdict`**, que son dos.
+        # `flow.policy` recalcula el veredicto con lo que el Verificador
+        # dijo y lo deja en `state.verdict`; el de la `Answer` es el de
+        # antes del juez y queda viejo ahí mismo. Leer el de la `Answer`
+        # habría hecho todo este cambio para nada: el campo diría
+        # «emite» donde el producto se abstiene.
         "policy": (
-            {"rule": emitted.verdict.rule, "emits": emitted.verdict.emits}
-            if emitted.verdict
+            {
+                "rule": judged.verdict.rule,
+                "emits": judged.verdict.emits,
+                "judged": judged.checked.answers is not None if judged.checked else False,
+            }
+            if judged.verdict
             else None
         ),
         # Las cuatro métricas de la rúbrica, por caso, para que `rubric`
@@ -392,10 +415,29 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # columnas) y la fracción de casos contestados, y la misma
         # palabra para dos números es cómo se escribió el titular que
         # este bloque viene a arreglar.
+        # **El encabezado lo dice la corrida y no una cadena fija.** La
+        # primera versión decía «sin Verificador» porque el barrido
+        # llamaba a `resolve()`; cuando pasó a correr el camino del
+        # producto, la cadena quedó afirmando lo contrario de lo que el
+        # número medía. Y hay un tercer estado que importa más: `judges`
+        # devuelve `None` cuando ollama no está (`verifier.py:205-207`),
+        # que es fail-safe para el producto y **silencioso** para una
+        # medición — sin esta cuenta, un juez caído imprime los números
+        # del Normativo solo diciendo que son los del producto.
+        asked_judge = [r for r in rows if r.get("policy")]
+        got = sum(1 for r in asked_judge if (r["policy"] or {}).get("judged"))
+        if not got:
+            said = "← Normativo solo: el Verificador no juzgó un solo caso"
+        elif got < len(asked_judge):
+            said = (
+                f"← con Verificador, que juzgó {got} de {len(asked_judge)}"
+                " — en el resto no hubo juicio"
+            )
+        else:
+            said = f"← con Verificador, que juzgó los {got}"
         lines.append(
             f"    {'emite · por forma':24} {'n':>3} {'emite':>6} {'acierta':>8}"
-            f" {'errada':>7} {'precisión':>10} {'aciertos/n':>11}"
-            "   ← Normativo solo, sin Verificador"
+            f" {'errada':>7} {'precisión':>10} {'aciertos/n':>11}   {said}"
         )
         for t in by_form(rows):
             precision = "—" if t.precision is None else f"{t.precision:.0%}"
