@@ -243,6 +243,55 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
     return taking_turns
 
 
+#: The three documents the harvest holds a **second time**, by filename.
+#: Measured: `estatuto.json` reads the Estatuto as 639 passages by
+#: título/capítulo and the harvest holds the same PDF as 240 pages;
+#: `regimen.json` 124 by article against 70 pages; `epcapp.json` 194
+#: against 28. That is **338 of the 744 harvested** (45%) and 338 of the
+#: 1.667 retrievable (20%).
+#:
+#: No text hash matches between the two copies, because the chunking
+#: differs — article against page — so no content-based deduplication
+#: would ever catch it. What catches it is the filename.
+#:
+#: **They cannot be a graph entry, ever.** A raw page carries no article,
+#: so it has no node, and §M32 says so when it settles how to measure the
+#: raw arm. The only thing they can do in a window is displace a passage
+#: that *can* be the entry — which is the neck `#101` measured, and in
+#: its trace four of the five entering passages were harvested pages.
+#:
+#: Excluded **by layer and filename together**: the parsed layers carry
+#: the same filename, so by name alone this would also drop the EPCAPP's
+#: 194 provisions. Measured: 338 by both, **656** by name alone.
+#:
+#: And the files **stay on disk**: §M32's control arm *is* that
+#: representation, and `scripts/sweep.py` reaches it with its own `keep`.
+#: Two consumers with two corpora, which is what sharing one constant
+#: made impossible.
+TWICE = (
+    "Doc-LEY-N-14473-Estatuto-del-Docente-1.pdf",
+    "EPCAPP-1.pdf",
+    "RegimenLicenciasJustificacionesFranquicias.pdf",
+)
+
+
+def once(record: dict) -> bool:
+    """Whether this passage is not the harvest's second copy of one of
+    the parsed documents.
+
+    **Layer and filename, and the measurement is why.** `#114` proposed
+    filtering by `source.document` alone, and it removes **656** passages
+    instead of 338: the parsed layers carry the *same* filename —
+    `epcapp.json` says `EPCAPP-1.pdf` — so by name alone this would also
+    drop the EPCAPP's 194 provisions, which are the entry for the whole
+    escalafón general (§M15, §M41). And by layer alone it would drop the
+    406 harvested passages that are the only copy of their document.
+    """
+    if record.get("corpus") != "cosechadas":
+        return True
+    return record.get("source", {}).get("document") not in TWICE
+
+
 def serves(escalafon: str | None) -> Callable[[dict], bool] | None:
     """A `keep` predicate for one escalafón, or `None` to search everything.
 
@@ -269,10 +318,15 @@ def serves(escalafon: str | None) -> Callable[[dict], bool] | None:
     **And it narrows inside the arms, not over the results** — see
     `search`. Filtering afterwards would spend both candidate budgets on
     passages the case cannot use.
+
+    **A fourth rule, and it is not about escalafón: the harvest's second
+    copy of three parsed documents never serves** (`TWICE`, `#114`). So
+    the predicate is never `None` any more — «no escalafón» means no
+    *escalafón* filter, not no filter.
     """
     if escalafon is None:
-        return None
-    return lambda record: record.get("escalafon") in (None, escalafon)
+        return once
+    return lambda record: once(record) and record.get("escalafon") in (None, escalafon)
 
 
 @dataclass

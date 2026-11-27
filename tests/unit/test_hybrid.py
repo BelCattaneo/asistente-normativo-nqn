@@ -362,15 +362,28 @@ def test_the_filter_keeps_what_carries_no_escalafon():
     assert not keep({"escalafon": "Docente"})
 
 
-def test_no_escalafon_means_no_filter_and_not_a_default():
+def test_no_escalafon_narrows_no_escalafon_and_still_drops_the_second_copy():
     """`Case` says it: when the escalafón is missing «the answer is a
 
     question, not a guess». Narrowing on a default would answer the wrong
-    half of the staff without saying so.
+    half of the staff without saying so — y eso no cambió.
+
+    Lo que cambió es que el predicado **ya no es `None`** (`#114`): el
+    producto tampoco busca la segunda copia que la cosecha tiene de los
+    tres documentos parseados, y eso es ortogonal al escalafón. «Sin
+    escalafón» quiere decir sin filtro **de escalafón**, no sin filtro.
     """
     from rag.retrievers.hybrid import serves
 
-    assert serves(None) is None
+    sin_dato = serves(None)
+    assert sin_dato is not None, "ya no es None: la segunda copia se saca siempre"
+    for escalafon in ("Docente", "General", None):
+        assert sin_dato({"escalafon": escalafon, "corpus": "regimen"}), (
+            "no adivina el escalafón: con el dato ausente pasan los tres"
+        )
+    assert not sin_dato(
+        {"corpus": "cosechadas", "source": {"document": "EPCAPP-1.pdf"}}
+    ), "y la página cruda del EPCAPP no entra, que es lo que `#114` midió"
 
 
 def test_the_two_escalafones_are_not_interchangeable():
@@ -678,4 +691,40 @@ def test_fusing_is_not_symmetric_and_the_weave_is_the_first_argument():
         )
     assert [f.record["text"] for f in fundido] == tejido, (
         "el reordenador ganó un empate que el orden tejido tenía que ganar"
+    )
+
+
+def test_the_second_copy_is_dropped_by_layer_and_name_and_not_by_either_alone():
+    """`#114` proponía filtrar por `source.document`, y por nombre solo
+    saca **656** pasajes en vez de 338: las capas parseadas llevan el
+    mismo nombre de archivo —`epcapp.json` dice `EPCAPP-1.pdf`— así que
+    se llevaría puestas las 194 provisiones del EPCAPP, que son la
+    entrada de todo el escalafón general (§M15, §M41).
+
+    Y por capa sola se llevaría los 406 pasajes cosechados que son la
+    única copia de su documento, que es lo que permite contestar desde
+    la ley. Hacen falta las dos condiciones.
+    """
+    from rag.retrievers.hybrid import once
+
+    crudo = {"corpus": "cosechadas", "source": {"document": "EPCAPP-1.pdf"}}
+    parseado = {"corpus": "epcapp", "source": {"document": "EPCAPP-1.pdf"}}
+    otra = {"corpus": "cosechadas", "source": {"document": "02-2642-Disposicion.pdf"}}
+    assert not once(crudo), "la página cruda del documento parseado no entra"
+    assert once(parseado), "la provisión parseada sí, aunque el archivo se llame igual"
+    assert once(otra), "y la cosechada que es única copia de su documento también"
+
+
+def test_dropping_the_second_copy_cannot_lose_a_graph_entry():
+    """La propiedad que vuelve el canje defendible: **ninguno de los 338
+    puede ser entrada al grafo**, porque una página cruda no tiene
+    artículo. Si alguno tuviera, sacarlo costaría respuestas en vez de
+    liberar lugares, y habría que medirlo de nuevo.
+    """
+    from rag.retrievers.hybrid import load_corpus, once
+
+    fuera = [r for r in load_corpus() if not once(r)]
+    assert len(fuera) == 338, f"son 338 y salieron {len(fuera)}"
+    assert not [r for r in fuera if r.get("article")], (
+        "alguno de los que se sacan tiene artículo, así que podría ser entrada"
     )

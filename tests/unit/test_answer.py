@@ -136,16 +136,25 @@ def test_the_escalafon_of_the_case_reaches_the_retriever():
     assert not hybrid.keep_seen({"escalafon": "General"})
 
 
-def test_a_case_with_no_escalafon_narrows_nothing():
+def test_a_case_with_no_escalafon_narrows_no_escalafon():
     """`Case` says it: when it is missing «the answer is a question, not a
 
     guess». Narrowing on a default would answer the wrong half of the
     staff without saying so.
+
+    El predicado ya no es `None` desde `#114` —el producto tampoco busca
+    la segunda copia de los documentos parseados— así que lo que se
+    afirma es lo que importaba: que **ninguno de los dos escalafones
+    quede afuera** cuando el dato no está.
     """
     graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
     hybrid = Returning([passage(7, "h")])
     resolve(Case(asked="x"), graph, hybrid)
-    assert hybrid.keep_seen is None
+    assert hybrid.keep_seen is not None
+    for escalafon in ("Docente", "General", None):
+        assert hybrid.keep_seen({"escalafon": escalafon, "corpus": "regimen"}), (
+            f"con el escalafón ausente, {escalafon} tiene que seguir entrando"
+        )
 
 
 def test_the_same_node_is_considered_once():
