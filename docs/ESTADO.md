@@ -3025,6 +3025,94 @@ la misma palabra, en la oración que va al informe. La columna nueva se llama **
 eso, y `Tally.solved` lo dice en su docstring. Nombrar la segunda «cobertura» habría reintroducido
 en el arreglo la ambigüedad que el ticket señala.
 
+### M48 — El titular es reproducible, y toda la diferencia es una regla
+
+**Pregunta**: §M47 dejó el barrido midiendo el Normativo solo —53% de precisión— contra el 87% que
+el informe titula, y la causa era que `resolve()` no corre el Verificador. Con el camino del
+producto corriendo, ¿cuánto da?
+
+`[m]` **86%, contra el 87% que estaba calculado a mano.** El titular era reproducible y nadie lo
+sabía porque nada lo reproducía:
+
+```
+emite · por forma          n  emite  acierta  errada  precisión  aciertos/n
+  documento               34     12        9       3        75%        26%
+  nota                    18      3        1       2        33%         6%
+  titulo                  48     35       33       2        94%        69%
+  TOTAL                  100     50       43       7        86%        43%
+  sin copiar el título    52     15       10       5        67%        19%
+            ← con Verificador, que juzgó 98 · 2 sin título que juzgar
+```
+
+La forma coincide con la que `#119` había calculado a mano —`titulo` 94% contra su 91%, las
+realistas 67% contra su 71%— así que el cálculo de entonces era bueno; lo que faltaba era que
+saliera de una corrida.
+
+**Y toda la diferencia contra el barrido sin juez es una sola regla.**
+
+```
+regla                       sin juez   con juez
+completa                          65        36
+no_contesta_lo_preguntado          0        36   ← el Verificador
+norma_ausente                     20        14
+falta_dato_determinante           13        12
+```
+
+Las emisiones bajan de 85 a 50 y las erradas de 40 a **7**.
+
+`[v]` **El canje del Verificador, medido a escala en vez de estimado.** La regla dispara en 36 de
+100 casos, y lo que frena es:
+
+```
+34 fichas equivocadas   y   2 correctas          → 17 a 1
+```
+
+Y dispara **donde las preguntas son difíciles**: 14 de los 18 casos `nota`, 17 de los 34
+`documento` y sólo **5 de los 48 `titulo`**. O sea que la forma que copia el título casi no lo
+necesita, que es otra manera de ver lo que §M25 midió — y el mejor argumento de que el juez no es
+un filtro de más.
+
+`[!]` **Y corrige un número que circulaba en un docstring.** `real_cases.py` decía *«de los 52
+aciertos que el barrido cuenta, 23 no llegan al directivo»*. Ahora se puede medir: de **57** fichas
+correctas, 43 llegan y 14 no, y **12 de esas 14 son casos de conversación**, donde frenar es
+exactamente lo que el caso espera. Sobre las 79 preguntas sueltas, **45 correctas y 43 llegan**.
+Las 2 que no son el costo del Verificador, el otro lado del 34 a 2.
+
+**Los 21 casos de conversación, por primera vez puntuados por lo que prueban.**
+
+```
+pregunta · conversación (21): pregunta lo que falta 12 · CONTESTA SIN PREGUNTAR 2
+                              no pregunta — se abstiene 7
+y con el dato dicho (21):     emite 11 · acierta 8 · errada 3 · precisión 73%
+```
+
+Hasta ahora se listaban por veredicto de ficha al lado de las preguntas sueltas, que es puntuar una
+pregunta que el caso nunca hizo (`#82`). Los **2** que contestan sin preguntar son los peligrosos
+—eligen una de las dos licencias solos—; los 7 que se abstienen sin preguntar son inútiles y no
+dañinos, y que sean dos etiquetas y no una ya estaba decidido en `verdict_asking`. Y la segunda
+línea contesta la duda que `#74` dejó anotada: **la repregunta sí desbloquea**, 8 de 11.
+
+`verdict_asking` consiguió su primer llamador después de existir con 6 tests, 4 de 4 mutantes y
+cero uso. Hizo falta un seam —`asked_for`— porque **hay dos veredictos en el estado**:
+`flow.policy` recalcula con lo que dijo el juez y deja el de la `Answer` viejo en el mismo objeto.
+
+`[v]` **Conservación**: recuperación movida **0**, fichas movidas **0**. Las métricas de ranking
+salen de la llamada `resolve(..., top=max(CUTS))`, que no se toca, y el Verificador no re-redacta.
+La cota que había escrito antes de correr era «a lo sumo 9 fichas, por desambiguación»; el real es
+0. Y `RETRIES = 0`, así que el reintento con ventana ancha no participa.
+
+`[i]` **El costo, que el ticket había estimado mal.** 3:22 el brazo D con juez contra 51 s sin él
+—~115 llamadas a `gemma2:9b` a 1,2 s— así que se corre en cada medición y no «a pedido», que es lo
+contrario de lo que `#125` suponía. El interruptor es `verifier_on()`, el mismo de la app: dos
+interruptores es cómo se desincronizaron la última vez.
+
+`[!]` **Y la corrida declara si el juez juzgó, porque callarlo era el riesgo real.** `judges`
+devuelve `None` cuando ollama no está, que es fail-safe para el producto y **silencioso** para una
+medición: el barrido habría impreso los números del Normativo solo diciendo que son del producto.
+`Checked.answers` vale `None` por tres razones y sólo una es el instrumento roto, así que
+`judgement` las separa por `because` —que sólo viene cuando se preguntó— y el encabezado lo dice:
+con el endpoint muerto sale *«juzgó 70, **falló en 30** — esos miden el Normativo solo»*.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.

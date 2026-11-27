@@ -6,12 +6,24 @@ preguntas son texto copiado de la hoja del Manual: §M21 §F lo advirtió y
 una palabra** con la hoja al 89% cuando copia más de la mitad—. Medir con
 ellos dice cómo le va al sistema con preguntas que nadie hace.
 
-**Y por qué no alcanza el barrido.** `scripts/sweep.py` llama a `resolve()`
-y ahí termina; el producto sigue por el Verificador y la **política**, que
-es quien decide si emite, pregunta o se abstiene. Medido: de los 52
-aciertos que el barrido cuenta, **23 no llegan al directivo** porque la
-política se interpone. Estos casos corren el recorrido entero y leen
-`state.verdict`, que es lo que la persona ve.
+**Y por qué no alcanzaba el barrido.** `scripts/sweep.py` llamaba a
+`resolve()` y ahí terminaba; el producto sigue por el Verificador y la
+**política**, que es quien decide si emite, pregunta o se abstiene. De
+ahí salía el número de este docstring: *«de los 52 aciertos que el
+barrido cuenta, 23 no llegan al directivo»*.
+
+`[!]` **Ese 23 ya no es el número, y era más alarmante que el hecho.**
+Desde `#125` el barrido corre el recorrido entero, así que se puede
+medir en vez de citar (§M48): de **57** fichas correctas, 43 llegan y 14
+no — y **12 de esas 14 son casos de conversación**, que esperan que el
+sistema pregunte, así que frenarlas es lo correcto y no una pérdida.
+Sobre las 79 preguntas sueltas: **45 fichas correctas y 43 llegan**. Las
+2 que no las frena el Verificador, que es su costo y está medido al lado
+de su beneficio.
+
+Estos casos siguen valiendo por otra razón: corren el recorrido entero
+sobre preguntas **escritas a mano**, que es lo que el set derivado no
+tiene.
 
 Esto **no es una métrica**: es una red de regresión. No produce un
 porcentaje para el informe, produce una lista de qué se rompió.
