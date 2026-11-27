@@ -2859,13 +2859,29 @@ estaba escrita sino cuánto estaba afirmando.
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
 
+`[!]` **Ese conteo quedó corrido el mismo día y hay que leerlo con esto al lado.** Al 26 de
+noviembre son **60 cerrados y 64 abiertos**, y la cuenta se explica por fecha de apertura: los
+**14** de arriba son el backlog del 14 de noviembre, y **50 los abrió la revisión de código del
+25**. O sea que el número no se movió porque el trabajo se atrasara, sino porque leer el código
+encontró 50 cosas — 33 con etiqueta `bug` y **12 de `riesgo-alto`**.
+
+```
+abiertos por épica   ① 6 · ② 3 · ③ 7 · ④ 6 · ⑤ 4 · ⑥ 18 · ⑦ 13 · ⑧ 5 · sin épica 2
+```
+
+**Y «las épicas ①–⑤ quedan cerradas» sigue siendo cierto, pero de otra cosa.** Lo que cerró es su
+alcance: el entregable existe y está medido, y eso es lo que dice la tabla de abajo. Los **26**
+issues abiertos contra ①–⑤ son defectos y mejoras que la revisión encontró **después** de
+declararlas cerradas, y triagearlos es el plan de la última semana (#124). Una épica cerrada no es
+una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar el número a atraso.
+
 | épica | estado | lo que la cierra |
 |---|---|---|
-| ① Corpus estructurado | ✅ | 14 issues · §M1–§M9 · 1.667 pasajes citables de 4 documentos base más 100 cosechados |
-| ② Grafo normativo | ✅ | 7 issues · §M8, §M15 · `data/graph/normativa.json` versionado, los dos escalafones separados |
-| ③ Recuperación | ✅ | 6 issues · §M10–§M19, §M32 · híbrido con tejido, filtro de escalafón, expansión por grafo |
-| ④ Resolución del caso | ✅ | 8 issues · §M25–§M30 · dos agentes, política de 11 reglas, dos tools; **MCP y supervisor afuera con su número** |
-| ⑤ Evaluación | ✅ | 10 issues · §M18–§M33 · set de 100 casos del grafo, cuatro brazos, las siete métricas de la rúbrica; **brazo A afuera** |
+| ① Corpus estructurado | ✅ | 15 issues · §M1–§M9 · 1.667 pasajes citables de 4 documentos base más 100 cosechados |
+| ② Grafo normativo | ✅ | 9 issues · §M8, §M15 · `data/graph/normativa.json` versionado, los dos escalafones separados |
+| ③ Recuperación | ✅ | 8 issues · §M10–§M19, §M32 · híbrido con tejido, filtro de escalafón, expansión por grafo |
+| ④ Resolución del caso | ✅ | 9 issues · §M25–§M30 · dos agentes, política de 11 reglas, dos tools; **MCP y supervisor afuera con su número** |
+| ⑤ Evaluación | ✅ | 11 issues · §M18–§M33 · set de 100 casos del grafo, cuatro brazos, las siete métricas de la rúbrica; **brazo A afuera** |
 | ⑥ Borde y seguridad | 🟡 **6 de 8** | §M34, §M36 · API, interfaz de chat, compuerta HITL, derivación con sello, guardia de inyección medido; **quedan `#50` y `#51`** |
 | ⑦ Entrega | 🔴 **0 de 5** | informe, presentación, README, Docker, configs |
 | ⑧ Tramitador y acta | ⊘ condicional | declarado como mejora futura si no entra |
