@@ -3038,7 +3038,7 @@ emite · por forma          n  emite  acierta  errada  precisión  aciertos/n   
 `[!]` **Y medir destapó que los dos números en circulación son de dos pipelines distintos.** 53%
 acá contra 87% en el titular, y la diferencia no es el set ni la corrida: **este barrido no corre
 el Verificador**. `resolve()` no lo invoca —el flujo con el juez vive en `graphs.flow.run(ask=…)` y
-lo corre `casos_reales.py`— y §M42 midió que el Verificador **caza 27 de 34 fichas equivocadas**.
+lo corre `handwritten.py`— y §M42 midió que el Verificador **caza 27 de 34 fichas equivocadas**.
 Así que esta tabla es el **piso del Normativo solo**, y el encabezado lo dice. Decirlo es la misma
 lección del ticket un nivel más arriba: un número sin su población no describe nada, y «con o sin
 Verificador» es parte de la población.

@@ -206,7 +206,7 @@ def check(case: RealCase, outcome: str, licences: tuple[str, ...], days: str | N
 
     Toma el desenlace ya extraído y no el estado del recorrido, para que
     esto se pueda testear sin grafo ni modelos. Quién lo extrae es
-    `scripts/casos_reales.py`, que es el que sí los necesita.
+    `scripts/handwritten.py`, que es el que sí los necesita.
     """
     if case.espera == ABSTIENE:
         return PASA if outcome != "emitir" else NO_ABSTIENE

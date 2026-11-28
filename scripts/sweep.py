@@ -522,7 +522,7 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # **Y esto mide el Normativo solo, sin Verificador**, que es lo
         # que este script corre: `resolve()` no lo invoca, el flujo con
         # el juez vive en `graphs.flow.run(ask=…)` y lo corre
-        # `casos_reales.py`. La diferencia no es de detalle: §M42 midió
+        # `handwritten.py`. La diferencia no es de detalle: §M42 midió
         # que el Verificador **caza 27 de 34 fichas equivocadas**, así
         # que la precisión de acá es un piso y no el número del producto.
         # Decirlo en el encabezado es la misma lección del ticket un

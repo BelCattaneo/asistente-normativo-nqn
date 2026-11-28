@@ -146,7 +146,7 @@ def test_expecting_an_abstention_fails_only_when_it_answers():
 
 
 def test_the_versioned_file_loads():
-    """Si no, `make check-casos-reales` rompe y nadie lo corre."""
+    """Si no, `make check-handwritten` rompe y nadie lo corre."""
     assert len(load(CASOS)) >= 8
 
 

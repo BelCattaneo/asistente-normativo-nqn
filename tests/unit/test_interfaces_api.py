@@ -211,7 +211,7 @@ def test_the_verifier_is_on_by_default_because_it_halves_the_wrong_fichas():
 def test_the_harness_and_the_product_read_the_same_switch():
     """**La guarda de que el instrumento mida el producto.**
 
-    `scripts/casos_reales.py` nació con `ask=False` escrito a mano, y el
+    `scripts/handwritten.py` nació con `ask=False` escrito a mano, y el
     día que §M39 prendió el Verificador pasó a medir una configuración
     que el producto no tiene — el mismo defecto que `#82` le encontró al
     barrido, cometido horas después de escribirlo.
@@ -221,7 +221,7 @@ def test_the_harness_and_the_product_read_the_same_switch():
     """
     import ast
 
-    arbol = ast.parse(Path("scripts/casos_reales.py").read_text(encoding="utf-8"))
+    arbol = ast.parse(Path("scripts/handwritten.py").read_text(encoding="utf-8"))
     # Sobre el AST y no sobre el texto: el docstring de ese módulo **cuenta**
     # que alguna vez tuvo `ask=False`, y un `in fuente` lo encuentra ahí y
     # se pone rojo por una mención en prosa. Un chequeo que confunde el

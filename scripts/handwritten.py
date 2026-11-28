@@ -5,7 +5,7 @@ Veinte líneas que llaman y tabulan, como manda la regla 9: lo que decide
 lleva tests. Acá está lo que necesita grafo y modelos, que es lo que no
 se puede testear.
 
-    make check-casos-reales
+    make check-handwritten
 """
 
 from __future__ import annotations
