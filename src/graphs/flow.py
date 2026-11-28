@@ -21,7 +21,7 @@ from dataclasses import dataclass, field, replace
 
 from pydantic import ValidationError
 
-from agents.verifier import Checked, check, judges
+from agents.verifier import Checked, check, chooses
 from answer import CONSIDERED, Answer, _evidence, resolve
 from kg.build import Graph
 from kg.ficha import Case, fill
@@ -146,12 +146,25 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
         state.trace.append(f"desambigua({len(hermanas)} hojas, sin modelo)")
         return state
 
-    elegidas = [(t, s) for t, s in hermanas.items() if judges(answer.case.asked, [t])[0] is True]
-    if len(elegidas) != 1:
-        state.trace.append(f"desambigua({len(hermanas)} hojas, {len(elegidas)} aceptadas)")
+    # **Elegir y no preguntar sí/no por cada una.** Esto era
+    # `[t for t in hermanas if judges(asked, [t]) is True]` exigiendo una
+    # sola aceptada, y medido no podía funcionar: las dos hermanas del
+    # `Art. 8° b)` reciben «sí» porque las dos tratan de fallecimientos
+    # —el motivo que el modelo daba lo decía: «trata de licencias por
+    # fallecimiento de familiares»— así que nunca había una sola y la
+    # ambigüedad quedaba sin resolver. `chooses` las ve juntas y elige, y
+    # cuesta una llamada en vez de una por hermana.
+    elegido = chooses(answer.case.asked, list(hermanas))
+    # `.get` y no `[...]`: lo que vuelve se **busca** entre las hermanas.
+    # `chooses` ya lo garantiza pidiendo el número de la lista, y acá no se
+    # depende de eso en silencio — con el índice directo, un título que la
+    # clausura no alcanza era un `KeyError`, o sea un 500 en la cara del
+    # directivo en vez de una ambigüedad sin resolver.
+    sheet = hermanas.get(elegido) if elegido else None
+    if sheet is None:
+        state.trace.append(f"desambigua({len(hermanas)} hojas, sin elegir)")
         return state
 
-    sheet = elegidas[0][1]
     try:
         ficha = fill(graph, closure(graph, sheet), answer.case)
     except ValidationError:

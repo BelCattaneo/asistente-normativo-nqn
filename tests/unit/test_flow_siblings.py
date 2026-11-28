@@ -64,10 +64,16 @@ def state(graph_entry="provision:ANEXO_II:6:g", ficha=None):
 
 @pytest.fixture
 def juez(monkeypatch):
-    """Reemplaza al modelo: acepta los títulos que se le digan."""
-    def responder(acepta):
-        monkeypatch.setattr(flow, "judges",
-                            lambda q, titles: (titles[0] in acepta, "porque sí"))
+    """Reemplaza al modelo: **elige** el título que se le diga, o ninguno.
+
+    Dobla `chooses` y no `judges`: desambiguar no es preguntar sí/no por
+    cada hermana —eso daba «sí» a las dos cuando las dos trataban del
+    mismo tema y la ambigüedad nunca se resolvía— es elegir viendo las
+    dos juntas.
+    """
+    def responder(elige):
+        elegido = next(iter(elige), None) if elige else None
+        monkeypatch.setattr(flow, "chooses", lambda q, titles: elegido)
     return responder
 
 
@@ -108,20 +114,36 @@ def test_a_clean_choice_is_not_announced(juez):
     assert got.answer.notes == (), "una respuesta clara no arrastra la que no se preguntó"
 
 
-def test_none_accepted_leaves_the_ambiguous_ficha_alone(juez):
-    """Ninguna contesta: la ficha ambigua es la respuesta honesta."""
+def test_nothing_chosen_leaves_the_ambiguous_ficha_alone(juez):
+    """No se eligió: la ficha ambigua es la respuesta honesta.
+
+    Cubre las cuatro razones por las que `chooses` devuelve `None` —el
+    modelo caído, el formato inesperado, el `NINGUNO` explícito y el
+    número fuera de rango— porque desde acá las cuatro son la misma: no
+    hay elección, no se toca nada.
+    """
     juez(set())
     got = disambiguate(state(), GRAPH, ask=True)
     assert got.answer.notes == ()
-    assert got.trace == ["desambigua(2 hojas, 0 aceptadas)"]
+    assert got.trace == ["desambigua(2 hojas, sin elegir)"]
 
 
-def test_two_accepted_is_not_resolved_by_taking_the_first(juez):
-    """Elegir la primera sería inventar la decisión que el modelo no tomó."""
-    juez({AGENTE, HIJOS})
+def test_a_title_that_is_not_a_sibling_chooses_nothing(monkeypatch):
+    """**Lo que el modelo devuelva se busca entre las hermanas o no vale.**
+
+    Reemplaza al test de «dos aceptadas», que con el diseño viejo era el
+    riesgo —el modelo no desambiguaba y quedarse con la primera habría
+    inventado su decisión—. Ahora el riesgo es otro y es el de la regla 3:
+    que la elección sea un título que nadie le ofreció, y que entonces se
+    arme la ficha de una hoja que la clausura no alcanza.
+
+    `chooses` ya lo filtra pidiendo el **número** de la lista, y esto lo
+    fija también acá, donde se usa.
+    """
+    monkeypatch.setattr(flow, "chooses", lambda q, titles: "LICENCIA QUE NADIE OFRECIÓ")
     got = disambiguate(state(), GRAPH, ask=True)
     assert got.answer.notes == ()
-    assert got.trace == ["desambigua(2 hojas, 2 aceptadas)"]
+    assert got.trace == ["desambigua(2 hojas, sin elegir)"]
 
 
 def test_a_sheet_of_the_other_escalafon_does_not_become_a_500(juez):
