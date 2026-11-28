@@ -240,7 +240,7 @@ def both_escalafones(graph: Graph) -> set[str]:
 #: porque se puntúan con otra pregunta —`scoring.verdict_from_law`— y
 #: promediarlos con los demás diría que el sistema anda peor de lo que anda
 #: en lo que sí tiene ficha, y mejor en lo que no.
-LAW_OUT = Path("data/evaluation/cases_sin_ficha.jsonl")
+LAW_OUT = Path("data/evaluation/cases_from_law.jsonl")
 
 #: Lo que el POC cubre, según §E: **licencias y justificaciones**, para el
 #: equipo escolar completo y no solo los docentes — que es la razón por la
