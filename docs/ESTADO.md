@@ -1322,7 +1322,7 @@ Una corrección y una confirmación, entonces:
 |---|---|---|
 | **El set solo cubre las 48 de 86 hojas fundadas** | se declara en el docstring del generador. Las otras 38 descansan en normas que el corpus no tiene (§M9), y son la mitad difícil: **el set favorece al sistema por una cantidad conocida** | sí, y hacia arriba |
 | **Los rankings de C y D no se construyen igual** | el de D inyecta los nodos de la clausura, que es la forma estándar de comparar recuperación contra recuperación+expansión. Se declara en vez de presentarlos como equivalentes | sí, acota la comparación C↔D |
-| **La forma «por documento» puede ser dura por ser incontestable** y no por ser difícil | medido: el documento identifica **una sola hoja** en 37 de 49 casos, y el set solo usa esos. Así que la respuesta existe y es única | no |
+| **La forma «por documento» puede ser dura por ser incontestable** y no por ser difícil | medido: el documento identifica **una sola hoja** en 37 de 49 casos, y el set solo usa esos. Así que la respuesta existe y es única. `[!]` **La segunda mitad es falsa y §M50 la mide**: la guarda cuenta la cadena cruda, y plegando el escaneo **8 de los 34 casos piden un documento que varias hojas piden** —«Solicitud de Licencia» lo piden 32—. No mueve el titular (los 8 puntúan 81% igual que el resto) pero sí el recall por forma | no |
 | **Las tres formas salen todas del mismo corpus** | así que ninguna tiene el registro de un directivo real. Las 4 preguntas a mano siguen siendo la única muestra de ese registro, y siguen siendo 4 | sí, acota |
 | **Faltan los brazos A y B** | A es manual (NotebookLM) y B necesita un corpus sin parsear, que es la comparación central de la tesis. Hasta que existan, **no hay medición de cuánto vale recuperar la estructura** | sí: lo medido es el sistema contra sí mismo |
 
@@ -3276,33 +3276,85 @@ de tres formas distintas. Así que el número que movimos dos días mide **cuán
 fragmento del Manual al Manual**.
 
 Y la forma `documento` no es ni siquiera eso: su «pregunta» es el **nombre de un formulario**
-—`«Certificado * Médico»`— y la respuesta esperada es la licencia que lo pide. Nadie escribe eso;
-el formulario es lo que te piden *después* de saber qué licencia es. Peor: **9 de las 86 hojas
-piden un certificado médico**, así que la pregunta tiene nueve respuestas y el set califica como
-correcta la que eligió. §M40 ya lo tenía anotado —*«el documento identifica una sola hoja en 37 de
-49 casos»*— sin sacar esta conclusión.
+—`«Certificado * Médico»`— y la respuesta esperada es la licencia que lo pide. Nadie escribe eso; el
+formulario es lo que te piden *después* de saber qué licencia es.
+
+`[m]` **Y esa forma tiene además un defecto propio, en una guarda que existe y no alcanza.** El
+armador sólo usa documentos que **una sola hoja** pide —`unique = [d for d in documents(node) if
+shared[d] == 1]`, `cases.py:141`— y §M40 lo dio por resuelto: *«el documento identifica una sola
+hoja en 37 de 49 casos, y el set solo usa esos»*. Pero `shared` cuenta **la cadena cruda**
+(`cases.py:122-124`), y el Manual es un escaneo del 95: plegando tildes, puntuación y mayúsculas,
+**8 de los 34 casos `documento` piden un documento que más de una hoja pide**:
+
+```
+32 hojas  «Solicitud de Licencia»              ← el documento más común del Manual
+ 7 hojas  «Certificado * Médico»
+ 2 hojas  «Dictámen Junta Médica …», «Formulario de justificación N* 004», y tres más
+```
+
+`[v]` **Pero antes de concluir, cuánto puntuaron**, que es lo que la regla 6bis pide y lo que
+convierte una tasa en un hallazgo:
+
+```
+                       n    emite   correctas   precisión
+los 100              100      53          43        81%
+los 8 que chocan       8       1           1       100%
+los 92 sin ellos      92      52          42        81%
+```
+
+**Sacarlos no mueve el titular**: la política no emite 7 de los 8 —5 están contados como
+`FICHA EQUIVOCADA` cuando la pregunta tenía varias respuestas legítimas, y los frena igual—. Así
+que el defecto **no infla el número del producto**; lo que ensucia es el recall por forma, que es
+justo donde se lee el efecto de HyDE más abajo. El arreglo si el set se regenera es plegar antes de
+contar, y entonces la forma `documento` baja de 34 casos a 26.
 
 **Lo que explica.** §M25 midió el acierto yendo del 33% al 89% con el solapamiento léxico, y
 §M47 que el promedio de las tres formas no describe a ninguna. Las dos son esta misma cosa vista de
 costado. Lo que faltaba decir es lo llano: **el benchmark premia el match literal**, así que
 optimizar contra él no podía mejorar las respuestas.
 
-`[v]` **Y lo confirma una técnica que daba signos opuestos según con qué se la mida.** HyDE —el
-lado de la consulta de la lámina 28, que §M12 midió y nadie conectó— reescribe la pregunta al
-vocabulario del decreto. Medido con los dos instrumentos:
+`[m]` **Y el hueco de vocabulario se ve midiendo por forma de pregunta.** HyDE —el lado de la
+consulta de la lámina 28, que §M12 midió y nadie conectó— reescribe la pregunta al vocabulario del
+decreto, y sobre el set derivado el recall se mueve en direcciones opuestas según de qué columna
+salió la «pregunta»:
+
+```
+forma        de dónde sale la pregunta        R@20 hoy → con HyDE
+nota         la columna OBSERVACIONES              0,33 → 0,56   +23
+documento    DOCUMENTACION QUE AVALA               0,44 → 0,32   −12
+titulo       el título de la hoja                  0,88 → 0,81    −7
+```
+
+**La única forma que mejora es la única que describe una situación**, y mejora mucho. Las otras dos
+empeoran porque la reescritura **aleja** la consulta del string literal que el benchmark premia. El
+`documento` es el caso extremo — reescribir «Certificado Médico» a «Certificado Médico, días.» no
+acerca a nada, porque la hoja donde ese texto vive **no es buscable** (las hojas son nodos del
+grafo, §M40) y el decreto no habla de formularios.
+
+`[!]` **Pero el diagnóstico confirmado no se convirtió en respuestas, y eso también se midió.** La
+primera corrida sobre el set real daba +3 y la reporté; con el arnés es un **empate**:
 
 ```
                               100 derivados      51 reales
-precisión                    83% → 72%          66% → 67%
-respuestas correctas          44 → 41            21 → 24
-no llega a ninguna hoja        —                   6 → 1
+precisión del producto       83% → 72%               —
+fichas / licencias erradas      9 → 16            5 → 7
+pide el dato cuando falta      12 → 2                —
+respuestas correctas             —               21 → 21
 ```
 
-Sobre el set derivado parecía romper el sistema; sobre preguntas de verdad no cuesta precisión. La
-causa es la misma: la reescritura **aleja** la consulta del string literal que el benchmark premia.
-El `documento` es el caso extremo — reescribir «Certificado Médico» a «Certificado Médico, días.»
-no acerca a nada, porque la hoja donde ese texto vive **no es buscable** (las hojas son nodos del
-grafo, §M40) y el decreto no habla de formularios.
+El +3 salía de un **scorer más indulgente** —acepta que la hoja esperada esté *entre* las citadas—
+y el arnés exige la única citada, a propósito (`real_cases.check`, el caso `AMBIGUA`). Dos
+instrumentos sobre la misma corrida y uno da +3: es la regla 6 otra vez, un nivel más abajo de
+donde esta sección la encontró. Lo que sobrevive es más chico y más firme: **la causa del techo
+está en el lado de la consulta —+23 puntos en `nota`— y HyDE pegado a la consulta no la cobra.**
+
+`[m]` **Y en el set derivado lo que más se rompe no es el recall, es la repregunta**: «pide el dato
+que falta» pasa de 12 casos a 2 y «contesta sin preguntar» de 3 a 8, porque el término reescrito
+—«Licencia por matrimonio»— resuelve por su cuenta la ambigüedad que el sistema tenía que preguntar.
+Por eso la etapa queda **implementada, medida y apagada**: `IMAGINED=1` la prende y nada más la
+prende (`imagined.imagining_on`). Lo que la medición sí señala como paso siguiente es **multi-query
+diversificado**, la cuarta de la lámina 28, que no tiene que elegir entre los dos registros: sobre
+los 37 casos que hoy dan cero, el brazo denso trae 29 contra 22 y mete 12 en el top 20 contra 7.
 
 **El set real, que es el entregable de esta medición.** 51 preguntas en registro de directivo con
 la etiqueta puesta por el grafo, extendiendo el arnés de los 8 que ya existía:
