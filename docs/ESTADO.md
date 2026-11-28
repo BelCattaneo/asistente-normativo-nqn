@@ -3256,6 +3256,129 @@ que el sello pasaba a decir «101 documentos» cuando el producto llega a **100*
 pierde, el nombre sí, y el docstring de `seal_of` prometía que sólo podía **subestimar**. Ahora el
 borde le pasa lo alcanzable y la promesa vuelve a ser cierta.
 
+### M50 — El set no medía la tarea, y por eso nada de lo que mejorábamos mejoraba
+
+**Pregunta**: dos días de arreglos movieron uno o dos casos cada uno, y los 8 escritos a mano
+siguieron en 4 de 8 a través de todos. ¿Qué es lo que no estamos viendo?
+
+`[!]` **El instrumento. 74 de las 100 «preguntas» del set derivado son texto copiado de la hoja
+que es la respuesta esperada.** Contado por columna de origen:
+
+```
+titulo      35 de 48  →  la columna `title` de la propia hoja
+documento   25 de 34  →  la columna `DOCUMENTACION QUE AVALA` de la propia hoja
+nota        14 de 18  →  la columna `OBSERVACIONES` de la propia hoja
+```
+
+Una hoja del Manual es una fila de doce columnas, y el set se armó **tomando pedazos de la fila y
+preguntando si el sistema encuentra la fila**. Tres pedazos de la misma hoja dan tres «preguntas»
+de tres formas distintas. Así que el número que movimos dos días mide **cuánto se parece un
+fragmento del Manual al Manual**.
+
+Y la forma `documento` no es ni siquiera eso: su «pregunta» es el **nombre de un formulario**
+—`«Certificado * Médico»`— y la respuesta esperada es la licencia que lo pide. Nadie escribe eso;
+el formulario es lo que te piden *después* de saber qué licencia es. Peor: **9 de las 86 hojas
+piden un certificado médico**, así que la pregunta tiene nueve respuestas y el set califica como
+correcta la que eligió. §M40 ya lo tenía anotado —*«el documento identifica una sola hoja en 37 de
+49 casos»*— sin sacar esta conclusión.
+
+**Lo que explica.** §M25 midió el acierto yendo del 33% al 89% con el solapamiento léxico, y
+§M47 que el promedio de las tres formas no describe a ninguna. Las dos son esta misma cosa vista de
+costado. Lo que faltaba decir es lo llano: **el benchmark premia el match literal**, así que
+optimizar contra él no podía mejorar las respuestas.
+
+`[v]` **Y lo confirma una técnica que daba signos opuestos según con qué se la mida.** HyDE —el
+lado de la consulta de la lámina 28, que §M12 midió y nadie conectó— reescribe la pregunta al
+vocabulario del decreto. Medido con los dos instrumentos:
+
+```
+                              100 derivados      51 reales
+precisión                    83% → 72%          66% → 67%
+respuestas correctas          44 → 41            21 → 24
+no llega a ninguna hoja        —                   6 → 1
+```
+
+Sobre el set derivado parecía romper el sistema; sobre preguntas de verdad no cuesta precisión. La
+causa es la misma: la reescritura **aleja** la consulta del string literal que el benchmark premia.
+El `documento` es el caso extremo — reescribir «Certificado Médico» a «Certificado Médico, días.»
+no acerca a nada, porque la hoja donde ese texto vive **no es buscable** (las hojas son nodos del
+grafo, §M40) y el decreto no habla de formularios.
+
+**El set real, que es el entregable de esta medición.** 51 preguntas en registro de directivo con
+la etiqueta puesta por el grafo, extendiendo el arnés de los 8 que ya existía:
+
+```
+44 que tienen que responder · 6 que tienen que preguntar · 1 que tiene que abstenerse
+solapamiento con el título: mediana 0,07   (el set derivado: 1,00 por construcción en 48 de 100)
+```
+
+El `solapamiento` es un campo del contrato y no una nota al pie: **es la medida de si la pregunta
+se parece a una pregunta**, y donde sube es porque la situación no tiene sinónimo coloquial
+—«servicio militar», «donar sangre»— que es un caso legítimamente fácil y hay que poder separarlo
+al leer el número en vez de descubrirlo después.
+
+`[!]` **Y el set tuvo dos errores propios, los dos de emparejamiento silencioso.** Primero: generar
+un caso por escalafón con el **mismo texto** dejó «una maestra se casa» etiquetada también como
+General — 8 de 51 con la pregunta contradiciendo su etiqueta. Lo cazó contar las preguntas
+repetidas, no leerlas, y ahora el cargador **rechaza** un caso que mezcla rol y escalafón.
+Segundo: emparejar la licencia por **subcadena** eligió la hoja equivocada, porque
+`RAZONES PARTICULARES` está dentro de tres títulos distintos; el sistema citaba la correcta y el
+set lo contaba como error. El armado ahora rompe si un trozo matchea más de una.
+
+`[i]` **Lo que no se hizo**: el set derivado de 100 **se queda**. Es la base de §M18 a §M49 y
+borrarlo haría irreproducible media docena de secciones; y como control hace visible este hallazgo.
+Lo que corresponde es leerlo por lo que mide —encontrar una fila desde un fragmento de la fila— y
+no como el número del producto.
+
+### M51 — Desambiguar no es preguntar sí o no por cada hermana
+
+**Pregunta**: tres casos del set real citan **dos hojas a la vez** y `disambiguate` existe para
+resolver eso. ¿Por qué no lo hace?
+
+`[m]` **Porque se le hacía la pregunta equivocada.** Pedía `judges(pregunta, [título])` por cada
+hermana y exigía **una sola aceptada**. Medido sobre las hermanas del `Art. 8° b)`:
+
+```
+«se le murió el marido a una maestra»
+   True   JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES
+          «Trata de licencias por fallecimiento de familiares»
+   True   JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES
+          «Trata de ausencias por fallecimiento»
+```
+
+Las dos tratan de fallecimientos, así que las dos reciben «sí», y con dos aceptadas la función se
+rinde. **El motivo que el modelo da lo dice solo**: contestaba *«¿esta hoja trata del tema?»*, que
+no es la pregunta. Y el propio repo ya lo tenía escrito sin usarlo: *«lo que una hoja contesta es
+"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py`).
+
+**El arreglo**: `chooses(pregunta, titulos)` — una llamada que ve las hermanas **juntas** y elige
+una, o ninguna. Cuesta menos que antes: una llamada por caso ambiguo en vez de una por hermana.
+
+`[!]` **Y la primera versión fallaba por una tilde.** Pedía el título tal cual y comparaba por
+igualdad: la lista trae `JUSTIFICACION` como lo dejó el escaneo del 95 y el modelo contesta
+`JUSTIFICACIÓN`, corregida. Tres casos daban «no se eligió» por eso. Se elige **por número**, que
+indexa la lista que se le dio —sigue siendo buscar y no construir— y tolera la tilde, el truncado y
+las mayúsculas.
+
+**Medido**, con la predicción escrita antes de correr (+2 en los 51, y en los 100 sólo los casos con
+hermanas):
+
+```
+                    51 reales    100 derivados
+pasan                22 → 24      44 → 43 aciertos
+«dos hojas a la vez»  3 → 0       precisión 83% → 81%
+```
+
+**+2 donde se mide la tarea y −1 donde no**, y el caso que empeora es de la forma `documento`. La
+recuperación no se movió —0 de 100— y ninguna regla de la política cambió: lo único que se movió es
+lo que esta función decide, que es lo que se quería.
+
+`[v]` **Lo que queda sin resolver, con su razón.** «A una docente se le murió un tío» sigue
+eligiendo la hoja del cónyuge. El título dice `CONSANGUINEOS EN 1? GRADO` y un tío es de tercer
+grado, así que descartarlo pide **leer el grado** en un título que el OCR dejó como `1?`. Eso ya no
+es desambiguar entre hermanas: es interpretar el alcance de la norma, y forzarlo con el prompt
+sería elegir el criterio por el número que da.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
