@@ -3261,14 +3261,20 @@ borde le pasa lo alcanzable y la promesa vuelve a ser cierta.
 **Pregunta**: dos días de arreglos movieron uno o dos casos cada uno, y los 8 escritos a mano
 siguieron en 4 de 8 a través de todos. ¿Qué es lo que no estamos viendo?
 
-`[!]` **El instrumento. 74 de las 100 «preguntas» del set derivado son texto copiado de la hoja
-que es la respuesta esperada.** Contado por columna de origen:
+`[v]` **El instrumento. Las 100 «preguntas» del set derivado son texto de la hoja que es la
+respuesta esperada, las 100, y no por casualidad sino por construcción**: el armador no sabe hacer
+otra cosa que cortar una columna de la fila que va a buscar (`cases.py:138-143`):
 
 ```
-titulo      35 de 48  →  la columna `title` de la propia hoja
-documento   25 de 34  →  la columna `DOCUMENTACION QUE AVALA` de la propia hoja
-nota        14 de 18  →  la columna `OBSERVACIONES` de la propia hoja
+forma       n    de dónde sale el texto                           cómo se corta
+titulo     48    la columna `title` de la propia hoja             entero
+nota       18    la columna `OBSERVACIONES` de la propia hoja     200 caracteres
+documento  34    `DOCUMENTACION QUE AVALA` de la propia hoja       60 caracteres
 ```
+
+`[m]` **Medido sobre el archivo y no leído del código**: el texto de la «pregunta» aparece dentro
+de la fila de su hoja en **100 de 100** casos; exigiendo además que **cada palabra** esté en la fila
+quedan 88, y los 12 que faltan son el recorte y el escaneo del 95, no otra procedencia.
 
 Una hoja del Manual es una fila de doce columnas, y el set se armó **tomando pedazos de la fila y
 preguntando si el sistema encuentra la fila**. Tres pedazos de la misma hoja dan tres «preguntas»
@@ -3401,7 +3407,7 @@ hermana y exigía **una sola aceptada**. Medido sobre las hermanas del `Art. 8°
 Las dos tratan de fallecimientos, así que las dos reciben «sí», y con dos aceptadas la función se
 rinde. **El motivo que el modelo da lo dice solo**: contestaba *«¿esta hoja trata del tema?»*, que
 no es la pregunta. Y el propio repo ya lo tenía escrito sin usarlo: *«lo que una hoja contesta es
-"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py`).
+"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:397-398`).
 
 **El arreglo**: `chooses(pregunta, titulos)` — una llamada que ve las hermanas **juntas** y elige
 una, o ninguna. Cuesta menos que antes: una llamada por caso ambiguo en vez de una por hermana.
@@ -3426,8 +3432,10 @@ recuperación no se movió —0 de 100— y ninguna regla de la política cambi�
 lo que esta función decide, que es lo que se quería.
 
 `[v]` **Lo que queda sin resolver, con su razón.** «A una docente se le murió un tío» sigue
-eligiendo la hoja del cónyuge. El título dice `CONSANGUINEOS EN 1? GRADO` y un tío es de tercer
-grado, así que descartarlo pide **leer el grado** en un título que el OCR dejó como `1?`. Eso ya no
+eligiendo la hoja del cónyuge, cuyo título es `LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES
+CONSANGUIÍNEOS DE 1" GRADO` tal cual lo dejó el escaneo. Un tío es de tercer grado, así que
+descartarla pide **leer el grado** en un título donde el OCR metió una `Í` de más y puso `1"` por
+`1°`. Eso ya no
 es desambiguar entre hermanas: es interpretar el alcance de la norma, y forzarlo con el prompt
 sería elegir el criterio por el número que da.
 
