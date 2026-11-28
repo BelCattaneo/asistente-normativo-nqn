@@ -528,7 +528,7 @@ def create_app(service: Service) -> FastAPI:
 
         Se resuelve de nuevo en vez de guardar el caso entre las dos
         llamadas. Es seguro porque **la resolución es determinista**, y
-        eso está fijado: `tests/unit/test_determinismo.py` y
+        eso está fijado: `tests/unit/test_determinism.py` y
         `make verify-determinism`, que corre un brazo dos veces y exige
         los mismos bytes. Sin esa propiedad habría que guardar estado, y
         el aviso podría no ser el que el directivo vio.

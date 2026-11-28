@@ -109,7 +109,7 @@ sweep: build-eval-set  ## Los 100 casos y las métricas (§M18, §M31, §M48) ·
 verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salga igual (#44)
 	@# La semilla de hash fija cierra el único no-determinismo que Python
 	@# mete por su cuenta: el orden de un conjunto de strings entre
-	@# procesos. Los tests de `test_determinismo.py` verifican que la ruta
+	@# procesos. Los tests de `test_determinism.py` verifican que la ruta
 	@# de ranking no dependa de eso; esto lo verifica de punta a punta.
 	@#
 	@# Sobre `C3` y no sobre `D` **a propósito**: desde `#125` el brazo D
