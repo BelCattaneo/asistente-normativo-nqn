@@ -321,7 +321,7 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tr><td><code>data/processed/indice.json</code></td><td>92 entradas del índice temático</td></tr>
 <tr><td><code>data/processed/cosechadas.json</code></td><td>744 páginas de las ~100 normas bajadas</td></tr>
 <tr><td><code>data/graph/normativa.json</code></td><td>568 nodos y 437 aristas, <b>versionado en git</b> para poder leer un diff</td></tr>
-<tr><td><code>data/evaluation/cases.jsonl</code></td><td>100 casos de evaluación, uno por línea</td></tr>
+<tr><td><code>data/evaluation/cases_derived.jsonl</code></td><td>100 casos de evaluación, uno por línea</td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§5</span>Lo que no es código</h2>
@@ -404,7 +404,7 @@ make check-all           # lint + los 747 tests</code></pre>
 │   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
 │   ├── processed/                  7 JSON · 1.667 pasajes + 255 registros
 │   ├── graph/normativa.json        568 nodos · <b>versionado en git</b>
-│   ├── evaluation/cases.jsonl      100 casos de evaluación
+│   ├── evaluation/cases_derived.jsonl  100 casos derivados del grafo
 │   └── interim/                    caché de vectores y de HyDE
 │
 ├── <b>docs/</b>

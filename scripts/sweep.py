@@ -1,7 +1,7 @@
 """Corre el set de evaluación sin pasar por la interfaz.
 
 Tercera tarea de la épica ⑤, y el arnés del que cuelgan los cuatro brazos. Lo
-que hace es trivial —leer `cases.jsonl`, correr un brazo por caso, escribir
+que hace es trivial —leer `cases_derived.jsonl`, correr un brazo por caso, escribir
 los resultados— y la razón de que exista aparte de la interfaz es que la
 interfaz todavía no existe y los números no pueden esperarla.
 

@@ -52,7 +52,7 @@ build-graph:  ## registros -> data/graph/normativa.json, y dice qué no pudo uni
 
 # Después del grafo y no antes: las etiquetas del set salen de las aristas
 # `grounded_in`, así que un grafo viejo da un set viejo sin avisar.
-build-eval-set: build-graph  ## grafo -> data/evaluation/cases.jsonl, el set de la épica 5
+build-eval-set: build-graph  ## grafo -> data/evaluation/cases_derived.jsonl, el set de la épica 5
 	$(PY) eval-set
 
 # Informa y no corta. `cli verify` sale distinto de cero ante cualquier

@@ -41,7 +41,7 @@ from pathlib import Path
 from kg.build import Graph
 from tools.licences import required_documents
 
-OUT = Path("data/evaluation/cases.jsonl")
+OUT = Path("data/evaluation/cases_derived.jsonl")
 
 #: How the sheets glue their required documents together. The column is one
 #: run of text and the documents inside it start either with `Form.` or with

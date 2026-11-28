@@ -2,7 +2,7 @@
 
 **La guarda que faltaba, y el error que la pide ya ocurrió.** `#44` pide
 que el barrido sea comparable entre corridas. Lo que lo rompió no fue una
-semilla ni una temperatura: fue que `data/evaluation/cases.jsonl` quedó
+semilla ni una temperatura: fue que `data/evaluation/cases_derived.jsonl` quedó
 **viejo respecto del código del que sale**.
 
 La forma `documento` pregunta por un documento que la hoja exige, y el

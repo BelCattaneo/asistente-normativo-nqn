@@ -29,7 +29,7 @@ from interfaces.api import verifier_on
 from kg.build import load as load_graph
 from kg.ficha import Case
 
-CASOS = Path("data/evaluation/casos_reales.jsonl")
+CASOS = Path("data/evaluation/cases_handwritten.jsonl")
 
 #: **Lo mismo que corre en producción, y no una conducta propia.**
 #:

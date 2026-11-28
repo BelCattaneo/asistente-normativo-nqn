@@ -2132,7 +2132,7 @@ Y el supuesto que `passage_ids` llevaba escrito en su docstring —*«cero ids r
 
 ### M33 — El set de evaluación estaba viejo, y la guarda que lo encontró es la de `#44`
 
-`[!]` **El hallazgo: `data/evaluation/cases.jsonl` no era lo que el grafo daba.** `#44` pide *«temperatura cero, semillas fijas y versiones de modelo pinneadas. Sin esto el sweep no es comparable entre corridas»*. Lo que rompía la comparabilidad no era ninguna de las tres: era que **el archivo del set había quedado atrás respecto del código del que sale**.
+`[!]` **El hallazgo: `data/evaluation/cases_derived.jsonl` no era lo que el grafo daba.** `#44` pide *«temperatura cero, semillas fijas y versiones de modelo pinneadas. Sin esto el sweep no es comparable entre corridas»*. Lo que rompía la comparabilidad no era ninguna de las tres: era que **el archivo del set había quedado atrás respecto del código del que sale**.
 
 La forma `documento` pregunta por un documento que la hoja exige, y el partido lo hace `tools.licences.required_documents`. Cuando esa tool aprendió a sacar el `Form. N* 003` del principio —commit `5b1a4e8`, épica ④— **diez preguntas del set cambiaron de texto** y nadie regeneró el archivo:
 

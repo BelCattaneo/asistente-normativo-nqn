@@ -73,7 +73,7 @@ reconstruir nada**:
 | viene en el clon | hay que construirlo |
 |---|---|
 | `data/graph/normativa.json` — el grafo entero, una arista por línea | `data/raw/*.pdf` — los 4 documentos base |
-| `data/evaluation/cases.jsonl` — los 100 casos de evaluación | `data/raw/rrhh/*.pdf` — las 100 normas cosechadas |
+| `data/evaluation/cases_derived.jsonl` — los 100 casos de evaluación | `data/raw/rrhh/*.pdf` — las 100 normas cosechadas |
 | `data/evaluation/runs/*.jsonl` — las corridas de los cuatro brazos | `data/processed/*.json` — los 1.667 pasajes citables |
 | `data/interim/hyde/` — las 168 generaciones de §M12 | `data/interim/` — las dos pasadas de OCR |
 | `data/transcriptions/` — lo que una persona leyó de la hoja | |
