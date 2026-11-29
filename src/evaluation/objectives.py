@@ -1,0 +1,206 @@
+"""La regla con la que se acepta o se rechaza un cambio.
+
+**Por qué existe.** Cada cambio de esta semana se decidió con un criterio
+que apareció *junto con* el número:
+
+    chooses       +2 en las 51 · −1 en los 100   «gana el set que mide la tarea»
+    HyDE          +23 de R@20 en `nota` · −11 de precisión   «la precisión manda»
+    reordenador   peor por posición · mejor por fichas erradas (§M19 lo dio vuelta)
+
+Los tres canjes son reales y las tres decisiones las sigo creyendo. El
+problema es el orden: elegir el criterio después de ver el resultado es
+la regla 6 del método —*escribir qué esperás antes de correr*— violada un
+nivel más arriba, en la decisión en vez de en la medición.
+
+**Lo que la materia prescribe.** Teoría 7, entre las buenas prácticas
+para validar políticas: *«define métricas canónicas, normaliza, fija
+lexicografía , y usa constraints para garantías duras»*, y distingue
+**escalarización** —sumar todo en un número— de **frente de Pareto**, que
+es mostrar lo que no se puede ordenar. Un solo número ponderado acá
+sería peor que nada: la ponderación la elegiría yo, que es el mismo
+problema movido de lugar.
+
+**La regla, escrita una vez.** Un cambio se acepta si la restricción dura
+no empeora; entre los que pasan, gana el que más casos resuelve; si
+empatan, el que resuelve más conversaciones.
+
+    C1  restricción dura   respuestas **emitidas** que están mal
+    O1                     casos que terminan bien
+    O2                     conversaciones que terminan bien
+
+**O2 está dentro de O1**, así que el tercer nivel se alcanza sólo con un
+canje que compensa: una conversación que se gana y una respuesta que se
+pierde. Es estrecho a propósito —si gana una conversación y nada más, O1
+ya subió y se decide arriba—, y dice qué preferimos cuando el canje
+existe: preguntar bien antes que contestar uno más.
+
+`[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
+
+    51 casos · emite 26 · C1 = 5 · O1 = 24 · O2 = 2 de 6
+
+`[!]` **Y C1 no es «licencias equivocadas», que es lo que yo venía
+contando.** Son 3, y sumarlas a las 2 que **contestan sin preguntar** da
+5: las dos son una respuesta afirmada que el directivo no puede usar, y
+`scoring.ANSWERED_ANYWAY` ya decía por qué —*«la ficha que sale es de una
+de las dos licencias, elegida sola»*—. Contar sólo una de las dos clases
+dejaba la restricción dura midiendo menos de lo que dice medir.
+
+**Lo que esta regla no hace.** No convierte dos sets en uno: comparar una
+corrida de 51 contra otra de 60 no significa nada, así que `decides`
+**rompe** si las dos corridas no cubren las mismas preguntas. Y no tiene
+un cuarto nivel para la completitud de la ficha (Context Recall): el
+arnés a mano todavía no la emite, y un nivel declarado sin valor es un
+supuesto sin guarda. Entra cuando `rubric.parts_of` esté cableado ahí.
+"""
+
+from __future__ import annotations
+
+import json
+from dataclasses import dataclass
+from pathlib import Path
+
+from evaluation.real_cases import PASA, PREGUNTA
+
+#: El desenlace en que el sistema **afirma algo**. Lo que no emite no
+#: puede estar mal para quien pregunta: es el mismo condicionamiento que
+#: `scoring.Tally` aplica a la precisión y `rubric` a Context Recall.
+EMITS = "emitir"
+
+ACCEPTED = "acepta"
+REJECTED = "RECHAZA"
+NEUTRAL = "sin efecto medible"
+
+
+@dataclass(frozen=True)
+class Scored:
+    """El vector canónico de una corrida. Tres números y su población."""
+
+    cases: int
+    emitted: int
+    wrong: int
+    right: int
+    conversations: int
+    asked_well: int
+
+    @property
+    def precision(self) -> float | None:
+        """De lo que afirma, cuánto está bien. `None` si no afirmó nada:
+        no es precisión cero, es que la pregunta no se puede hacer."""
+        return (self.emitted - self.wrong) / self.emitted if self.emitted else None
+
+    @property
+    def solved(self) -> float:
+        return self.right / self.cases if self.cases else 0.0
+
+    def __str__(self) -> str:
+        precision = f"{self.precision:.0%}" if self.precision is not None else "—"
+        return (
+            f"{self.cases} casos · emite {self.emitted} · C1 {self.wrong}"
+            f" · O1 {self.right} · O2 {self.asked_well} de {self.conversations}"
+            f" · precisión {precision}"
+        )
+
+
+def scored(rows: list[dict]) -> Scored:
+    """El vector de una corrida del arnés a mano.
+
+    Lee `veredicto` y `outcome`, que son lo que el arnés ya escribe: esto
+    no vuelve a puntuar nada —puntuar vive en `real_cases.check`— sino
+    que **agrupa** por lo que la regla necesita.
+    """
+    emitted = [row for row in rows if row["outcome"] == EMITS]
+    conversations = [row for row in rows if row["espera"] == PREGUNTA]
+    return Scored(
+        cases=len(rows),
+        emitted=len(emitted),
+        wrong=sum(1 for row in emitted if row["veredicto"] != PASA),
+        right=sum(1 for row in rows if row["veredicto"] == PASA),
+        conversations=len(conversations),
+        asked_well=sum(1 for row in conversations if row["veredicto"] == PASA),
+    )
+
+
+def read(path: Path) -> list[dict]:
+    """Las filas de una corrida guardada."""
+    with path.open(encoding="utf-8") as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
+@dataclass(frozen=True)
+class Decision:
+    """Qué dice la regla, y por qué. El `because` va al informe."""
+
+    verdict: str
+    because: str
+    before: Scored
+    after: Scored
+
+
+def dominates(after: Scored, before: Scored) -> bool:
+    """Si `after` es mejor o igual en todo y mejor en algo.
+
+    Es la pregunta de Pareto, y existe para poder **decir que no**: donde
+    ninguna de las dos domina, el informe tiene que mostrar las dos y
+    nombrar la regla que eligió, en vez de presentar un ganador.
+    """
+    at_least = (
+        after.wrong <= before.wrong
+        and after.right >= before.right
+        and after.asked_well >= before.asked_well
+    )
+    return at_least and (
+        after.wrong < before.wrong
+        or after.right > before.right
+        or after.asked_well > before.asked_well
+    )
+
+
+def decides(before: list[dict], after: list[dict]) -> Decision:
+    """La regla lexicográfica sobre dos corridas del **mismo** set.
+
+    Rompe si las dos no cubren las mismas preguntas: un cambio medido
+    contra otro set no es un canje, es dos números sin relación — y es
+    justo el error que §M50 encontró un nivel más abajo.
+    """
+    asked_before = [row["pregunta"] for row in before]
+    asked_after = [row["pregunta"] for row in after]
+    if asked_before != asked_after:
+        raise ValueError(
+            f"las dos corridas no cubren el mismo set: {len(asked_before)} preguntas "
+            f"contra {len(asked_after)}, y la regla sólo compara dentro de un set"
+        )
+    was, now = scored(before), scored(after)
+    if now.wrong > was.wrong:
+        return Decision(
+            REJECTED,
+            f"la restricción dura empeora: {was.wrong} respuestas emitidas y mal "
+            f"pasan a {now.wrong}",
+            was,
+            now,
+        )
+    if now.right != was.right:
+        verdict = ACCEPTED if now.right > was.right else REJECTED
+        signo = "+" if now.right > was.right else ""
+        return Decision(
+            verdict,
+            f"C1 no empeora ({was.wrong} → {now.wrong}) y O1 va "
+            f"{was.right} → {now.right} ({signo}{now.right - was.right})",
+            was,
+            now,
+        )
+    if now.asked_well != was.asked_well:
+        verdict = ACCEPTED if now.asked_well > was.asked_well else REJECTED
+        return Decision(
+            verdict,
+            f"O1 empata en {was.right} y desempata O2: "
+            f"{was.asked_well} → {now.asked_well} conversaciones",
+            was,
+            now,
+        )
+    return Decision(
+        NEUTRAL,
+        f"los tres niveles empatan (C1 {was.wrong} · O1 {was.right} · "
+        f"O2 {was.asked_well}): el cambio no se puede justificar con esta corrida",
+        was,
+        now,
+    )

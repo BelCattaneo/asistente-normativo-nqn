@@ -1,0 +1,218 @@
+"""Que la regla de decisión decida, y que no se la pueda aflojar sin que esto falle.
+
+La regla existe para sacarme a mí del medio: si el criterio se elige
+después de ver el número, el criterio es el número. Así que lo que estos
+tests cuidan no es aritmética, son las tres propiedades que la hacen una
+regla y no una opinión:
+
+* la **restricción dura** manda sobre todo lo demás;
+* los niveles se leen **en orden** y no se promedian;
+* y comparar dos corridas de sets distintos **rompe**, porque ahí el
+  canje no existe.
+"""
+
+from __future__ import annotations
+
+import pytest
+
+from evaluation.objectives import (
+    ACCEPTED,
+    NEUTRAL,
+    REJECTED,
+    Scored,
+    decides,
+    dominates,
+    read,
+    scored,
+)
+from evaluation.real_cases import (
+    LICENCIA_EQUIVOCADA,
+    NO_PREGUNTA,
+    NO_RESPONDE,
+    PASA,
+    PREGUNTA,
+    RESPONDE,
+    RUN,
+)
+
+
+def _row(pregunta: str, veredicto: str, outcome: str = "emitir", espera: str = RESPONDE):
+    return {"pregunta": pregunta, "veredicto": veredicto, "outcome": outcome, "espera": espera}
+
+
+# ----- el vector ------------------------------------------------------
+
+
+def test_what_is_not_emitted_cannot_be_a_wrong_answer():
+    """C1 cuenta lo que **llega al directivo**. Una ficha equivocada que
+    la política frenó no es un error que alguien vaya a leer, y contarla
+    haría que mejorar el Verificador empeorara el número."""
+    rows = [
+        _row("a", LICENCIA_EQUIVOCADA, outcome="emitir"),
+        _row("b", LICENCIA_EQUIVOCADA, outcome="abstener_y_derivar"),
+    ]
+    got = scored(rows)
+    assert (got.emitted, got.wrong) == (1, 1)
+
+
+def test_the_hard_constraint_counts_answering_instead_of_asking_too():
+    """**Las dos clases, y esto es el hallazgo que la regla destapó.**
+
+    Yo venía contando «licencias equivocadas» —3 de 51— y dejaba afuera
+    las que **contestan sin preguntar**, que son otra respuesta afirmada
+    que el directivo no puede usar: la ficha sale de una de las dos
+    licencias, elegida sola (`scoring.ANSWERED_ANYWAY`). Con las dos, C1
+    es 5 y no 3. Si alguien restringe C1 a una sola clase, esto muere.
+    """
+    rows = [
+        _row("a", LICENCIA_EQUIVOCADA),
+        _row("b", NO_PREGUNTA, espera=PREGUNTA),
+        _row("c", PASA),
+    ]
+    assert scored(rows).wrong == 2
+
+
+def test_a_conversation_that_was_never_asked_is_not_scored_as_one():
+    """O2 va sobre los casos que **esperan** una pregunta, y no sobre los
+    que terminaron preguntando: si el denominador fuera lo que el sistema
+    hizo, preguntar de más mejoraría la métrica."""
+    rows = [
+        _row("a", PASA, outcome="pedir_dato", espera=PREGUNTA),
+        _row("b", PASA, outcome="pedir_dato", espera=RESPONDE),
+    ]
+    got = scored(rows)
+    assert (got.conversations, got.asked_well) == (1, 1)
+
+
+def test_precision_of_a_run_that_emits_nothing_is_not_zero():
+    """`None` y no 0: no afirmó nada, así que la pregunta «de lo que
+    afirma, cuánto está bien» no se puede hacer."""
+    assert scored([_row("a", NO_RESPONDE, outcome="abstener_y_derivar")]).precision is None
+
+
+# ----- la regla -------------------------------------------------------
+
+
+def _pair(before: list[dict], after: list[dict]):
+    return decides(before, after)
+
+
+def test_more_wrong_answers_is_rejected_even_when_it_solves_more():
+    """La restricción dura **no se compensa**. Es el caso de HyDE: traía
+    recall y subía las licencias equivocadas de 5 a 7, y un promedio
+    ponderado lo habría aceptado."""
+    before = [_row("a", PASA), _row("b", NO_RESPONDE, outcome="abstener_y_derivar")]
+    after = [_row("a", PASA), _row("b", LICENCIA_EQUIVOCADA)]
+    got = _pair(before, after)
+    assert got.verdict == REJECTED
+    assert "restricción dura" in got.because
+
+
+def test_the_same_constraint_and_one_more_solved_is_accepted():
+    """El caso de `chooses`: C1 queda igual y O1 sube."""
+    before = [_row("a", NO_RESPONDE, outcome="abstener_y_derivar"), _row("b", PASA)]
+    after = [_row("a", PASA), _row("b", PASA)]
+    got = _pair(before, after)
+    assert got.verdict == ACCEPTED
+    assert "O1 va 1 → 2" in got.because
+
+
+def test_fewer_solved_is_rejected_even_with_the_constraint_intact():
+    before = [_row("a", PASA), _row("b", PASA)]
+    after = [_row("a", PASA), _row("b", NO_RESPONDE, outcome="abstener_y_derivar")]
+    assert _pair(before, after).verdict == REJECTED
+
+
+def test_a_tie_in_the_first_two_levels_is_broken_by_conversations():
+    """El tercer nivel se lee **sólo** si los dos primeros empatan.
+
+    `[!]` **Y el primer test que escribí para esto pasaba por el nivel
+    de arriba.** Mejoraba una conversación y nada más, pero O2 está
+    **dentro** de O1 —una conversación bien resuelta es un caso que
+    termina bien— así que O1 también subía y la regla decidía en el
+    segundo nivel. El tercero sólo se alcanza con un canje que compensa:
+    una conversación que se gana y una respuesta que se pierde. Es
+    estrecho a propósito, y había que construirlo para verlo.
+    """
+    before = [
+        _row("a", NO_PREGUNTA, outcome="abstener_y_derivar", espera=PREGUNTA),
+        _row("b", PASA),
+    ]
+    after = [
+        _row("a", PASA, outcome="pedir_dato", espera=PREGUNTA),
+        _row("b", NO_RESPONDE, outcome="abstener_y_derivar"),
+    ]
+    got = _pair(before, after)
+    assert (got.before.right, got.after.right) == (1, 1)
+    assert got.verdict == ACCEPTED
+    assert "desempata O2" in got.because
+
+
+def test_a_change_that_moves_nothing_is_not_accepted():
+    """Y no es aceptado: es **sin efecto medible**. Aceptar en silencio lo
+    que no mueve nada es cómo se acumula código que nadie puede
+    justificar después."""
+    rows = [_row("a", PASA), _row("b", NO_RESPONDE, outcome="abstener_y_derivar")]
+    got = _pair(rows, [dict(row) for row in rows])
+    assert got.verdict == NEUTRAL
+
+
+def test_comparing_runs_of_different_sets_breaks():
+    """Dos sets no son un canje. Es §M50 un nivel más arriba: el número
+    movió porque cambió el instrumento y no el sistema."""
+    before = [_row("a", PASA)]
+    after = [_row("a", PASA), _row("b", PASA)]
+    with pytest.raises(ValueError, match="mismo set"):
+        _pair(before, after)
+
+
+def test_the_same_questions_in_another_order_are_another_set():
+    """Y el orden cuenta, porque las filas se comparan posición por
+    posición cuando el informe muestra el diff caso por caso."""
+    before = [_row("a", PASA), _row("b", PASA)]
+    with pytest.raises(ValueError, match="mismo set"):
+        _pair(before, list(reversed(before)))
+
+
+# ----- Pareto ---------------------------------------------------------
+
+
+def _vector(wrong: int, right: int, asked_well: int) -> Scored:
+    return Scored(
+        cases=51, emitted=26, wrong=wrong, right=right, conversations=6, asked_well=asked_well
+    )
+
+
+def test_better_in_everything_dominates():
+    assert dominates(_vector(4, 25, 3), _vector(5, 24, 2))
+
+
+def test_equal_in_everything_does_not_dominate():
+    """Dominar pide ser mejor **en algo**: un empate no es una mejora."""
+    assert not dominates(_vector(5, 24, 2), _vector(5, 24, 2))
+
+
+def test_a_real_trade_off_dominates_in_no_direction():
+    """El caso que el informe tiene que mostrar en vez de elegir: una
+    resuelve más y la otra se equivoca menos."""
+    mas_respuestas, menos_errores = _vector(6, 26, 2), _vector(4, 24, 2)
+    assert not dominates(mas_respuestas, menos_errores)
+    assert not dominates(menos_errores, mas_respuestas)
+
+
+# ----- y el número del docstring, contra la corrida real ---------------
+
+
+def test_the_committed_run_scores_what_the_module_documents():
+    """El número que el docstring afirma, leído del archivo.
+
+    Es la guarda contra el modo de falla de este repo: una medición
+    citada en prosa que el archivo ya no sostiene (§M18 lo pagó). Si la
+    corrida se rehace y el vector cambia, esto se pone rojo y el
+    docstring se actualiza con él.
+    """
+    if not RUN.exists():
+        pytest.skip("no hay corrida — correr `make check-handwritten`")
+    got = scored(read(RUN))
+    assert (got.cases, got.emitted, got.wrong, got.right) == (51, 26, 5, 24)
+    assert (got.asked_well, got.conversations) == (2, 6)
