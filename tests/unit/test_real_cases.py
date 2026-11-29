@@ -201,6 +201,20 @@ def test_an_abstention_case_with_the_keys_present_but_empty_loads():
     assert len(casos) == 1 and casos[0].espera == ABSTIENE
 
 
+def test_a_gold_sheet_has_to_be_a_node_and_not_a_title():
+    """`hoja` nombra un **nodo**, que es lo que la hace una identidad.
+
+    Escribir el título ahí sería volver al problema que el campo existe
+    para resolver: §M54 midió 10 títulos repartidos entre 27 hojas. La
+    guarda de forma vive acá porque `load` no tiene el grafo; que el nodo
+    exista de verdad lo chequea el test de integración.
+    """
+    linea = {"pregunta": "q", "espera": RESPONDE, "fuente": "f",
+             "licencia": "LICENCIA POR MATERNIDAD", "hoja": "LICENCIA POR MATERNIDAD"}
+    with pytest.raises(ValueError, match="nodo de hoja"):
+        load(escribir(Path(tempfile.mkdtemp()), linea))
+
+
 def test_the_set_is_not_all_circular():
     """Un set entero sacado del archivo que el sistema lee no puede
     detectar un error de parseo. Que haya al menos uno razonado a mano es

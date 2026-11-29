@@ -68,8 +68,13 @@ EXPECTATIVAS = (RESPONDE, PREGUNTA, ABSTIENE)
 #: chequeo que no corre.
 CLAVES = {
     "pregunta", "espera", "licencia", "dias", "dato", "escalafon", "fuente",
-    "solapamiento",
+    "solapamiento", "hoja",
 }
+
+#: Con qué empieza el nombre de un nodo de hoja. La guarda de forma que
+#: `load` puede hacer **sin el grafo**: que exista de verdad lo chequea
+#: `tests/integration/test_cases_corpus.py`, que sí lo carga.
+HOJA = "sheet:"
 
 #: Marca de que la expectativa salió del **mismo archivo que lee el
 #: sistema**. Un caso así prueba que la consulta llegue a la hoja correcta
@@ -123,6 +128,23 @@ class RealCase:
     #: es un caso legítimamente fácil y hay que poder separarlo al leer
     #: el número en vez de descubrirlo después.
     solapamiento: float | None = None
+    #: El **nodo** de la hoja que este caso espera, cuando se puede
+    #: determinar. Existe porque el título no es una identidad en este
+    #: corpus: §M54 midió que **10 títulos están repartidos entre 27 de
+    #: las 86 hojas** —seis dicen `LICENCIA PARA TRATAMIENTO DE
+    #: AFECCIONES COMUNES…` y difieren en la antigüedad que exigen— así
+    #: que `same_licence` acepta cualquiera de las seis y medir
+    #: «Context Recall» contra «el título» sería medir contra una hoja
+    #: elegida por azar.
+    #:
+    #: `None` en los casos donde **la pregunta tampoco la determina**: 10
+    #: de los 44 que esperan respuesta, 8 porque varias hojas del mismo
+    #: escalafón llevan ese título y 2 porque el caso no declara
+    #: escalafón. Ahí no se inventa una: la métrica que necesita hoja
+    #: patrón se computa sobre los que la declaran y se reporta su
+    #: población, que es la regla 10 —reportar, nunca descartar en
+    #: silencio—.
+    hoja: str | None = None
 
     @property
     def circular(self) -> bool:
@@ -214,6 +236,11 @@ def load(path: Path) -> list[RealCase]:
             raise ValueError(
                 f"línea {numero}: `abstiene` y declara {sorted(afirma)} — si no hay que "
                 "contestar, no hay licencia, ni días, ni dato que pedir"
+            )
+        if (hoja := crudo.get("hoja")) and not str(hoja).startswith(HOJA):
+            raise ValueError(
+                f"línea {numero}: `hoja` dice {hoja!r} y tiene que ser un nodo de hoja "
+                f"—algo que empiece con {HOJA!r}—, no un título"
             )
         if sobra := _contradice(crudo):
             raise ValueError(

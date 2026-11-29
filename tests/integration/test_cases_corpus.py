@@ -163,3 +163,33 @@ def test_every_expected_licence_is_one_some_sheet_can_produce(graph):
         f"{len(imposibles)} expectativas que ninguna hoja puede producir: {imposibles} — "
         "el caso no puede pasar nunca y se cuenta como falla del sistema"
     )
+
+
+def test_every_declared_gold_sheet_exists_and_is_the_licence_it_names(graph):
+    """Que `hoja` sea un nodo de verdad y el que su `licencia` dice.
+
+    Son los dos modos de derivar que este campo tiene: apuntar a un nodo
+    que el grafo ya no trae —el defecto que §M33 le encontró al set
+    derivado, el archivo viejo respecto del código— y apuntar a una hoja
+    de **otra** licencia, que haría que «Context Recall» midiera las
+    columnas de la hoja equivocada sin que nada avise.
+
+    `[m]` **34 de los 44 casos que esperan respuesta la declaran.** Los
+    otros 10 no se pueden determinar y no se inventan: 8 porque varias
+    hojas del mismo escalafón llevan ese título (§M54) y 2 porque el caso
+    no declara escalafón, así que la pregunta tampoco la determina.
+    """
+    casos = load_handwritten(HANDWRITTEN_CASES)
+    declaran = [c for c in casos if c.hoja]
+    assert len(declaran) >= 30, (
+        f"solo {len(declaran)} casos declaran su hoja patrón: sin eso «Context Recall» "
+        "sobre este set mide contra una hoja elegida por azar"
+    )
+    for case in declaran:
+        attrs = graph.nodes.get(case.hoja)
+        assert attrs, f"«{case.pregunta[:40]}» declara {case.hoja}, que el grafo no tiene"
+        assert attrs.get("kind") == "sheet", f"{case.hoja} no es una hoja"
+        assert same_licence(attrs.get("title") or "", case.licencia or ""), (
+            f"«{case.pregunta[:40]}» espera «{case.licencia}» y su hoja se titula "
+            f"«{attrs.get('title')}»: los dos campos derivaron"
+        )
