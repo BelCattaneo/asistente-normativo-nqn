@@ -22,6 +22,7 @@ sys.path.insert(0, "src")
 # con `--preview`— así que afirmaban una regla que este repo no corre.
 
 from answer import retriever
+from evaluation.objectives import scored
 from evaluation.real_cases import CASES, PASA, RUN, RealCase, check, load
 from evaluation.scoring import sheets_of
 from graphs.flow import run
@@ -110,6 +111,11 @@ def main() -> int:
 
     pasan = cuenta[PASA]
     print(f"\n  {RUN}")
+    # El vector canónico, que es con lo que se decide (`objectives`). Va
+    # acá y no sólo en `scripts/decide.py` porque el número que se lee es
+    # el que se usa: dejar `pasan` solo invita a decidir con O1 nada más,
+    # y C1 es la restricción.
+    print(f"  {scored(rows)}")
     print(f"\n  pasan {pasan} de {len(casos)}")
     for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
         if etiqueta != PASA:
