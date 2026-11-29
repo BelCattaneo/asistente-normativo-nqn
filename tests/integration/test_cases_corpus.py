@@ -22,6 +22,9 @@ import json
 import pytest
 
 from evaluation.cases import OUT, build
+from evaluation.real_cases import CASES as HANDWRITTEN_CASES
+from evaluation.real_cases import RUN as HANDWRITTEN
+from evaluation.real_cases import load as load_handwritten
 from kg.build import load
 
 
@@ -80,10 +83,23 @@ def test_the_expected_labels_still_point_where_the_graph_says(graph, committed):
 def test_the_runs_on_disk_cover_the_same_cases_as_the_set(committed):
     """Y la otra mitad del mismo error: una corrida guardada de un set
     anterior se lee igual que una de ahora. Las corridas son el insumo de
-    §M31 y §M32."""
+    §M31 y §M32.
+
+    `[!]` **Excluye la corrida del set escrito a mano, y la exclusión es
+    por identidad y no por patrón.** El directorio pasó a tener dos
+    clases de corrida el día que el arnés de las 51 empezó a dejar la
+    suya, y esta guarda —que compara contra los ids del set derivado— la
+    cazó en la primera corrida de la suite, que es exactamente para lo
+    que está. Se saca `real_cases.RUN` y nada más: si aparece una tercera
+    clase, esto se pone rojo, que es lo correcto.
+    """
     from pathlib import Path
 
-    runs = sorted(Path("data/evaluation/runs").glob("*.jsonl"))
+    runs = [
+        run
+        for run in sorted(Path("data/evaluation/runs").glob("*.jsonl"))
+        if run != HANDWRITTEN
+    ]
     if not runs:
         pytest.skip("no runs — run `make sweep`")
     esperados = {case["id"] for case in committed}
@@ -94,3 +110,23 @@ def test_the_runs_on_disk_cover_the_same_cases_as_the_set(committed):
             f"{run.name} corrió sobre {len(vistos)} casos y el set tiene "
             f"{len(esperados)}: rehacer la corrida"
         )
+
+
+def test_the_handwritten_run_covers_the_same_questions_as_its_set():
+    """Y la corrida del set a mano se chequea contra **su** set.
+
+    Sacarla de la guarda de arriba la dejaba sin ninguna, que es cambiar
+    un falso rojo por un silencio: una corrida a la que le falta un caso
+    sigue dando un «24 de 51» que nadie puede desmentir. El par de
+    corridas que fija el piso de ruido (§M51) se difiere byte a byte, y
+    eso sólo significa algo si las dos cubren el set entero.
+    """
+    if not HANDWRITTEN.exists():
+        pytest.skip("no hay corrida — correr `make check-handwritten`")
+    with HANDWRITTEN.open(encoding="utf-8") as handle:
+        asked = [json.loads(line)["pregunta"] for line in handle if line.strip()]
+    wanted = [case.pregunta for case in load_handwritten(HANDWRITTEN_CASES)]
+    assert asked == wanted, (
+        f"la corrida cubre {len(asked)} preguntas y el set tiene {len(wanted)}, "
+        "o están en otro orden: rehacer la corrida"
+    )
