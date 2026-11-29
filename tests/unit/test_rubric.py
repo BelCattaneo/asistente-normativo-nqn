@@ -483,3 +483,18 @@ def test_the_abstention_is_read_from_the_verdict_the_product_shows():
                                                   "provision": "provision:A:3:a"})
     assert puesto["abstentions"] == 1
     assert por_omision["abstentions"] == 0
+
+
+def test_the_fold_reads_the_verdict_from_the_field_it_is_told():
+    """Los dos arneses nombran el veredicto distinto, y sin esto el
+    pliegue cuenta cero aciertos sobre el del arnés a mano — Context
+    Recall daría 0 de 0 y pasaría por «no hay datos» en vez de por un
+    campo mal leído."""
+    fila = {"veredicto": "pasa", "rubric": {
+        "expected": 12, "resolved": 9, "checkable": 0, "grounded": 0,
+        "administrative": 0, "unverifiable": 0, "abstentions": 0,
+        "unanswerable": 0, "built": 1, "refused": 0}}
+    leido = rubric([fila], right="pasa", key="veredicto")
+    por_omision = rubric([fila])
+    assert (leido.coverage.expected, leido.coverage.resolved) == (12, 9)
+    assert (por_omision.coverage.expected, por_omision.coverage.resolved) == (0, 0)

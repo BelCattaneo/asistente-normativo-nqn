@@ -337,7 +337,7 @@ def corpus_texts(records: list[dict], graph: Graph) -> dict[str, str]:
     return texts
 
 
-def rubric(rows: list[dict], *, right: str = HIT) -> Rubric:
+def rubric(rows: list[dict], *, right: str = HIT, key: str = "ficha") -> Rubric:
     """Las cuatro métricas plegadas sobre las filas de una corrida.
 
     Context Recall va **condicionado al veredicto**: una ficha de la
@@ -345,11 +345,18 @@ def rubric(rows: list[dict], *, right: str = HIT) -> Rubric:
     licencia, así que promediarla con las correctas no mediría nada. Las
     otras tres van sobre todas las filas, porque su pregunta no depende de
     si la licencia era la buena.
+
+    `key` dice **qué campo de la fila lleva el veredicto**, porque los dos
+    arneses lo nombran distinto: el barrido escribe `ficha` con los
+    veredictos de `scoring.VERDICTS` y el arnés a mano escribe `veredicto`
+    con los de `real_cases`. Son dos taxonomías para el mismo producto
+    —está anotado como deuda— y hasta que se unifiquen, forzar un nombre
+    acá obligaría a una de las dos a mentir en su propia fila.
     """
     parts = [row["rubric"] for row in rows if "rubric" in row]
     if not parts:
         return Rubric(Coverage(0, 0), Cited(0, 0, 0, 0), Abstained(0, 0), Contract(0, 0))
-    hit = [row["rubric"] for row in rows if "rubric" in row and row.get("ficha") == right]
+    hit = [row["rubric"] for row in rows if "rubric" in row and row.get(key) == right]
     return Rubric(
         coverage=sum((Coverage(p["expected"], p["resolved"]) for p in hit), Coverage(0, 0)),
         cited=sum(

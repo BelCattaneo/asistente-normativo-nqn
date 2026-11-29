@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from typing import NamedTuple
 
 sys.path.insert(0, "src")
 
@@ -23,7 +24,8 @@ sys.path.insert(0, "src")
 
 from answer import retriever
 from evaluation.objectives import scored
-from evaluation.real_cases import CASES, PASA, RUN, RealCase, check, load
+from evaluation.real_cases import ABSTIENE, CASES, PASA, RUN, RealCase, check, load
+from evaluation.rubric import corpus_texts, parts_of, rubric
 from evaluation.scoring import sheets_of
 from graphs.flow import run
 from interfaces.api import verifier_on
@@ -43,9 +45,22 @@ from kg.ficha import Case
 VERIFICA = verifier_on()
 
 
-def ran(
-    case: RealCase, graph, hybrid  # noqa: ANN001
-) -> tuple[str, tuple[str, ...], str | None, tuple[str, ...]]:
+class Ran(NamedTuple):
+    """Lo que una corrida de un caso deja, con nombre.
+
+    Era una tupla de cuatro y la quinta —el estado entero, que la rúbrica
+    necesita para leer la ficha y el veredicto— la volvía ilegible en el
+    punto de llamada. Nombrarla es más barato que contar posiciones.
+    """
+
+    outcome: str
+    licences: tuple[str, ...]
+    days: str | None
+    sheets: tuple[str, ...]
+    state: object
+
+
+def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
     """Lo que el directivo recibe: el veredicto **de la política**.
 
     `state.verdict` y no `answer.verdict`: el segundo lo arma `resolve`
@@ -65,11 +80,10 @@ def ran(
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
     nodos = tuple(n for n in (ficha.supports if ficha else ()) if n.startswith("sheet:"))
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
-    return state.verdict.outcome, tuple(titulos), dias, nodos
+    return Ran(state.verdict.outcome, tuple(titulos), dias, nodos, state)
 
 
-def row_of(case: RealCase, outcome: str, licences: tuple[str, ...],
-           days: str | None, got: str, sheets: tuple[str, ...]) -> dict:
+def row_of(case: RealCase, got: str, salio: Ran, parts: dict) -> dict:
     """La fila que queda en disco, para poder diferir dos corridas.
 
     Nada de timestamps ni de rutas absolutas: lo único que tiene que
@@ -86,17 +100,46 @@ def row_of(case: RealCase, outcome: str, licences: tuple[str, ...],
         "escalafon": case.escalafon,
         "circular": case.circular,
         "hoja_esperada": case.hoja,
-        "outcome": outcome,
-        "licencias": list(licences),
-        "hojas": list(sheets),
-        "dias_dichos": days,
+        "outcome": salio.outcome,
+        "licencias": list(salio.licences),
+        "hojas": list(salio.sheets),
+        "dias_dichos": salio.days,
         "veredicto": got,
+        "rubric": parts,
     }
+
+
+def parts_for(graph, case: RealCase, salio: Ran, texts: dict[str, str]) -> dict:  # noqa: ANN001
+    """Las cuatro de la lámina 44 para un caso del set a mano.
+
+    Dos cosas que este set tiene y el derivado no, y que entran por los
+    dos argumentos que `#M53` y `#M54` agregaron:
+
+    * **la contestabilidad la declara el caso** (`can_be_answered`), que
+      es la única forma de que «Abstención correcta» tenga denominador:
+      las 10 preguntas fuera de alcance no tienen provisión que caminar;
+    * **la hoja patrón es un nodo** (`case.hoja`) y no un título, porque
+      10 títulos están repartidos entre 27 de las 86 hojas. Donde el caso
+      no la puede determinar va `""`, y entonces `coverage` devuelve
+      `Coverage(0, 0)` y no suma al denominador — que es exactamente lo
+      que corresponde: no hay patrón contra el que contar columnas.
+    """
+    return parts_of(
+        graph,
+        salio.state.answer,
+        texts,
+        {"sheet": case.hoja or "", "provision": ""},
+        salio.state.verdict,
+        can_be_answered=case.espera != ABSTIENE,
+    )
 
 
 def main() -> int:
     casos = load(CASES)
     graph, hybrid = load_graph(), retriever()
+    # Una sola pasada sobre el corpus para «Citación correcta», como el
+    # barrido: leer el texto por campo serían miles de pasadas.
+    texts = corpus_texts(hybrid.records, graph)
     cuenta: Counter[str] = Counter()
     circulares = 0
     rows: list[dict] = []
@@ -104,9 +147,9 @@ def main() -> int:
     print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     for case in casos:
-        outcome, licencias, dias, nodos = ran(case, graph, hybrid)
-        resultado = check(case, outcome, licencias, dias)
-        rows.append(row_of(case, outcome, licencias, dias, resultado, nodos))
+        salio = ran(case, graph, hybrid)
+        resultado = check(case, salio.outcome, salio.licences, salio.days)
+        rows.append(row_of(case, resultado, salio, parts_for(graph, case, salio, texts)))
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
         marca = "  ok  " if resultado == PASA else f" {resultado} "
@@ -114,13 +157,16 @@ def main() -> int:
         if resultado != PASA:
             esperado = case.licencia or case.dato or "que no conteste"
             print(f"       esperaba {esperado!r}")
-            print(f"       obtuvo   {outcome!r}" + (f" · {list(licencias)}" if licencias else ""))
+            print(f"       obtuvo   {salio.outcome!r}"
+                  + (f" · {list(salio.licences)}" if salio.licences else ""))
 
     RUN.parent.mkdir(parents=True, exist_ok=True)
     with RUN.open("w", encoding="utf-8") as out:
         for row in rows:
             out.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
+    cuatro = rubric(rows, right=PASA, key="veredicto")
+    con_patron = sum(1 for row in rows if row["hoja_esperada"])
     pasan = cuenta[PASA]
     print(f"\n  {RUN}")
     # El vector canónico, que es con lo que se decide (`objectives`). Va
@@ -128,6 +174,16 @@ def main() -> int:
     # el que se usa: dejar `pasan` solo invita a decidir con O1 nada más,
     # y C1 es la restricción.
     print(f"  {scored(rows)}")
+    print(f"  Context Recall      {cuatro.coverage.rate:>4.0%}   "
+          f"{cuatro.coverage.resolved}/{cuatro.coverage.expected} columnas, de los "
+          f"{con_patron} casos con hoja patrón que aciertan")
+    print(f"  Citación correcta   {cuatro.cited.rate:>4.0%}   "
+          f"{cuatro.cited.grounded}/{cuatro.cited.checkable} valores con número")
+    print(f"  Abstención correcta {cuatro.abstained.rate:>4.0%}   "
+          f"{cuatro.abstained.unanswerable}/{cuatro.abstained.abstentions} abstenciones "
+          "caen en un caso que no se debía contestar")
+    print(f"  Formato/contrato    {cuatro.contract.rate:>4.0%}   "
+          f"{cuatro.contract.built}/{cuatro.contract.asked} fichas que el contrato dejó pasar")
     print(f"\n  pasan {pasan} de {len(casos)}")
     for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
         if etiqueta != PASA:
