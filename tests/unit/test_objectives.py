@@ -90,6 +90,23 @@ def test_precision_of_a_run_that_emits_nothing_is_not_zero():
     assert scored([_row("a", NO_RESPONDE, outcome="abstener_y_derivar")]).precision is None
 
 
+def test_the_outcome_counts_whether_it_arrives_as_the_enum_or_as_text():
+    """El arnés puntúa **en memoria** y el archivo se lee **de disco**.
+
+    En memoria `outcome` es `policies.gate.Outcome`, que hoy es un
+    `StrEnum` y por eso compara igual a `"emitir"`; en disco es la cadena
+    que `json` dejó. Si alguien lo convierte en un `Enum` común, el
+    vector que el arnés imprime se va a **cero emitidas** en silencio
+    mientras el de `scripts/decide.py` sigue bien — dos números distintos
+    del mismo dato. Esto fija la dependencia en vez de confiar en ella.
+    """
+    from policies.gate import Outcome
+
+    como_enum = _row("a", PASA, outcome=Outcome.EMIT)
+    como_texto = _row("a", PASA, outcome="emitir")
+    assert scored([como_enum]).emitted == scored([como_texto]).emitted == 1
+
+
 # ----- la regla -------------------------------------------------------
 
 
