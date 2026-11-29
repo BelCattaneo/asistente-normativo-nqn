@@ -3474,7 +3474,7 @@ O2                     conversaciones que terminan bien    desempata
 Y el punto de partida, leído de `data/evaluation/runs/handwritten.jsonl`:
 
 ```
-51 casos · emite 26 · C1 = 5 · O1 = 24 · O2 = 2 de 6 · precisión 81%
+60 casos · emite 29 · C1 = 8 · O1 = 30 · O2 = 2 de 6 · precisión 72%
 ```
 
 `[!]` **Y la primera cosa que la regla destapó es que C1 no es lo que yo venía contando.** Venía

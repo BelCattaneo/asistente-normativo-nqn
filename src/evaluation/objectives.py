@@ -36,14 +36,17 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    51 casos · emite 26 · C1 = 5 · O1 = 24 · O2 = 2 de 6
+    60 casos · emite 29 · C1 = 8 · O1 = 30 · O2 = 2 de 6 · precisión 72%
 
-`[!]` **Y C1 no es «licencias equivocadas», que es lo que yo venía
-contando.** Son 3, y sumarlas a las 2 que **contestan sin preguntar** da
-5: las dos son una respuesta afirmada que el directivo no puede usar, y
-`scoring.ANSWERED_ANYWAY` ya decía por qué —*«la ficha que sale es de una
-de las dos licencias, elegida sola»*—. Contar sólo una de las dos clases
-dejaba la restricción dura midiendo menos de lo que dice medir.
+`[!]` **Y C1 creció dos veces, las dos por mirar mejor y no por empeorar
+el sistema.** Yo contaba **3**: las licencias equivocadas. Con las que
+**contestan sin preguntar** —otra respuesta afirmada que el directivo no
+puede usar, y `scoring.ANSWERED_ANYWAY` ya decía por qué— son **5**. Y
+cuando el set empezó a preguntar cosas **fuera de alcance**, aparecieron
+**3 más** que ningún instrumento anterior podía ver: el sistema contesta
+«¿cómo rindo el concurso de director?» con `LICENCIA PARA RENDIR EXAMEN`.
+**C1 = 8.** Las tres cifras describen el mismo sistema; la que cambió fue
+la pregunta.
 
 **Lo que esta regla no hace.** No convierte dos sets en uno: comparar una
 corrida de 51 contra otra de 60 no significa nada, así que `decides`

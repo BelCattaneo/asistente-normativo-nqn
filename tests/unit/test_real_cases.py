@@ -8,6 +8,7 @@ valide.
 """
 
 import json
+import tempfile
 from pathlib import Path
 
 import pytest
@@ -155,6 +156,35 @@ def test_every_case_says_where_its_expectation_came_from():
     """Y el reporte cuenta aparte las que salen de `licencias.json`,
     porque esas no prueban que la hoja esté bien parseada."""
     assert all(c.fuente for c in load(CASOS))
+
+
+def test_the_set_can_measure_abstention_at_all():
+    """**El denominador de «Abstención correcta», que la consigna pide por
+    nombre.**
+
+    El set derivado no la puede medir: sus 100 casos salen de las aristas
+    `grounded_in`, así que los 100 son contestables y toda abstención es
+    un fallo (`rubric.Abstained`). Y este set tenía **un** caso de
+    abstención de 51 mientras el producto no emite en 47 de 100 — o sea
+    que la propiedad de seguridad más citada del sistema estaba evaluada
+    por una pregunta. Si alguien saca los casos fuera de alcance, la
+    métrica vuelve a no tener denominador y esto se pone rojo.
+    """
+    fuera = [c for c in load(CASOS) if c.espera == ABSTIENE]
+    assert len(fuera) >= 8, f"solo {len(fuera)} casos fuera de alcance: sin denominador"
+    assert all(not c.circular for c in fuera), (
+        "un caso fuera de alcance no puede tener la expectativa sacada de `licencias.json`"
+    )
+
+
+def test_an_abstention_case_cannot_declare_what_to_answer():
+    """Un caso que no se debe contestar y trae licencia se pelea consigo
+    mismo, y se escribe sin darse cuenta copiando la línea de arriba. La
+    guarda vive en el cargador y no en mi criterio."""
+    for afirma in ({"licencia": "X"}, {"dias": "10"}, {"dato": "escalafón"}):
+        linea = {"pregunta": "q", "espera": ABSTIENE, "fuente": "f", **afirma}
+        with pytest.raises(ValueError, match="no hay licencia"):
+            load(escribir(Path(tempfile.mkdtemp()), linea))
 
 
 def test_the_set_is_not_all_circular():
