@@ -3439,6 +3439,73 @@ descartarla pide **leer el grado** en un título donde el OCR metió una `Í` de
 es desambiguar entre hermanas: es interpretar el alcance de la norma, y forzarlo con el prompt
 sería elegir el criterio por el número que da.
 
+### M52 — La regla de decisión, escrita antes de medir y no después
+
+**Pregunta**: tres cambios de esta semana se aceptaron o rechazaron con un criterio distinto
+cada uno. ¿Cuál era la regla?
+
+`[!]` **No había. El criterio apareció junto con el número, las tres veces:**
+
+```
+chooses       +2 en las 51 · −1 en los 100            «gana el set que mide la tarea»
+HyDE          +23 de R@20 en `nota` · −11 de precisión  «la precisión manda»
+reordenador   peor por posición · mejor por fichas erradas (§M19 lo dio vuelta)
+```
+
+Las tres decisiones las sigo creyendo. Lo que está mal es el **orden**: elegir el criterio
+después de ver el resultado es la regla 6 del método —*escribir qué esperás antes de correr*—
+violada un nivel más arriba, en la decisión en vez de en la medición. Y es la puerta por la que
+entra el sesgo que este proyecto ya cazó nueve veces: la métrica eligiendo la conclusión.
+
+**Lo que la materia prescribe, y no lo habíamos usado.** Teoría 7, entre las buenas prácticas
+para validar políticas antes de desplegarlas: *«define métricas canónicas, normaliza, fija
+lexicografía , y usa constraints para garantías duras»*, y distingue **escalarización** —sumar
+todo en un número— de **frente de Pareto**, que es mostrar lo que no se puede ordenar. Un solo
+número ponderado acá sería peor que nada: la ponderación la elegiría yo.
+
+**La regla, en `evaluation/objectives.py` y con tests:**
+
+```
+C1  restricción dura   respuestas emitidas que están mal   no puede empeorar
+O1                     casos que terminan bien             entre los que pasan C1, el más alto
+O2                     conversaciones que terminan bien    desempata
+```
+
+Y el punto de partida, leído de `data/evaluation/runs/handwritten.jsonl`:
+
+```
+51 casos · emite 26 · C1 = 5 · O1 = 24 · O2 = 2 de 6 · precisión 81%
+```
+
+`[!]` **Y la primera cosa que la regla destapó es que C1 no es lo que yo venía contando.** Venía
+diciendo «3 licencias equivocadas de 51». Son 3, y hay **2 más que contestan sin preguntar**: el
+sistema emite una ficha en un caso donde el escalafón decide, y la ficha sale de una de las dos
+licencias **elegida sola**. Para el directivo las dos son lo mismo —una respuesta afirmada que no
+puede usar— y `scoring.ANSWERED_ANYWAY` ya lo tenía escrito. **C1 = 5.** Contar una sola de las
+dos clases dejaba la restricción dura midiendo menos de lo que su nombre dice.
+
+`[i]` **Lo que la regla no puede hacer es juzgar el pasado, y la razón vale más que el intento.**
+Para aplicarla a `chooses` o a HyDE hacen falta los dos vectores completos, y las corridas de
+antes **no dejaron archivo**: el arnés sólo imprimía. De `chooses` se sabe que O1 subió 22 → 24 y
+que «dos hojas a la vez» pasó de 3 a 0 —así que C1 no subió— pero el número exacto de antes no es
+reconstruible. De HyDE, que O1 empató en 21 y que las licencias equivocadas subieron de 5 a 7, que
+es la componente de C1 que sí está medida: **la regla lo rechaza con la evidencia que hay**, sin
+necesidad de discutir el recall. Esa imposibilidad es exactamente lo que los commits de esta
+vuelta arreglaron, y la regla gobierna de acá en adelante.
+
+**Dos cosas que la regla hace y conviene nombrar.** Un cambio que no mueve ninguno de los tres
+niveles no se «acepta»: sale **sin efecto medible**, porque aceptar en silencio lo que no mueve
+nada es cómo se acumula código que nadie puede justificar después. Y donde ninguna configuración
+domina a la otra en el sentido de Pareto, `scripts/decide.py` lo dice, para que el informe muestre
+las dos y nombre la regla que eligió en vez de presentar un ganador que no lo es.
+
+`[v]` **Cinco mutantes la sostienen**, y son los cinco modos de aflojarla: restringir C1 a una
+sola clase, contar C1 sobre todas las filas en vez de sobre lo emitido, saltear la restricción
+dura, sacar la guarda que exige el mismo set en las dos corridas, y hacer que «dominar» acepte el
+empate. Los cinco mueren. Y un sexto test ata el vector del docstring al archivo de la corrida,
+que es la guarda contra el modo de falla que §M18 pagó: una medición citada en prosa que el
+archivo ya no sostiene.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
