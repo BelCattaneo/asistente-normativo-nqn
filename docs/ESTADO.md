@@ -3631,6 +3631,68 @@ esperan respuesta, porque `same_licence` compara títulos y acepta cualquiera de
 el caso cargue el **id del nodo**, «Context Recall» sobre este set mediría contra una hoja elegida
 por azar.
 
+### M55 — Las cuatro de la lámina 44 sobre el set que mide la tarea, y por fin la causa de §M22
+
+**Pregunta**: las cuatro métricas que la consigna pide por nombre se reportaban **sólo** sobre el
+set derivado, que §M50 mostró que no mide la tarea. ¿Cuánto dan sobre el set a mano?
+
+`[m]` **Las dos columnas, lado a lado, que es como van al informe:**
+
+```
+                        set derivado (100)      set a mano (60)
+Context Recall            77%   516/668         100%   202/202
+Citación correcta         69%    65/94           78%    39/50
+Abstención correcta        0%     0/47           23%     7/31
+Formato/contrato         100%    99/99          100%    59/59
+```
+
+**Abstención correcta: de 0% a 23%**, y el 0% no era una falla del sistema sino del instrumento —
+sobre el set derivado los 100 casos son contestables por construcción, así que **ninguna** de sus 47
+abstenciones podía ser correcta (§M53). Con las 10 preguntas fuera de alcance la métrica tiene
+denominador: el producto se abstiene 31 veces y 7 son legítimas. Las otras 24 son casos que debía
+contestar, que es el mismo número que O1 ya dice de otra forma.
+
+`[v]` **Y Context Recall al 100% no es un logro: es la ausencia de un modo de falla, y conviene
+decirlo así.** `fill` transcribe las columnas de la hoja, así que **si la ficha llegó a la hoja
+patrón, las doce columnas coinciden casi por construcción**. Lo que el número informa es que en
+esos 17 casos no pasó ninguna de las dos cosas que podían pasar: ni fichas a medias ni columnas en
+blanco por conflicto entre dos hojas. **Sobre el set derivado sí pasan**, y ahí está el hallazgo.
+
+`[!]` **La incompletitud de la ficha que §M22 midió es la ambigüedad de hojas de §M54. Medido:**
+
+```
+de los 58 aciertos del set derivado, 21 tienen columnas que difieren o faltan
+de esos 21, con el título compartido por varias hojas:  21 de 21
+de los 25 aciertos cuyo título comparten varias hojas, salen completos sólo 4
+```
+
+**Veintiuno de veintiuno.** Ningún acierto con título único sale incompleto. El mecanismo se lee en
+un caso: `titulo:sheet:Manual_de_procedimientos:54:0` —una de las seis hojas de `AFECCIONES
+COMUNES`— espera 12 columnas, contesta 4, acierta 2 y deja **8 en blanco**. `Ficha` las vacía
+porque las hojas que la clausura alcanza **discrepan**, que es exactamente lo correcto: con dos
+antigüedades distintas bajo el mismo título, afirmar una sería elegir por el directivo.
+
+Así que §M22 vio el síntoma —*«bien fundado pero incompleto»*—, §M54 encontró la causa —27 hojas
+bajo 10 títulos, 7 de esos títulos con días o antigüedad distintos— y esto cierra el arco: **la
+ficha a medias no es un defecto de `fill`, es el corpus pidiendo una desambiguación que el título
+no permite hacer.**
+
+`[i]` **Lo que esto deja como próximo trabajo, y ya no es recuperación.** Desambiguar entre hojas
+del **mismo título** no lo puede hacer `chooses` (§M51), que elige por título y recibiría dos
+cadenas iguales. Lo que las distingue son las columnas en las que difieren —la antigüedad, los
+días— así que la pregunta al directivo no es «¿cuál de estas hojas?» sino «¿cuánta antigüedad
+tiene el agente?», que es la misma máquina que ya existe para el escalafón
+(`falta_dato_determinante`) con otro dato. Está medido que toca 25 de los 100 casos derivados y
+10 de los 44 del set a mano.
+
+**Método**: `make check-handwritten` imprime las cuatro al final de cada corrida, con el pliegue en
+`evaluation.rubric.rubric(rows, right=PASA, key="veredicto")` y las partes por caso en
+`parts_for`. Las dos cosas que este set necesita y el derivado no: la **contestabilidad declarada
+por el caso** —sin ella «Abstención correcta» no tiene denominador— y la **hoja patrón como nodo**,
+porque el título no identifica. Donde el caso no la puede determinar va vacía y `coverage` devuelve
+`Coverage(0, 0)`: no suma al denominador, que es lo que corresponde cuando no hay patrón contra el
+que contar.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
