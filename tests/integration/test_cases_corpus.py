@@ -25,6 +25,7 @@ from evaluation.cases import OUT, build
 from evaluation.real_cases import CASES as HANDWRITTEN_CASES
 from evaluation.real_cases import RUN as HANDWRITTEN
 from evaluation.real_cases import load as load_handwritten
+from evaluation.real_cases import same_licence
 from kg.build import load
 
 
@@ -129,4 +130,36 @@ def test_the_handwritten_run_covers_the_same_questions_as_its_set():
     assert asked == wanted, (
         f"la corrida cubre {len(asked)} preguntas y el set tiene {len(wanted)}, "
         "o están en otro orden: rehacer la corrida"
+    )
+
+
+def test_every_expected_licence_is_one_some_sheet_can_produce(graph):
+    """Que ninguna expectativa sea imposible de cumplir.
+
+    `[!]` **El error ya había pasado, y el propio caso lo avisaba.** «un
+    docente de educación física quiere ir a una competencia de escalada»
+    esperaba `LICENCIA POR ACTIVIDADES DEPORTIVAS NO RENTADAS`, que es
+    como la nombra el **decreto**; el Manual la tabula como `LICENCIA
+    ESPECIAL DEPORTIVA`, y ni por prefijo matchean. Su `fuente` decía
+    *«SIN VERIFICAR contra la hoja del Manual»* — la advertencia estaba
+    escrita y no la seguía nada.
+
+    Es la tercera vez que este set tiene un defecto de emparejamiento
+    silencioso: el rol que peleaba con el escalafón, el trozo
+    `RAZONES PARTICULARES` que matcheaba tres licencias, y esto. Las tres
+    se cazan contando, no leyendo, así que van como guarda.
+    """
+    titles = [
+        attrs["title"]
+        for attrs in graph.nodes.values()
+        if attrs.get("kind") == "sheet" and attrs.get("title")
+    ]
+    imposibles = [
+        case.licencia
+        for case in load_handwritten(HANDWRITTEN_CASES)
+        if case.licencia and not any(same_licence(title, case.licencia) for title in titles)
+    ]
+    assert not imposibles, (
+        f"{len(imposibles)} expectativas que ninguna hoja puede producir: {imposibles} — "
+        "el caso no puede pasar nunca y se cuenta como falla del sistema"
     )
