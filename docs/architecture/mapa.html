@@ -77,7 +77,7 @@
   <text class="t" x="584" y="102" fill="#b5651d">GRAFO</text>
   <text class="n" x="752" y="102" fill="#b5651d" text-anchor="end">6 arch.</text>
   <text class="s" x="584" y="123">qué más aplica</text>
-  <text class="m" x="584" y="144">568 nodos · 437 aristas</text>
+  <text class="m" x="584" y="144">602 nodos · 438 aristas</text>
   <text class="s" x="584" y="166">Art. 6° h) → Art. 7° h)</text>
   <text class="s" x="584" y="182">→ hoja → formulario</text>
   <text class="m" x="584" y="198" fill="#b5651d">make build-graph</text>
@@ -220,7 +220,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <thead><tr><th>bloque</th><th>archivos</th><th>qué hace</th></tr></thead>
 <tbody>
 <tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>13 archivos · 4.656 líneas</td><td>Convierte 104 PDF en <b>1.667 pasajes citables</b> —1.922 registros contando las 86 hojas, las 92 entradas del índice y los 77 carriles, que no son pasajes—. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
-<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.710 líneas</td><td>Une los registros en <b>568 nodos y 437 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
+<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 1.710 líneas</td><td>Une los registros en <b>602 nodos y 438 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
 <tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/hybrid.py</code><br>558 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
 <tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>359 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
 <tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>7 archivos · 1.443 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
@@ -320,7 +320,7 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tr><td><code>data/processed/procedimientos.json</code></td><td>77 diagramas de carriles</td></tr>
 <tr><td><code>data/processed/indice.json</code></td><td>92 entradas del índice temático</td></tr>
 <tr><td><code>data/processed/cosechadas.json</code></td><td>744 páginas de las ~100 normas bajadas</td></tr>
-<tr><td><code>data/graph/normativa.json</code></td><td>568 nodos y 437 aristas, <b>versionado en git</b> para poder leer un diff</td></tr>
+<tr><td><code>data/graph/normativa.json</code></td><td>602 nodos y 438 aristas, <b>versionado en git</b> para poder leer un diff</td></tr>
 <tr><td><code>data/evaluation/cases_derived.jsonl</code></td><td>100 casos de evaluación, uno por línea</td></tr>
 </tbody></table></div>
 
@@ -403,7 +403,7 @@ make check-all           # lint + los 747 tests</code></pre>
 ├── <b>data/</b>
 │   ├── raw/                        los PDF <span class="muted">(no versionados)</span>
 │   ├── processed/                  7 JSON · 1.667 pasajes + 255 registros
-│   ├── graph/normativa.json        568 nodos · <b>versionado en git</b>
+│   ├── graph/normativa.json        602 nodos · <b>versionado en git</b>
 │   ├── evaluation/cases_derived.jsonl  100 casos derivados del grafo
 │   └── interim/                    caché de vectores y de HyDE
 │
