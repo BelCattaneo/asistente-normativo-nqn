@@ -46,6 +46,26 @@ ENDPOINT = "http://localhost:11434/api/generate"
 #: corridas no se puede auditar, y la rúbrica pide trazar justificativos.
 TEMPERATURE = 0.0
 
+#: La semilla, que la temperatura cero **no reemplaza**.
+#:
+#: `[m]` **Y hoy no hace falta, que es la razón por la que va.** Medido:
+#: dos corridas del arnés de las 51 por el recorrido entero, con el juez
+#: prendido y sin semilla, dan `data/evaluation/runs/handwritten.jsonl`
+#: **idéntico byte a byte** — así que el piso de ruido es cero y el +2 de
+#: `chooses` (§M51) es el cambio y no el modelo moviéndose.
+#:
+#: Pero eso es una propiedad de este ollama, este modelo y esta máquina, y
+#: no de este código: lo mismo que el `Makefile` ya declara al correr
+#: `verify-determinism` sobre `C3` y no sobre el brazo que lleva el modelo
+#: adentro. Teoría 7 lo pide por nombre entre las buenas prácticas de
+#: validación —*«oráculos de métricas, semillas reproducibles,
+#: generadores de escenarios y fuzzing semántico»*— y cuesta una clave en
+#: un diccionario.
+#:
+#: Cero y no otro número: no hay nada que elegir acá, y un número
+#: arbitrario invitaría a buscar el que da mejor.
+SEED = 0
+
 PROMPT = """Sos un verificador. Te doy la pregunta de un directivo de escuela y los
 títulos de las fichas de licencia que el sistema citó para contestarla.
 
@@ -242,7 +262,7 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
         "model": model,
         "prompt": prompt,
         "stream": False,
-        "options": {"temperature": TEMPERATURE, "num_predict": predict},
+        "options": {"temperature": TEMPERATURE, "num_predict": predict, "seed": SEED},
     }).encode()
     try:
         request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})

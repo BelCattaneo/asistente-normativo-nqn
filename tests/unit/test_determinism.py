@@ -12,10 +12,11 @@ difiere los JSONL. Acá van las tres propiedades de las que depende.
 """
 
 import ast
+import json
 from pathlib import Path
 
 from agents import draft
-from agents.verifier import MODEL, TEMPERATURE
+from agents.verifier import MODEL, SEED, TEMPERATURE, _asked
 from evaluation.ranking import passage_ids
 from rag.retrievers.hybrid import DENSE, RERANKER, Hybrid
 
@@ -46,6 +47,37 @@ def indexed(*texts: str) -> Hybrid:
 
 def test_the_only_model_that_judges_runs_at_temperature_zero():
     assert TEMPERATURE == 0.0
+
+
+def test_temperature_and_seed_travel_in_the_request_and_not_only_in_a_constant(monkeypatch):
+    """Que la constante exista no es que llegue al pedido.
+
+    El test de arriba afirma `TEMPERATURE == 0.0`, que es una constante
+    comparada consigo misma: sacarla del diccionario de `options` no lo
+    pone rojo. Esto intercepta el pedido y mira lo que ollama recibe, así
+    que muere si alguien saca cualquiera de las dos claves.
+    """
+    sent: dict = {}
+
+    class _Answered:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self) -> bytes:
+            return json.dumps({"response": "CONTESTA: SI"}).encode()
+
+    def _urlopen(request, timeout=None):  # noqa: ANN001, ARG001
+        sent.update(json.loads(request.data))
+        return _Answered()
+
+    monkeypatch.setattr("urllib.request.urlopen", _urlopen)
+    said, broke = _asked("un prompt cualquiera", MODEL)
+    assert (said, broke) == ("CONTESTA: SI", None)
+    assert sent["options"]["temperature"] == 0.0
+    assert sent["options"]["seed"] == SEED
 
 
 def test_the_drafting_agent_imports_no_model_at_all():
