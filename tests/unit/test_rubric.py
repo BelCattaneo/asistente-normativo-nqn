@@ -232,6 +232,50 @@ def test_an_abstention_on_an_answerable_case_is_a_failure_and_not_a_hit():
     assert got.rate == 0.0
 
 
+def test_a_case_that_declares_itself_unanswerable_does_not_ask_the_graph():
+    """**La costura de §M53**: el caso dice que no se debe contestar y eso
+    manda sobre lo que la clausura diría.
+
+    El grafo acá es el contestable —la hoja cuelga de la provisión— así
+    que sin el argumento esta abstención contaría como fallo. Las 10
+    preguntas fuera de alcance no tienen hoja ni provisión que caminar.
+    """
+    answer = Answer(
+        case=Case(asked="x"), ficha=None, verdict=decided(Outcome.REFER, "sin_hoja")
+    )
+    got = abstained(
+        answer.verdict, CONTESTABLE, "provision:A:3:a", "sheet:M:1:0", can_be_answered=False
+    )
+    assert got == Abstained(abstentions=1, unanswerable=1)
+
+
+def test_declaring_a_case_answerable_also_overrides_the_graph():
+    """Y en la otra dirección, que es la que prueba que la costura no es
+    un `or` disfrazado: el grafo no alcanza la hoja y el caso dice que sí
+    se debía contestar, así que abstenerse fue un fallo."""
+    answer = Answer(
+        case=Case(asked="x"), ficha=None, verdict=decided(Outcome.REFER, "sin_hoja")
+    )
+    suelto = Graph(dict(CONTESTABLE.nodes), ())
+    got = abstained(
+        answer.verdict, suelto, "provision:A:3:a", "sheet:M:1:0", can_be_answered=True
+    )
+    assert got == Abstained(abstentions=1, unanswerable=0)
+
+
+def test_parts_of_passes_the_declared_answerability_through():
+    """Y `parts_of` lo pasa, porque es por ahí que entra el barrido y el
+    arnés a mano: si se queda en `abstained`, el arnés no puede usarlo."""
+    answer = Answer(
+        case=Case(asked="x"), ficha=None, verdict=decided(Outcome.REFER, "sin_hoja")
+    )
+    expects = {"sheet": "sheet:M:1:0", "provision": "provision:A:3:a"}
+    declarado = parts_of(CONTESTABLE, answer, NORMA, expects, can_be_answered=False)
+    por_omision = parts_of(CONTESTABLE, answer, NORMA, expects)
+    assert (declarado["abstentions"], declarado["unanswerable"]) == (1, 1)
+    assert (por_omision["abstentions"], por_omision["unanswerable"]) == (1, 0)
+
+
 def test_an_abstention_on_a_case_with_no_path_to_its_sheet_is_a_hit():
     """Y la contracara, que es la única forma de que la métrica sume: si la
     hoja no se alcanza desde la provisión, abstenerse estuvo bien."""

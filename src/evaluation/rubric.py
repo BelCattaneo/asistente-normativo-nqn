@@ -254,7 +254,12 @@ def cited(answer: Answer, texts: dict[str, str]) -> Cited:
 
 
 def abstained(
-    verdict: Verdict | None, graph: Graph, provision: str, sheet: str
+    verdict: Verdict | None,
+    graph: Graph,
+    provision: str,
+    sheet: str,
+    *,
+    can_be_answered: bool | None = None,
 ) -> Abstained:
     """Abstención correcta de un caso: si se abstuvo, si no era contestable.
 
@@ -262,6 +267,19 @@ def abstained(
     plan dice que la ficha se muestra incluso cuando el veredicto es
     abstenerse (`answer.py:134-141`), así que lo que cuenta es
     `verdict.emits`.
+
+    `[m]` **`can_be_answered` existe porque hay sets donde la respuesta no
+    se deriva del grafo, y es la única forma de que esta métrica tenga
+    denominador.** Caminar la clausura contesta *«¿la hoja esperada cuelga
+    de la provisión esperada?»*, y eso **supone que el caso tiene una
+    hoja esperada**: sobre el set derivado los 100 la tienen por
+    construcción y la tasa es 0 de todas (§M22). Las 10 preguntas fuera de
+    alcance de §M53 —sueldos, jubilación, concursos— no tienen hoja ni
+    provisión: su no-contestabilidad la **declara el caso**, no el grafo.
+    Pasarlas con dos cadenas vacías también daría «no contestable», pero
+    por accidente —la clausura de la nada está vacía— y una métrica que
+    depende de un accidente es la que se da vuelta cuando el accidente
+    cambia.
 
     `[!]` **Y recibe el veredicto en vez de sacarlo de la `Answer`, porque
     sacarlo de ahí contaba otra cosa.** `flow.policy` recalcula con lo que
@@ -274,10 +292,10 @@ def abstained(
     `scoring.asked_for` y el campo `policy` del barrido).
     """
     held = bool(verdict and not verdict.emits)
-    return Abstained(
-        abstentions=int(held),
-        unanswerable=int(held and not answerable(graph, provision, sheet)),
+    can = (
+        answerable(graph, provision, sheet) if can_be_answered is None else can_be_answered
     )
+    return Abstained(abstentions=int(held), unanswerable=int(held and not can))
 
 
 def contract(answer: Answer) -> Contract:
@@ -355,6 +373,7 @@ def parts_of(
     texts: dict[str, str],
     expects: dict,
     verdict: Verdict | None = None,
+    can_be_answered: bool | None = None,
 ) -> dict[str, int]:
     """Lo que una fila guarda para que `rubric` pueda plegarla.
 
@@ -375,6 +394,7 @@ def parts_of(
         graph,
         expects["provision"],
         expects["sheet"],
+        can_be_answered=can_be_answered,
     )
     con = contract(answer)
     return {
