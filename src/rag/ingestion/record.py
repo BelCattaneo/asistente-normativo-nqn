@@ -276,10 +276,31 @@ class Licence(Cited):
 
     @property
     def citation(self) -> str:
+        """Dónde está la hoja, con el detalle que la identifica.
+
+        `[m]` **La fila entra en la cita porque sin ella dos hojas
+        distintas producen la misma cadena.** Medido sobre las 86: **6
+        citas las comparten 12 hojas**, y no son copias — las seis hojas
+        de `AFECCIONES COMUNES` dicen los mismos treinta días y
+        antigüedades distintas, «Sin requisito» en dos y «cuatro meses»
+        en cuatro. Una cita que no distingue cuál es manda al directivo a
+        una página donde hay dos filas y le deja elegir la que no es.
+
+        `row` ya se cargaba para esto y su propio docstring lo decía —*«a
+        page can tabulate two licences, one per situación de revista»*—;
+        lo que faltaba era leerlo acá.
+
+        No arregla el caso en que **dos páginas declaran el mismo número
+        impreso**: `pdf 54` y `pdf 55` imprimen las dos «54» según el
+        escaneo, y eso es un número leído del papel (`sources.printed_pages`
+        busca en los primeros 500 caracteres), no algo que esta propiedad
+        pueda decidir. Queda medido aparte.
+        """
         page = self.printed_page
         where = f", pág. {page}" if page is not None else ""
+        which = f", {self.row + 1}ª hoja" if self.row else ""
         volume = f" {self.source.volume}" if self.source.volume else ""
-        return f"{self.source.norm}{volume}{where} — {self.title}"
+        return f"{self.source.norm}{volume}{where}{which} — {self.title}"
 
 
 class Findable(Cited):

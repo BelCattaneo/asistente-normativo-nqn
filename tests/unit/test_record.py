@@ -230,6 +230,23 @@ def test_a_licence_cites_its_volume_and_printed_page():
     assert "VACACIONES" in cited
 
 
+def test_the_second_sheet_of_a_page_says_so_in_its_citation():
+    """**Dos hojas de la misma página no pueden citarse igual.**
+
+    Medido sobre las 86 hojas antes de este cambio: 6 citas las
+    compartían 12 hojas, y las que comparten difieren en antigüedad o en
+    días. Mandar al directivo a «pág. 56» cuando esa página tabula dos
+    licencias es dejarlo elegir la que no es.
+    """
+    primera, segunda = licence().citation, licence(row=1).citation
+    assert primera != segunda
+    assert "2ª hoja" in segunda
+    # Y la primera no dice nada: la página tiene una sola fila hasta que
+    # se demuestre lo contrario, y «1ª hoja» en las 74 que no comparten
+    # página sería ruido en la línea que el directivo copia.
+    assert "ª hoja" not in primera
+
+
 def test_a_licence_needs_a_title():
     """Without it the record names no licence at all."""
     with pytest.raises(ValidationError):
