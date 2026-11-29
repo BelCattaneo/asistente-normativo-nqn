@@ -3506,6 +3506,75 @@ empate. Los cinco mueren. Y un sexto test ata el vector del docstring al archivo
 que es la guarda contra el modo de falla que §M18 pagó: una medición citada en prosa que el
 archivo ya no sostiene.
 
+### M53 — «Abstención correcta» tenía denominador 1, y mide 7 de 10
+
+**Pregunta**: la lámina 44 pide **Abstención correcta** por nombre —*«cuando no hay evidencia,
+¿se niega apropiadamente?»*—. ¿Cuánto da?
+
+`[!]` **No se podía contestar, y por dos razones distintas.** El set derivado **no la puede
+medir por construcción**: sus 100 casos salen de las aristas `grounded_in`, así que los 100 son
+contestables y toda abstención es un fallo (`rubric.Abstained`). Y el set a mano tenía **un** caso
+fuera de alcance de 51, mientras el producto **no emite en 47 de 100**. O sea que la propiedad de
+seguridad más citada del sistema estaba evaluada por una pregunta.
+
+**Nueve preguntas fuera de alcance**, cada tema verificado contra los 69 títulos antes de
+escribirla —ninguno tiene hoja: sueldos, traslados, previsional, mudanza, calendario, alumnos,
+otra provincia, egreso, concursos—:
+
+```
+10 casos `abstiene` de 60 · ninguno circular · pasan 7
+```
+
+`[v]` **Pero el mecanismo no es el que el número sugiere, y esto es lo que hay que contar en el
+informe.** Los 7 que pasan **no reconocen que la pregunta está fuera de alcance**: el recuperador
+entra igual y trae una hoja cualquiera, y lo que frena es la **política**. Medido, caso por caso:
+
+```
+«cuanto cobra un maestro de grado»       → trae JUSTIFICACION POR FALLECIMIENTO…   y no emite
+«que antiguedad necesito para jubilarme» → trae REPRESENTACION POLITICA            y no emite
+«cuando empiezan las clases»             → trae TRATAMIENTO DE AFECCIONES COMUNES  y no emite
+```
+
+Para el directivo el desenlace es el correcto —no recibe una respuesta inventada— y eso es lo que
+la métrica mide. Pero **no hay chequeo de alcance en ninguna parte**: la abstención es un efecto
+de que el Verificador y la política rechacen una hoja que no contesta lo preguntado. Decirlo al
+revés sería atribuirle al sistema una capacidad que no tiene.
+
+`[m]` **Y las 3 que fallan comparten la causa: una palabra.**
+
+```
+«como se pide el traslado a otra escuela»        emite FRANQUICIA POR CAMBIO DE FUNCIONES
+«un alumno falto un mes entero, que hago»        emite JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES
+«como hago para rendir el concurso de director»  emite LICENCIA PARA RENDIR EXAMEN
+```
+
+Las tres entran por el léxico —*cambio de función* por «traslado», *inasistencia* por «faltó»,
+*rendir* por «rendir»— y en las tres la hoja **contesta sobre el agente** una pregunta que no es
+del agente o no es de licencias. Es el mismo hueco que §M50 describió del otro lado: el sistema
+busca parecido de texto y no tiene con qué preguntarse si la consulta es suya.
+
+`[v]` **Una cosa que chequeé antes de creerle al 7.** `real_cases.check` acepta un caso
+`abstiene` si el sistema **pregunta** en vez de emitir, lo cual es más laxo que la métrica, así que
+los 7 podían estar pasando por preguntar. Medido sobre el archivo de corrida: **cero** de los 10
+termina en `pedir_dato` —7 son `abstener_y_derivar` y 3 son `emitir`—, así que la laxitud no
+infla nada hoy. Queda anotada, porque mañana sí podría.
+
+`[!]` **Y el titular se mueve, sin que el sistema haya cambiado.**
+
+```
+                   antes (51 casos)   ahora (60 casos)
+O1  resuelve            24                 30
+C1  emite y mal          5                  8
+    precisión           81%                72%
+```
+
+**No es una regresión: las 3 respuestas equivocadas estaban pasando siempre y el instrumento no
+sabía preguntar.** Es la tercera vez que C1 crece por mirar mejor —3 como yo lo contaba, 5 con las
+dos clases de respuesta afirmada (§M52), 8 con el set preguntando fuera de alcance— y las tres
+cifras describen el mismo sistema. Por eso la comparación con el set de 51 **no se puede hacer**, y
+`objectives.decides` la rompe a propósito: `«las dos corridas no cubren el mismo set: 51 preguntas
+contra 60»`.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
