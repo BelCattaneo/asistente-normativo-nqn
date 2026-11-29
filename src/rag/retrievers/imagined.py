@@ -77,9 +77,10 @@ def imagining_on() -> bool:
     """Si la consulta se reescribe antes de buscar, leído del entorno.
 
     `[!]` **Apagado por omisión, al revés que `verifier_on`, y lo decide
-    la medición.** Sobre las 51 preguntas en registro de directivo la
-    etapa queda **neutra en aciertos —21 de 51 con y sin— y agrega dos
-    licencias equivocadas** (5 a 7). Sobre el set derivado de 100 parecía
+    la medición.** Sobre las preguntas en registro de directivo —51
+    cuando esto se midió, 60 desde §M53— la etapa queda **neutra en
+    aciertos, 21 de 51 con y sin, y agrega dos licencias equivocadas**
+    (5 a 7). Sobre el set derivado de 100 parecía
     bajar la precisión de 83% a 72%, que era el instrumento equivocado
     premiando el match literal; medida con el instrumento que mide la
     tarea, no paga.
