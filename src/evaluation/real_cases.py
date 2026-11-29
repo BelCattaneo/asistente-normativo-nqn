@@ -37,6 +37,25 @@ from pathlib import Path
 
 from evaluation.scoring import _same_licence
 
+#: El archivo del set, **acá y no en el script ni en el test**. Estaba
+#: escrito en los dos —`scripts/handwritten.py` y `tests/unit/
+#: test_real_cases.py`— que es la forma exacta del `derived()`
+#: implementado dos veces: el día que el archivo se renombra, uno de los
+#: dos queda apuntando a nada y el que queda verde es el test.
+CASES = Path("data/evaluation/cases_handwritten.jsonl")
+
+#: Dónde queda la corrida. **Existe porque sin archivo no hay barra de
+#: error**: dos corridas del arnés daban los mismos 24 de 51 y no se
+#: podía saber si eran los mismos 24, porque esto sólo imprimía. El
+#: barrido escribe sus brazos en este mismo directorio y por eso
+#: `verify-determinism` puede diferirlos byte a byte; el instrumento con
+#: el que decidimos no dejaba rastro.
+#:
+#: El directorio se nombra dos veces —acá y en `scripts/sweep.py`— y eso
+#: es a propósito: el barrido es un script y que `src/` importe de
+#: `scripts/` es la dependencia al revés.
+RUN = Path("data/evaluation/runs/handwritten.jsonl")
+
 #: Los tres desenlaces que un caso puede esperar. Cerrado a propósito: un
 #: `espera` que no esté acá es un error de tipeo en el archivo, y dejarlo
 #: pasar haría que el caso no se chequee y el set parezca más verde.

@@ -27,8 +27,9 @@ from evaluation.real_cases import (
     check,
     load,
 )
-
-CASOS = Path("data/evaluation/cases_handwritten.jsonl")
+from evaluation.real_cases import (
+    CASES as CASOS,
+)
 
 
 def escribir(tmp_path: Path, *lineas: dict) -> Path:

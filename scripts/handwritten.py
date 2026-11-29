@@ -10,9 +10,9 @@ se puede testear.
 
 from __future__ import annotations
 
+import json
 import sys
 from collections import Counter
-from pathlib import Path
 
 sys.path.insert(0, "src")
 
@@ -22,14 +22,12 @@ sys.path.insert(0, "src")
 # con `--preview`— así que afirmaban una regla que este repo no corre.
 
 from answer import retriever
-from evaluation.real_cases import PASA, RealCase, check, load
+from evaluation.real_cases import CASES, PASA, RUN, RealCase, check, load
 from evaluation.scoring import sheets_of
 from graphs.flow import run
 from interfaces.api import verifier_on
 from kg.build import load as load_graph
 from kg.ficha import Case
-
-CASOS = Path("data/evaluation/cases_handwritten.jsonl")
 
 #: **Lo mismo que corre en producción, y no una conducta propia.**
 #:
@@ -59,17 +57,43 @@ def ran(case: RealCase, graph, hybrid) -> tuple[str, tuple[str, ...], str | None
     return state.verdict.outcome, tuple(titulos), dias
 
 
+def row_of(case: RealCase, outcome: str, licences: tuple[str, ...],
+           days: str | None, got: str) -> dict:
+    """La fila que queda en disco, para poder diferir dos corridas.
+
+    Nada de timestamps ni de rutas absolutas: lo único que tiene que
+    cambiar entre dos corridas es lo que el sistema decidió. Si el
+    archivo sale igual byte a byte, el piso de ruido es cero y un +2
+    medido acá es un +2 y no el modelo bailando.
+    """
+    return {
+        "pregunta": case.pregunta,
+        "espera": case.espera,
+        "licencia": case.licencia,
+        "dias": case.dias,
+        "dato": case.dato,
+        "escalafon": case.escalafon,
+        "circular": case.circular,
+        "outcome": outcome,
+        "licencias": list(licences),
+        "dias_dichos": days,
+        "veredicto": got,
+    }
+
+
 def main() -> int:
-    casos = load(CASOS)
+    casos = load(CASES)
     graph, hybrid = load_graph(), retriever()
     cuenta: Counter[str] = Counter()
     circulares = 0
+    rows: list[dict] = []
 
     print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     for case in casos:
         outcome, licencias, dias = ran(case, graph, hybrid)
         resultado = check(case, outcome, licencias, dias)
+        rows.append(row_of(case, outcome, licencias, dias, resultado))
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
         marca = "  ok  " if resultado == PASA else f" {resultado} "
@@ -79,7 +103,13 @@ def main() -> int:
             print(f"       esperaba {esperado!r}")
             print(f"       obtuvo   {outcome!r}" + (f" · {list(licencias)}" if licencias else ""))
 
+    RUN.parent.mkdir(parents=True, exist_ok=True)
+    with RUN.open("w", encoding="utf-8") as out:
+        for row in rows:
+            out.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
+
     pasan = cuenta[PASA]
+    print(f"\n  {RUN}")
     print(f"\n  pasan {pasan} de {len(casos)}")
     for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
         if etiqueta != PASA:
