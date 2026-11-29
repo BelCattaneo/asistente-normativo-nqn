@@ -187,6 +187,20 @@ def test_an_abstention_case_cannot_declare_what_to_answer():
             load(escribir(Path(tempfile.mkdtemp()), linea))
 
 
+def test_an_abstention_case_with_the_keys_present_but_empty_loads():
+    """Y la guarda mira el **valor**, no la clave.
+
+    Una línea con `"dias": null` no afirma nada, así que rechazarla sería
+    un error que no se entiende leyendo el archivo. `_contradice` ya usa
+    ese criterio —`crudo.get("escalafon")`— y las dos guardas tienen que
+    leerse igual.
+    """
+    linea = {"pregunta": "q", "espera": ABSTIENE, "fuente": "f",
+             "licencia": None, "dias": None, "dato": None}
+    casos = load(escribir(Path(tempfile.mkdtemp()), linea))
+    assert len(casos) == 1 and casos[0].espera == ABSTIENE
+
+
 def test_the_set_is_not_all_circular():
     """Un set entero sacado del archivo que el sistema lee no puede
     detectar un error de parseo. Que haya al menos uno razonado a mano es

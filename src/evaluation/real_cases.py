@@ -146,7 +146,7 @@ ROLES = {
 
 
 #: Las claves que **afirman una respuesta**. Un caso que espera
-#: abstención no puede traer ninguna: §M52 las necesita como denominador
+#: abstención no puede traer ninguna: §M53 las necesita como denominador
 #: de «Abstención correcta» —la métrica que la lámina 44 pide por nombre y
 #: que el set derivado **no puede medir**, porque sus 100 casos son
 #: contestables por construcción— y una que trajera licencia estaría
@@ -204,7 +204,13 @@ def load(path: Path) -> list[RealCase]:
         # Es la misma forma que `_contradice`: un caso que se pelea consigo
         # mismo no es difícil, es equivocado, y se escribe sin darse cuenta
         # —copiando la línea de arriba y cambiándole el `espera`—.
-        if crudo["espera"] == ABSTIENE and (afirma := CONTENIDO & set(crudo)):
+        # Por **valor** y no por clave presente: `{"dias": null}` no afirma
+        # nada, y rechazarlo daría un error que no se entiende leyendo la
+        # línea. Es el mismo criterio que `_contradice`, que mira
+        # `crudo.get("escalafon")` y no si la clave está.
+        if crudo["espera"] == ABSTIENE and (
+            afirma := {clave for clave in CONTENIDO if crudo.get(clave)}
+        ):
             raise ValueError(
                 f"línea {numero}: `abstiene` y declara {sorted(afirma)} — si no hay que "
                 "contestar, no hay licencia, ni días, ni dato que pedir"
