@@ -43,23 +43,33 @@ from kg.ficha import Case
 VERIFICA = verifier_on()
 
 
-def ran(case: RealCase, graph, hybrid) -> tuple[str, tuple[str, ...], str | None]:  # noqa: ANN001
+def ran(
+    case: RealCase, graph, hybrid  # noqa: ANN001
+) -> tuple[str, tuple[str, ...], str | None, tuple[str, ...]]:
     """Lo que el directivo recibe: el veredicto **de la política**.
 
     `state.verdict` y no `answer.verdict`: el segundo lo arma `resolve`
     con la evidencia que tiene ahí, y el recorrido lo recalcula después
     con lo que agregó el Verificador. El que se muestra es el del
     recorrido, así que es el que hay que puntuar.
+
+    Devuelve los **nodos** además de los títulos porque el título no
+    identifica la hoja: §M54 midió 10 títulos repartidos entre 27 de las
+    86, seis de ellas con la misma antigüedad escrita de dos formas
+    distintas. Puntuar sigue siendo por título —es lo que el directivo
+    lee— pero el archivo de la corrida guarda los dos, y sin el nodo no
+    se puede saber cuál de las seis contestó.
     """
     state = run(Case(asked=case.pregunta, escalafon=case.escalafon), graph, hybrid, ask=VERIFICA)
     ficha = state.answer.ficha if state.answer else None
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
+    nodos = tuple(n for n in (ficha.supports if ficha else ()) if n.startswith("sheet:"))
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
-    return state.verdict.outcome, tuple(titulos), dias
+    return state.verdict.outcome, tuple(titulos), dias, nodos
 
 
 def row_of(case: RealCase, outcome: str, licences: tuple[str, ...],
-           days: str | None, got: str) -> dict:
+           days: str | None, got: str, sheets: tuple[str, ...]) -> dict:
     """La fila que queda en disco, para poder diferir dos corridas.
 
     Nada de timestamps ni de rutas absolutas: lo único que tiene que
@@ -75,8 +85,10 @@ def row_of(case: RealCase, outcome: str, licences: tuple[str, ...],
         "dato": case.dato,
         "escalafon": case.escalafon,
         "circular": case.circular,
+        "hoja_esperada": case.hoja,
         "outcome": outcome,
         "licencias": list(licences),
+        "hojas": list(sheets),
         "dias_dichos": days,
         "veredicto": got,
     }
@@ -92,9 +104,9 @@ def main() -> int:
     print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     for case in casos:
-        outcome, licencias, dias = ran(case, graph, hybrid)
+        outcome, licencias, dias, nodos = ran(case, graph, hybrid)
         resultado = check(case, outcome, licencias, dias)
-        rows.append(row_of(case, outcome, licencias, dias, resultado))
+        rows.append(row_of(case, outcome, licencias, dias, resultado, nodos))
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
         marca = "  ok  " if resultado == PASA else f" {resultado} "
