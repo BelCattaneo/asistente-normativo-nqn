@@ -3575,6 +3575,62 @@ cifras describen el mismo sistema. Por eso la comparación con el set de 51 **no
 `objectives.decides` la rompe a propósito: `«las dos corridas no cubren el mismo set: 51 preguntas
 contra 60»`.
 
+### M54 — Doce hojas citaban igual que otra, y las que comparten cita no dicen lo mismo
+
+**Pregunta**: la página promete *«Toda respuesta cita el artículo que la sostiene»*
+(`index.html:185`). ¿La cita alcanza para saber **cuál** hoja contestó?
+
+`[!]` **No. Seis cadenas de cita eran idénticas entre dos hojas distintas: 12 de las 86.** Y no
+son copias — ahí está el daño:
+
+```
+seis hojas con el mismo título      días                  antigüedad
+pág. 54 (pdf 54)                    Treinta (30) días     Sin requisito
+pág. 54 (pdf 55)   ← misma cita     Treinta (30) días     Sin requisito
+pág. 56 (pdf 56)                    Treinta (30) días     cuatro (4) meses ininterrumpidos
+pág. 56 (pdf 56:1) ← misma cita     Treinta (30) días     cuatro (4) meses de servicios continuados
+```
+
+Un directivo que recibe «pág. 56» va a una página donde hay **dos filas** y elige. Y el sistema no
+lo sabe: `chooses` desambigua entre hermanas **por título** (§M51), así que dos hermanas con el
+título idéntico le llegan como dos cadenas iguales.
+
+`[m]` **Y el título no puede ser la identidad en este corpus.** Medido: **10 títulos están
+repartidos entre 27 de las 86 hojas**, el título más largo mide **83 caracteres** —el escaneo los
+cortó— y **7 de esos 10 esconden hojas que difieren en días o en antigüedad**. Cuatro de los siete
+son del **mismo escalafón**, así que la repregunta que el sistema ya sabe hacer (§M16, §M43) no
+puede resolverlos: no es «¿docente o general?», son dos filas del mismo cuadro.
+
+**La causa se parte en dos, y sólo una es nuestra.**
+
+```
+3 pares   dos filas de la misma página          la cita no decía cuál fila
+3 pares   páginas distintas, mismo número impreso   el número se lee del papel
+```
+
+El arreglo de la primera mitad costó una línea y el dato ya estaba cargado: `Licence.row` se
+llevaba justamente para esto y su docstring lo decía —*«a page can tabulate two licences, one per
+situación de revista»*— y la propiedad `citation` no lo leía. Ahora dice `pág. 56, 2ª hoja`.
+
+```
+citas compartidas por hojas distintas    6 → 3
+hojas afectadas                         12 → 6
+```
+
+`[v]` **Y el cambio hace exactamente eso y nada más**: regenerado el grafo, el diff contra el
+commiteado es **3 nodos y un solo campo** —`citation`—, con cero nodos y cero aristas de
+diferencia. La segunda mitad no se arregla acá: `pdf 54` y `pdf 55` **imprimen las dos «54»**
+según lo que `sources.printed_pages` leyó en los primeros 500 caracteres de cada página, y eso es
+un número del escaneo, no una decisión de esta propiedad.
+
+`[i]` **Lo que esto deja pendiente, y por qué importa más de lo que parece.** El **titular** que el
+directivo lee sigue siendo el título, y el título no distingue 27 de las 86 hojas. La cita ahora sí
+—salvo los 3 pares del número impreso— así que la trazabilidad quedó un escalón mejor que la
+identificación. Y el set a mano **no puede nombrar su hoja patrón** en 7 de sus 44 casos que
+esperan respuesta, porque `same_licence` compara títulos y acepta cualquiera de las seis: hasta que
+el caso cargue el **id del nodo**, «Context Recall» sobre este set mediría contra una hoja elegida
+por azar.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
