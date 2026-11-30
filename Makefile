@@ -16,7 +16,7 @@ PY := PYTHONPATH=src uv run python -m rag.ingestion.cli
 
 .DEFAULT_GOAL := help
 .PHONY: help install-deps fetch-corpus harvest-corpus ocr-corpus parse-corpus build-graph build-eval-set verify-corpus \
-        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism check-handwritten run-api run-tests run-unit-tests lint-code check-all
+        run-pipeline measure-retrieval measure-hyde measure-both measure-escalafon measure-answer sweep verify-determinism check-handwritten check-holdout run-api run-tests run-unit-tests lint-code check-all
 
 help:  ## Lista estos atajos
 	@grep -hE '^[a-z-]+:.*?## ' $(MAKEFILE_LIST) \
@@ -132,6 +132,13 @@ verify-determinism: build-eval-set  ## Corre un brazo dos veces y exige que salg
 # No es una métrica: es la red de regresión. Informa y no corta, como
 # `verify-corpus`, porque hoy casi todos fallan y un objetivo que nunca
 # puede pasar enseña a ignorarlo.
+# Las 20 apartadas. **Se corren una vez y no deciden nada**: existen para
+# ponerle número al sesgo de haber tomado las tres decisiones de esta
+# semana sobre el mismo set de 60. Si alguien usa este resultado para
+# elegir un cambio, dejan de valer y hay que escribir otras.
+check-holdout: build-graph  ## Las 20 preguntas apartadas — una sola medición, al cierre
+	PYTHONPATH=src uv run python scripts/handwritten.py data/evaluation/cases_holdout.jsonl
+
 check-handwritten: build-graph  ## Corre los casos a mano contra el recorrido entero
 	PYTHONPATH=src uv run python scripts/handwritten.py
 

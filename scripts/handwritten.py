@@ -13,6 +13,7 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from pathlib import Path
 from typing import NamedTuple
 
 sys.path.insert(0, "src")
@@ -154,8 +155,31 @@ def parts_for(graph, case: RealCase, salio: Ran, texts: dict[str, str]) -> dict:
     )
 
 
+def which() -> tuple[Path, Path]:
+    """Qué set correr y dónde dejar la corrida.
+
+    Sin argumento, el set de 60 que decide los cambios. Con uno, el que
+    se le pase —`data/evaluation/cases_holdout.jsonl` son las **20
+    apartadas**— y la corrida sale al lado, con el mismo nombre.
+
+    `[!]` **El held-out se mide una vez y no decide nada.** Las 60 son el
+    instrumento con el que se aceptan o rechazan cambios (§M52), y por eso
+    las tres decisiones de esta semana se tomaron sobre ellas: eso hace
+    que su 60% sea una **estimación optimista**, que es la convención que
+    este proyecto no estaba cumpliendo. Las 20 existen para ponerle número
+    a ese sesgo, y pierden ese valor en cuanto alguien use su resultado
+    para elegir un cambio.
+    """
+    if len(sys.argv) < 2:
+        return CASES, RUN
+    set_path = Path(sys.argv[1])
+    nombre = set_path.stem.removeprefix("cases_")
+    return set_path, RUN.parent / f"{nombre}.jsonl"
+
+
 def main() -> int:
-    casos = load(CASES)
+    set_path, run_path = which()
+    casos = load(set_path)
     graph, hybrid = load_graph(), retriever()
     # Una sola pasada sobre el corpus para «Citación correcta», como el
     # barrido: leer el texto por campo serían miles de pasadas.
@@ -164,7 +188,7 @@ def main() -> int:
     circulares = 0
     rows: list[dict] = []
 
-    print(f"\n{len(casos)} casos escritos a mano, contra el recorrido entero"
+    print(f"\n{len(casos)} casos de {set_path.name}, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     for case in casos:
         salio = ran(case, graph, hybrid)
@@ -183,15 +207,15 @@ def main() -> int:
             print(f"       obtuvo   {salio.outcome!r}"
                   + (f" · {list(salio.licences)}" if salio.licences else ""))
 
-    RUN.parent.mkdir(parents=True, exist_ok=True)
-    with RUN.open("w", encoding="utf-8") as out:
+    run_path.parent.mkdir(parents=True, exist_ok=True)
+    with run_path.open("w", encoding="utf-8") as out:
         for row in rows:
             out.write(json.dumps(row, ensure_ascii=False, sort_keys=True) + "\n")
 
     cuatro = rubric(rows, right=PASA, key="veredicto")
     con_patron = sum(1 for row in rows if row["hoja_esperada"])
     pasan = cuenta[PASA]
-    print(f"\n  {RUN}")
+    print(f"\n  {run_path}")
     # El vector canónico, que es con lo que se decide (`objectives`). Va
     # acá y no sólo en `scripts/decide.py` porque el número que se lee es
     # el que se usa: dejar `pasan` solo invita a decidir con O1 nada más,
