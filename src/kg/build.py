@@ -1255,7 +1255,7 @@ def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) 
     """Each sheet joined to the norms it names, and which of them rules.
 
     `held` is the field that matters. Measured on the committed graph,
-    **30 of the 39 norms the sheets name are not in the corpus**, and 46
+    **29 of the 39 norms the sheets name are not in the corpus**, and 46
     of the 86 sheets have a ruling norm nobody can read. The system can still answer from
     the Manual's own tabulation — that is what the Manual is for — but
     it cannot check that the norm still says what the Manual says it
