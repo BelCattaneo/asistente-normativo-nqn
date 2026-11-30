@@ -18,6 +18,7 @@ from rag.retrievers.hybrid import (
     Retrieved,
     fuse,
     load_corpus,
+    soonest,
     tokenize,
     weave,
 )
@@ -799,3 +800,51 @@ def test_affinity_raises_on_an_empty_filter_like_search_does(monkeypatch):
     monkeypatch.setattr(type(retriever), "vectors", property(lambda self: None))
     with pytest.raises(ValueError, match="allows no record"):
         retriever.affinity("licencia", keep=lambda r: False)
+
+
+# ----- fundir las formas de preguntar por el mejor puesto ---------------
+
+
+def test_what_one_phrasing_found_well_is_not_buried_by_the_others():
+    """**El caso de las vacaciones, reducido a números.**
+
+    El pasaje `9` lo encuentra una sola forma, en el puesto 1. El pasaje
+    `7` lo encuentran las tres, en el puesto 3. Con RRF el acuerdo gana
+    —`3/(60+3)` contra `1/(60+1)`— y con el mejor puesto gana el 9, que
+    es lo que multi-query existe para rescatar: una forma de preguntar
+    que da en el blanco mientras las otras dos no.
+    """
+    una = [9, 0, 1, 7]
+    otra = [0, 1, 7]
+    tercera = [0, 1, 7]
+    assert soonest(una, otra, tercera)[0] == 9
+    assert fuse(una, otra, tercera)[0] != 9, "RRF premia el acuerdo, que es el problema"
+
+
+def test_with_a_single_list_it_changes_nothing():
+    """Una sola forma de preguntar tiene que dar la lista tal cual: es la
+    condición para que el default —sin `also`— no mueva ninguna medición."""
+    assert soonest([4, 1, 9]) == [4, 1, 9]
+    assert soonest() == []
+
+
+def test_a_tie_keeps_the_order_the_first_list_brought():
+    """Determinista entre procesos, que es lo que `verify-determinism`
+    exige: dos pasajes con el mismo mejor puesto quedan en el orden de la
+    lista que los trajo primero, porque `sorted` es estable y el
+    diccionario conserva la inserción."""
+    assert soonest([1, 2], [3, 4]) == [1, 3, 2, 4]
+    assert soonest([3, 4], [1, 2]) == [3, 1, 4, 2]
+
+
+def test_the_best_position_wins_and_not_the_last_one_seen():
+    """Y es el **mejor** puesto, no el último que se vio.
+
+    `9` entra cuarto en la primera lista y primero en la segunda, así que
+    sube a la posición 0 y **empata** con el `0`, que ya estaba ahí. El
+    empate se rompe por aparición, no por «el último gana»: si la
+    comparación fuera `<=` en vez de `<`, el `9` desplazaría al `0` y el
+    orden dejaría de ser el que la primera lista trajo.
+    """
+    assert soonest([0, 1, 2, 9], [9]) == [0, 9, 1, 2]
+    assert soonest([9], [0, 1, 2, 9]) == [9, 0, 1, 2], "y al revés, manda quien llegó primero"

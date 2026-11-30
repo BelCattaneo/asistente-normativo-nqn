@@ -166,6 +166,74 @@ def tokenize(text: str) -> list[str]:
     return _WORD.findall(folded)
 
 
+def soonest(*ranked: list[int]) -> list[int]:
+    """Combinar rankings por el **mejor puesto** que cada pasaje alcanzó.
+
+    Es para fundir **las formas de preguntar de un mismo brazo**, no los
+    brazos entre sí, y la asimetría no es estética: tres formas de la
+    misma pregunta **no son tres opiniones independientes** —es la misma
+    pregunta dicha de tres maneras, y la mejor posición es la
+    información—, mientras BM25 y el denso **sí** son dos opiniones
+    distintas sobre el mismo texto y ahí el acuerdo vale. Entre brazos
+    sigue `fuse`, que es lo que la materia prescribe y lo que §M11 y §M18
+    midieron.
+
+    `[!]` **Existe porque RRF entierra lo que una sola forma encuentra, y
+    eso se demostró sobre la pregunta más básica del Manual.** «cuántos
+    días de vacaciones le tocan a una docente» tiene su respuesta en el
+    `Art. 3°` del Régimen —«la licencia ordinaria para descanso anual»—
+    y el directivo dice *vacaciones*, que la norma no dice. Medido:
+
+        consulta                      bm25        denso
+        la pregunta                   no entra    no entra
+        el término reescrito          no entra    puesto 6
+        la pregunta + el término      no entra    no entra
+
+    RRF suma `1/(k + puesto)` sobre todas las listas, así que un pasaje
+    que **una sola** de las seis encuentra en el puesto 6 suma ≈0,015 y
+    pierde contra uno mediocre que aparece en tres listas en el puesto 10
+    (≈0,043). O sea que premia el **acuerdo entre formas** y castiga
+    justo al caso que multi-query existe para rescatar: con RRF el
+    objetivo **no entra en la ventana de 30**, y por mejor puesto entra
+    **29**.
+
+    Los empates se rompen por orden de aparición —`sorted` es estable y
+    el diccionario conserva el orden de inserción— así que dos pasajes
+    con el mismo mejor puesto quedan en el orden de la lista que los
+    trajo primero. Determinista entre procesos, que es lo que
+    `verify-determinism` exige.
+
+    `[!]` **Y no se usa: la regla de §M52 lo rechazó, con el canje
+    medido.** Cableado entre las formas de cada brazo, sobre las 60
+    preguntas:
+
+        antes   60 casos · emite 27 · C1 4 · O1 36 · precisión 85%
+        con él  60 casos · emite 26 · C1 5 · O1 33 · precisión 81%
+
+        RECHAZA: la restricción dura empeora, 4 → 5
+
+    Predije «+1 a +3 y C1 puede subir hasta 2»: **O1 bajó 3** y C1 subió
+    1, así que falla en los dos niveles. Lo que el número dice es que **el
+    acuerdo entre formas que RRF premia no era un defecto: era señal.**
+    Un puesto alto que una sola forma encontró es, la mayoría de las
+    veces, ruido de esa forma; el caso de las vacaciones —donde el único
+    que acierta es el término reescrito— es la minoría, y pagarlo cuesta
+    tres respuestas.
+
+    Queda acá **medido y no descartado**, igual que HyDE y la
+    configuración alternativa del reordenador: es la pieza que habría que
+    volver a mirar si algún día la reescritura de consulta deja de ser
+    ruido —por ejemplo con un generador que entienda el dominio— porque
+    entonces el único que acierta dejaría de ser casualidad.
+    """
+    best: dict[int, int] = {}
+    for order in ranked:
+        for position, found in enumerate(order):
+            if found not in best or position < best[found]:
+                best[found] = position
+    return sorted(best, key=lambda found: best[found])
+
+
 def fuse(*ranked: list[int], k: float = RRF_K) -> list[int]:
     """Combine ranked lists by position, as `raglib/fusion.py` does.
 
