@@ -36,7 +36,7 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 28 · C1 = 4 · O1 = 39 · O2 = 5 de 6 · precisión 86%
+    60 casos · emite 29 · C1 = 4 · O1 = 40 · O2 = 5 de 6 · precisión 86%
 
 `[m]` **El `O1 = 39` tiene dos pasos**: fundar cada hoja en el artículo que
 la concede llevó 36 → 38 (§M60) y preguntar en vez de derivar cuando la ficha
