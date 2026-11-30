@@ -71,6 +71,10 @@ y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres est�
 
 - `docs/architecture/mapa.html` — **el mapa: qué hace cada archivo, en qué orden corren y qué
   escribe cada uno.** Por acá conviene empezar si hace rato que no se mira el proyecto.
+- `docs/architecture/un-caso.html` — **una pregunta de punta a punta, con la salida real de cada
+  etapa y cómo funciona cada una**: los dos brazos, la fusión, el reordenador, la clausura, la
+  desambiguación, el contrato de la ficha, el juez y las once reglas. Por acá conviene empezar si
+  lo que querés es entender el mecanismo.
 - `docs/architecture/recorrido.html` — **el recorrido del código bloque por bloque del diagrama**:
   qué archivo hace qué, por dónde entra y sale el dato, y cuál es la decisión que cada bloque toma
   y los demás no. Para leer con el mapa al lado.

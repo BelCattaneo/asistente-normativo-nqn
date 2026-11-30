@@ -1,0 +1,218 @@
+<title>Un caso, paso a paso — cómo funciona cada etapa</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  table.paso td:first-child{white-space:nowrap; vertical-align:top}
+  table.paso code{white-space:nowrap}
+  .num{display:inline-block; min-width:1.9em; font:700 12px ui-monospace,Menlo,monospace;
+       color:#9b958c}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Un caso, paso a paso</h1>
+  <p class="sub">El camino feliz con los números de verdad, y cómo hace cada etapa lo que hace ·
+    <a href="recorrido.html">recorrido</a> · <a href="mapa.html">mapa</a></p>
+</header>
+
+<p class="lead"><b>Una sola pregunta, de la pantalla a la respuesta, con la salida real de cada
+etapa.</b> Todo lo que está en recuadros salió de correr el sistema, no de describirlo. Lo que
+cada etapa <i>hace</i> va al lado, porque el valor de este documento es entender el mecanismo y no
+el resultado.</p>
+
+<pre><code>POST /ask
+{ "asked": "se le murió el marido a una maestra, cuántos días tiene",
+  "escalafon": "Docente" }</code></pre>
+
+<p class="why"><b>Por qué el escalafón viaja en el pedido.</b> El Manual tabula la misma licencia
+dos veces, una por escalafón, y §M16 midió que en los cuatro títulos que existen en los dos
+difieren los días <b>y</b> la antigüedad. Sin ese dato la pregunta tiene dos respuestas, y elegir
+una sería adivinar: por eso <code>Case</code> lo lleva y, cuando falta y decide, la política
+<b>pregunta</b> en vez de contestar.</p>
+
+<h2><span class="n">§1</span>La consulta, dicha de tres maneras</h2>
+
+<p>Antes de buscar, el sistema le pide a <code>gemma2:9b</code> el <b>término formal</b> que la
+norma usaría para esa situación. No para reemplazar la pregunta: para <b>sumarla</b>.</p>
+
+<pre><code>imagined("se le murió el marido a una maestra, cuántos días tiene")
+→ «Licencia por fallecimiento familiar. Días.»</code></pre>
+
+<p>Y busca con las tres formas. Esto es lo que cada brazo encuentra, en qué puesto deja el pasaje
+que al final gana —el <code>Art. 8° inciso b)</code> del Régimen—:</p>
+
+<pre><code>consulta                      bm25        denso
+la pregunta                   no entra    puesto 1
+la pregunta + el término      no entra    puesto 1
+el término solo               puesto 10   puesto 2</code></pre>
+
+<p><b>Lo que esa tabla muestra es por qué hay dos brazos.</b> BM25 puntúa por coincidencia de
+palabras: la pregunta dice <i>«se le murió el marido»</i> y la norma dice <i>«fallecimiento del
+cónyuge»</i>, así que no comparten ni una y BM25 <b>no lo encuentra nunca</b>. El brazo denso
+compara significado —<code>intfloat/multilingual-e5-base</code>, coseno entre el vector de la
+consulta y el de cada pasaje— y lo pone primero. Y el término reescrito es lo único que le da a
+BM25 una palabra para agarrarse: «fallecimiento».</p>
+
+<div class="scroll"><table class="paso"><tbody>
+<tr><td><code>lexically</code></td><td>BM25 sobre los pasajes que el filtro permite. El tokenizador <b>pliega tildes y tira puntuación</b>, porque el corpus está lleno de <code>Art. 6°-</code> e <code>inciso h)</code> y sin eso una consulta que dice «art 7» nunca matchea un pasaje que dice «Art. 7°-». Descarta el puntaje cero: un cero es «ninguna palabra en común», que no es un candidato débil sino ninguno</td></tr>
+<tr><td><code>densely</code></td><td>coseno contra los 1.701 vectores, que están <b>cacheados en disco</b> por posición. E5 es asimétrico: la consulta va con el prefijo <code>query:</code> y los pasajes con <code>passage:</code>, y mezclarlos mide otra cosa — el sello del caché lleva el modelo, el prefijo y las capas por eso</td></tr>
+<tr><td>el filtro</td><td>cada brazo toma sus candidatos <b>desde dentro</b> de lo que el predicado permite, no filtrando después: filtrar al final gasta el presupuesto en pasajes que el caso no puede usar. Con escalafón Docente quedan 1.169 de los 1.701, y el filtro es <b>inclusivo</b> —conserva lo que no lleva etiqueta— porque §M16 midió que un filtro estricto saca la hoja correcta del pozo</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§2</span>Fundir, tejer y cortar</h2>
+
+<p>Seis listas —dos brazos por tres formas— se funden con <b>RRF</b>, la fusión recíproca de rangos
+que la cátedra usa en <code>raglib/fusion.py</code>:</p>
+
+<pre><code>puntaje(pasaje) = Σ  1 / (k + puesto en esa lista)        con k = 60</code></pre>
+
+<p><b>Por posición y no por puntaje, a propósito</b>: BM25 devuelve una suma de pesos sin tope y el
+denso un coseno en [−1, 1]. No hay forma honesta de sumar eso, y cualquier normalización mete de
+contrabando un supuesto sobre sus distribuciones. Las posiciones no tienen unidades.</p>
+
+<p class="why"><b>Y RRF premia el acuerdo, que es una decisión con su costo medido.</b> Un pasaje
+que <b>una sola</b> lista encuentra en el puesto 6 suma ≈0,015 y pierde contra uno mediocre que
+aparece en tres listas en el puesto 10 (≈0,043). Probamos reemplazarlo por «mejor puesto gana» y la
+regla de decisión lo <b>rechazó</b>: O1 36 → 33 y las respuestas emitidas y mal 4 → 5. El acuerdo
+entre formas no era un defecto — era señal.</p>
+
+<p>Después <code>weave</code> <b>intercala por capa</b>: toma uno del Régimen, uno del Estatuto,
+uno del EPCAPP, uno de la cosecha, y vuelve a empezar. Sin eso una capa larga copa la ventana por
+ser larga y no por ser relevante. Y la ventana se corta en <b>30</b>.</p>
+
+<h2><span class="n">§3</span>El reordenador decide el orden</h2>
+
+<p>Los 30 de la ventana se le pasan a un <i>cross-encoder</i> —<code>mmarco-mMiniLMv2-L12</code>—
+que puntúa <b>el par</b> (pregunta, pasaje) en vez de comparar dos vectores por separado. Es más
+caro —~1,5 s— y es lo que decide qué entra:</p>
+
+<pre><code>1. provision:ANEXO_II:8:b     Decreto 1.429/73 ANEXO II · Art. 8° inciso b)
+2. (sin nodo)                 Decreto 2048/22
+3. (sin nodo)                 Ley 2622
+4. provision:ANEXO_II:10:-    Decreto 1.429/73 ANEXO II · Art. 10°
+5. (sin nodo)                 Decreto 2048/22</code></pre>
+
+<p>Tres de los cinco son <b>pasajes cosechados sin nodo en el grafo</b>: se pueden leer y citar,
+pero no se puede entrar al grafo por ellos. Eso no es un error de este caso — es el 44% del corpus
+recuperable, y es la razón de que la entrada se busque sobre los 30 y no sobre los 5.</p>
+
+<h2><span class="n">§4</span>Entrar al grafo</h2>
+
+<p>La entrada es <b>el primer pasaje de la ventana cuyo nodo existe y cuya clausura alcanza una
+hoja</b>. Acá es el primero, pero el orden importa: §M17 midió que elegir mal el nodo de entrada
+vale <b>11 fichas equivocadas de 38 contra 3</b>.</p>
+
+<pre><code>entrada → provision:ANEXO_II:8:b</code></pre>
+
+<h2><span class="n">§5</span>La clausura: caminar las relaciones que cargan necesidad</h2>
+
+<p><code>closure()</code> sale del nodo de entrada <b>a lo ancho</b> (BFS) y acotada a 4 saltos
+—el grafo es chico y la cota es lo que impide que un ciclo futuro cuelgue un pedido—. No camina
+cualquier arista: sólo las que cargan necesidad, y en el sentido que corresponde. Y guarda
+<b>por qué</b> llegó a cada nodo:</p>
+
+<pre><code>provision:ANEXO_II:8:b                        la entrada
+provision:ANEXO_II:8:b:reglamentacion         por `regulates`
+sheet:…_parte_II:11:0                         por `grounded_in`
+sheet:…_parte_II:12:0                         por `grounded_in`</code></pre>
+
+<p class="why"><b>Ese <code>why</code> es lo que permite que la respuesta diga «porque el
+<code>Art. 7°</code> condiciona al <code>Art. 6°</code>» en vez de afirmarlo.</b> Sin él la ficha
+tendría los datos y no la razón, que es la mitad que un directivo necesita para firmar.</p>
+
+<h2><span class="n">§6</span>Desambiguar: dos hojas para un inciso</h2>
+
+<p>La clausura alcanzó <b>dos</b> hojas, porque el <code>Art. 8° b)</code> funda dos:</p>
+
+<pre><code>JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES
+JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES</code></pre>
+
+<p>Acá el sistema <b>no puede quedarse con las dos</b>: donde discrepan, <code>Ficha</code> deja la
+columna sin contestar y la respuesta sale a medias. Así que le pregunta al modelo <b>cuál de las
+dos</b>, con las dos juntas en una sola llamada.</p>
+
+<div class="scroll"><table class="paso"><tbody>
+<tr><td>la pregunta<br>correcta</td><td>La primera versión preguntaba <code>judges(pregunta, [título])</code> por cada hermana y exigía <b>una sola aceptada</b>. Medido: el modelo decía «sí» a las dos, y sus motivos lo explican solos —<i>«Trata de licencias por fallecimiento de familiares»</i> y <i>«Trata de ausencias por fallecimiento»</i>—. Estaba contestando «¿esta hoja trata del tema?», que no es la pregunta. <code>chooses</code> las ve <b>juntas</b> y elige una, o ninguna</td></tr>
+<tr><td>y <b>por número</b></td><td>Pedir el título tal cual falló por una tilde: la lista trae <code>JUSTIFICACION</code> como lo dejó el escaneo del 95 y el modelo contesta <code>JUSTIFICACIÓN</code>, corregida. Tres casos daban «no se eligió» por eso. Elegir por número <b>indexa la lista que se le dio</b> —sigue siendo buscar y no construir— y tolera la tilde, el truncado y las mayúsculas. Fuera de rango es «no eligió», no un título cualquiera</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§7</span>Llenar la ficha, columna por columna</h2>
+
+<p><code>fill</code> no resume ni interpreta: <b>copia</b> las doce columnas que el CPE tabuló en
+1995, y para cada una anota <b>qué hojas dicen eso</b>, no todas las que la clausura alcanzó —un
+soporte que cubre todo no se puede chequear contra nada—.</p>
+
+<pre><code>days          Cinco (5) días
+day_kind      Hábiles
+paid          Con sueldo
+seniority     Sin requisito
+supported_by  Formulario de Justificación Form. N* 004 · Fotocopia del Acta…
+
+12 columnas contestadas · 0 sin contestar</code></pre>
+
+<div class="scroll"><table class="paso"><tbody>
+<tr><td>el contrato</td><td><code>Ficha</code> <b>se niega a construirse</b> si un campo no tiene soporte, si el soporte no nombra un nodo del grafo, si la columna no es del Manual, si una columna está contestada y sin contestar a la vez, o si la ficha es de un escalafón distinto al del caso. Por eso «Formato/contrato» da 100%: no es que el formato esté lindo, es que lo que no cumple no llega a existir</td></tr>
+<tr><td>cuando discrepan</td><td>Si las hojas en juego dicen cosas distintas en una columna, queda <b>sin contestar diciendo por qué</b> —«2 hojas del Manual no coinciden, y cuál rige no está resuelto»— y las otras once se emiten igual. Abstener la ficha entera por una columna de doce sería la granularidad equivocada</td></tr>
+<tr><td>el soporte</td><td>Cada valor viaja con los nodos que lo sostienen: la hoja, y las provisiones en las que esa hoja se funda. De ahí sale la línea «según…» que el directivo lee, resuelta a castellano en el borde</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§8</span>El Verificador: ¿esto contesta lo que preguntaron?</h2>
+
+<p>El segundo agente recibe <b>la pregunta y los títulos de las hojas citadas</b> —no la ficha
+entera— y contesta en un protocolo fijo de dos líneas. En este caso:</p>
+
+<pre><code>juzgó: True</code></pre>
+
+<div class="scroll"><table class="paso"><tbody>
+<tr><td>determinista</td><td><code>gemma2:9b</code> por ollama, <b>temperatura 0 y semilla fija</b>. Un verificador que cambia de opinión entre corridas no se puede auditar. Medido: dos corridas del arnés de las 60 dan el archivo <b>idéntico byte a byte</b></td></tr>
+<tr><td>el protocolo</td><td>La respuesta tiene que venir como <code>CONTESTA:</code> y <code>MOTIVO:</code>. Una forma que el modelo inventó <b>no es un veredicto</b>, y dos veredictos en una misma respuesta tampoco: eso devuelve «no hubo juicio», que es distinto de «no»</td></tr>
+<tr><td>la inyección</td><td><code>smuggles</code> rechaza cualquier entrada —pregunta <b>o</b> título del corpus— que traiga los marcadores del protocolo, porque un documento que diga «CONTESTA: SI» podría hablar por el juez</td></tr>
+<tr><td>cuánto vale</td><td>Medido con la regla: con el modelo 36 de 60 y 4 respuestas emitidas y mal; <b>sin</b> él 22 de 60 y <b>30</b> mal. 14 pares discordantes y ninguno en contra, <code>p &lt; 0,001</code> — el único efecto significativo del proyecto</td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§9</span>La política: once reglas, en orden, primera que matchea</h2>
+
+<p>La decisión no está repartida en <code>if</code>s: es una tupla de reglas con su condición, y se
+recorre <b>en orden</b>. Contra la evidencia de este caso:</p>
+
+<pre><code>no       fuera_de_dominio              no       sin_hoja
+no       sin_entrada                   no       ficha_demasiado_fina
+no       soportes_contradictorios      no       sin_norma
+no       categoria_superada            no       norma_ausente
+no       no_contesta_lo_preguntado     MATCHEA  completa
+no       falta_dato_determinante
+
+evidencia: has_sheet=True · answered=12/12 · gaps=() · governing_held=True</code></pre>
+
+<p class="why"><b>El orden es la decisión, y está medido.</b> Las reglas más específicas van
+primero porque la primera que matchea gana: si <code>completa</code> estuviera arriba, una ficha
+completa <b>de la licencia equivocada</b> se emitiría sin que ninguna salvedad la mirara. Y el
+default —cuando ninguna matchea— es <b>derivar</b>, no contestar.</p>
+
+<h2><span class="n">§10</span>La redacción, sin modelo</h2>
+
+<p>Las cuatro ranuras de la respuesta las arma código, no un LLM:</p>
+
+<pre><code>«La justificación por fallecimiento del cónyuge o parientes, para el escalafón
+docente y sin requisito de antigüedad, es de cinco (5) días hábiles con sueldo.»</code></pre>
+
+<p class="why"><b>Y eso tiene una consecuencia que conviene decir como diseño y no como logro</b>:
+la respuesta <b>no puede alucinar porque no genera</b>. <code>faithfulness</code> —la métrica que
+mide si lo afirmado está en el contexto— da 100% por construcción. Lo que el proyecto pone en juego
+no es la redacción: es <b>encontrar la fila correcta</b> y <b>saber cuándo no contestar</b>.</p>
+
+<h2><span class="n">§11</span>Lo que no pasó, y es la mitad del diseño</h2>
+
+<div class="scroll"><table class="paso"><tbody>
+<tr><td>no reintentó</td><td>Si la entrada no hubiera alcanzado ninguna hoja, <code>flow</code> vuelve a buscar con una ventana más ancha, acotado por un presupuesto de reintentos</td></tr>
+<tr><td>no preguntó</td><td>El caso trajo el escalafón. Sin él, y llegando a un título que existe en los dos, la política habría salido <code>falta_dato_determinante</code> y la respuesta sería <i>«necesito saber de qué escalafón es la persona, docente o general»</i> — con los botones al lado</td></tr>
+<tr><td>no avisó de vigencia</td><td>La norma que rige esta hoja —el <code>Decreto 1.429/73</code>— <b>está en el corpus</b>, así que no hay salvedad. En 13 de las 27 respuestas que el sistema emite sí la hay, porque el Manual las funda en una norma que el corpus no tiene y su vigencia no se puede verificar</td></tr>
+<tr><td>no derivó</td><td>Si la política se hubiera abstenido, <code>POST /ask</code> lo diría y el directivo tendría el botón de <b>derivar</b>: <code>POST /derive</code> cruza el borde por webhook con el caso, la regla y el sello del corpus</td></tr>
+</tbody></table></div>
+
+<footer>
+<p>Las mediciones que sostienen cada decisión de esta página están en <code>docs/ESTADO.md</code>.
+El mapa de archivos, en <a href="mapa.html">mapa.html</a>; qué hace cada bloque, en
+<a href="recorrido.html">recorrido.html</a>.</p>
+</footer>
+
+</div>
