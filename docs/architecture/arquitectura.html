@@ -824,7 +824,7 @@ volumes: { qdrant_data: }</code></pre>
 <tr><td><code>sentence-transformers</code></td><td>Embeddings y reranking</td><td>Expone bi-encoder y CrossEncoder con la misma API</td><td>T1</td></tr>
 <tr><td><code>torch</code></td><td>Backend de inferencia</td><td>Dependencia de la anterior; usa Metal en el Mac</td><td>T1</td></tr>
 <tr><td><code>qdrant-client</code> / <code>chromadb</code></td><td>Almacén vectorial local</td><td>Soberanía de datos de salud; alternativa a Pinecone</td><td>T1</td></tr>
-<tr><td><code>networkx</code></td><td>Grafo normativo</td><td>En proceso, serializable a JSON, versionable en git</td><td>— <span class="muted">(el concepto es T6; la librería no aparece en ninguna clase, que cita Neo4j)</span></td></tr>
+<tr><td><code>networkx</code> <b>(no se usó)</b></td><td>Grafo normativo</td><td>En proceso, serializable a JSON, versionable en git — y <b>la decisión se fue más lejos que el plan</b>: el grafo terminó siendo un <code>dataclass</code> con un <code>dict</code> y una tupla (<code>kg/build.py:54</code>), así que la librería nunca se importó y salió de las dependencias</td><td>— <span class="muted">(el concepto es T6; la librería no aparece en ninguna clase, que cita Neo4j)</span></td></tr>
 <tr><td><code>langgraph</code></td><td>Flujo del agente como grafo de estados</td><td>Es la implementación del statechart que pide T5</td><td>T3, T5</td></tr>
 <tr><td><code>langgraph-supervisor</code></td><td>Coordinación entre agentes</td><td><code>create_supervisor</code>, el patrón multiagente de la casa</td><td>T3</td></tr>
 <tr><td><code>langchain-core</code></td><td>Mensajes y herramientas</td><td>Base común de todo lo anterior</td><td>T2, T3</td></tr>

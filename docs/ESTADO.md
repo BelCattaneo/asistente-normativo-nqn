@@ -1992,7 +1992,7 @@ level                    24      0  el único dígito es «Adultos Ley 1429»
 notes                     8      2  OBSERVACIONES — instrucciones operativas
 ```
 
-`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando esas dos columnas mismas** (`kg/build.py:972-1110`), así que el número del artículo citado sale de la misma cadena que se querría verificar. `[!]` Y desde §M60 el argumento vale **más** y no menos: la arista lee primero `article` —la columna `ARTICULO`— y usa `regulation` de respaldo, así que las dos están del lado del constructor y chequear cualquiera de las dos es circular. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
+`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando esas dos columnas mismas** (`kg/build.py:979-1117`), así que el número del artículo citado sale de la misma cadena que se querría verificar. `[!]` Y desde §M60 el argumento vale **más** y no menos: la arista lee primero `article` —la columna `ARTICULO`— y usa `regulation` de respaldo, así que las dos están del lado del constructor y chequear cualquiera de las dos es circular. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
 
 Con el corte, **Citación correcta = 67% (28 de 42)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
 
@@ -2870,7 +2870,7 @@ identifica a sí mismo**: 0 apariciones de «1974» en sus 194 registros, y su p
 `Artículo único`, sin número de ley. Que las 24 hojas impriman «EPCAPP Ley 1974 Decreto 1853/58»
 juntos es una **lectura nuestra** —así está escrita en `build.py:618-621`— y no un dato del corpus.
 La causa mecánica del `held=False` es anterior y sigue en pie: `corpus` se arma sólo desde
-`cosechadas` (`build.py:232`), y el EPCAPP entra por `epcapp.json`, así que una norma cuyo texto
+`cosechadas` (`build.py:257`), y el EPCAPP entra por `epcapp.json`, así que una norma cuyo texto
 llega por ahí no puede dar `held=True` nunca.
 
 **Lo que se hizo: achicar lo que la oración afirma.** Dice que el Manual la nombra y que no hay

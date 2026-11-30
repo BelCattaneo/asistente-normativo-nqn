@@ -55,8 +55,15 @@ class Graph:
     """Nodes with their attributes, and the edges between them.
 
     A plain structure and not a `networkx` object on purpose: this is
-    what gets serialised, diffed in git and read by a person. The
-    `networkx` view is built from it when a query needs one.
+    what gets serialised, diffed in git and read by a person.
+
+    `[!]` **And this docstring used to end «the `networkx` view is built
+    from it when a query needs one», which was never true.** No query
+    needs one: `query.closure` walks `self.edges` directly, and the
+    library is not a dependency — it was one of the eight that nobody
+    imported (`tests/unit/test_dependencias.py`). A sentence promising a
+    mechanism that does not exist is worse than no sentence, because it
+    is the kind a reader believes.
     """
 
     nodes: dict[str, dict]
