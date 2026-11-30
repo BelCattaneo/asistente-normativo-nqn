@@ -411,3 +411,59 @@ def test_the_answer_records_how_many_it_looked_at_and_not_how_many_it_cites():
     got = resolve(Case(asked="x"), graph, hybrid, top=1, window=3)
     assert len(got.passages) == 1, "cita el punto de operación"
     assert got.looked == 3, "y miró la ventana entera"
+
+
+# ----- el dato que decide, cuando las hojas se parten por él ------------
+
+
+def _hojas(graph_cls, **situaciones):
+    """Un grafo con una provisión y las hojas que funda, cada una con su
+    conjunto de situaciones de revista."""
+    from kg.build import Edge
+
+    nodes = {"provision:A:4:a": {"kind": "provision", "text": "x"}}
+    edges = []
+    for name, sits in situaciones.items():
+        nodes[f"sheet:M:{name}:0"] = {
+            "kind": "sheet", "title": "LICENCIA X", "situaciones": list(sits),
+        }
+        edges.append(Edge("grounded_in", f"sheet:M:{name}:0", "provision:A:4:a", "test"))
+    return graph_cls(nodes, tuple(edges))
+
+
+def test_sheets_that_split_on_the_situacion_make_it_a_decisive_gap():
+    """**El dato entra con su medición**: `provision:ANEXO_II:4:a` funda
+    cuatro hojas, una por situación de revista y nivel, y la clausura las
+    trae todas — así que `fill` deja en blanco las columnas donde
+    discrepan (§M55, 3 de 29 respuestas emitidas)."""
+    from answer import _gaps
+    from kg.build import Graph
+
+    graph = _hojas(Graph, uno=("titular", "interino"), dos=("interino",))
+    hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
+    assert _gaps(graph, Case(asked="x"), hojas, {"LICENCIA X"}) == ("situacion_de_revista",)
+
+
+def test_sheets_that_serve_the_same_situaciones_are_not_a_gap():
+    """**Varias hojas no alcanzan: tienen que partirse por el dato.** Dos
+    filas que sirven a las mismas situaciones no se separan preguntando,
+    y gastarle una vuelta al directivo cuesta —§F riesgo 3 mide 53% de
+    abandono cuando el sistema pide aclaraciones."""
+    from answer import _gaps
+    from kg.build import Graph
+
+    graph = _hojas(Graph, uno=("titular", "interino"), dos=("titular", "interino"))
+    hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
+    assert _gaps(graph, Case(asked="x"), hojas, {"LICENCIA X"}) == ()
+
+
+def test_a_case_that_already_declares_the_situacion_is_not_asked_again():
+    """Lo que el caso trae no se pide: `missing` es «no sé **y** algo lo
+    lee», no «no está en la consulta»."""
+    from answer import _gaps
+    from kg.build import Graph
+
+    graph = _hojas(Graph, uno=("titular",), dos=("suplente",))
+    hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
+    case = Case(asked="x", situacion_de_revista="Titular")
+    assert _gaps(graph, case, hojas, {"LICENCIA X"}) == ()

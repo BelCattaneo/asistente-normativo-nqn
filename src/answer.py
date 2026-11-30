@@ -366,6 +366,44 @@ def resolve(
     )
 
 
+def _gaps(
+    graph: Graph, case: Case, sheets: list[str], titles: set[str | None]
+) -> tuple[str, ...]:
+    """Los datos que faltan **y que deciden la respuesta**, en orden.
+
+    `escalafon` pide el dato cuando la ficha llega a uno de los cuatro
+    títulos que existen en los dos escalafones (`ambiguous_titles`).
+    Medido: dispara en 8 de 99.
+
+    `[m]` **`situacion_de_revista` es el segundo, y entra con su
+    medición.** El Manual tabula **una fila por (situación de revista ×
+    nivel)**: `provision:ANEXO_II:4:a` funda **cuatro hojas** y la
+    clausura las trae todas, así que `fill` deja en blanco las columnas
+    donde discrepan. §M55 lo midió: de los 58 aciertos del set derivado,
+    **21 tienen columnas que difieren o faltan y 21 de 21 son de título
+    compartido**; sobre las 60 preguntas a mano, 3 de las 29 respuestas
+    emitidas salen con 2 a 11 columnas en blanco por eso.
+
+    La condición es que **las hojas en juego no compartan su conjunto de
+    situaciones**, y no que haya varias hojas: dos filas que sirven a las
+    mismas situaciones no se separan con este dato y preguntarlo sería
+    gastarle al directivo una vuelta —§F riesgo 3 mide 53% de abandono
+    cuando el sistema pide aclaraciones—. Si los conjuntos difieren,
+    existe un valor que excluye a alguna, que es lo que vuelve al dato
+    determinante.
+
+    `kg/ficha.py:103` dejaba este campo afuera de `ASKED_FOR` porque, al
+    decidirse, **medido, no lo leía nada**. Lo lee desde acá.
+    """
+    gaps: tuple[str, ...] = ()
+    if case.escalafon is None and titles & ambiguous_titles(graph):
+        gaps += ("escalafon",)
+    situaciones = {tuple(graph.nodes[sheet].get("situaciones") or ()) for sheet in sheets}
+    if case.situacion_de_revista is None and len(situaciones) > 1:
+        gaps += ("situacion_de_revista",)
+    return gaps
+
+
 def _evidence(
     graph: Graph, case: Case, ficha: Ficha, entry: str, close: float, *,
     by_elimination: bool, sheets: list[str] | None = None,
@@ -428,11 +466,7 @@ def _evidence(
     }
     return Evidence(
         has_sheet=bool(sheets),
-        decisive_gaps=(
-            ("escalafon",)
-            if case.escalafon is None and titles & ambiguous_titles(graph)
-            else ()
-        ),
+        decisive_gaps=_gaps(graph, case, sheets, titles),
         answered=len(ficha.fields),
         expected=len(ficha.fields) + len(ficha.unanswered),
         # La **cita** y no el id, porque el reparo de `norma_ausente` la

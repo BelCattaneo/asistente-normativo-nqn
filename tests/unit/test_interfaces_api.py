@@ -683,9 +683,12 @@ def test_a_datum_the_page_cannot_offer_is_said_and_not_dropped():
     había ni cuál dato ni nada que tocar. El directivo no tiene de dónde
     saber que la que no llega es la pantalla.
 
-    Hoy no se puede llegar: `decisive_gaps` tiene un solo productor
-    —`answer.py:428-432`, fijo en `escalafon`— y `escalafon` está en
-    `OPTIONS`. Esto fija qué pasa el día que la política pida otra cosa.
+    `[!]` **Los dos productores que hay están en `OPTIONS`.** Esto decía
+    que `decisive_gaps` tenía uno solo; `answer._gaps` agrega
+    `situacion_de_revista`, y la pantalla lo ofrece con botones. Así que
+    esta rama sigue sin alcanzarse por el camino real —y por eso se fija
+    acá— pero por una razón distinta: no es que haya un productor, es que
+    los dos están declarados.
     """
     seen = _run(
         ("unofferable",),

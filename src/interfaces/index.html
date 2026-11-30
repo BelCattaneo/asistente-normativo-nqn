@@ -220,6 +220,20 @@ const COLUMNS = {
 const OPTIONS = {
   escalafon: { pregunta: "¿De qué escalafón es la persona?",
                valores: ["Docente", "General"] },
+  //: La situación de revista, que es el **segundo** dato que la política
+  //: puede pedir. Entra con su medición: el Manual tabula una fila por
+  //: (situación de revista × nivel) —`provision:ANEXO_II:4:a` funda
+  //: cuatro hojas— y cuando la clausura las trae todas, `fill` deja en
+  //: blanco las columnas donde discrepan. §M55 lo midió: 3 de las 29
+  //: respuestas que el producto emite salen con 2 a 11 columnas vacías
+  //: por eso.
+  //:
+  //: Los cinco valores salen del vocabulario cerrado de
+  //: `record.SITUACIONES`, menos `todos`, que no es algo que un
+  //: directivo conteste de una persona.
+  situacion_de_revista: { pregunta: "¿En qué situación de revista está?",
+                          valores: ["Titular", "Interino", "Suplente",
+                                    "Permanente", "Temporario"] },
 };
 //: Ejemplos **medidos**, y re-medidos: los tres anteriores eran `#75`
 //: —dos de ellos no hacían lo que esta nota decía—. Corridos contra el
@@ -464,11 +478,14 @@ function why(changes, question) {
 //: esté declarado lo haría tirar `TypeError` en cuanto alguien tipee. O
 //: sea que acá se nombra el dato y no se promete poder recibirlo.
 //:
-//: Hoy devuelve vacío siempre: `decisive_gaps` tiene un solo productor
-//: —`answer.py:428-432`, fijo en `escalafon`— y `escalafon` está
-//: declarado. Es para el día que la política pida otra cosa, que es la
-//: mitad verdadera de `#74` una vez medido que el sexo del agente no es
-//: un dato preguntable: las dos hojas que lo nombran no tienen
+//: `[!]` **Ya hay dos productores y los dos están declarados.** Esto
+//: decía «hoy devuelve vacío siempre», cierto mientras `decisive_gaps`
+//: pedía sólo el escalafón; `answer._gaps` agrega
+//: `situacion_de_revista` cuando las hojas en juego no comparten su
+//: conjunto de situaciones. Sigue siendo la red para el día que la
+//: política pida un tercero, que es la mitad verdadera de `#74` una vez
+//: medido que el sexo del agente no es un dato preguntable: las dos
+//: hojas que lo nombran no tienen
 //: contraparte, así que la licencia ya lo lleva en el título.
 function unofferable(asksFor) {
   return (asksFor || []).filter((field) => !OPTIONS[field]).map(
