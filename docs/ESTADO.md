@@ -4248,6 +4248,77 @@ término reescrito que puede hacerlas parecer consultas de licencia, y C1 —res
 es la restricción dura de §M52, no un objetivo que se compensa. Es un cambio de dos líneas con un
 riesgo real en la única celda que no puede empeorar, así que entra con su corrida o no entra.
 
+### M63 — El brazo léxico no aporta un caso propio, y bajarle el peso cuesta cuatro
+
+**Pregunta**: localizada la provisión que funda la hoja patrón en los dos brazos, sobre los 33 casos
+de las 60 donde se puede, el aporte **único** del brazo léxico es **cero**:
+
+```
+sólo el léxico la encuentra :  0
+sólo el denso la encuentra  :  8
+los dos                     : 21
+ninguno                     :  4
+```
+
+Y en los 21 donde los dos la tienen, el denso la pone en el puesto 1 catorce veces y el léxico en
+46, 48, 49, 51, 52. ¿Sirve de algo un brazo que aporta 66-109 candidatos por consulta y ningún caso
+propio?
+
+**Sí, y son cuatro.** Con `LEXICAL=0.25` —el peso del brazo léxico en la fusión **entre** brazos,
+`hybrid.py:741`— sobre las mismas 60:
+
+```
+antes   60 casos · emite 28 · C1 4 · O1 38 · O2 4 de 6 · precisión 86%
+con él  60 casos · emite 26 · C1 5 · O1 34 · O2 3 de 6 · precisión 81%
+
+RECHAZA: la restricción dura empeora, 4 → 5
+pares discordantes: gana 0 · pierde 4 — McNemar exacto p = 0,125
+```
+
+`[!]` **Predije «O1 de +1 a +4» y dio −4**, así que falla en los tres niveles. De C1 acerté el rango
+—«entre 4 y 6»— y del signo de O1 me equivoqué entero. Va escrito porque es la tercera vez en este
+proyecto que una pieza que parece inútil por una medida resulta portante: HyDE, `soonest` y ésta.
+
+**Y los cuatro que se pierden dicen para qué sirve el brazo:**
+
+```
+que antiguedad necesita una portera para la licencia por maternidad
+    LICENCIA POR MATERNIDAD            →  LICENCIA POR MATRIMONIO DEL AGENTE
+tengo una portera embarazada, cuánto tiempo puede faltar cuando nazca
+    LICENCIA POR MATERNIDAD            →  LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES
+una maestra tiene que cuidar a la madre internada
+    ATENCION DE UN FAMILIAR ENFERMO    →  JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES
+una agente está embarazada, cuánto tiempo le corresponde cuando nazca
+    LICENCIA POR MATERNIDAD            →  NACIMIENTO DE HIJOS DEL AGENTE VARON
+```
+
+**Las cuatro son licencias de evento familiar que se van a la vecina.** Maternidad, matrimonio,
+fallecimiento, nacimiento: el brazo **denso** encuentra el barrio —todas se parecen entre sí, porque
+todas son un hecho de familia— y el **léxico** elige la palabra dentro del barrio. «Maternidad» y
+«embarazada» son términos, no semántica.
+
+`[v]` **Así que la métrica del aporte único medía la pregunta equivocada, y es la regla 6 otra vez.**
+«¿Encuentra este brazo la provisión que el otro no encuentra?» mide **suficiencia de recuperación**,
+y lo que el sistema usa la fusión para hacer es **discriminar entre vecinas**. Un brazo puede tener
+aporte único cero y ser el único que rompe el empate: es exactamente lo que `soonest` dijo un nivel
+más abajo —*«el acuerdo entre formas que RRF premia no era un defecto: era señal»*— repetido entre
+brazos en vez de entre formas.
+
+**El mecanismo queda, con el peso en 1,0.** `fuse` acepta pesos por lista con una guarda que
+revienta si no hay uno por lista, `LEXICAL` lo mueve sin editar código, y el default es el RRF de la
+cátedra. Borrar el brazo habría perdido la capacidad de volver a medirlo cuando el corpus cambie, y
+lo que esto midió es «sobre este corpus y estas 60 preguntas», no «BM25 no sirve» (regla 7).
+
+`[i]` **Y queda corregido un mecanismo que esta revisión propuso sobre un supuesto que el código no
+sostiene.** La propuesta era que `weave` optimiza una ventana que el producto no lee —*«denso puesto
+1-3 → tejido 5, 6, 14 → nunca entra al top 5»*—. Pero `resolve` **no** lee los primeros cinco del
+orden tejido: recorre los **30** de la ventana ya reordenados por el cross-encoder juntando cada
+nodo del grafo, y la entrada es el primero de ésos (`answer.py:297-301`); `top` sólo decide **qué se
+cita** (`passages = hallados[:top]`). Así que el orden tejido decide quién **entra** a los 30 y no
+quién sale primero, y un pasaje en posición tejida 14 compite igual. De las 14 fallas, lo que un
+reordenamiento del tejido podría alcanzar son las 2 que caen **fuera** de la ventana, no las 3 de
+adentro.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.

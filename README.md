@@ -195,6 +195,7 @@ Dos variables de entorno, y **no están las dos apagadas**:
 | variable | qué hace | por omisión |
 |---|---|---|
 | `MULTIQUERY=0` | **apaga** la búsqueda en varias formas a la vez: la pregunta, la pregunta más el término reescrito, y el término solo, fundiendo los rankings | **prendido** — y lo decidió la regla de §M52: sobre las 60, O1 **31 → 36** y las respuestas emitidas y mal **7 → 4**. Es la cuarta técnica de la lámina 28 y cuesta una generación por consulta, cacheada |
+| `LEXICAL=0.25` | **baja el peso del brazo BM25** en la fusión entre brazos; `1.0` es el RRF de la cátedra | **en 1,0** — y lo decidió la regla de §M63 midiendo: el aporte **único** del brazo léxico es **cero** de 33 casos, y bajarlo igual cuesta **O1 38 → 34** y sube C1 de 4 a 5. El denso encuentra el barrio, el léxico elige la palabra |
 | `IMAGINED=1` | **prende** la reescritura concatenada a la pregunta —una sola consulta— que es otra cosa que `MULTIQUERY` | **apagado** — medido neutro en aciertos y +2 licencias equivocadas (§M50) |
 | `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — y §M48 lo midió sobre los 100 casos: frena **34 fichas equivocadas y 2 correctas**, 17 a 1. Dispara donde las preguntas son difíciles: 14 de los 18 casos `nota` y sólo 5 de los 48 que copian el título |
 | `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | sin destino: un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
@@ -616,6 +617,8 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M59 | **el modelo en el recorrido vale 14 a 0** —`p < 0,001`, el único efecto significativo del proyecto— y mi predicción estaba al revés |
 | §M60 | **los días estaban bien y la cita mandaba a otro artículo**: el Manual trae dos columnas y se leía la que reglamenta, no la que concede — 21 → 24 de 34, O1 36 → 38 |
 | §M61 | **mi propio arreglo colgó una hoja de un texto de maternidad** —existir en el grafo no es ser correcto— y las 60 no lo vieron porque todas sus preguntas nombran la licencia |
+| §M62 | **latencia y tokens: el sistema los tenía y los tiraba** — 131 llamadas, 18.727+1.223 tokens, mediana 1,19 s; y el portón de dominio rechaza una pregunta buena por seis milésimas |
+| §M63 | **el brazo léxico no aporta un caso propio y bajarle el peso cuesta cuatro**: el denso encuentra el barrio, el léxico elige la palabra |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
