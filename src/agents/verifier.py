@@ -33,6 +33,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
+from common import telemetry
 from kg.build import Graph
 from kg.query import closure
 
@@ -264,12 +265,29 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
         "stream": False,
         "options": {"temperature": TEMPERATURE, "num_predict": predict, "seed": SEED},
     }).encode()
+    # La contabilidad va acá y no en los llamadores porque acá está la
+    # respuesta entera: `judges` y `chooses` reciben ya la cadena, y los
+    # contadores que ollama manda al lado de `response` se perdían en este
+    # mismo `return`. Registra también cuando falla: la latencia de un
+    # sistema incluye los intentos que no contestaron.
+    started = telemetry.timed()
     try:
         request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=120) as response:
-            return str(json.loads(response.read())["response"]), None
+            payload = json.loads(response.read())
+            said = str(payload["response"])
     except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
+        telemetry.record(
+            telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,
+                           broke=type(broke).__name__)
+        )
         return None, type(broke).__name__
+    prompt_tokens, output_tokens, generating = telemetry.usage(payload)
+    telemetry.record(
+        telemetry.Call(model, prompt_tokens, output_tokens,
+                       telemetry.timed() - started, generating)
+    )
+    return said, None
 
 
 def judges(

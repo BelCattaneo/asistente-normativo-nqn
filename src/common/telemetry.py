@@ -1,0 +1,184 @@
+"""Lo que cada generación costó, para poder reportarlo.
+
+El informe pide latencia y tokens, y hasta acá el sistema los **tenía y
+los tiraba**: ollama devuelve `prompt_eval_count`, `eval_count` y
+`total_duration` en cada respuesta y los dos llamadores leían sólo
+`["response"]`. Medir esto no necesitaba instrumentar nada, necesitaba
+dejar de descartar.
+
+**Dos llamadores y no uno**, que es la razón por la que esto vive acá y
+no en uno de ellos: el Verificador (`agents/verifier.py`) y la
+reescritura de la consulta (`rag/retrievers/imagined.py`). Contar sólo el
+primero daría un número que subestima, y `evaluation/` no puede ser el
+lugar porque entonces el código de producción dependería del de medición.
+
+`[!]` **Y lo que una corrida mide no es lo que un directivo espera.** La
+reescritura está cacheada en disco (`imagined.py:140-144`), así que en
+una re-corrida acierta y **no llama al modelo**: su costo sale 0. El
+número que corresponde reportar son los dos, separados — con caché
+caliente y sin ella — y por eso `Call` registra `cached` en vez de
+dejarlo afuera del promedio.
+
+**Estado mutable de módulo, a propósito.** La alternativa es pasar un
+libro de cuentas por la firma de `_asked`, `judges`, `chooses`, `search`
+e `imagined` hasta el borde, que son cinco funciones tocadas para
+contabilidad y ninguna de ellas decide nada con el dato. Lo que esto
+cuesta es que hay que acordarse de `reset()` entre casos, y eso lo paga
+una guarda: `spent()` dice cuántas llamadas suma, así que un arnés que se
+olvidó de resetear reporta un número que crece y se ve.
+"""
+
+from __future__ import annotations
+
+import time
+from dataclasses import dataclass
+
+#: Los nanosegundos que ollama reporta, por segundo.
+NANOS = 1_000_000_000
+
+
+@dataclass(frozen=True)
+class Call:
+    """Una generación: qué costó y si llegó a ocurrir.
+
+    `seconds` es **reloj de pared** y no el `total_duration` de ollama: el
+    segundo excluye la cola del servidor y el viaje, y lo que un directivo
+    espera los incluye. Los dos se guardan porque su diferencia es la
+    única forma de decir si el tiempo se fue en generar o en esperar.
+
+    Una llamada que falló se registra igual, con sus cero tokens: la
+    latencia de un sistema incluye los intentos que no contestaron, y
+    dejarlos afuera reportaría un promedio de los casos buenos.
+    """
+
+    model: str
+    prompt_tokens: int
+    output_tokens: int
+    seconds: float
+    generating: float
+    cached: bool = False
+    broke: str | None = None
+
+
+_calls: list[Call] = []
+
+
+def record(call: Call) -> None:
+    """Anota una llamada. Lo único que escribe el estado de módulo."""
+    _calls.append(call)
+
+
+def cached(model: str) -> None:
+    """Una reescritura que la caché contestó: cero tokens, cero espera.
+
+    Se registra en vez de omitirse porque el denominador importa: «0,4 s
+    por consulta» sobre una corrida cacheada es verdadero y engañoso, y
+    sólo se puede decir que lo es si las cacheadas están contadas.
+    """
+    record(Call(model, 0, 0, 0.0, 0.0, cached=True))
+
+
+def reset() -> None:
+    """Empieza a contar de nuevo. El arnés llama a esto por caso."""
+    _calls.clear()
+
+
+def calls() -> tuple[Call, ...]:
+    return tuple(_calls)
+
+
+def timed() -> float:
+    """El reloj con el que se mide, en un solo lugar.
+
+    `perf_counter` y no `time()`: el segundo puede retroceder si el reloj
+    del sistema se ajusta en el medio de una generación de cinco segundos,
+    y una latencia negativa en una tabla del informe es peor que ninguna.
+    """
+    return time.perf_counter()
+
+
+def usage(payload: dict) -> tuple[int, int, float]:
+    """Los tres números que ollama ya devolvía, con sus nombres.
+
+    `.get` con 0 y no `[...]`: estos campos son del protocolo de ollama y
+    no del nuestro, así que una versión que renombre uno tiene que dar un
+    cero visible en la tabla y no tirar la respuesta que el modelo sí dio.
+    El cero se ve porque `spent()` reporta las llamadas que no trajeron
+    tokens.
+    """
+    return (
+        int(payload.get("prompt_eval_count") or 0),
+        int(payload.get("eval_count") or 0),
+        float(payload.get("total_duration") or 0) / NANOS,
+    )
+
+
+@dataclass(frozen=True)
+class Spent:
+    """El resumen de lo anotado, con el denominador a la vista."""
+
+    calls: int
+    cached: int
+    broke: int
+    silent: int
+    prompt_tokens: int
+    output_tokens: int
+    seconds: float
+    p50: float
+    p95: float
+
+    def __str__(self) -> str:
+        return (
+            f"{self.calls} llamadas al modelo ({self.cached} de caché, {self.broke} caídas, "
+            f"{self.silent} sin contadores) · {self.prompt_tokens}+{self.output_tokens} tokens · "
+            f"{self.seconds:.1f} s · mediana {self.p50:.2f} s · p95 {self.p95:.2f} s"
+        )
+
+
+def _rank(values: list[float], share: float) -> float:
+    """El percentil por rango más cercano, sin interpolar.
+
+    Sin interpolar porque interpolar entre dos latencias inventa una
+    tercera que nadie esperó, y con estas cuentas chicas el valor
+    interpolado cae entre dos muestras reales muy separadas. Y conviene
+    decirlo cuando se reporta: **con menos de 20 llamadas el p95 es el
+    máximo**, así que es el peor caso observado y no una cola estimada.
+    """
+    if not values:
+        return 0.0
+    order = sorted(values)
+    at = min(len(order) - 1, max(0, round(share * (len(order) - 1))))
+    return order[at]
+
+
+def spent() -> Spent:
+    """Lo gastado desde el último `reset()`."""
+    return summarize(calls())
+
+
+def summarize(anotadas: tuple[Call, ...]) -> Spent:
+    """El resumen de una lista de llamadas, venga de donde venga.
+
+    Separado de `spent()` porque el arnés necesita las dos vistas: resetea
+    por caso para poder anotar el costo **de ese** caso en la corrida, y
+    después quiere la mediana y el p95 **de la corrida entera**, que no se
+    pueden recomponer sumando los resúmenes por caso —un percentil no es
+    aditivo—. Así que el arnés guarda las llamadas y las resume acá, con
+    la misma aritmética y los mismos tests.
+
+    Las cacheadas quedan fuera de la mediana y el p95 —una espera de cero
+    que nadie esperó correría los percentiles hacia abajo— y **dentro** de
+    `calls`, que es el denominador que deja ver que estaban.
+    """
+    reales = [c.seconds for c in anotadas if not c.cached]
+    return Spent(
+        calls=len(anotadas),
+        cached=sum(1 for c in anotadas if c.cached),
+        broke=sum(1 for c in anotadas if c.broke),
+        silent=sum(1 for c in anotadas if not c.cached and not c.broke and not c.output_tokens),
+        prompt_tokens=sum(c.prompt_tokens for c in anotadas),
+        output_tokens=sum(c.output_tokens for c in anotadas),
+        seconds=sum(reales),
+        p50=_rank(reales, 0.50),
+        p95=_rank(reales, 0.95),
+    )

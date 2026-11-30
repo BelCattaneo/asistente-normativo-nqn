@@ -1,0 +1,186 @@
+"""Que la latencia y los tokens que el informe reporta sean los que ocurrieron.
+
+Es el código que produce números del informe, así que lleva tests por la
+regla 9 — y además tiene estado de módulo, que es la clase de cosa que
+pasa todos los tests de a uno y falla cuando corren juntos. De ahí el
+`reset` autouse: sin él, el primer test que anota una llamada cambia el
+denominador del siguiente.
+"""
+
+import json
+
+import pytest
+
+from agents.verifier import MODEL, _asked
+from common import telemetry
+from common.telemetry import Call, spent
+
+
+@pytest.fixture(autouse=True)
+def limpio():
+    telemetry.reset()
+    yield
+    telemetry.reset()
+
+
+def respondiendo(payload: dict):
+    """El `urlopen` de ollama, falso, devolviendo este cuerpo."""
+
+    class _Answered:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self) -> bytes:
+            return json.dumps(payload).encode()
+
+    def _urlopen(request, timeout=None):  # noqa: ANN001, ARG001
+        return _Answered()
+
+    return _urlopen
+
+
+# ----- los tres números que ollama ya mandaba --------------------------
+
+
+def test_the_three_counters_ollama_sends_are_read():
+    """El punto del ítem: no había que instrumentar nada, había que dejar
+    de descartar lo que la respuesta ya traía."""
+    assert telemetry.usage(
+        {"prompt_eval_count": 120, "eval_count": 18, "total_duration": 2_500_000_000}
+    ) == (120, 18, 2.5)
+
+
+def test_a_payload_without_counters_gives_zeros_and_is_reported_as_silent():
+    """Son campos del protocolo de ollama y no del nuestro: una versión
+    que renombre uno no puede tirar la respuesta que el modelo sí dio.
+    Pero el cero tiene que **verse**, y lo que lo hace ver es `silent`."""
+    assert telemetry.usage({"response": "algo"}) == (0, 0, 0.0)
+    telemetry.record(Call(MODEL, 0, 0, 1.5, 0.0))
+    assert spent().silent == 1
+
+
+# ----- el denominador, que es donde este número puede mentir -----------
+
+
+def test_a_cached_rewrite_counts_as_a_call_and_not_as_a_latency():
+    """La salvedad que el número necesita. Una corrida de medición acierta
+    la caché en todas las reescrituras, así que si las cacheadas quedaran
+    afuera del denominador el informe diría «tantos segundos por consulta»
+    sobre las que costaron algo, y si entraran a los percentiles los
+    correría hacia abajo con esperas de cero que nadie esperó."""
+    telemetry.cached(MODEL)
+    telemetry.record(Call(MODEL, 100, 20, 4.0, 3.8))
+    gastado = spent()
+    assert (gastado.calls, gastado.cached) == (2, 1)
+    assert gastado.seconds == 4.0
+    assert gastado.p50 == 4.0
+
+
+def test_a_call_that_broke_keeps_its_latency_in_the_total():
+    """La latencia de un sistema incluye los intentos que no contestaron:
+    promediar sólo los que sí reportaría el sistema que no es."""
+    telemetry.record(Call(MODEL, 0, 0, 120.0, 0.0, broke="TimeoutError"))
+    telemetry.record(Call(MODEL, 100, 20, 2.0, 1.9))
+    gastado = spent()
+    assert (gastado.broke, gastado.calls) == (1, 2)
+    assert gastado.seconds == 122.0
+    assert gastado.p95 == 120.0
+
+
+def test_with_few_calls_the_p95_is_the_worst_observed_and_not_a_tail():
+    """Va afirmado porque es la salvedad con la que hay que leerlo: con
+    estas cuentas el p95 **es el máximo**, así que es el peor caso visto y
+    no una cola estimada. Y no interpola: una latencia interpolada entre
+    dos muestras muy separadas es un número que nadie esperó."""
+    for segundos in (1.0, 2.0, 9.0):
+        telemetry.record(Call(MODEL, 1, 1, segundos, segundos))
+    gastado = spent()
+    assert gastado.p95 == 9.0
+    assert gastado.p50 == 2.0
+
+
+def test_resetting_starts_the_count_again():
+    telemetry.record(Call(MODEL, 1, 1, 1.0, 1.0))
+    telemetry.reset()
+    assert spent().calls == 0
+
+
+# ----- y que los dos llamadores reales anoten --------------------------
+
+
+def test_the_verifier_records_what_its_call_cost(monkeypatch):
+    """Sobre `_asked` de verdad y no sobre un doble, porque lo que se está
+    afirmando es que **ese** `return` dejó de tirar los contadores."""
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        respondiendo({
+            "response": "CONTESTA: SI",
+            "prompt_eval_count": 310,
+            "eval_count": 7,
+            "total_duration": 1_200_000_000,
+        }),
+    )
+    said, broke = _asked("un prompt", MODEL)
+    assert (said, broke) == ("CONTESTA: SI", None)
+    anotadas = telemetry.calls()
+    assert len(anotadas) == 1
+    assert (anotadas[0].prompt_tokens, anotadas[0].output_tokens) == (310, 7)
+    assert anotadas[0].generating == 1.2
+    # El reloj de pared es propio y mide esta llamada, que con un
+    # `urlopen` falso tarda casi nada: lo que se afirma es que se midió,
+    # no cuánto.
+    assert anotadas[0].seconds >= 0.0
+    assert anotadas[0].broke is None
+
+
+def test_a_verifier_call_that_fails_is_recorded_too(monkeypatch):
+    def _explota(request, timeout=None):  # noqa: ANN001, ARG001
+        raise TimeoutError
+
+    monkeypatch.setattr("urllib.request.urlopen", _explota)
+    assert _asked("un prompt", MODEL) == (None, "TimeoutError")
+    anotadas = telemetry.calls()
+    assert len(anotadas) == 1
+    assert anotadas[0].broke == "TimeoutError"
+    assert anotadas[0].output_tokens == 0
+
+
+def test_a_cache_hit_in_the_rewrite_is_recorded_as_cached(tmp_path, monkeypatch):
+    """La reescritura es el segundo llamador y el que tiene caché, así que
+    es el que puede desaparecer de la cuenta sin que nadie lo note."""
+    from rag.retrievers.imagined import imagined
+
+    monkeypatch.setattr(
+        "urllib.request.urlopen",
+        respondiendo({
+            "response": "Licencia por matrimonio",
+            "prompt_eval_count": 90,
+            "eval_count": 5,
+            "total_duration": 800_000_000,
+        }),
+    )
+    primera = imagined("se casa una docente", cache=tmp_path)
+    telemetry.reset()
+    segunda = imagined("se casa una docente", cache=tmp_path)
+    assert primera == segunda
+    gastado = spent()
+    assert (gastado.calls, gastado.cached) == (1, 1)
+    assert gastado.output_tokens == 0
+
+
+def test_with_two_calls_the_median_is_the_lower_one_and_not_their_average():
+    """Fija la convención, que es lo que vuelve el número reproducible.
+
+    «Por rango más cercano y sin interpolar» quiere decir que con dos
+    muestras la mediana **es una de las dos**, la más baja, y no su
+    promedio. Con tres muestras las dos convenciones posibles —rango más
+    cercano y `ceil(p·n)`— dan lo mismo, así que este caso es el único que
+    las distingue: sin él, cambiar una por la otra deja la suite verde y
+    el informe publica un número que depende de cuál se eligió.
+    """
+    telemetry.record(Call(MODEL, 1, 1, 1.0, 1.0))
+    telemetry.record(Call(MODEL, 1, 1, 5.0, 5.0))
+    assert spent().p50 == 1.0

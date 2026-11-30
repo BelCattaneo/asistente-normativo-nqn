@@ -36,6 +36,8 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+from common import telemetry
+
 #: `gemma2:9b` y no menos, y **no es un modelo más grande elegido a dedo**.
 #: §M12 midió que la capacidad aparece entre 4B y 9B, y que por debajo la
 #: etapa es **activamente dañina**: `qwen2.5:3b` contesta «Vacaciones» a
@@ -141,6 +143,12 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     path = cache / f"{model.replace(':', '_')}.{stamp}.json"
     held = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
     if question in held:
+        # Se anota igual, con cero: una corrida de medición acierta la
+        # caché en todas, así que sin esta línea el informe diría «0,4 s
+        # por consulta» sobre un denominador que no incluye las que no
+        # costaron nada. `telemetry.cached` existe para que el número
+        # lleve su propia salvedad.
+        telemetry.cached(model)
         return held[question]
 
     body = json.dumps({
@@ -149,12 +157,23 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
         "stream": False,
         "options": {"temperature": 0.2, "num_predict": 200, "seed": 7},
     }).encode()
+    started = telemetry.timed()
     try:
         request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=120) as answer:
-            written = json.loads(answer.read())["response"].strip()
-    except (urllib.error.URLError, TimeoutError, KeyError, OSError):
+            payload = json.loads(answer.read())
+            written = payload["response"].strip()
+    except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
+        telemetry.record(
+            telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,
+                           broke=type(broke).__name__)
+        )
         return ""
+    prompt_tokens, output_tokens, generating = telemetry.usage(payload)
+    telemetry.record(
+        telemetry.Call(model, prompt_tokens, output_tokens,
+                       telemetry.timed() - started, generating)
+    )
 
     held[question] = written
     path.parent.mkdir(parents=True, exist_ok=True)
