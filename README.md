@@ -71,7 +71,13 @@ y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres est�
 
 - `docs/architecture/mapa.html` — **el mapa: qué hace cada archivo, en qué orden corren y qué
   escribe cada uno.** Por acá conviene empezar si hace rato que no se mira el proyecto.
+- `docs/WALKTHROUGH.md` — **el recorrido del código bloque por bloque del diagrama**: qué archivo
+  hace qué, por dónde entra y sale el dato, y cuál es la decisión que cada bloque toma y los
+  demás no. Para leer con el mapa al lado.
 - `docs/ESTADO.md` — estado del proyecto: corpus, mediciones, decisiones vigentes y riesgos abiertos.
+- `docs/plan/TRIAGE.md` — los tickets abiertos triados contra lo que el repo mide hoy: los que ya
+  están resueltos con su evidencia, los que avanzaron, los cuatro que valen antes de la entrega,
+  y los que se declaran medidos y rechazados.
 - `docs/INFORME.md` — guion de armado del informe técnico que pide la consigna: las siete secciones,
   de dónde sale cada una, y qué falta construir antes de poder escribirla. Guarda punteros y no
   números, para que no haya un segundo lugar donde queden viejos.
@@ -587,6 +593,15 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M46 | un espacio del lado equivocado del punto **borraba una norma sin dejar rastro** |
 | §M47 | el titular del informe **no salía de nada que viva en el repo** |
 | §M48 | el titular es reproducible —86%— y **toda la diferencia es una regla**: el Verificador |
+| §M49 | el 20% del índice no podía ser entrada, y el embudo por **resultado**: entrar en el top 5 da ficha correcta el 100% de las veces |
+| §M50 | **el set no medía la tarea**: las 100 «preguntas» son texto de la hoja que es la respuesta, y por eso dos días de arreglos no movían nada |
+| §M51 | desambiguar no es preguntar sí o no por cada hermana: **elegir entre todas**, y por número porque una tilde del escaneo rompía la igualdad |
+| §M52 | **la regla de decisión**: una restricción dura y dos niveles en orden, escritos antes de medir. Y la restricción era 5 y no 3 |
+| §M53 | «Abstención correcta» tenía denominador **1**, y mide **7 de 10** — pero el mecanismo no es un chequeo de alcance |
+| §M54 | **doce hojas citaban igual que otra**, y las que comparten cita son una fila por situación de revista |
+| §M55 | las cuatro de la lámina 44 sobre el set que mide la tarea, y **la ficha a medias era esa ambigüedad**: 21 de 21 |
+| §M56 | la situación de revista y **multi-query**: O1 31 → 36 y C1 7 → 4, con el mismo cambio bajando el set derivado |
+| §M57 | veinte preguntas **apartadas**, medidas una vez: 0 de 14, y la causa son las hojas sin provisión y no el sobreajuste |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
