@@ -87,7 +87,7 @@ class Evidence:
     #: Res. 1405/88, que §M17 documenta.
     contradictions: tuple[tuple[str, str], ...] = ()
     #: Campos que faltan **y cambian qué artículo aplica**. Medido: el
-    #: escalafón solo decide en 4 de 69 títulos (§M16), así que esto casi
+    #: escalafón solo decide en 6 de 69 títulos (§M16), así que esto casi
     #: nunca debería tener algo.
     decisive_gaps: tuple[str, ...] = ()
     #: Categorías cuyo trámite cambió de régimen y el corpus no lo refleja.

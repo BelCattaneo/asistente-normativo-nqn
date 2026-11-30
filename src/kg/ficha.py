@@ -248,8 +248,9 @@ class Ficha(BaseModel):
         """A ficha may not answer one escalafón for a case about the other.
 
         It is the failure the Manual's own thematic index exists to
-        prevent, and measured over the four licences that both escalafones
-        document, **the days and the seniority differ in all four** —
+        prevent, and measured over the five licences that both escalafones
+        document —six titles, because one of them is printed twice with and
+        without its parenthesis— **the days and the seniority differ** —
         `LICENCIA POR ADOPCION` is 45 days for a teacher and 60 for an
         administrative agent, with no seniority against ten months. So an
         answer from the wrong half is not approximately right.

@@ -992,3 +992,21 @@ def test_a_citation_naming_two_articles_prefers_the_one_that_names_an_inciso():
     edges, notes = _grounds(REGIMEN, [hoja], nodes)
     assert [e.end for e in edges] == ["provision:ANEXO_II:7:g"]
     assert notes == []
+
+
+def test_the_count_of_ambiguous_titles_the_docstrings_quote_is_the_real_one():
+    """`[!]` **Decía «cuatro» en cuatro lugares y son seis.**
+
+    `ambiguous_titles` es lo que hace que el sistema repregunte el
+    escalafón, así que su número justifica *cada cuánto* molesta al
+    directivo — el peor lugar para una cifra vieja. Sobre el grafo
+    commiteado: **6 títulos, 5 licencias** (uno aparece impreso con y sin
+    su paréntesis). Lo encontró una revisión leyendo, no una guarda; ésta
+    es la guarda.
+    """
+    from kg.build import ambiguous_titles, licence_of, load
+
+    graph = load()
+    titulos = ambiguous_titles(graph)
+    assert len(titulos) == 6
+    assert len({licence_of(t) for t in titulos}) == 5

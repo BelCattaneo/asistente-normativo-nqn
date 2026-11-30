@@ -401,7 +401,7 @@ def _gaps(
 ) -> tuple[str, ...]:
     """Los datos que faltan **y que deciden la respuesta**, en orden.
 
-    `escalafon` pide el dato cuando la ficha llega a uno de los cuatro
+    `escalafon` pide el dato cuando la ficha llega a uno de los seis
     títulos que existen en los dos escalafones (`ambiguous_titles`).
     Medido: dispara en 8 de 99.
 
@@ -448,7 +448,7 @@ def _evidence(
     intento y eligió la norma de **menor** rango.
 
     `decisive_gaps` pide el escalafón **solo** cuando el caso no lo trae y
-    la ficha llega a uno de los cuatro títulos que existen en los dos
+    la ficha llega a uno de los seis títulos que existen en los dos
     (`ambiguous_titles`). Medido: dispara en **8 de 99**, que es lo que se
     busca con un 53% de abandono por aclaración de por medio.
 
