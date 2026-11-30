@@ -304,7 +304,17 @@ def resolve(
     varias = multiquery_on()
     termino = imagined(case.asked) if imagining_on() or varias else ""
     buscado = f"{case.asked} {termino}".strip() if termino and imagining_on() else case.asked
-    otras = (f"{case.asked} {termino}".strip(), termino) if varias and termino else ()
+    # `[!]` **La pregunta pelada entra explícitamente, y antes no entraba.**
+    # Multi-query funde «la pregunta, la pregunta más el término, y el
+    # término solo» (§M56, y el README lo describe así). Con `IMAGINED`
+    # prendido `buscado` ya es la concatenada, así que las tres formas
+    # salían `('p t', 'p t', 't')`: la concatenada dos veces —`search`
+    # ahora pliega eso— y **la pelada ninguna**. Plegar arregló el peso
+    # doble; nombrarla acá arregla la forma que faltaba.
+    #
+    # Con `IMAGINED` apagado no mueve nada: ahí `buscado` **es** la
+    # pregunta pelada y el pliegue la deja una sola vez.
+    otras = (case.asked, f"{case.asked} {termino}".strip(), termino) if varias and termino else ()
     hallados = tuple(hybrid.search(buscado, top=window, keep=keep, also=otras))
     considered: list[str] = []
     for found in hallados:

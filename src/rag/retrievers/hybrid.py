@@ -41,6 +41,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import time
 import unicodedata
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -125,6 +126,12 @@ RERANKER_DECIDES = True
 #: because that is the value the cátedra's code uses and nothing here
 #: measured a better one.
 RRF_K = 60.0
+
+
+#: La consulta descartable con la que se calientan los encoders. Del
+#: dominio y no `"x"`: una cadena de un carácter tokeniza distinto y
+#: podría no ejercitar el mismo camino que una pregunta real.
+WARMUP = "una consulta de prueba para calentar los modelos"
 
 _WORD = re.compile(r"\w+")
 
@@ -824,3 +831,39 @@ class Hybrid:
             )
             for place, (i, score) in enumerate(ranked[:top], start=1)
         ]
+
+    def warm(self) -> float:
+        """Carga los dos encoders antes de que alguien pregunte, y dice cuánto tardó.
+
+        `[!]` **Medido: la primera consulta de un proceso tardaba 13,5 s y
+        las siguientes 1,8 s.** No era el recorrido —el modelo generativo
+        son 1,6 s de esos 13,5— sino `sentence-transformers` trayendo sus
+        pesos en el **primer uso**: construir el `Hybrid` cuesta 0,27 s y
+        no toca ninguno de los dos. Desglosado: 8,4 s el denso y 3,0 s el
+        reordenador. Después de calentar, la primera consulta real da
+        1,34 s.
+
+        O sea que los once segundos que un directivo esperaba eran los de
+        **la primera pregunta de la demo**, que es la que peor momento
+        tiene para esperar. Calentar los mueve al arranque, donde nadie
+        mira.
+
+        Una consulta descartable y no un `encode` pelado: lo que hay que
+        forzar es el camino entero —`affinity` toca el denso, `search`
+        toca el denso y el cross-encoder— y hacerlo por la puerta de
+        adelante garantiza que se calienta lo que se usa y no lo que yo
+        creo que se usa.
+
+        **No levanta.** Un calentamiento que tira el arranque es peor que
+        una primera consulta lenta: sin modelos el sistema ya degrada solo
+        y tiene que poder servir igual. Devuelve los segundos que tardó —0
+        si no pudo— para que el llamador lo diga en voz alta en vez de
+        suponerlo.
+        """
+        started = time.perf_counter()
+        try:
+            self.affinity(WARMUP)
+            self.search(WARMUP, top=1)
+        except Exception:  # noqa: BLE001 — cualquier falla acá es una consulta lenta, no un arranque roto
+            return 0.0
+        return time.perf_counter() - started

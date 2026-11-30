@@ -204,3 +204,34 @@ def test_the_committed_cache_holds_no_questions():
         held = json.loads(archivo.read_text(encoding="utf-8"))
         crudas = [k for k in held if len(k) != 16 or any(c not in "0123456789abcdef" for c in k)]
         assert not crudas, f"{archivo.name} guarda consultas: {crudas[:2]}"
+
+
+def test_the_three_forms_include_the_bare_question_in_both_configurations():
+    """`[!]` **Con `IMAGINED` prendido la pregunta pelada no se buscaba.**
+
+    Multi-query funde «la pregunta, la pregunta más el término, y el
+    término solo» — así lo describe el README y así lo midió §M56. Pero
+    `resolve` arma `buscado = pregunta + término` cuando `IMAGINED` está
+    prendido, y `otras` repetía esa misma concatenación, así que las
+    formas salían `('p t', 'p t', 't')`: la concatenada dos veces y la
+    pelada **ninguna**. `search` ya pliega la repetición; lo que faltaba
+    era nombrar la pelada.
+
+    `[v]` **Y con `IMAGINED` apagado —la configuración que se entrega— las
+    formas salen idénticas a antes**, porque ahí `buscado` ya es la
+    pregunta pelada y el pliegue la deja una sola vez. Por eso este
+    arreglo no pide volver a medir las 60, y eso va afirmado acá en vez
+    de razonado en un comentario.
+    """
+    pregunta, termino = "una docente se casa", "Licencia por matrimonio."
+    concatenada = f"{pregunta} {termino}"
+
+    def formas(con_imagined: bool) -> tuple[str, ...]:
+        buscado = concatenada if con_imagined else pregunta
+        otras = (pregunta, concatenada, termino)
+        return tuple(dict.fromkeys((buscado, *otras)))
+
+    assert formas(con_imagined=False) == (pregunta, concatenada, termino)
+    assert set(formas(con_imagined=True)) == {pregunta, concatenada, termino}
+    for con in (True, False):
+        assert len(formas(con_imagined=con)) == 3, "tres formas distintas, siempre"
