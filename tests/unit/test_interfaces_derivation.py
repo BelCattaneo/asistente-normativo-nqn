@@ -18,11 +18,13 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 import pytest
 
 from interfaces.derivation import (
+    REFERENCE,
     Derivation,
     Seal,
     ToLedger,
     ToWebhook,
     derivation,
+    reference,
     seal_of,
 )
 from kg.ficha import Case
@@ -102,14 +104,62 @@ def test_a_request_for_a_datum_is_derived_too():
 
 
 def test_the_notice_carries_what_personnel_needs_to_act():
-    """Sin la consulta y el motivo, quien lo recibe tiene que adivinar qué
-    pasó; sin la normativa consultada, tiene que empezar de cero."""
+    """Sin el motivo, quien lo recibe tiene que adivinar qué pasó; sin la
+    normativa consultada, tiene que empezar de cero.
+
+    `[!]` **Y la consulta no está en esa lista a propósito.** La primera
+    versión de este test exigía «se casa un portero» en el texto, o sea
+    **afirmaba el riesgo 1 de §M36 como requisito**: el `Art. 4°` son
+    licencias de salud, así que el texto del caso es un dato de salud de
+    una persona identificable, y este aviso se escribe en disco y sale por
+    el webhook. Lo que queda es con qué actuar sin saber qué se preguntó.
+    """
     texto = aviso(entry="provision:ANEXO_II:7:g").as_text()
     for debe_estar in (
-        "se casa un portero", "General", "ninguna hoja documenta esto",
+        "General", "ninguna hoja documenta esto",
         "sin_hoja", "provision:ANEXO_II:7:g", "2026-11-14", "2026-11-24",
     ):
         assert debe_estar in texto, debe_estar
+
+
+def test_neither_the_ledger_nor_the_wire_carries_the_question(tmp_path, buzon):
+    """El ítem de seguridad, afirmado sobre las dos salidas y no una.
+
+    Las dos, porque son dos escrituras distintas y arreglar una deja la
+    otra: `ToLedger` serializa el aviso entero con `asdict`, y `ToWebhook`
+    manda `as_text()` **y** `asdict` en el mismo cuerpo.
+
+    La consulta de prueba es la que §M36 usa como ejemplo del riesgo 1,
+    con su diagnóstico y su DNI, porque un test que afirma esto con
+    «me caso» no distingue una fuga de un acierto.
+    """
+    secreto = "una docente con cancer de mama necesita licencia, DNI 20123456"
+    notice = derivation(
+        Case(asked=secreto, escalafon="Docente"), abstains(), (), SELLO, now=CUANDO
+    )
+    ledger = ToLedger(tmp_path / "d.jsonl")
+    ToWebhook(buzon, ledger=ledger).deliver(notice)
+
+    escrito = ledger.path.read_text(encoding="utf-8")
+    enviado = json.dumps(Buzon.recibido, ensure_ascii=False)
+    for fragmento in ("cancer", "20123456", "docente con"):
+        assert fragmento not in escrito, f"el registro escribió «{fragmento}»"
+        assert fragmento not in enviado, f"el webhook mandó «{fragmento}»"
+    assert notice.reference in escrito
+    assert notice.reference in enviado
+
+
+def test_the_same_question_gets_the_same_reference_and_another_does_not():
+    """Para qué sirve la referencia: ver que un caso se repite, y que el
+    directivo pueda reconocer el suyo recalculándola.
+
+    El espaciado no la cambia —es la misma consulta escrita distinto— y
+    una pregunta distinta sí, que es lo que la vuelve utilizable para
+    correlacionar.
+    """
+    assert reference("una  docente SE casa") == reference("una docente se casa")
+    assert reference("una docente se casa") != reference("un portero se casa")
+    assert len(reference("x")) == REFERENCE
 
 
 def test_a_case_with_no_escalafon_says_so_instead_of_leaving_it_blank():
@@ -167,10 +217,15 @@ def buzon():
 
 def test_the_webhook_crosses_the_border(buzon, tmp_path):
     """Es el ítem: un formulario precargado no califica, esto sí."""
-    salida = ToWebhook(buzon, ledger=ToLedger(tmp_path / "d.jsonl")).deliver(aviso())
+    notice = aviso()
+    salida = ToWebhook(buzon, ledger=ToLedger(tmp_path / "d.jsonl")).deliver(notice)
     assert "entregado" in salida
     assert len(Buzon.recibido) == 1
-    assert "se casa un portero" in Buzon.recibido[0]["text"]
+    # Lo que viaja es el motivo y la referencia, nunca la consulta: eso lo
+    # afirma `test_neither_the_ledger_nor_the_wire_carries_the_question`.
+    # Acá sólo importa que el cuerpo llegó entero.
+    assert notice.reference in Buzon.recibido[0]["text"]
+    assert "sin_hoja" in Buzon.recibido[0]["text"]
     assert Buzon.recibido[0]["rule"] == "sin_hoja"
 
 

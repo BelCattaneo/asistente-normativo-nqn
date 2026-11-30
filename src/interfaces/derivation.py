@@ -24,6 +24,7 @@ puede fechar después.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import urllib.error
 import urllib.request
@@ -103,11 +104,64 @@ def seal_of(records: list[dict]) -> Seal:
     )
 
 
+#: Cuántos caracteres del digest entran en la referencia. Ocho: alcanzan
+#: para distinguir las consultas de una jornada sin convertir el aviso en
+#: una cadena que nadie puede leer en voz alta por teléfono.
+REFERENCE = 8
+
+
+def reference(asked: str) -> str:
+    """Con qué se nombra una consulta sin escribir lo que dice.
+
+    **Correlaciona, no anonimiza, y la diferencia va escrita porque es la
+    que se puede prometer.** Dos avisos de la misma pregunta traen la
+    misma referencia, así que Dirección de Personal puede ver que un caso
+    se repite y el directivo puede decir «es el mío» recalculándola sobre
+    su propia consulta. Lo que **no** hace es volver la pregunta
+    irrecuperable: son ocho caracteres de un digest de un texto corto, y
+    cualquiera con una lista de preguntas candidatas confirma una
+    sospecha probándolas. Si alguna vez hace falta esa propiedad, lo que
+    la da es una sal que no se persiste — y el precio es perder la
+    correlación entre corridas.
+
+    Lo que sí garantiza es lo que §F pedía: que **el contenido del caso no
+    quede escrito**. El riesgo 1 de §M36 es un log con
+    `«una docente con cancer de mama necesita licencia, DNI 20123456»`, y
+    contra eso ocho caracteres de hash son la diferencia entre guardar un
+    dato de salud de una persona identificable y no guardarlo.
+
+    Pliega espacios y mayúsculas para que la misma pregunta escrita con
+    otro espaciado dé la misma referencia; no pliega tildes, porque dos
+    preguntas que difieren en una tilde son la misma consulta sólo por
+    coincidencia y acá no hay nada que ganar uniéndolas.
+    """
+    plain = " ".join(asked.split()).lower()
+    return hashlib.sha256(plain.encode("utf-8")).hexdigest()[:REFERENCE]
+
+
 @dataclass(frozen=True)
 class Derivation:
-    """El aviso, con todo lo que Dirección de Personal necesita para actuar."""
+    """El aviso, con todo lo que Dirección de Personal necesita para actuar.
 
-    asked: str
+    `[!]` **Sin la consulta, y eso es el ítem de seguridad y no una
+    omisión.** Este aviso se escribe en el registro y se manda por el
+    webhook, y el `Art. 4°` del Régimen son licencias por enfermedad,
+    largo tratamiento y maternidad: persistir el texto del caso es
+    guardar datos de salud de docentes identificables, y mandarlo por el
+    webhook es además sacarlos de la máquina. §F lo tenía escrito antes
+    de que esto existiera —*«o no se persiste el contenido de los casos,
+    o se anonimiza antes de escribir; esto ES el ítem de seguridad»*— y
+    la primera versión de este módulo hacía exactamente lo que esa nota
+    advertía. Que el archivo esté gitignoreado no es protección.
+
+    Lo que queda es lo que alcanza para actuar: **por qué** no se pudo
+    resolver (`rule`, `because`), **con qué** se intentó (`entry`,
+    `cited`), para **quién** (`escalafon`, que es una categoría de puesto
+    y no una persona) y **cuándo** (`raised_at`, `seal`). La consulta se
+    nombra con `reference` y no se escribe.
+    """
+
+    reference: str
     escalafon: str | None
     rule: str
     because: str
@@ -121,7 +175,7 @@ class Derivation:
         lines = [
             "El asistente normativo no pudo resolver una consulta y la deriva.",
             "",
-            f"Consulta: {self.asked}",
+            f"Consulta: no se transmite · referencia {self.reference}",
             f"Escalafón: {self.escalafon or 'no declarado'}",
             "",
             f"Motivo: {self.because}",
@@ -149,7 +203,7 @@ def derivation(case: Case, verdict: Verdict, cited: tuple[str, ...], seal: Seal,
             f"la política decidió «{verdict.rule}» y emite: no hay nada que derivar"
         )
     return Derivation(
-        asked=case.asked,
+        reference=reference(case.asked),
         escalafon=case.escalafon,
         rule=verdict.rule,
         because=verdict.because,
