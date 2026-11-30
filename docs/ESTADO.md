@@ -2055,7 +2055,7 @@ de 20 ya rendía peor que el de 5.
 
 `[v]` **14 de 14 mutantes muertos**, con dos que sobrevivieron primero y enseñaron algo:
 
-- Mirar **solo el primer soporte** pasaba todos los tests. Y el primero es **siempre la hoja** (`kg/ficha.py:287` arma `tuple(from_sheets) + _grounds_of(...)`), que no tiene texto: el mutante habría dado 0% fundado en todo el set y habría seguido pareciendo una medición.
+- Mirar **solo el primer soporte** pasaba todos los tests. Y el primero es **siempre la hoja** (`kg/ficha.py:353` arma `tuple(from_sheets) + _grounds_of(...)`), que no tiene texto: el mutante habría dado 0% fundado en todo el set y habría seguido pareciendo una medición.
 - La guarda de `SUBSTANTIVE` no se podía matar con un test que afirma lo mismo que ella. Ejercerla pidió importar el módulo **fresco** con `LICENCE_FIELDS` parcheado: `importlib.reload` reemplaza el contenido del módulo cacheado y rompía 12 de los 30 tests, porque las funciones que los otros tests ya importaron resuelven `Cited` a la clase nueva.
 
 ---

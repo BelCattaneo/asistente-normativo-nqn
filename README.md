@@ -26,6 +26,12 @@ el resultado principal del proyecto** (§M50):
 | **60 preguntas en registro de directivo** | contestarle a quien pregunta | **40/60 · 67%** [54-77%] | **86%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
+`[!]` **De esos 40, diez son preguntas fuera de alcance que el sistema no contesta**, y cuentan
+porque no contestarlas **es** la respuesta correcta —sueldos, jubilación, concursos: el Manual no
+los trata—. De las diez, **3 son un rechazo y 7 son una repregunta** (§M64). Si sólo contara el
+rechazo, el titular sería **33 de 60 · 55%**. Va acá y no sólo en la fila de la rúbrica porque es el
+número que se lee primero.
+
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
 **construye** a partir de las aristas `grounded_in` (`src/evaluation/cases.py:115`), y §M60 movió
 nueve de las 48, así que regenerarlo cambiaría las **preguntas** y no sólo las respuestas: el 40/100
