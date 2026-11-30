@@ -905,3 +905,54 @@ def test_the_lexical_weight_is_one_unless_the_environment_says_otherwise(monkeyp
     assert lexical_weight() == 1.0
     monkeypatch.setenv("LEXICAL", "0.25")
     assert lexical_weight() == 0.25
+
+
+def test_the_same_query_form_twice_does_not_weigh_double():
+    """`[!]` **Prender `IMAGINED` y `MULTIQUERY` a la vez fundía la
+
+    concatenación consigo misma.** `resolve` arma la forma concatenada
+    para el primero y la vuelve a poner en `also` para el segundo, así
+    que las tres formas salían `('p t', 'p t', 't')`: la pregunta pelada
+    no se buscaba y la concatenada pesaba el doble, porque `fuse` suma
+    `peso/(k+puesto)` por lista.
+
+    Se afirma sobre `search` y no sobre `resolve` porque el pliegue vive
+    acá: cualquier llamador queda protegido, y el de `resolve` es sólo el
+    que lo destapó.
+
+    **Se cuenta cuántas veces se consulta cada forma, y no el orden que
+    sale.** Un corpus de juguete no fuerza el reordenamiento —lo probé:
+    con tres pasajes el top sale igual duplicando o no— así que afirmar
+    el orden dejaría pasar el defecto. Lo que la duplicación hace está
+    abajo, en la aritmética, que sí es exacta.
+    """
+    retriever = indexed("licencia por matrimonio", "licencia por maternidad", "vacaciones")
+    veces: list[str] = []
+    original = retriever.lexically
+
+    def contando(question, top=50, allowed=None):  # noqa: ANN001, ANN202
+        veces.append(question)
+        return original(question, top, allowed)
+
+    retriever.lexically = contando
+    retriever.search("matrimonio", top=3, also=("matrimonio", "maternidad"))
+    assert veces == ["matrimonio", "maternidad"], "la forma repetida se consulta una vez"
+
+
+def test_repeating_a_list_in_the_fusion_doubles_its_weight():
+    """Por qué la repetición importa, en la aritmética donde es exacta.
+
+    `fuse` suma `peso/(k+puesto)` por lista, así que una lista repetida
+    pesa el doble y su **segundo** resultado salta por encima del
+    **primero** de la otra:
+
+        fuse([10, 11], [20])            → [10, 20, 11]
+        fuse([10, 11], [10, 11], [20])  → [10, 11, 20]
+
+    Con `IMAGINED` y `MULTIQUERY` prendidos a la vez, la lista repetida
+    era la consulta concatenada y la que quedaba relegada el término
+    reescrito solo — que es la única forma que encuentra la licencia
+    cuando la pregunta no comparte palabras con la norma (§M56).
+    """
+    assert fuse([10, 11], [20]) == [10, 20, 11]
+    assert fuse([10, 11], [10, 11], [20]) == [10, 11, 20]

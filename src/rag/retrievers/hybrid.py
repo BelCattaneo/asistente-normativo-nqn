@@ -769,7 +769,22 @@ class Hybrid:
         # El reordenador sigue puntuando contra **la pregunta** y no
         # contra las reescrituras: lo que juzga es si el pasaje contesta
         # lo que se preguntó, y el término es un medio para encontrarlo.
-        asks = (question, *also)
+        # `[!]` **Sin plegar, prender `IMAGINED` y `MULTIQUERY` a la vez
+        # funde la concatenación consigo misma.** `answer.resolve` arma
+        # `buscado = pregunta + término` para el primero y `otras =
+        # (pregunta + término, término)` para el segundo, así que las tres
+        # formas salen `('p t', 'p t', 't')`: la concatenada dos veces y
+        # **la pregunta pelada ninguna**. Y `fuse` suma `peso/(k+puesto)`,
+        # de modo que una lista repetida pesa el doble — `fuse(a, a, b)`
+        # devuelve toda `a` antes de tocar `b`.
+        #
+        # El comentario de `answer.py:286-291` dice que prender las dos es
+        # «una tercera configuración y no la suma de dos», lo cual es
+        # cierto; lo que hacía no era esa tercera configuración. Con el
+        # pliegue sí lo es. En la configuración por omisión —`IMAGINED`
+        # apagado— las tres formas ya eran distintas, así que esto no
+        # mueve ningún número medido.
+        asks = tuple(dict.fromkeys((question, *also)))
         lexical = fuse(*[self.lexically(ask, PER_ARM, allowed) for ask in asks])
         dense = fuse(*[self.densely(ask, PER_ARM, allowed) for ask in asks])
 
