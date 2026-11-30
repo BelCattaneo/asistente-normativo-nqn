@@ -602,6 +602,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M55 | las cuatro de la lámina 44 sobre el set que mide la tarea, y **la ficha a medias era esa ambigüedad**: 21 de 21 |
 | §M56 | la situación de revista y **multi-query**: O1 31 → 36 y C1 7 → 4, con el mismo cambio bajando el set derivado |
 | §M57 | veinte preguntas **apartadas**, medidas una vez: 0 de 14, y la causa son las hojas sin provisión y no el sobreajuste |
+| §M58 | **el decreto que el corpus tenía sin saberlo** —1853/58 es el EPCAPP— y por qué la salvedad no se movió: la precedencia elige una ley de procedimiento |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es

@@ -3893,6 +3893,78 @@ hoja patrón SIN provisión    9 casos   citaron su hoja: 0
 una vez y **no decide nada**. Si alguien usa su resultado para elegir un cambio, dejan de valer y
 hay que escribir otras.
 
+### M58 — El decreto que el corpus tenía sin saberlo, y la auditoría que lo rodeó
+
+**Pregunta**: 48 de las 86 hojas se apoyan en una norma que el corpus «no tiene». ¿Las tenemos
+que ir a buscar?
+
+`[v]` **Dos de las tres que más hojas gobiernan no faltan, y una la teníamos.** Buscadas una por
+una:
+
+```
+norma              hojas   el corpus la tiene
+Decreto 1429/73      31     sí
+Ley 1974             24     no   ← ley de convenciones colectivas de 1992
+Decreto 1853/58      22     SÍ, y figuraba como ausente
+```
+
+**El Decreto 1853 del 27 de febrero de 1958 aprueba el EPCAPP** —el Estatuto del Personal Civil de
+la Administración Pública de la Provincia del Neuquén— como parte integrante, 66 fojas. Ese
+estatuto está en el corpus desde el principio: **194 provisiones, con su capítulo `LICENCIAS`**. Lo
+que faltaba no era el texto: era que algo dijera que ese texto **es** ese decreto.
+
+`[!]` **Y la causa era leer una sola capa.** `held` se calculaba con las identidades que declara la
+capa **cosechada**, y los 28 pasajes cosechados del EPCAPP traen `norm: None` porque la cosecha los
+nombra por el archivo. Ahora se calcula sobre **todas** las capas, y eso además destapó un accidente:
+
+* el Régimen (`Decreto 1429/73`) y el Estatuto del Docente (`Ley 14473`) estaban «tenidos»
+  **porque su segunda copia vive en la cosecha** —los 338 pasajes de §M49—. El día que esa copia
+  se saque, `held` se habría dado vuelta en silencio para **34 hojas más**.
+
+`[!]` **Y el primer intento renombró 160 nodos.** Puse la identidad en el campo `norm` de la
+fuente, que es con el que se arman los ids: `provision:EPCAPP:62:-` pasó a
+`provision:EPCAPP_(Decreto_1853/58):62:-`, lo que rompía el set derivado y toda cita escrita. Lo
+cazó **diferir el grafo antes de commitear**. La identidad vive ahora en un campo propio,
+`Source.enacted_by`, y el diff quedó en **un nodo y un campo**.
+
+`[v]` **El número visible no se movió, y la razón es un hallazgo sobre precedencia.** Las 24 hojas
+que citan «EPCAPP Ley 1974 Decreto 1853/58» tienen como norma que **rige** a `Ley 1974`, porque
+`norms.rules` resuelve por jerarquía y una ley le gana a un decreto. Así que la salvedad sigue
+firmando 46 de 86. Pero `Ley 1974` es la **ley de convenciones colectivas** de 1992 —fija cómo se
+negocian las condiciones de trabajo— y **no contiene días ni antigüedades**: la precedencia
+jerárquica elige la norma formalmente más alta, que acá es procedimental, por encima del decreto
+que efectivamente tabula la licencia. No se tocó: es una decisión sobre normas y no una corrección
+de código.
+
+`[m]` **La auditoría que rodeó esto**, con sus números:
+
+```
+mutación sobre `evaluation/`    9 mutantes · 7 mueren · 1 equivalente · 1 hueco real
+código muerto en `src/`         1 de 563 símbolos de módulo sin referencias
+citas `archivo.py:línea`      148 en el repo · 0 apuntan más allá del fin del archivo
+dependencias declaradas         8 que nadie importaba · 1 que se importaba sin declarar
+```
+
+* **El hueco real** era `REPORTED_AT`: cambiarlo de 10 a 20 no ponía rojo nada, y ese número le da
+  sentido a media docena de tablas de §M. Lo que se fija ahora no es su valor —una constante
+  comparada consigo misma no prueba nada— sino **la relación que el docstring promete**: el corte
+  de reporte no puede ser el punto de operación, que es exactamente lo que §M19 encontró roto.
+* **El equivalente** era `Coverage.rate`: `resolved / expected if expected else 0.0` contra
+  `resolved / (expected or 1)` dan lo mismo siempre, porque `exact <= expected` por construcción.
+  Un mutante que sobrevive por ser equivalente no es un test que falta.
+* **El símbolo sin referencias** era `LAW_VERDICTS`, y la respuesta no fue borrarlo: un test lee
+  los `return` de `verdict_from_law` y exige que estén en la tupla. Los otros 16 «sólo los usan
+  tests o scripts» son la **API de medición**, que por la regla 9 es donde tiene que estar.
+* **Las dependencias**: salieron ocho que nadie importaba, y la peor no era el peso —
+  `langchain-openai` **contradecía el argumento del proyecto**, que el modelo es local porque el
+  corpus toca datos de salud—. Y el test nuevo encontró la dirección contraria en su primera
+  corrida: `PIL` se importaba en dos archivos y **no estaba declarada**, venía transitiva.
+
+`[v]` **Dos silencios más, cerrados**: `Case` **rechaza** el campo que no conoce en vez de
+perderlo —`{"escalafón": "Docente"}`, con tilde, devolvía 200 y contestaba sin el dato— y
+`affinity` levanta con el filtro vacío en vez de devolver `0.0`, que la política leía como «fuera
+de dominio» y le contestaba «esto no es de licencias» a una pregunta que podía serlo.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
