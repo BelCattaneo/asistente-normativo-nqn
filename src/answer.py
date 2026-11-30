@@ -37,7 +37,7 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from kg.build import Graph, ambiguous_titles, node_of
-from kg.ficha import Case, Ficha, fill
+from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
@@ -239,6 +239,18 @@ def resolve(
        the other and leaves a column unanswered rather than choosing
        between sheets that disagree.
     """
+    # `[!]` **El escalafón inferido NO filtra la recuperación, y eso está
+    # medido.** Inferirlo de «una maestra» y pasárselo a `serves` suena
+    # obvio y da una respuesta **peor**: «una maestra tuvo un bebé» pasaba
+    # de preguntar el escalafón a contestar `completa` con `FRANQUICIA POR
+    # CAMBIO DE FUNCIONES` —una licencia equivocada, afirmada sin
+    # salvedad—, porque el filtro sacó del pozo la hoja de maternidad que
+    # sin filtrar alcanzaba. Lo cazó el test de los tres ejemplos de la
+    # página; las 60 no, porque sus cuatro preguntas de maternidad dicen
+    # «maternidad» y traen el escalafón declarado (§M61 otra vez).
+    #
+    # Lo que el rol sí decide es **no volver a pedir** un dato que la
+    # consulta ya trae, y eso vive en `_gaps`.
     keep = serves(case.escalafon)
 
     # Primero: ¿hay algo de qué hablar? Sin esto el sistema contesta
@@ -404,7 +416,9 @@ def _gaps(
     decidirse, **medido, no lo leía nada**. Lo lee desde acá.
     """
     gaps: tuple[str, ...] = ()
-    if case.escalafon is None and titles & ambiguous_titles(graph):
+    # El mismo criterio que arriba: si la consulta nombra el rol, el
+    # dato no falta y preguntarlo sería pedir lo que ya está escrito.
+    if not (case.escalafon or escalafon_of(case.asked)) and titles & ambiguous_titles(graph):
         gaps += ("escalafon",)
     situaciones = {tuple(graph.nodes[sheet].get("situaciones") or ()) for sheet in sheets}
     if case.situacion_de_revista is None and len(situaciones) > 1:

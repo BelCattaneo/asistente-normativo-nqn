@@ -10,7 +10,7 @@ import pytest
 from pydantic import ValidationError
 
 from kg.build import Graph
-from kg.ficha import Case, Ficha, Supported, fill
+from kg.ficha import Case, Ficha, Supported, escalafon_of, fill
 from kg.query import closure
 from kg.vocabulary import Edge
 from rag.ingestion.record import LICENCE_FIELDS
@@ -503,3 +503,44 @@ def test_a_field_the_case_does_not_know_is_refused_and_not_dropped():
     with pytest.raises(ValidationError):
         Case(asked="x", **{"escalafón": "Docente"})
     assert Case(asked="x", escalafon="Docente").escalafon == "Docente"
+
+
+# --- el escalafón que la consulta ya dice -----------------------------
+
+
+def test_the_question_names_the_escalafon_and_it_is_not_asked_for():
+    """Lo que el directivo escribió no se le vuelve a pedir.
+
+    Es una regla del Manual y no una heurística: su índice temático existe
+    para que un agente del escalafón general no termine en la hoja
+    docente, y `sources.escalafon` ya la aplica del lado del documento.
+    """
+    assert escalafon_of("una maestra tuvo un bebe, que licencia le toca") == "Docente"
+    assert escalafon_of("puedo echar a un portero que llega tarde siempre") == "General"
+    assert escalafon_of("un preceptor pide licencia") == "Docente"
+    assert escalafon_of("una administrativa se casa") == "General"
+
+
+def test_a_question_that_names_nobody_leaves_the_datum_missing():
+    """Y entonces sí corresponde preguntarlo: «licencia por mudanza» no
+    dice de quién, y los días cambian según el puesto."""
+    assert escalafon_of("me corresponde licencia por mudanza") is None
+    assert escalafon_of("cuantos dias de licencia te dan por casamiento?") is None
+
+
+def test_a_question_that_names_both_does_not_choose():
+    """**No es prudencia genérica.** Una consulta que nombra una maestra y
+    un portero pregunta por dos personas, y elegir una sería adivinar
+    justo donde el Manual separa. Medido: de las 19 preguntas del set sin
+    escalafón declarado, 6 nombran un rol y **ninguna nombra los dos**, así
+    que esta rama no se ejercita sobre el corpus real — y por eso va acá.
+    """
+    assert escalafon_of("la maestra pregunta por el portero de la escuela") is None
+
+
+def test_the_plural_and_the_capital_are_the_same_role():
+    """Subcadena y no palabra completa: «maestras» y «Docentes» tienen que
+    entrar, y exigir el límite de palabra los dejaría afuera sin ganar
+    nada."""
+    assert escalafon_of("las maestras tienen licencia por examen") == "Docente"
+    assert escalafon_of("LOS PORTEROS cobran el presentismo?") == "General"

@@ -52,6 +52,47 @@ UNDOCUMENTED = "no sheet of the Manual documents this"
 DISAGREE = "{n} sheets disagree, and which governs is not settled"
 
 
+#: Los roles que el Manual reparte entre los dos escalafones: una maestra
+#: no puede ser del escalafón general ni un portero del docente. Es una
+#: regla del Manual, no una heurística: su índice temático existe
+#: justamente para que un agente del general no termine en la hoja
+#: docente, y `sources.escalafon` ya la aplica del lado del documento.
+#:
+#: `[!]` **Vivía en `evaluation/real_cases.py` y el producto no la veía.**
+#: Estaba ahí para chequear que un caso de prueba no mezclara escalafones
+#: —pasó: ocho de cincuenta y uno quedaron etiquetados con los dos— y
+#: mientras tanto el sistema le preguntaba «¿es docente o general?» a
+#: quien había escrito «una maestra tuvo un bebé». El conocimiento estaba
+#: en el repo, del lado que mide y no del que contesta.
+ROLES: dict[str, tuple[str, ...]] = {
+    "Docente": ("maestra", "maestro", "docente", "preceptor", "preceptora", "profesor"),
+    "General": ("portero", "portera", "auxiliar", "administrativo", "administrativa"),
+}
+
+
+def escalafon_of(asked: str) -> str | None:
+    """El escalafón que la consulta nombra, o `None` si no nombra ninguno.
+
+    **`None` también cuando nombra los dos**, y eso no es prudencia
+    genérica: una consulta que dice «maestra» y «portero» está preguntando
+    por dos personas, y elegir una sería adivinar justo donde el Manual
+    separa. Medido sobre las 19 preguntas del set que no declaran
+    escalafón: **6 nombran un rol y ninguna nombra los dos**.
+
+    Subcadena y no palabra completa, a propósito: «maestras», «docentes» y
+    «porteros» tienen que entrar, y exigir el límite de palabra los
+    dejaría afuera sin ganar nada — ninguno de estos diez es prefijo de
+    otra cosa que aparezca en una consulta de licencias.
+    """
+    low = asked.lower()
+    found = {
+        escalafon
+        for escalafon, roles in ROLES.items()
+        if any(role in low for role in roles)
+    }
+    return found.pop() if len(found) == 1 else None
+
+
 class Case(BaseModel):
     """The situation a director brings, as far as it is known.
 

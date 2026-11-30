@@ -128,6 +128,20 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     mostrando una salida distinta de la política —que es para lo que
     está— y ninguna de las tres miente: contesta y avisa qué no pudo
     verificar.
+
+    `[m]` **Y el segundo se movió otra vez, ahora hacia contestar.** Daba
+    `falta_dato_determinante` porque pedía el escalafón, y «una maestra»
+    ya lo dice: desde que `_gaps` lee el rol de la consulta
+    (`kg.ficha.escalafon_of`) el dato no falta y la política contesta con
+    la hoja de maternidad, con la salvedad de vigencia.
+
+    `[!]` **Y esta línea cazó lo que las 60 no podían ver.** El primer
+    intento de ese cambio además **filtraba** la recuperación por el
+    escalafón inferido, y entonces este ejemplo contestaba `completa` con
+    `FRANQUICIA POR CAMBIO DE FUNCIONES` — una licencia equivocada,
+    afirmada sin salvedad. El vector de las 60 quedó **idéntico**: sus
+    cuatro preguntas de maternidad dicen «maternidad» y traen el
+    escalafón declarado, así que el arnés no tenía con qué verlo.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
@@ -137,7 +151,7 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     sin_modelo = [run(Case(asked=a), graph, hybrid, ask=False).verdict.rule for a in ejemplos]
     assert sin_modelo == [
         "norma_ausente",
-        "falta_dato_determinante",
+        "norma_ausente",
         "falta_dato_determinante",
     ], dict(zip(ejemplos, sin_modelo, strict=True))
 
@@ -146,7 +160,7 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     con_modelo = [run(Case(asked=a), graph, hybrid, ask=True).verdict.rule for a in ejemplos]
     assert con_modelo == [
         "norma_ausente",
-        "falta_dato_determinante",
+        "norma_ausente",
         "no_contesta_lo_preguntado",
     ], dict(
         zip(ejemplos, con_modelo, strict=True)

@@ -36,6 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from evaluation.scoring import _same_licence
+from kg.ficha import ROLES
 
 #: El archivo del set, **acá y no en el script ni en el test**. Estaba
 #: escrito en los dos —`scripts/handwritten.py` y `tests/unit/
@@ -152,19 +153,19 @@ class RealCase:
         return self.fuente.startswith(CIRCULAR)
 
 
-#: Los roles que el Manual reparte entre los dos escalafones: una maestra
-#: no puede ser del escalafón general ni un portero del docente. Están acá
-#: porque un caso que los mezcla **no es un caso difícil, es un caso
-#: equivocado**, y se escribe sin darse cuenta.
+#: El mismo mapa de roles que usa el producto, importado y no copiado.
 #:
+#: Acá sirve para otra cosa: un caso que mezcla escalafones **no es un
+#: caso difícil, es un caso equivocado**, y se escribe sin darse cuenta.
 #: Pasó: la primera versión del set generó un caso por escalafón con el
 #: **mismo texto**, así que «una maestra se casa» quedó también etiquetada
 #: como General. Ocho de cincuenta y uno. Lo cazó contar las preguntas
 #: repetidas, no leerlas.
-ROLES = {
-    "Docente": ("maestra", "maestro", "docente", "preceptor", "preceptora", "profesor"),
-    "General": ("portero", "portera", "auxiliar", "administrativo", "administrativa"),
-}
+#:
+#: Importado desde `kg.ficha` desde que el producto lo usa para **no
+#: preguntar** el escalafón que la consulta ya dice: dos copias de una
+#: regla del Manual se desincronizan, y la que se quedaría vieja es la que
+#: mide.
 
 
 #: Las claves que **afirman una respuesta**. Un caso que espera
