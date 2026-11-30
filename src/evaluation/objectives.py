@@ -36,7 +36,7 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 29 · C1 = 8 · O1 = 30 · O2 = 2 de 6 · precisión 72%
+    60 casos · emite 28 · C1 = 7 · O1 = 31 · O2 = 3 de 6 · precisión 75%
 
 `[!]` **Y C1 creció dos veces, las dos por mirar mejor y no por empeorar
 el sistema.** Yo contaba **3**: las licencias equivocadas. Con las que
@@ -47,6 +47,10 @@ cuando el set empezó a preguntar cosas **fuera de alcance**, aparecieron
 «¿cómo rindo el concurso de director?» con `LICENCIA PARA RENDIR EXAMEN`.
 **C1 = 8.** Las tres cifras describen el mismo sistema; la que cambió fue
 la pregunta.
+
+`[m]` **Y bajó a 7 con el primer cambio que esta regla aceptó**: pedir la
+situación de revista cuando las hojas se parten por ella (§M56). La
+predicción escrita antes de correr era O1 30→31 y C1 8→7, y dio eso.
 
 **Lo que esta regla no hace.** No convierte dos sets en uno: comparar una
 corrida de 51 contra otra de 60 no significa nada, así que `decides`
