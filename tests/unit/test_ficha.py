@@ -539,8 +539,34 @@ def test_a_question_that_names_both_does_not_choose():
 
 
 def test_the_plural_and_the_capital_are_the_same_role():
-    """Subcadena y no palabra completa: «maestras» y «Docentes» tienen que
-    entrar, y exigir el límite de palabra los dejaría afuera sin ganar
-    nada."""
+    """El plural se reconoce igual, que es lo que la subcadena daba gratis
+    y el límite de palabra tenía que conservar."""
     assert escalafon_of("las maestras tienen licencia por examen") == "Docente"
     assert escalafon_of("LOS PORTEROS cobran el presentismo?") == "General"
+
+
+def test_a_role_that_contains_another_does_not_steal_it():
+    """`[!]` **`maestranza` caía en Docente, y es el escalafón contrario.**
+
+    La primera versión comparaba por **subcadena** y su docstring afirmaba
+    —sin medirlo— que «ninguno de estos diez es prefijo de otra cosa que
+    aparezca en una consulta de licencias». `maestra` es prefijo de
+    `maestranza`, que es personal de servicios de una escuela y por lo
+    tanto **General**. La consecuencia era que `_gaps` dejaba de pedir el
+    dato que §M16 midió como decisivo, por una inferencia al revés.
+    """
+    assert escalafon_of("una señora de maestranza se casa") == "General"
+    assert escalafon_of("el personal de maestranza pide licencia") == "General"
+
+
+def test_a_word_that_merely_starts_like_a_role_is_not_one():
+    """`profesorado` no es `profesor`: es el cuerpo docente como
+    institución, y una pregunta sobre él no dice de quién se trata."""
+    assert escalafon_of("el profesorado tiene licencia por examen") is None
+
+
+def test_naming_a_role_of_each_escalafon_chooses_neither():
+    """`[v]` **Y esto es la regla trabajando, no un hueco**: «auxiliar
+    docente» nombra uno de cada lado, y elegir sería adivinar justo donde
+    el Manual separa."""
+    assert escalafon_of("una auxiliar docente pide licencia") is None

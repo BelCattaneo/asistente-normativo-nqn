@@ -66,7 +66,21 @@ DISAGREE = "{n} sheets disagree, and which governs is not settled"
 #: en el repo, del lado que mide y no del que contesta.
 ROLES: dict[str, tuple[str, ...]] = {
     "Docente": ("maestra", "maestro", "docente", "preceptor", "preceptora", "profesor"),
-    "General": ("portero", "portera", "auxiliar", "administrativo", "administrativa"),
+    # `maestranza` va declarado y no se deduce: es personal de servicios
+    # de una escuela, o sea escalafón **General**, y lleva adentro la
+    # palabra `maestra`, que es Docente. Sin nombrarlo, la coincidencia
+    # por prefijo lo mandaba al lado contrario.
+    "General": (
+        "portero", "portera", "auxiliar", "administrativo", "administrativa",
+        "maestranza",
+    ),
+}
+
+#: Cada rol como palabra entera y con su plural. **No por subcadena**, que
+#: es como estaba y es lo que rompía.
+ROLE_RE = {
+    escalafon: re.compile(r"\b(?:" + "|".join(f"{role}s?" for role in roles) + r")\b")
+    for escalafon, roles in ROLES.items()
 }
 
 
@@ -79,17 +93,27 @@ def escalafon_of(asked: str) -> str | None:
     separa. Medido sobre las 19 preguntas del set que no declaran
     escalafón: **6 nombran un rol y ninguna nombra los dos**.
 
-    Subcadena y no palabra completa, a propósito: «maestras», «docentes» y
-    «porteros» tienen que entrar, y exigir el límite de palabra los
-    dejaría afuera sin ganar nada — ninguno de estos diez es prefijo de
-    otra cosa que aparezca en una consulta de licencias.
+    `[!]` **Palabra entera con plural opcional, y no subcadena.** Acá
+    decía lo contrario —«exigir el límite de palabra los dejaría afuera
+    sin ganar nada: ninguno de estos diez es prefijo de otra cosa que
+    aparezca en una consulta de licencias»— y era **falso**, escrito sin
+    medirlo. Corrido:
+
+        «una señora de maestranza se casa»      → Docente   (es General)
+        «el personal de maestranza…»            → Docente   (es General)
+        «el profesorado tiene licencia…»        → Docente   (no es un rol)
+
+    `maestra` es prefijo de `maestranza`, que es personal de servicios de
+    una escuela y por lo tanto del escalafón **contrario**. El límite de
+    palabra lo arregla y el plural opcional conserva lo que la subcadena
+    daba gratis: «maestras», «docentes», «porteros».
+
+    `[v]` **Y `auxiliar docente` devolviendo `None` es la regla de los dos
+    escalafones trabajando bien**, no un hueco: nombra un rol de cada lado
+    y elegir sería adivinar.
     """
     low = asked.lower()
-    found = {
-        escalafon
-        for escalafon, roles in ROLES.items()
-        if any(role in low for role in roles)
-    }
+    found = {escalafon for escalafon, pattern in ROLE_RE.items() if pattern.search(low)}
     return found.pop() if len(found) == 1 else None
 
 
