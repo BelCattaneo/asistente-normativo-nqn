@@ -3965,6 +3965,56 @@ perderlo —`{"escalafón": "Docente"}`, con tilde, devolvía 200 y contestaba s
 `affinity` levanta con el filtro vacío en vez de devolver `0.0`, que la política leía como «fuera
 de dominio» y le contestaba «esto no es de licencias» a una pregunta que podía serlo.
 
+### M59 — El modelo en el recorrido vale 14 a 0, y mi predicción estaba al revés
+
+**Pregunta**: el canje del Verificador se midió con 51 casos y una sola forma de preguntar —**5 a 1
+a favor**—. Con multi-query el recuperador le lleva candidatos de tres consultas fundidas. ¿Sigue
+valiendo?
+
+`[!]` **Escribí la predicción al revés y conviene empezar por eso.** Anoté: *«espero que O1 **suba**
+al apagarlo: 22 de los 60 terminan en `no_contesta_lo_preguntado` y sólo 7 son las preguntas fuera
+de alcance, así que las otras 15 son candidatas a desbloquear»*. Razonaba que el juez estaba
+frenando respuestas buenas. Medido:
+
+```
+                    sin el modelo      con el modelo
+pasan                22/60  37%         36/60  60%
+emite                   46                 27
+C1 emitidas y mal       30                  4
+precisión               35%                85%
+
+la regla: acepta — C1 no empeora (30 → 4) y O1 va 22 → 36 (+14)
+pares discordantes: gana 14 · pierde 0 — McNemar exacto p < 0,001 · significativa
+```
+
+**O1 no sube: baja catorce.** Las 15 que yo creía frenadas de más no estaban esperando a que alguien
+las dejara pasar — **estaban mal**. Sin el modelo, el sistema emite 46 respuestas y **30 son
+incorrectas**: 11 licencias equivocadas, 9 que citan dos hojas a la vez y 8 que contestan una
+pregunta fuera de alcance.
+
+`[v]` **Es el único cambio del proyecto con efecto estadísticamente significativo.** 14 pares
+discordantes y **ninguno en contra**: `p < 0,001` contra el `p = 0,125` de multi-query (§M56). Y es
+coherente con la dirección del hallazgo de §M50: cuando el instrumento mide la tarea, el componente
+que decide **qué no decir** es el que más vale.
+
+`[!]` **Y hay una precisión que el número exige, porque `VERIFIER=0` apaga dos cosas y no una.**
+`flow.run` pasa el mismo `ask` a `disambiguate` y a `verifier` (`flow.py:252,256`), así que apagarlo
+desactiva el juez **y** el elector de hermanas de §M51. Los 9 `DOS HOJAS A LA VEZ` que aparecen sin
+modelo son eso: `chooses` no puede elegir sin modelo. Así que lo medido es **el modelo en el
+recorrido**, no el juez solo; separarlos pide un interruptor más y es trabajo de después.
+
+`[m]` **Y lo que esto cierra es a dónde no ir.** La hipótesis que venía a verificar —que el bloque
+de 22 `no_contesta_lo_preguntado` era la mayor ganancia disponible— queda refutada: de esos 22, 7
+son correctos por diseño y los otros 15 serían respuestas equivocadas. **El Verificador no es el
+cuello: es el piso.**
+
+Queda entonces como único techo medido el corpus, con su tamaño declarado: de las **38 hojas sin
+provisión que las funde** —que §M57 midió prácticamente inalcanzables— sólo **13 tienen su norma en
+el corpus**, y el grafo tiene provisiones de dos documentos nada más (`ANEXO_II` 124 y `EPCAPP`
+194). Para las otras 25 no hay nada que parsear: el texto no está. Y un caso aparte vale anotarse:
+**`Ley 14473` figura como tenida y no tiene una sola provisión** —los 639 pasajes del Estatuto del
+Docente son recuperables y nunca se volvieron nodos—, que es `#99` y son 2 hojas.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
