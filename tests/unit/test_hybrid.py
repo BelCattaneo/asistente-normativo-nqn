@@ -17,6 +17,7 @@ from rag.retrievers.hybrid import (
     Hybrid,
     Retrieved,
     fuse,
+    lexical_weight,
     load_corpus,
     soonest,
     tokenize,
@@ -848,3 +849,59 @@ def test_the_best_position_wins_and_not_the_last_one_seen():
     """
     assert soonest([0, 1, 2, 9], [9]) == [0, 9, 1, 2]
     assert soonest([9], [0, 1, 2, 9]) == [9, 0, 1, 2], "y al revés, manda quien llegó primero"
+
+
+# --- el peso por brazo en la fusión -----------------------------------
+
+
+def test_weighting_every_list_the_same_is_what_plain_rrf_already_did():
+    """El default no cambia nada, y eso va afirmado: el mecanismo aterriza
+    sin mover una conducta medida, y el peso se decide después con su
+    corrida."""
+    uno, otro = [3, 1, 2], [1, 2, 3]
+    assert fuse(uno, otro, weights=(1.0, 1.0)) == fuse(uno, otro)
+
+
+def test_a_lighter_list_loses_the_tie_it_used_to_win():
+    """Para qué sirve el peso, en el caso mínimo que lo aísla.
+
+    Cada lista trae **un** pasaje distinto y los dos en el puesto 1, así
+    que con pesos iguales empatan y gana el de la primera lista por orden
+    de inserción —la asimetría que `fuse` ya documenta—. Con la primera a
+    un cuarto, el empate se rompe al revés.
+
+    `[!]` **Y el primer intento de este test estaba mal calculado**: puse
+    un pasaje que las dos listas traen y afirmé que ganaba el que traía
+    sólo una. Un pasaje que aparece en los dos brazos **acumula**, que es
+    justamente lo que RRF premia, así que ganaba el compartido y el test
+    medía la acumulación en vez del peso.
+    """
+    solo_lexico, solo_denso = [9], [5]
+    assert fuse(solo_lexico, solo_denso, weights=(1.0, 1.0))[0] == 9
+    assert fuse(solo_lexico, solo_denso, weights=(0.25, 1.0))[0] == 5
+
+
+def test_a_weight_of_zero_removes_a_list_without_removing_its_items():
+    """Un peso cero no es borrar el brazo: sus pasajes siguen entrando al
+    conjunto de candidatos con puntaje cero, así que un pasaje que **sólo**
+    ese brazo trae queda al final en vez de desaparecer. Es la diferencia
+    entre despriorizar y no buscar, y es la que deja el experimento
+    reversible."""
+    fundido = fuse([7, 8], [1, 2], weights=(0.0, 1.0))
+    assert fundido[:2] == [1, 2]
+    assert set(fundido) == {1, 2, 7, 8}
+
+
+def test_a_count_of_weights_that_does_not_match_the_lists_refuses():
+    """Regla 2: el supuesto es que cada lista tiene su peso, y una guarda
+    que dispara es lo único que lo sostiene. Sin esto, pasar un peso de
+    menos ponderaría la lista equivocada en silencio."""
+    with pytest.raises(ValueError, match="2 pesos para 3 listas"):
+        fuse([1], [2], [3], weights=(1.0, 1.0))
+
+
+def test_the_lexical_weight_is_one_unless_the_environment_says_otherwise(monkeypatch):
+    monkeypatch.delenv("LEXICAL", raising=False)
+    assert lexical_weight() == 1.0
+    monkeypatch.setenv("LEXICAL", "0.25")
+    assert lexical_weight() == 0.25

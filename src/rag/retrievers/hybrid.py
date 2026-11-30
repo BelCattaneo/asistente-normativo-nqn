@@ -39,6 +39,7 @@ never taught.
 from __future__ import annotations
 
 import json
+import os
 import re
 import unicodedata
 from collections.abc import Callable
@@ -234,7 +235,36 @@ def soonest(*ranked: list[int]) -> list[int]:
     return sorted(best, key=lambda found: best[found])
 
 
-def fuse(*ranked: list[int], k: float = RRF_K) -> list[int]:
+#: Cuánto pesa el brazo léxico en la fusión **entre** brazos. Uno es lo
+#: que RRF hace por definición y lo que la cátedra implementa, así que es
+#: el default y cambiarlo es una decisión que se mide.
+#:
+#: `[m]` **Y hay con qué medirla: el aporte único del brazo léxico es
+#: cero.** Localizada la provisión que funda la hoja patrón en los dos
+#: brazos, sobre los 33 casos de las 60 donde se puede:
+#:
+#:     sólo el léxico la encuentra :  0
+#:     sólo el denso la encuentra  :  8
+#:     los dos                     : 21
+#:     ninguno                     :  4
+#:
+#: Y en los 21 donde los dos la tienen, el denso la pone en el puesto 1
+#: catorce veces y el léxico en 46, 48, 49, 51, 52. RRF le da al puesto 1
+#: de un brazo el mismo valor sin importar qué tan lejos esté el otro, así
+#: que el brazo que no aporta ningún caso propio igual mueve el orden.
+#:
+#: **No se baja a cero aunque el aporte único lo sea**, y eso es
+#: deliberado: borrar el brazo pierde la capacidad de volver a medirlo
+#: cuando el corpus cambie, y lo que esta medición dice es «sobre este
+#: corpus y estas 60 preguntas», no «BM25 no sirve» (regla 7).
+def lexical_weight() -> float:
+    """El peso del brazo léxico, con `LEXICAL` para moverlo sin editar."""
+    return float(os.environ.get("LEXICAL", "1.0"))
+
+
+def fuse(
+    *ranked: list[int], k: float = RRF_K, weights: tuple[float, ...] | None = None
+) -> list[int]:
     """Combine ranked lists by position, as `raglib/fusion.py` does.
 
     By position and not by score on purpose: BM25 returns an unbounded
@@ -255,10 +285,15 @@ def fuse(*ranked: list[int], k: float = RRF_K) -> list[int]:
     divergence from the reference implementation would be worse than a
     declared asymmetry that costs nothing.
     """
+    if weights is not None and len(weights) != len(ranked):
+        raise ValueError(
+            f"{len(weights)} pesos para {len(ranked)} listas: no se puede saber cuál pesa cuánto"
+        )
+    pesos = weights or (1.0,) * len(ranked)
     scores: dict[int, float] = {}
-    for order in ranked:
+    for weight, order in zip(pesos, ranked, strict=True):
         for position, item in enumerate(order):
-            scores[item] = scores.get(item, 0.0) + 1.0 / (k + position + 1.0)
+            scores[item] = scores.get(item, 0.0) + weight / (k + position + 1.0)
     return [item for item, _ in sorted(scores.items(), key=lambda s: -s[1])]
 
 
@@ -739,7 +774,12 @@ class Hybrid:
         dense = fuse(*[self.densely(ask, PER_ARM, allowed) for ask in asks])
 
         arms = {"bm25": set(lexical), "denso": set(dense)}
-        order = weave(fuse(lexical, dense), self.records)[:window]
+        # El peso va acá y no dentro de cada brazo: lo que se pondera es
+        # **el brazo** contra el otro, no una forma de preguntar contra
+        # otra —eso es `soonest`, que §M52 rechazó midiendo—.
+        order = weave(
+            fuse(lexical, dense, weights=(lexical_weight(), 1.0)), self.records
+        )[:window]
         if not order:
             return []
 
