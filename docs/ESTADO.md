@@ -1540,7 +1540,7 @@ columnas · de todas (99):             exactas 344/1150 (30%) · difieren 113 ·
 
 `[v]` **Una corrección a §M21**: la revisión externa afirmó que una ficha con el título bien y doce columnas en blanco puntúa `acierta`. Es cierto en teoría y **no ocurre**: «en blanco 0» entre las 45 que aciertan, porque una ficha vacía significa que no citó ninguna hoja y `verdict` ya lo devuelve como abstención. El problema real no es ése: es el 65%.
 
-**C. La abstención correcta no se puede medir en este set, y eso es el hallazgo** `[v]`. Medido: **99 de 99 casos son contestables** —la hoja esperada se alcanza desde la provisión esperada—, porque el set se deriva de las aristas `grounded_in` y por construcción cuelga una de la otra. Así que **las 46 abstenciones son 46 fallos**, ninguna es un acierto, y «85% de precisión» es la precisión de lo que sobrevivió al filtro. `evaluation.scoring.answerable` es la etiqueta que lo va a poder medir cuando exista un muestreo con casos fuera de alcance.
+**C. La abstención correcta no se puede medir en este set, y eso es el hallazgo** `[v]`. `[!]` **Y desde §M53 sí hay con qué**: 10 preguntas fuera de alcance en el set a mano le dan denominador —7 de 32, 22%— así que esto describe al set derivado y no al proyecto. Medido: **99 de 99 casos son contestables** —la hoja esperada se alcanza desde la provisión esperada—, porque el set se deriva de las aristas `grounded_in` y por construcción cuelga una de la otra. Así que **las 46 abstenciones son 46 fallos**, ninguna es un acierto, y «85% de precisión» es la precisión de lo que sobrevivió al filtro. `evaluation.scoring.answerable` es la etiqueta que lo va a poder medir cuando exista un muestreo con casos fuera de alcance.
 
 **D. El puntaje del cross-encoder no puede ser el portón** `[m]`. Era la propuesta de §M21 y se cae al medirla. Tope del reordenador:
 
@@ -4000,7 +4000,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 
 **Lo que las cinco cerradas dejan afuera a propósito, cada cosa con su medición**: el brazo A de NotebookLM (§M32 demuestra lo mismo mejor y la consigna no lo pide), MCP (§M30, cero superficie de archivos verificada por AST), el supervisor (§M28, dos nodos fijos), `resolver_circuito` (§M25, 7 de 77 circuitos), el reintento (§M28, 3 correctas por 14 erradas), y el modelo redactando (§M28, no hay nada que redactar).
 
-**Y lo que dejan como deuda declarada**: la meta de `Recall@20 ≥ 0,85` no se alcanza (0,71), la abstención correcta no se puede medir con este set, y la capa procedimiento de licencias de salud está superada por el corpus (§F riesgo 1) — las tres van al informe como resultado y no como omisión.
+**Y lo que dejan como deuda declarada**: la meta de `Recall@20 ≥ 0,85` no se alcanza (0,71), la abstención correcta no se puede medir con **este** set —`[!]` desde §M53 se mide con las 10 preguntas fuera de alcance del set a mano, y da **7 de 32**—, y la capa procedimiento de licencias de salud está superada por el corpus (§F riesgo 1) — las tres van al informe como resultado y no como omisión.
 
 ---
 
