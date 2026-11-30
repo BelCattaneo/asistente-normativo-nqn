@@ -17,6 +17,7 @@ import pytest
 
 from evaluation.objectives import (
     ACCEPTED,
+    EMITS,
     NEUTRAL,
     REJECTED,
     Scored,
@@ -233,3 +234,67 @@ def test_the_committed_run_scores_what_the_module_documents():
     got = scored(read(RUN))
     assert (got.cases, got.emitted, got.wrong, got.right) == (60, 29, 4, 40)
     assert (got.asked_well, got.conversations) == (5, 6)
+
+
+# ----- el canje que el proyecto eligió dos veces -----------------------
+
+
+def _corrida(n: int, emite: int, c1: int, o1: int) -> list[dict]:
+    """Filas que dan exactamente ese vector, para poder probar la regla
+    sobre los puntos de operación que el repo publica."""
+    aciertan_emitiendo = emite - c1
+    # Guarda y no comentario: con `o1 < emite - c1` la multiplicación da
+    # una lista vacía y el helper devolvía **otro vector** que el pedido,
+    # en silencio. La primera versión de estos tests cayó justo ahí y
+    # afirmaba un canje de 6 por 6 sobre uno de 6 por 2.
+    assert o1 >= aciertan_emitiendo, (
+        f"un vector imposible: {o1} aciertos con {aciertan_emitiendo} emitidos y bien"
+    )
+    filas = (
+        [{"outcome": EMITS, "veredicto": "NO"}] * c1
+        + [{"outcome": EMITS, "veredicto": PASA}] * aciertan_emitiendo
+        + [{"outcome": "REFERS", "veredicto": PASA}] * (o1 - aciertan_emitiendo)
+    )
+    filas += [{"outcome": "REFERS", "veredicto": "NO"}] * (n - len(filas))
+    hecho = [{**f, "pregunta": f"q{i}", "espera": "responde"} for i, f in enumerate(filas)]
+    assert (len(hecho), sum(1 for f in hecho if f["outcome"] == EMITS)) == (n, emite)
+    return hecho
+
+
+def test_the_rule_accepts_the_two_operating_points_the_project_chose():
+    """`[!]` **Los rechazaba a los dos, y los dos están prendidos.**
+
+    La rama de O1 era `ACCEPTED if now.right > was.right else REJECTED`,
+    así que cualquier caída de O1 rechazaba por grande que fuera la mejora
+    de C1 — y el motivo impreso se contradecía solo: «C1 no empeora
+    (8 → 4)… RECHAZA». Son `verifier: bool = True` (`api.py:303`) y
+    `RERANKER_DECIDES = True` (`hybrid.py:122`), el primero descrito en su
+    propio archivo como «el mejor canje medido del proyecto».
+    """
+    verificador = decides(_corrida(100, 37, 8, 29), _corrida(100, 32, 4, 28))
+    assert verificador.verdict == ACCEPTED, verificador.because
+    reordenador = decides(_corrida(100, 72, 15, 57), _corrida(100, 60, 8, 52))
+    assert reordenador.verdict == ACCEPTED, reordenador.because
+
+
+def test_an_even_trade_is_not_good_enough():
+    """La desigualdad es **estricta** porque §M37 rechazó exactamente el
+    empate: seis correctas al precio de seis equivocadas. Con `>=` ese
+    cambio se habría aceptado y el reordenador estaría opinando."""
+    parejo = decides(_corrida(100, 40, 12, 30), _corrida(100, 28, 6, 24))
+    assert parejo.verdict == REJECTED, parejo.because
+    assert "no alcanza" in parejo.because
+
+
+def test_lowering_the_hard_constraint_alone_is_accepted_and_not_called_neutral():
+    """Un cambio cuyo único efecto es bajar C1 salía «sin efecto medible»,
+    que es lo contrario de lo que es: C1 es **la** restricción."""
+    solo_c1 = decides(_corrida(100, 37, 8, 29), _corrida(100, 36, 7, 29))
+    assert solo_c1.verdict == ACCEPTED, solo_c1.because
+    # Y lo dice como lo que es. Sin la rama propia el veredicto sale
+    # igual —`evitadas > perdidas` con `perdidas = 0` ya es verdadero—
+    # pero el motivo diría «al precio de **−1** correctas», que es un
+    # sinsentido impreso en el informe. Lo cazó mutar: sacar la rama no
+    # rompía nada hasta que este `assert` miró el texto.
+    assert "sin costo" in solo_c1.because
+    assert "-1" not in solo_c1.because

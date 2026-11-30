@@ -194,6 +194,63 @@ def decides(before: list[dict], after: list[dict]) -> Decision:
             was,
             now,
         )
+    # `[!]` **El canje que la regla no podía expresar, y que el proyecto
+    # eligió dos veces.** Acá decía `ACCEPTED if now.right > was.right
+    # else REJECTED`, o sea que **cualquier** caída de O1 rechazaba por
+    # grande que fuera la mejora de C1. Corrida sobre los dos puntos de
+    # operación que el repo publica, los rechazaba a los dos:
+    #
+    #     Verificador apagado → prendido   C1 8 → 4 · O1 29 → 28   RECHAZA
+    #     reordenador opina → decide       C1 15 → 8 · O1 57 → 52  RECHAZA
+    #
+    # y los dos están **prendidos** (`api.py:303`, `hybrid.py:122`), el
+    # primero descrito en su propio archivo como «el mejor canje medido
+    # del proyecto». El motivo que imprimía se contradecía solo: «C1 no
+    # empeora (8 → 4)… RECHAZA».
+    #
+    # La tasa no hay que inventarla, está medida cuatro veces:
+    #
+    #     Verificador prendido      −4 equivocadas, −1 correcta   aceptado
+    #     reordenador decidiendo    −7 equivocadas, −5 correctas  aceptado
+    #     §M37, seis por seis       +6 equivocadas, +6 correctas  rechazado
+    #     CONSIDERED top=10         +14 equivocadas, +6 correctas rechazado
+    #
+    # Una sola desigualdad las reproduce las cuatro: **una respuesta
+    # equivocada pesa más que una correcta**, así que un canje se acepta
+    # sólo si evita **estrictamente más** equivocadas que las correctas
+    # que cuesta. Estricta y no `>=`: el 6 por 6 de §M37 se rechazó, y era
+    # exactamente el empate.
+    #
+    # Por qué así y no subiendo C1 a decisor por encima de O1: eso
+    # aceptaría bajar C1 en uno a costa de veinte correctas, que es el
+    # mismo defecto espejado. Lo que el proyecto reveló no es que C1 mande
+    # sino que **pesa más**, y una desigualdad lo dice y un orden no.
+    if now.wrong < was.wrong:
+        evitadas, perdidas = was.wrong - now.wrong, was.right - now.right
+        if perdidas <= 0:
+            # Baja la restricción dura y no cuesta nada: no hay canje que
+            # pesar. Salía «sin efecto medible» cuando O1 empataba, que es
+            # lo contrario de lo que es — C1 **es** la restricción.
+            return Decision(
+                ACCEPTED,
+                f"la restricción dura mejora sin costo: {was.wrong} → {now.wrong} "
+                f"respuestas emitidas y mal, con O1 {was.right} → {now.right}",
+                was,
+                now,
+            )
+        acepta = evitadas > perdidas
+        return Decision(
+            ACCEPTED if acepta else REJECTED,
+            f"canje: evita {evitadas} respuestas emitidas y mal al precio de "
+            f"{perdidas} correctas — "
+            + (
+                "una equivocada pesa más que una correcta, así que se acepta"
+                if acepta
+                else "no alcanza: evita menos de las que cuesta, o empata"
+            ),
+            was,
+            now,
+        )
     if now.right != was.right:
         verdict = ACCEPTED if now.right > was.right else REJECTED
         signo = "+" if now.right > was.right else ""
