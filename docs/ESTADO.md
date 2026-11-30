@@ -3731,6 +3731,86 @@ porque el título no identifica. Donde el caso no la puede determinar va vacía 
 `Coverage(0, 0)`: no suma al denominador, que es lo que corresponde cuando no hay patrón contra el
 que contar.
 
+### M56 — Dos cambios aceptados por la regla, y el primero que mueve el número de verdad
+
+**Pregunta**: con el instrumento que mide la tarea (§M50) y la regla que decide antes de medir
+(§M52), ¿qué pasa cuando se arreglan las dos cosas que la medición señaló?
+
+`[m]` **A. Preguntar la situación de revista.** §M55 cerró que la ficha a medias es el Manual
+tabulando **una fila por (situación de revista × nivel)**: `provision:ANEXO_II:4:a` funda cuatro
+hojas y la clausura las trae todas. La política ahora pide ese dato cuando **las hojas en juego no
+comparten su conjunto de situaciones**, `fill` lo usa cuando llega, y la repregunta **dice cuál
+dato necesita** —antes decía «necesito un dato más» y por la API el dato era inadivinable—.
+
+```
+predicción escrita antes de correr   O1 30 → 31 · C1 8 → 7 · fichas finas 3 → 2
+medido                               O1 30 → 31 · C1 8 → 7 · fichas finas 3 → 2
+```
+
+`[m]` **B. Multi-query, y es el cambio más grande del proyecto.** La cuarta de la lámina 28: cada
+forma de preguntar aporta su propio ranking por brazo y se funden todos —la pregunta, la pregunta
+más el término reescrito, y el término solo—. Resuelve el dilema de §M50 en vez de elegir un lado:
+la pregunta literal sirve cuando la entrada es texto del documento y el término cuando es una
+situación de verdad.
+
+```
+antes    60 casos · emite 28 · C1 7 · O1 31 · O2 3 de 6 · precisión 75%
+ahora    60 casos · emite 27 · C1 4 · O1 36 · O2 4 de 6 · precisión 85%
+
+la regla: acepta — C1 no empeora (7 → 4) y O1 va 31 → 36 (+5)
+```
+
+`[!]` **Y la predicción se equivocó en el signo de C1, para bien.** Escribí «O1 entre +2 y +5, y
+C1 **puede subir hasta 2**: más candidatos compiten con la hoja correcta, que es como HyDE pasó de
+5 a 7 licencias equivocadas». Dio el techo del rango en O1 y **C1 bajó de 7 a 4**. La causa: con
+una sola forma de preguntar, la hoja correcta competía sola contra el ruido; con tres, entra en la
+ventana en casos donde antes no llegaba, así que el sistema no sólo encuentra más — **afirma menos
+de lo equivocado**. Es lo contrario de lo que HyDE hizo, y la diferencia es fundir en vez de
+concatenar.
+
+**El titular del producto, sobre el set que mide la tarea:**
+
+```
+pasan                36/60  60% [47-71%]
+precisión             23/27 85%
+Context Recall      202/202 100% [98-100%]   de los 34 casos con hoja patrón que aciertan
+Citación correcta     39/50  78% [65-87%]
+Abstención correcta    7/32  22% [11-39%]
+Formato/contrato      59/59 100% [94-100%]
+```
+
+`[v]` **Y multi-query destapó el hueco de corpus en el único lugar donde todavía no se veía: la
+respuesta misma.** Ahora las tres formas fundidas alcanzan más seguido las hojas del escalafón
+**general**, cuya norma el corpus no tiene (48 de 86, §M9). Medido sobre las 27 que emite:
+
+```
+completa          14    contesta y cita el artículo
+norma_ausente     13    contesta y avisa que no puede verificar la vigencia de la norma
+```
+
+**Casi la mitad de lo que el sistema afirma lleva la salvedad.** No es un defecto del cambio: es el
+corpus, y antes estaba escondido detrás de un recuperador que no llegaba a esas hojas. El primer
+ejemplo de la página pasó de `completa` a `norma_ausente` por esto, y el test que los fija se
+actualizó con la medición en vez de elegir otro ejemplo: los tres siguen mostrando salidas
+distintas de la política, que es para lo que están.
+
+**Cómo decide la política sobre los 60, entero:**
+
+```
+no_contesta_lo_preguntado  22    el Verificador rechaza — y 7 de esos son las preguntas fuera de alcance
+completa                   14
+norma_ausente              13
+falta_dato_determinante     8
+ficha_demasiado_fina        2
+fuera_de_dominio            1
+```
+
+`[i]` **Lo que esto deja para el final.** El bloque más grande ya no es recuperación: son las 22
+donde el Verificador rechaza, y de esas 7 son correctas (las fuera de alcance). El canje del juez
+—medido en 5 a 1 a favor cuando el set tenía 51 casos y una sola forma de preguntar— **no está
+remedido con multi-query puesto**, y es la única medición grande que queda pendiente: una corrida
+con `VERIFIER=0`.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
