@@ -4160,6 +4160,94 @@ construcción. La segunda porque mi test tampoco lo forzaba: escribí la cita co
 'y')` en vez de un encabezado. Con una coma en lugar de la conjunción el mutante muere. Un test que
 pasa por otra razón, otra vez, y lo encontró mutar y no leerlo.
 
+### M62 — Latencia y tokens: el sistema los tenía y los tiraba
+
+**Pregunta**: el informe pide latencia y costo en tokens, y el repo no medía ninguno de los dos
+—`grep` de `perf_counter`, `time.time`, `monotonic`, `eval_count` y `total_duration` sobre `src`,
+`scripts` y `tests` daba **cero resultados**. ¿Cuánto hay que instrumentar?
+
+**Nada.** `ollama` devuelve `prompt_eval_count`, `eval_count` y `total_duration` en cada respuesta,
+y los dos llamadores leían sólo `["response"]` y descartaban el resto en el mismo `return`
+(`agents/verifier.py` y `rag/retrievers/imagined.py`). Medir esto era dejar de descartar.
+
+`[!]` **Dos llamadores y no uno, que es lo que decide dónde vive la cuenta.** El Verificador juzga
+y elige; la reescritura de la consulta genera el término formal con el que busca multi-query, que
+está **prendido por omisión**. Contar sólo el Verificador daría un número bajo. Y la contabilidad no
+puede vivir en `src/evaluation/` —el código de producción pasaría a depender del de medición— así
+que vive en `src/common/telemetry.py`, que los dos importan.
+
+`[!]` **Y lo que una corrida mide no es lo que un directivo espera.** La reescritura está cacheada
+en disco, así que en una re-corrida acierta y no llama al modelo: su costo sale 0. Las cacheadas se
+**anotan** —con cero tokens y cero espera— en vez de omitirse, porque son el denominador que deja
+ver la salvedad: «tantos segundos por consulta» sobre una corrida cacheada es verdadero y engañoso,
+y sólo se puede leer como engañoso si están contadas.
+
+`[m]` **Medido sobre las 60, con el Verificador prendido y sin la suite corriendo al lado:**
+
+```
+131 llamadas al modelo   59 de caché · 0 caídas · 0 sin contadores
+18.727 + 1.223 tokens    prompt + salida, para 28 respuestas emitidas
+87,0 s de modelo         mediana 1,19 s · p95 1,33 s
+```
+
+**Y los veredictos salieron idénticos a la corrida anterior**, que era la predicción: esto no decide
+nada, sólo deja de descartar.
+
+Tres cosas que el desglose dice y el total no:
+
+- **La relación prompt/salida es 15 a 1**, y es de diseño. El Verificador manda los títulos y la
+  pregunta y recibe `CONTESTA: SI` o `ELIJO: 2`: el protocolo terso de §M28 es también el que hace
+  que la salida cueste casi nada. Un sistema que generara la respuesta tendría la proporción al
+  revés.
+- **Los 87 s de modelo son una fracción de los ~12 minutos que tarda la corrida.** El resto es
+  cargar el denso y el reordenador y vectorizar: el modelo generativo **no es el cuello de botella**
+  de una medición, aunque sí es casi todo lo que un directivo espera en una consulta suelta.
+- **El reparto por caso es 2 llamadas en 42 de los 60, 3 en 15, 1 en 2 y 0 en uno.** Las de 3 son
+  las que además eligieron entre hojas hermanas (`chooses`, §M51).
+
+**Tres decisiones de aritmética, cada una con su razón:**
+
+- **Reloj de pared y `total_duration`, los dos.** El de ollama excluye la cola del servidor y el
+  viaje; lo que un directivo espera los incluye. Su diferencia es lo único que dice si el tiempo se
+  fue generando o esperando.
+- **Las llamadas que fallan entran al total.** La latencia de un sistema incluye los intentos que no
+  contestaron; promediar sólo los que sí reportaría un sistema que no es éste.
+- **El percentil es por rango más cercano y no interpola**, y con menos de 20 llamadas **el p95 es
+  el máximo** — el peor caso observado, no una cola estimada. Va escrito porque es la salvedad con
+  la que hay que leerlo.
+
+`[!]` **Y estos números no son comparables entre máquinas, a diferencia del resto del archivo.** Los
+veredictos son deterministas y §M51 lo midió byte a byte; los segundos dependen de la máquina, de la
+carga y de si el modelo estaba cargado. Por eso la corrida los guarda en campos aparte y
+`verify-determinism` no los mira. Y por eso esta corrida se hizo **sin la suite corriendo al lado**:
+pytest compitiendo por CPU infla justo el número que se está midiendo.
+
+`[v]` **Y el caso de cero llamadas destapó algo que no se estaba buscando.** Uno de los 60 cuesta
+**cero tokens**, y la razón es buena: el portón de dominio —`affinity(case.asked) < AFFINITY`,
+`answer.py:247-253`— corre **antes** de cualquier generación, así que una pregunta que no se parece
+a nada del corpus no paga ni la reescritura ni el juicio. Es el camino más barato del sistema y
+está bien que lo sea.
+
+Lo que no está bien es cuál cayó ahí: «una maestra ganó una beca para investigar afuera», que
+**espera respuesta** (`LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS`). Medido:
+
+```
+piso AFFINITY                                      0,8
+la pregunta cruda                                  0,7942   ← rechazada por seis milésimas
+«Licencia por estudio. Semestres.» (la reescritura) 0,8592
+las dos juntas                                     0,8416
+```
+
+**El portón juzga si la pregunta es del dominio usando exactamente el vocabulario que la reescritura
+existe para arreglar**, y corre antes que ella. La reescritura ya se calcula —una generación, además
+cacheada— y despeja el piso con holgura.
+
+`[!]` **Queda medido y sin tocar, y la razón es C1.** Mover el portón después de la reescritura no
+es sólo dejar entrar este caso: las 10 preguntas fuera de alcance del set también pasarían por un
+término reescrito que puede hacerlas parecer consultas de licencia, y C1 —respuestas emitidas y mal—
+es la restricción dura de §M52, no un objetivo que se compensa. Es un cambio de dos líneas con un
+riesgo real en la única celda que no puede empeorar, así que entra con su corrida o no entra.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
