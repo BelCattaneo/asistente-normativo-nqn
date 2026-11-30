@@ -338,6 +338,7 @@ def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow
         cites=tuple(cited(graph, n) for n in dias if n.startswith("provision:")),
         caveats=reparos,
         caveat=verdict.caveat,
+        gaps=verdict.evidence.decisive_gaps,
     )
 
 

@@ -105,6 +105,36 @@ def _sentence(reason: str) -> str:
     return text if text.endswith((".", "!", "?")) else f"{text}."
 
 
+#: Cómo se nombra cada dato que la política puede pedir. **En castellano
+#: y con sus valores**, porque el nombre del campo es un identificador:
+#: pedirle a un directivo «situacion_de_revista» es pedirle que adivine.
+#:
+#: `[!]` **La repregunta no decía cuál dato.** Decía «necesito un dato
+#: más» y nada más, y la pantalla ponía los botones al lado — así que por
+#: la API, que es como entra cualquier otro cliente, el dato era
+#: inadivinable. Y preguntar cuesta: §F riesgo 3 mide **53,33% de
+#: abandono** cuando el sistema pide aclaraciones, así que una pregunta
+#: que no se entiende es el peor de los dos mundos.
+DATOS = {
+    "escalafon": "de qué escalafón es la persona, docente o general",
+    "situacion_de_revista": (
+        "en qué situación de revista está: titular, interino, suplente, "
+        "permanente o temporario"
+    ),
+}
+
+
+def _named(gaps: tuple[str, ...]) -> str:
+    """Los datos que faltan, dichos como los diría una persona.
+
+    Un campo que no esté en `DATOS` se nombra igual —entre comillas y con
+    su identificador— en vez de desaparecer: es la regla 10, y es lo que
+    la pantalla ya hace con un dato que no sabe ofrecer.
+    """
+    said = [DATOS.get(name) or f"«{name}»" for name in gaps]
+    return said[0] if len(said) == 1 else " y ".join((", ".join(said[:-1]), said[-1]))
+
+
 def wording(
     ficha: Ficha | None,
     outcome: Outcome,
@@ -113,6 +143,7 @@ def wording(
     cites: tuple[str, ...] = (),
     caveats: tuple[str, ...] = (),
     caveat: bool = False,
+    gaps: tuple[str, ...] = (),
 ) -> Wording:
     """Las cuatro ranuras para lo que el sistema haya podido resolver."""
     fields = {name: clean(ficha.fields[name].value)
@@ -121,7 +152,9 @@ def wording(
 
     if outcome is Outcome.ASK:
         return Wording(
-            says="Para contestar esto necesito un dato más.",
+            says=f"Para contestar esto necesito saber {_named(gaps)}."
+            if gaps
+            else "Para contestar esto necesito un dato más.",
             caveats=caveats,
             next="Decime ese dato y lo resuelvo.",
         )

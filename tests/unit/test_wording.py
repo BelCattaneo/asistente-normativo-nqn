@@ -161,3 +161,27 @@ def test_without_the_mark_the_reason_does_not_become_a_caveat():
     )
     assert dicho.caveats == ()
 
+
+def test_the_question_names_the_datum_it_needs():
+    """**La repregunta dice cuál dato**, porque por la API no hay botones
+    al lado que lo revelen. Y en castellano: pedirle a un directivo
+    «situacion_de_revista» es pedirle que adivine un identificador."""
+    dicho = wording(None, Outcome.ASK, "x", gaps=("situacion_de_revista",))
+    assert "situación de revista" in dicho.says
+    assert "titular" in dicho.says and "interino" in dicho.says
+    assert "situacion_de_revista" not in dicho.says
+
+
+def test_two_missing_data_are_both_named():
+    """Los dos productores de `decisive_gaps` pueden pedir a la vez, y la
+    oración tiene que decir los dos o el directivo contesta uno y vuelve
+    a la misma pregunta."""
+    dicho = wording(None, Outcome.ASK, "x", gaps=("escalafon", "situacion_de_revista"))
+    assert "escalafón" in dicho.says and "situación de revista" in dicho.says
+
+
+def test_a_datum_with_no_phrasing_is_still_named():
+    """Regla 10: lo que no se sabe decir se nombra con su identificador en
+    vez de desaparecer de la oración."""
+    dicho = wording(None, Outcome.ASK, "x", gaps=("sexo",))
+    assert "«sexo»" in dicho.says
