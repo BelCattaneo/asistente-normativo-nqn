@@ -94,7 +94,7 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <rect x="296" y="46" width="368" height="86" rx="9" fill="#e8f3f4" stroke="#00697a" stroke-width="1.4"/>
   <text class="bt" x="310" y="68" fill="#00697a">2a · ÍNDICE HÍBRIDO</text>
   <text class="tag" x="650" y="67" fill="#00697a" text-anchor="end">T1</text>
-  <text class="bm" x="310" y="89">rank_bm25 · sentence-transformers · qdrant</text>
+  <text class="bm" x="310" y="89">rank_bm25 · sentence-transformers · numpy</text>
   <text class="bs" x="310" y="110">encuentra texto parecido</text>
 
   <rect x="296" y="148" width="368" height="86" rx="9" fill="#eaf0f7" stroke="#1d4e89" stroke-width="1.4"/>
@@ -774,6 +774,14 @@ Consecuencia: <b>no hay Metal dentro del contenedor</b>. Un modelo de 14B cuanti
 <tr><td><b>Ollama / runtime del modelo</b></td><td><b>nativo en el host</b> (necesita Metal)</td><td>contenedor con GPU</td></tr>
 <tr><td><b>Embeddings / reranker</b></td><td><b>nativo</b> (necesita MPS)</td><td>contenedor</td></tr>
 </tbody></table></div>
+
+<p><b>[!] El almacén vectorial de este boceto nunca llegó, y es una decisión medida.</b> Lo que
+corre es <code>numpy</code> con los vectores en memoria y un <b>caché por posición en disco</b>
+—1.667 pasajes entran en 5&nbsp;MB y el sello del archivo lleva el modelo, el prefijo, las capas y
+el total, porque reordenar dos capas del mismo tamaño apareaba cada pasaje con el vector de otro—.
+Ni <code>qdrant</code> ni <code>chromadb</code> son dependencias del proyecto: la segunda estuvo
+declarada sin usarse hasta que la auditoría de dependencias la sacó (§M58), y con ella 47 paquetes
+de su árbol. El <code>VECTOR_URL</code> del compose de abajo es del plan, no del sistema.</p>
 
 <p>Los contenedores llegan al host por <code>host.docker.internal</code>:</p>
 <pre><code>services:
