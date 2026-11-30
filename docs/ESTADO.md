@@ -2118,7 +2118,7 @@ contexto entregado   B-crudas   C3-parseadas
 
 `[!]` **La ventaja era +0,21 y bajó a +0,13–0,17 al regenerar el set** (§M33). El caso agregado no explica el cambio: lo explica que **diez preguntas de la forma `documento` cambiaron de texto** cuando la tool de formularios aprendió a sacarles el `Form. N* 003` del principio, y eso le dio al brazo crudo +8 puntos de R@20 en esa forma —0,29 a 0,37— sin mover al parseado. El número de formulario era un token del Manual que el corpus crudo no contiene, así que era ruido que arrastraba a BM25; sacarlo deja las palabras de contenido. **La conclusión no cambia de signo, y el margen es más chico de lo que decía.**
 
-`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:505-513`), que es la lección de §M18.
+`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:733`), que es la lección de §M18.
 
 `[m]` **Y el brazo del grafo entrega 3,4 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,61` entregando **3,4 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,2 KB**. De sus 20 lugares, la mayoría son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
 
@@ -2957,7 +2957,7 @@ nodos.
 
 `[!]` **Y la primera versión del reporte afirmaba OCR, que es lo que no puede saber.** Lo encontró
 revisar el commit: el corpus tiene `Res. N? 1405/88` en la columna de una hoja y `Res 1405/13` en
-la capa cosechada, y son **dos normas distintas** —`norms.py:73` ya lo tenía escrito, y es el caso
+la capa cosechada, y son **dos normas distintas** —el docstring de `Identity` ya lo tenía escrito (`norms.py:82-87`), y es el caso
 que `Identity` existe para no fusionar—. Comparten número, así que el chequeo las reportaría, y
 llamarlas «un dígito mal leído» invitaba a fusionar justo ese par. Hoy no chocan porque sólo la
 del 88 llega a ser nodo, así que era un falso positivo esperando.
@@ -3407,7 +3407,7 @@ hermana y exigía **una sola aceptada**. Medido sobre las hermanas del `Art. 8°
 Las dos tratan de fallecimientos, así que las dos reciben «sí», y con dos aceptadas la función se
 rinde. **El motivo que el modelo da lo dice solo**: contestaba *«¿esta hoja trata del tema?»*, que
 no es la pregunta. Y el propio repo ya lo tenía escrito sin usarlo: *«lo que una hoja contesta es
-"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:397-398`).
+"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:500-501`).
 
 **El arreglo**: `chooses(pregunta, titulos)` — una llamada que ve las hermanas **juntas** y elige
 una, o ninguna. Cuesta menos que antes: una llamada por caso ambiguo en vez de una por hermana.
@@ -4093,8 +4093,38 @@ cada decenio»— y `WALK["conditions"]` es `forward` (`src/kg/query.py:51`) mie
 en los dos sentidos (`query.py:53`). Antes la hoja colgaba del 7 y entrar por ahí la alcanzaba en un
 salto; ahora la reglamentación **no puede volver** a la licencia que reglamenta. Entrando por el
 `6:d` la clausura queda más rica que antes —alcanza la hoja y el 7:d—, así que el canje es de puerta
-de entrada. Hacer `conditions` bidireccional es un candidato de una palabra y **queda sin medir**:
-son 11 aristas, el cambio es acotado, y no entra sin su corrida.
+de entrada. Hacer `conditions` bidireccional parecía un candidato de una palabra. **Está rechazado, y no por la
+métrica: por una guarda que dejaría de poder fallar.**
+
+Medido antes de correr nada. Hoy **10 de los 11** incisos del `Art. 7°` alcanzan **cero** hojas
+—§M60 movió las hojas al `Art. 6°`— y con `both` ocho pasan a alcanzar 1 o 2, así que el
+ensanchamiento está acotado y es muy distinto de expandir a incisos hermanos (que da 8 a 13). El
+upside era real: `resolve` **saltea** los nodos que no alcanzan hoja (`answer.py:320`), así que hoy
+un `7:x` bien rankeado se descarta y entra uno peor.
+
+Lo que lo mata es esto (`agents/verifier.py:143-144`):
+
+```python
+reached = set(closure(graph, answer.entry).of("provision")) | set(answer.ficha.supports)
+missing = tuple(c for c in conditioning(graph, answer.entry) if c not in reached)
+```
+
+`conditioning` lee las aristas **sin dirección** y `reached` sale de `closure`, que respeta `WALK`.
+Así que la capacidad de `missing_conditions` de disparar **es** esa asimetría: con `forward`, entrar
+por la reglamentación da `complete=False` y nombra el artículo que falta; con `both`, `missing` sale
+vacío para **toda** entrada y el chequeo que el plan pide —*«se niega a emitir veredicto si tiene el
+artículo del tipo pero no el de las condiciones»*— no puede volver a fallar.
+
+`[v]` **Y lo cazó un test, no una corrida.** `test_an_entry_from_the_regulation_side_is_incomplete`
+se puso rojo en cinco segundos; las 60 habrían dicho «O1 +2, acepto» sin notar que una verificación
+quedó vacía, porque el vector de §M52 no mide eso. Es la misma forma que §M61: **una guarda que no
+puede fallar es lo mismo que ninguna guarda**, y acá el cambio la habría producido a cambio de uno a
+tres casos.
+
+Lo que sí serviría es separar las dos lecturas: un sentido para la clausura que **responde** y otro
+para la que **verifica**. Eso no es una palabra —es partir una constante compartida por dos
+consumidores con intenciones opuestas— y es trabajo de después de la entrega, con su medición
+escrita antes.
 
 ### M61 — Mi propio arreglo colgó una hoja de un texto de maternidad, y las 60 no lo vieron
 
@@ -4386,7 +4416,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`agents/verifier.py:145-189`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:236-241`, aplicado en `judges:297` y `chooses:328`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |
