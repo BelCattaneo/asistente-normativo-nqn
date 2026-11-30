@@ -94,7 +94,7 @@ def test_the_verdict_comes_from_the_policy_and_not_from_the_endpoint(client):
     contra `policies.gate.RULES` sin leer la prosa."""
     from policies.gate import RULES
 
-    answer = client.post("/consult", json={"asked": "me caso, qué licencia tengo"})
+    answer = client.post("/ask", json={"asked": "me caso, qué licencia tengo"})
     assert answer.status_code == 200
     body = answer.json()
     assert body["rule"] in {rule.name for rule in RULES}
@@ -112,7 +112,7 @@ def test_the_ficha_travels_even_when_the_verdict_is_to_abstain(client):
     "emitir"` no afirmaría nada el día que el fixture empiece a emitir, y
     es el mismo `or True` que este proyecto ya pagó dos veces.
     """
-    answer = client.post("/consult", json={"asked": "cuántos días por matrimonio"})
+    answer = client.post("/ask", json={"asked": "cuántos días por matrimonio"})
     body = answer.json()
     assert answer.status_code == 200
     assert body["decision"] == "abstener_y_derivar"
@@ -123,7 +123,7 @@ def test_the_ficha_travels_even_when_the_verdict_is_to_abstain(client):
 
 def test_the_answer_says_where_it_entered_and_what_it_looked_at(client):
     """Sin esto la respuesta no se puede auditar, que es el ítem 3."""
-    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    body = client.post("/ask", json={"asked": "licencia por matrimonio"}).json()
     assert body["entry"], "una ficha sin nodo de entrada no se puede rastrear"
     assert body["considered"], "no dice qué pasajes miró"
     assert body["trace"], "no dice qué nodos del grafo corrieron"
@@ -133,7 +133,7 @@ def test_the_ficha_names_the_escalafon_its_fields_hold_under(client):
     """`answered_for` es el supuesto bajo el que vale cada campo, y es el
     fallo más peligroso del proyecto si se pierde en la serialización."""
     body = client.post(
-        "/consult", json={"asked": "licencia por matrimonio", "escalafon": "Docente"}
+        "/ask", json={"asked": "licencia por matrimonio", "escalafon": "Docente"}
     ).json()
     assert body["ficha"]["answered_for"] == "Docente"
 
@@ -147,25 +147,25 @@ def test_an_escalafon_the_domain_does_not_know_is_refused_by_the_contract(client
     nada, y un resultado vacío se lee igual que una pregunta sin
     respuesta. Acá muere en el contrato."""
     assert client.post(
-        "/consult", json={"asked": "x", "escalafon": "docente"}
+        "/ask", json={"asked": "x", "escalafon": "docente"}
     ).status_code == 422
 
 
 def test_an_empty_question_is_refused(client):
     """`Case.asked` tiene `min_length=1`: una consulta vacía no es una
     consulta, y contestarla sería recuperar sobre la nada."""
-    assert client.post("/consult", json={"asked": ""}).status_code == 422
+    assert client.post("/ask", json={"asked": ""}).status_code == 422
 
 
 def test_a_request_with_no_question_at_all_is_refused(client):
-    assert client.post("/consult", json={}).status_code == 422
+    assert client.post("/ask", json={}).status_code == 422
 
 
 def test_the_columns_of_the_ficha_are_the_manual_s_own(client):
     """Y no un esquema propio de la API, que derivaría del contrato."""
     from rag.ingestion.record import LICENCE_FIELDS
 
-    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    body = client.post("/ask", json={"asked": "licencia por matrimonio"}).json()
     devueltas = set(body["ficha"]["fields"]) | set(body["ficha"]["unanswered"])
     assert devueltas <= set(LICENCE_FIELDS)
 
@@ -285,7 +285,7 @@ def test_with_the_verificador_off_the_model_is_never_consulted(monkeypatch):
     monkeypatch.setattr("agents.verifier.judges", nunca)
     hybrid = Returning(records=[passage(6, "g")])
     client = TestClient(create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=False)))
-    assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
+    assert client.post("/ask", json={"asked": "licencia por matrimonio"}).status_code == 200
 
 
 def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
@@ -306,7 +306,7 @@ def test_with_the_verificador_on_the_model_is_consulted(monkeypatch):
     client = TestClient(
         create_app(Service(graph=GRAPH, hybrid=hybrid, verifier=True))
     )
-    assert client.post("/consult", json={"asked": "licencia por matrimonio"}).status_code == 200
+    assert client.post("/ask", json={"asked": "licencia por matrimonio"}).status_code == 200
     assert called, "el Verificador estaba prendido y no consultó el modelo"
 
 
@@ -332,8 +332,8 @@ def test_the_interface_asks_nothing_from_the_network(client):
 def test_the_interface_posts_to_the_endpoint_that_exists(client):
     """Si el endpoint se renombra, esto se pone rojo antes que la demo."""
     page = client.get("/").text
-    assert '"/consult"' in page
-    assert "/consult" in {route.path for route in client.app.routes}
+    assert '"/ask"' in page
+    assert "/ask" in {route.path for route in client.app.routes}
 
 
 def test_the_interface_names_the_twelve_columns_of_the_manual(client):
@@ -406,7 +406,7 @@ def test_the_disagreement_reason_keeps_how_many_sheets_disagreed(client):
 
 def test_the_answer_sends_the_reasons_already_in_spanish(client):
     """De punta a punta: lo que sale por HTTP no tiene inglés adentro."""
-    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    body = client.post("/ask", json={"asked": "licencia por matrimonio"}).json()
     assert body["reasons"], "la ficha del fixture deja columnas sin contestar"
     for motivo in body["reasons"].values():
         assert "sheets" not in motivo and "Manual documents" not in motivo, motivo
@@ -419,7 +419,7 @@ def test_a_question_longer_than_the_limit_is_refused(client):
     from kg.ficha import ASKED_AT_MOST
 
     largo = {"asked": "x" * (ASKED_AT_MOST + 1)}
-    assert client.post("/consult", json=largo).status_code == 422
+    assert client.post("/ask", json=largo).status_code == 422
 
 
 def test_a_question_at_the_limit_still_goes_through(client):
@@ -430,7 +430,7 @@ def test_a_question_at_the_limit_still_goes_through(client):
     assert ASKED_AT_MOST >= 1_000, "un párrafo de un directivo no entra"
     justo = {"asked": "licencia por matrimonio " * (ASKED_AT_MOST // 24)}
     assert len(justo["asked"]) <= ASKED_AT_MOST
-    assert client.post("/consult", json=justo).status_code == 200
+    assert client.post("/ask", json=justo).status_code == 200
 
 
 # ----- el portón: nada sale sin que lo pidan (#47) ---------------------
@@ -456,11 +456,11 @@ def served(outbox=None) -> tuple[TestClient, Spied]:
 
 def test_reading_an_answer_never_sends_anything():
     """La propiedad que `#47` pide por nombre: «no va en el camino de leer
-    una respuesta». Un `/consult` que derivara convertiría cada lectura en
+    una respuesta». Un `/ask` que derivara convertiría cada lectura en
     un aviso a Dirección de Personal."""
     client, buzon = served()
     for _ in range(3):
-        client.post("/consult", json={"asked": "licencia por matrimonio"})
+        client.post("/ask", json={"asked": "licencia por matrimonio"})
     assert buzon.sent == [], "leer mandó algo"
 
 
@@ -504,7 +504,7 @@ def test_an_answer_the_system_could_give_is_refused_with_its_reason():
     client = TestClient(create_app(servicio))
 
     emitio = client.post(
-        "/consult", json={"asked": "LICENCIA POR MATRIMONIO DEL AGENTE", "escalafon": "Docente"}
+        "/ask", json={"asked": "LICENCIA POR MATRIMONIO DEL AGENTE", "escalafon": "Docente"}
     ).json()
     assert emitio["decision"] == "emitir", f"el fixture no emite: {emitio['rule']}"
 
@@ -796,7 +796,7 @@ def test_when_it_asks_it_says_what_changes_without_the_datum():
     """Sin esto la interfaz solo puede exigir un campo. §M16 midió que en
     los cuatro títulos ambiguos difieren los días y la antigüedad, así que
     hay algo concreto que decir."""
-    body = ambigua().post("/consult", json={"asked": "LICENCIA POR ADOPCION"}).json()
+    body = ambigua().post("/ask", json={"asked": "LICENCIA POR ADOPCION"}).json()
     assert body["asks_for"] == ["escalafon"]
     assert set(body["changes"]) == {"days", "seniority"}
     assert body["changes"]["days"] == {
@@ -808,7 +808,7 @@ def test_a_case_that_does_not_need_a_datum_says_nothing_changes():
     """Mandar las diferencias cuando no se pregunta nada haría que la
     interfaz ofrezca opciones sobre una respuesta ya dada."""
     body = ambigua().post(
-        "/consult", json={"asked": "LICENCIA POR ADOPCION", "escalafon": "Docente"}
+        "/ask", json={"asked": "LICENCIA POR ADOPCION", "escalafon": "Docente"}
     ).json()
     assert body["asks_for"] == []
     assert body["changes"] == {}
@@ -820,7 +820,7 @@ def test_only_the_columns_the_norm_states_are_offered_as_a_reason():
     ofrecerlas como motivo sería justificar la pregunta con basura."""
     from rag.ingestion.record import STATED_BY_THE_NORM
 
-    body = ambigua().post("/consult", json={"asked": "LICENCIA POR ADOPCION"}).json()
+    body = ambigua().post("/ask", json={"asked": "LICENCIA POR ADOPCION"}).json()
     assert set(body["changes"]) <= set(STATED_BY_THE_NORM)
 
 
@@ -882,7 +882,7 @@ def test_the_reply_carries_the_conditions_the_verifier_found_missing():
 def test_the_endpoint_sends_the_warnings_it_was_given(client):
     """Que los campos existan no es que viajen: hasta `#87` `resolve` los
     calculaba y el borde los descartaba."""
-    body = client.post("/consult", json={"asked": "licencia por matrimonio"}).json()
+    body = client.post("/ask", json={"asked": "licencia por matrimonio"}).json()
     assert "notes" in body and "missing_conditions" in body
 
 
@@ -910,7 +910,7 @@ def test_the_answer_warns_about_conditions_it_could_not_check(client):
     Se chequea sobre la respuesta y no sobre la fuente de la página: la
     salvedad la arma el borde en castellano, así que es testeable.
     """
-    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    said = client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
     assert said["says"] is not None
     assert isinstance(said["says"]["caveats"], list)
 
@@ -978,14 +978,14 @@ def test_the_answer_says_what_it_did_step_by_step(client):
     """
     from interfaces.steps import STAGES
 
-    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    said = client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
     assert tuple(s["stage"] for s in said["steps"]) == STAGES
     assert all(s["says"] for s in said["steps"]), "ninguna etapa llega muda"
 
 
 def test_the_step_of_the_policy_agrees_with_the_verdict_it_reports(client):
     """Dos lugares que cuentan la misma decisión no pueden discrepar."""
-    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    said = client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
     paso = next(s for s in said["steps"] if s["stage"] == "politica")
     assert said["rule"] in paso["detail"]
     assert said["decision"].replace("_", " ") in paso["says"]
@@ -993,7 +993,7 @@ def test_the_step_of_the_policy_agrees_with_the_verdict_it_reports(client):
 
 def test_with_the_verifier_off_the_step_says_so_instead_of_implying_a_judgment(client):
     """Un paso que no dijera nada deja al lector creyendo que el modelo opinó."""
-    said = client.post("/consult", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
+    said = client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"}).json()
     paso = next(s for s in said["steps"] if s["stage"] == "verificador")
     assert "no dio juicio" in paso["says"]
     assert paso["quoted"] is False, "si no hay palabras del modelo, no se marcan como tales"
@@ -1137,7 +1137,7 @@ def test_a_body_the_contract_rejects_comes_back_as_one_readable_line(client):
     el directivo leía `[object Object]`. El contrato sigue siendo el que
     rechaza; lo que cambia es que el borde lo dice en una línea.
     """
-    r = client.post("/consult", json={"asked": "x", "escalafon": "docente"})
+    r = client.post("/ask", json={"asked": "x", "escalafon": "docente"})
     assert r.status_code == 422
     detail = r.json()["detail"]
     assert isinstance(detail, str), detail
@@ -1151,7 +1151,7 @@ def test_a_failure_inside_the_walk_comes_back_as_json_and_not_as_plain_text():
     página terminaba diciendo «no se pudo llegar al servidor» — cuando el
     servidor contestó y lo que hay que mirar es el log.
     """
-    r = breaking().post("/consult", json={"asked": "x"})
+    r = breaking().post("/ask", json={"asked": "x"})
     assert r.status_code == 500
     assert r.headers["content-type"].startswith("application/json")
     detail = r.json()["detail"]
@@ -1168,7 +1168,7 @@ def test_the_server_still_sees_the_exception_so_the_log_keeps_the_traceback():
     """
     servicio = Service(graph=GRAPH, hybrid=Breaks(records=[passage(6, "g")]), verifier=False)
     with pytest.raises(RuntimeError, match="el índice no se pudo leer"):
-        TestClient(create_app(servicio)).post("/consult", json={"asked": "x"})
+        TestClient(create_app(servicio)).post("/ask", json={"asked": "x"})
 
 
 # --- el camino de error de la página, ejecutado ------------------------

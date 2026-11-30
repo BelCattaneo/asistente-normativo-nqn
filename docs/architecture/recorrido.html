@@ -45,7 +45,7 @@ docstring</b>, con la medición que la sostiene. Esto es el mapa; el porqué est
 
   <text class="z" x="20" y="30">LO QUE PREGUNTA</text>
   <rect x="20" y="52" width="150" height="62" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
-  <text class="t" x="34" y="76">POST /consult</text>
+  <text class="t" x="34" y="76">POST /ask</text>
   <text class="s" x="34" y="96">«se le murió el</text>
   <text class="s" x="34" y="110">marido a una maestra»</text>
   <path class="l" d="M170,83 H206" marker-end="url(#g)"/>
@@ -189,10 +189,10 @@ cases_derived.jsonl      100   encontrar una fila dado un fragmento de la fila
 cases_from_law.jsonl     108   contestar desde la ley sin inventar ficha   <span class="muted">(sin runner)</span>
 cases_holdout.jsonl       20   apartadas: se miden una vez y no deciden nada</code></pre>
 
-<h2><span class="n">§7</span>⑥ Borde y seguridad <span class="muted">— <code>src/interfaces/</code><br>5 archivos · 1.268 líneas</span></h2>
+<h2><span class="n">§7</span>⑥ Borde y seguridad <span class="muted">— <code>src/interfaces/</code><br>5 archivos · 1.276 líneas</span></h2>
 
 <div class="scroll"><table class="arch"><tbody>
-<tr><td><code>api.py</code></td><td>FastAPI. <code>POST /consult</code> toma un <code>Case</code> —y <b>rechaza</b> el campo que no conoce en vez de perderlo— y devuelve <code>Reply</code> con la ficha, las citas resueltas, los pasos y el sello</td></tr>
+<tr><td><code>api.py</code></td><td>FastAPI. <code>POST /ask</code> toma un <code>Case</code> —y <b>rechaza</b> el campo que no conoce en vez de perderlo— y devuelve <code>Reply</code> con la ficha, las citas resueltas, los pasos y el sello</td></tr>
 <tr><td><code>wording.py</code></td><td>las cuatro ranuras de lo que se dice, por desenlace de la política. La repregunta <b>nombra el dato</b> que falta</td></tr>
 <tr><td><code>steps.py</code></td><td>el recorrido que la página muestra: de dónde salió cada cosa</td></tr>
 <tr><td><code>derivation.py</code></td><td>la acción final: cuando la política se abstiene, el aviso a Dirección de Personal por webhook. Es el opcional de la consigna</td></tr>

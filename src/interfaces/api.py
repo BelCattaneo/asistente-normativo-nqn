@@ -6,7 +6,7 @@ recorrido ya existe y está medido en `graphs.flow.run`, así que acá no se
 decide nada — se traduce HTTP a `Case` y `State` a JSON.
 
 **Las entradas y las salidas se validan con los modelos del dominio y no
-con esquemas paralelos** (`#45`). El cuerpo de `POST /consultar` **es**
+con esquemas paralelos** (`#45`). El cuerpo de `POST /askar` **es**
 `kg.ficha.Case`, que ya es un modelo Pydantic con el escalafón como
 `Literal` de dos valores, así que una petición con `escalafon: "docente"`
 en minúscula la rechaza el contrato y no un `if` de este archivo. Dos
@@ -463,8 +463,16 @@ def create_app(service: Service) -> FastAPI:
                 return differs_between(service.graph, titulo)
         return {}
 
-    @app.post("/consult", response_model=Reply, summary="Resolver un caso")
-    def consult(case: Case) -> Reply:
+    #: `[!]` **Era `/consult`, y era un calco.** «Consult» en inglés es lo
+    #: que hace una persona cuando consulta a otra —*to consult someone*—
+    #: y como sustantivo de ruta no existe: era «consulta» traducida
+    #: palabra por palabra. `/ask` es un verbo que sí se usa así, y además
+    #: **coincide con el vocabulario que el código ya eligió**: el campo
+    #: del modelo se llama `asked` (`kg/ficha.py:79`). El convenio del
+    #: repo pide identificadores en inglés en todas las capas, y una ruta
+    #: es un identificador.
+    @app.post("/ask", response_model=Reply, summary="Resolver un caso")
+    def ask(case: Case) -> Reply:
         state = run(case, service.graph, service.hybrid, ask=service.verifier)
         # `state.verdict` nunca es `None` después de `run`: `politica` es el
         # último nodo del recorrido y siempre asigna (`graphs/flow.py:112`).
@@ -523,7 +531,7 @@ def create_app(service: Service) -> FastAPI:
         `#47` lo dice y el lab de la cátedra lo escribe igual: *«quien
         aprueba es el directivo, después de ver la respuesta; no va en el
         camino de leer una respuesta»*. Por eso es otro endpoint y no una
-        bandera de `/consult`: leer no puede tener un efecto, y un
+        bandera de `/ask`: leer no puede tener un efecto, y un
         `confirmar=true` que por omisión fuera `false` sería un efecto a
         un parámetro de distancia.
 

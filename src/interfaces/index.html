@@ -661,7 +661,7 @@ async function ask(caso) {
   CASE = caso;
   const esperando = turn("el", "Asistente", waiting("Buscando en la normativa"));
   try {
-    const respuesta = await fetch("/consult", {
+    const respuesta = await fetch("/ask", {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify(caso),
     });
