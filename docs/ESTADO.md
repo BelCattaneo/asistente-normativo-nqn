@@ -2831,7 +2831,7 @@ en un conjunto de uno. La pregunta abierta que el ticket se dejó anotada —«n
 más datos o desambiguar entre licencias parecidas»— se resuelve del segundo lado.
 
 Y el conjunto preguntable, medido entero: `ambiguous_titles` da **6 títulos / 5 licencias** (§M43),
-todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:428-432`,
+todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:436-440`,
 fijo en `("escalafon",)`—. O sea que el corpus sostiene **un** dato preguntable, no varios.
 
 **Por eso `OPTIONS` no se mueve al grafo.** El ticket pedía que el conjunto saliera del grafo y no
@@ -3165,7 +3165,7 @@ esos 35. ¿Qué los tapa?
 
 `[!]` **Esa clasificación tiene una etiqueta falsa y la segunda fila no es una pérdida.** Clasifica
 por «primera falla de la cadena», y la cadena no es una cadena: el producto **busca la entrada
-sobre la ventana de 30** y recién corta las citas en 5 (`answer.py:285-291`, que es `#101` ya
+sobre la ventana de 30** y recién corta las citas en 5 (`answer.py:297-303`, que es `#101` ya
 implementado). Así que «entra en 20 y no en 5» no pierde nada por sí mismo. Clasificado por
 **resultado**, sobre la corrida de hoy:
 
@@ -4440,6 +4440,85 @@ abstención, y se cuenta aparte— **no se aplicó**, porque mover una métrica 
 entrega cambia el titular del informe por una razón de definición y no de sistema. Lo que se hizo es
 escribir acá de qué está hecho el número. Aplicar el criterio es trabajo de después, y su efecto está
 medido: la celda pasaría de `10/32` a `3/32`.
+
+### M65 — Elegir la entrada con el término formal: cuatro veredictos se mueven y el saldo es cero
+
+**Pregunta**: la entrada a la clausura era **el primero** de los candidatos que alcanzara una hoja,
+y el orden es el del cross-encoder, que contesta *«¿este pasaje responde a la pregunta?»* y no
+*«¿es ésta la licencia correcta?»* — otra pregunta y otra escala, y el propio `hybrid.py:500` lo
+tiene escrito. Y la señal para elegir estaba en el recorrido sin usarse: `imagined` produce el
+término que la norma usaría y `resolve` lo gastaba sólo en armar formas de consulta.
+
+`[m]` **Dos variantes, medidas estáticamente antes de implementar.** «El primero que comparte una
+palabra con el término» cambia la entrada en **12** de los 57 casos que llegan a tener candidatos, y
+dos de esos doce son las preguntas de matrimonio: con el hijo preguntado, llevan a la hoja **del
+agente** — una licencia equivocada afirmada, que es C1. Exigir que un candidato gane **solo** la
+cambia en **7** y esas dos dejan de moverse. Se midió la segunda.
+
+```
+antes  60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6
+ahora  60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6
+
+sin efecto medible: los tres niveles empatan
+pares discordantes: gana 1 · pierde 1 — McNemar exacto p = 1,000
+```
+
+**Cuatro veredictos se mueven y se cancelan.** Gana «un portero tiene al hijo internado», que pasa a
+`ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR` —la esperada—; pierde «citaron a un docente a la junta
+médica», que hoy acierta y se va a `DONACION DE SANGRE`. Y los otros dos son laterales de la misma
+forma: uno deja de afirmar una licencia equivocada y el otro empieza.
+
+`[!]` **Los dos modos de falla están medidos y explican el empate.** La corroboración compara
+palabras exactas después de plegar tildes —este proyecto decidió **no** lematizar— así que `médico`
+del término y `médica` de la norma no se encuentran: ése es el caso de la junta médica. Y en una
+pregunta **fuera de alcance** el término es inventado —«cuánto cobra un maestro» produce «Asistente
+de Educación. Pesos.»— y puede empujar la entrada a cualquier lado.
+
+**Revertido**, porque un cambio que no mejora nada medible y agrega un mecanismo con dos modos de
+falla conocidos es riesgo sin retorno. El hallazgo que deja es que la línea tiene **dos** defectos y
+éste ataca el segundo: el primero —que saltea un nodo bien rankeado que no alcanza hoja— sigue.
+
+### M66 — El sistema preguntaba «¿docente o general?» a quien escribió «una maestra»
+
+**Pregunta**: la pantalla le preguntaba el escalafón a una consulta que decía «una maestra tuvo un
+bebé». Una maestra no puede ser del escalafón general — lo dice el Manual, y su índice temático
+existe justamente para que un agente del general no termine en la hoja docente. ¿Por qué lo pregunta?
+
+`[!]` **Porque el conocimiento estaba en el repo, del lado que mide y no del que contesta.**
+`evaluation/real_cases.py` tenía un mapa `ROLES` —maestra, maestro, docente, preceptor… contra
+portero, portera, auxiliar…— para chequear que un **caso de prueba** no mezclara escalafones. El
+producto no lo veía: `_gaps` pedía el dato cuando `case.escalafon is None`, sin mirar que la
+consulta lo nombraba. El mapa se movió a `kg/ficha.py` y la evaluación lo importa, para que haya una
+sola copia de una regla del Manual.
+
+`[v]` **Y el primer intento, el obvio, daba una respuesta peor.** Inferir el escalafón y pasárselo
+también al filtro de recuperación deja el vector **idéntico** —`O1 39 · C1 4`, cero pares
+discordantes— y hace que «una maestra tuvo un bebé» conteste `completa` con **`FRANQUICIA POR CAMBIO
+DE FUNCIONES`**: una licencia equivocada, afirmada sin salvedad, donde antes había una pregunta. El
+filtro sacó del pozo la hoja de maternidad que sin filtrar alcanzaba.
+
+**Las 60 no podían verlo**: sus cuatro preguntas de maternidad dicen «maternidad» o «embarazada»
+*y* traen el escalafón declarado, así que ni el rol ni el camino del grafo entran en juego. Lo cazó
+`test_the_three_examples_of_the_page_do_what_the_page_says`, que corre los ejemplos de la pantalla.
+Es §M61 por tercera vez: **el arnés le entrega al sistema datos que el directivo no tipea.**
+
+**Lo que quedó es la mitad angosta**: el rol decide **no volver a pedir** un dato que la consulta ya
+trae, y **no** filtra la recuperación.
+
+```
+antes  60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · precisión 86%
+ahora  60 casos · emite 29 · C1 4 · O1 40 · O2 5 de 6 · precisión 86%
+
+acepta: C1 no empeora (4 → 4) y O1 va 39 → 40 (+1)
+```
+
+Y sobre la consulta de la pantalla, que es lo que motivó todo: deja de preguntar y contesta
+**`LICENCIA POR MATERNIDAD`** con la salvedad de vigencia, con una sola columna en blanco.
+
+`[m]` **Nombrar los dos escalafones no elige**, y no es prudencia genérica: una consulta que dice
+«maestra» y «portero» pregunta por dos personas. Medido sobre las 19 preguntas del set que no
+declaran escalafón: **6 nombran un rol y ninguna nombra los dos**, así que esa rama no se ejercita
+sobre el corpus real y vive en un test.
 
 ## Las épicas ①–⑤ quedan cerradas
 

@@ -23,7 +23,7 @@ el resultado principal del proyecto** (§M50):
 
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
-| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **39/60 · 65%** [52-76%] | **86%** |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **40/60 · 67%** [54-77%] | **86%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
@@ -620,6 +620,8 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M62 | **latencia y tokens: el sistema los tenía y los tiraba** — 131 llamadas, 18.727+1.223 tokens, mediana 1,19 s; y el portón de dominio rechaza una pregunta buena por seis milésimas |
 | §M63 | **el brazo léxico no aporta un caso propio y bajarle el peso cuesta cuatro**: el denso encuentra el barrio, el léxico elige la palabra |
 | §M64 | **preguntar en vez de derivar vale un caso, no diecinueve** — y deja dos límites escritos de la regla de decisión, más una métrica que cambió de significado |
+| §M65 | **elegir la entrada con el término formal**: cuatro veredictos se mueven y se cancelan — revertido, con sus dos modos de falla medidos |
+| §M66 | **preguntaba «¿docente o general?» a quien escribió «una maestra»** — el mapa de roles estaba del lado que mide; y el arreglo obvio, que además filtra, da una licencia equivocada afirmada |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
