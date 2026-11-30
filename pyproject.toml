@@ -5,24 +5,48 @@ description = "Regulatory assistant for school management teams in Neuquen"
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.115",
-    "uvicorn>=0.32",
     "pydantic>=2.9",
     "langgraph>=1.2",
-    "langgraph-supervisor>=0.0.29",
-    "langchain-core>=1.7",
-    "langchain-ollama>=0.2",
-    "langchain-openai>=1.7",
     "rank-bm25>=0.2.2",
     "sentence-transformers>=3.3",
-    "chromadb>=0.5",
-    "networkx>=3.4",
     "pdfplumber>=0.11",
+    # `src/rag/ingestion/swimlanes.py` y `tables.py` importan `PIL`
+    # directamente para recortar los diagramas de carriles. Venía
+    # **transitiva** por pdfplumber, así que funcionaba en esta máquina y
+    # el `pyproject` no la declaraba: lo encontró el test de dependencias
+    # en su primera corrida, mirando la dirección contraria —lo que se
+    # importa y no está declarado—.
+    "pillow>=11.0",
+    # Se corre como módulo desde `scripts/reocr_*.sh` (`python -m ocrmypdf`),
+    # así que no aparece en ningún `import` y tiene que estar igual.
     "ocrmypdf>=16.0",
-    "pandas>=2.2",
     "numpy>=2.0",
-    "scikit-learn>=1.5",
     "pypdfium2>=5.15.2",
+    # Sirve la API desde `make run-api` por línea de comandos, no por import.
+    "uvicorn>=0.32",
 ]
+
+# Ocho dependencias salieron de acá, y ninguna se importaba en `src`,
+# `tests` ni `scripts`: `langgraph-supervisor`, `langchain-core`,
+# `langchain-ollama`, `langchain-openai`, `chromadb`, `networkx`, `pandas`
+# y `scikit-learn`.
+#
+# No es prolijidad: el README promete reproducir de cero, y `uv sync` se
+# bajaba un vector store, un framework de grafos y medio stack de datos
+# para nada. Y **`langchain-openai` contradecía el argumento del proyecto**
+# —el modelo es local porque el corpus toca datos de salud, y el SDK de
+# otro proveedor declarado como dependencia de runtime lo desmiente en el
+# primer archivo que alguien abre—.
+#
+# Las dos que el código documenta como decisión tomada: `networkx` («a
+# plain structure and not a networkx object on purpose», `kg/build.py`) y
+# el supervisor de langgraph («sin supervisor, y eso es una corrección al
+# plan», `graphs/flow.py`). El `pyproject` había quedado con la
+# dependencia que esas decisiones descartaron.
+#
+# `tests/unit/test_dependencias.py` lo fija: una declarada que nadie
+# importe —y que no esté en la lista de las que se corren por línea de
+# comandos— pone el test rojo.
 
 [dependency-groups]
 dev = [
