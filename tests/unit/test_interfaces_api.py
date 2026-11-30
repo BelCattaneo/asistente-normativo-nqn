@@ -57,6 +57,12 @@ class Returning:
         kept = [r for r in self.records if keep is None or keep(r)]
         return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
 
+    def warm(self) -> float:
+        """`serve()` calienta los encoders al arrancar, así que el doble
+        tiene que saber hacerlo. Cero porque no hay nada que cargar — que
+        es también lo que devuelve el real cuando no puede."""
+        return 0.0
+
 
 def passage(article, inciso=None):
     """Un registro del corpus, **con su `source`**.

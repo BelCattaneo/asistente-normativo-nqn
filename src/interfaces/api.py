@@ -588,10 +588,26 @@ def serve() -> FastAPI:
     # Sin `DERIVE_TO` no se cruza el borde: solo queda anotado. Un destino
     # por omisión sería mandar a algún lado sin que nadie lo haya puesto.
     destino = os.environ.get("DERIVE_TO")
+    hybrid = retriever()
+    # Los encoders se traen sus pesos en el **primer uso**, no al
+    # construirse: medido, la primera consulta de un proceso tardaba
+    # 13,5 s y las siguientes 1,8 s. Calentarlos acá mueve esos once
+    # segundos al arranque, donde nadie espera, en vez de dejárselos a la
+    # primera pregunta que alguien haga — que en una demo es la peor.
+    #
+    # Se imprime y no se asume: si devuelve 0 el calentamiento no pudo
+    # —sin modelos el sistema degrada solo y sirve igual— y entonces la
+    # primera consulta va a ser lenta y conviene saberlo antes y no
+    # mientras alguien mira.
+    tardo = hybrid.warm()
+    print(
+        f"  encoders calientes en {tardo:.1f} s" if tardo
+        else "  /!\\ los encoders no se pudieron calentar: la primera consulta va a ser lenta"
+    )
     return create_app(
         Service(
             graph=load(),
-            hybrid=retriever(),
+            hybrid=hybrid,
             verifier=verifier_on(),
             outbox=ToWebhook(destino) if destino else None,
         )
