@@ -113,7 +113,18 @@ def test_the_headline_counts_the_repo_it_describes():
     # por la que `check-handwritten` informa y no corta—. Lo que el lector
     # necesita saber es que la suite es **al menos** así de grande; que
     # crezca no desmiente nada, que se encoja sí.
-    assert int(hallado.group(1)) >= int(dicho.group(3).replace(".", "")), (
-        f"declara {dicho.group(3)} tests y se colectan {hallado.group(1)}: "
+    colectados, declarados = int(hallado.group(1)), int(dicho.group(3).replace(".", ""))
+    assert colectados >= declarados, (
+        f"declara {dicho.group(3)} tests y se colectan {colectados}: "
         "la suite se encogió o el titular quedó alto"
+    )
+    # `[!]` **Y un piso solo tampoco alcanza, medido con el error que lo
+    # mostró.** Un `sed` mío escribió «1.45 tests» donde iban 1.045, y
+    # esta guarda pasó: `145` es un piso que 1.056 cumple de sobra. Así
+    # que el número declarado puede quedar **atrás** del crecimiento pero
+    # no puede estar mutilado — el 10% tolera agregar unos cien tests
+    # antes de pedir que se actualice, y rechaza un orden de magnitud.
+    assert declarados >= colectados * 0.9, (
+        f"declara {dicho.group(3)} y se colectan {colectados}: "
+        "no es un titular atrasado, es un número roto"
     )
