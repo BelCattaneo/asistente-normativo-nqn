@@ -21,6 +21,10 @@ import re
 from pathlib import Path
 
 MAPA = Path("docs/architecture/mapa.html")
+#: El recorrido declara los mismos tamaños por bloque, así que entra en la
+#: misma guarda: dos páginas que dicen cuántas líneas tiene un paquete son
+#: dos lugares donde el número se puede podrir.
+RECORRIDO = Path("docs/architecture/recorrido.html")
 
 #: `<code>src/x/</code>…<br>N archivos · M líneas`, con los paquetes que
 #: el bloque suma. Un bloque puede nombrar varios y declarar el total.
@@ -36,9 +40,9 @@ def _lineas(paths: list[Path]) -> int:
 
 
 def test_every_block_declares_the_files_and_lines_it_has():
-    page = MAPA.read_text(encoding="utf-8")
+    page = MAPA.read_text(encoding="utf-8") + RECORRIDO.read_text(encoding="utf-8")
     bloques = BLOQUE.findall(page)
-    assert len(bloques) >= 5, f"se leyeron {len(bloques)} bloques: el patrón dejó de matchear"
+    assert len(bloques) >= 10, f"se leyeron {len(bloques)} bloques: el patrón dejó de matchear"
     for crudo, dichos, dichas in bloques:
         paths = [
             path

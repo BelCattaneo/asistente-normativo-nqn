@@ -1,0 +1,211 @@
+<title>Recorrido del código — bloque por bloque del diagrama</title>
+<link rel="stylesheet" href="estilo.css">
+<style>
+  /* La tabla de archivos es de dos columnas angostas y una ancha: sin
+     esto el nombre del archivo se parte en dos líneas y la columna de la
+     razón queda flaca. */
+  table.arch td:first-child{white-space:nowrap; vertical-align:top}
+  table.arch code{white-space:nowrap}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Recorrido del código</h1>
+  <p class="sub">Qué archivo hace qué, por dónde entra y sale el dato, y qué decide cada bloque ·
+    <a href="mapa.html">mapa</a> · <a href="arquitectura.html">arquitectura</a></p>
+</header>
+
+<p class="lead"><b>Para leer con el diagrama al lado.</b> <code>arquitectura.html</code> dibuja seis
+bloques; esta página dice, para cada uno, qué archivo hace qué y cuál es la decisión que ese bloque
+toma y los demás no. Pensada para que alguien que nunca vio el repo pueda seguir una consulta de
+punta a punta.</p>
+
+<p class="why">La regla de lectura: <b>cada archivo de <code>src/</code> lleva su razón escrita en el
+docstring</b>, con la medición que la sostiene. Esto es el mapa; el porqué está allá.</p>
+
+<h2><span class="n">§1</span>Una consulta, de punta a punta</h2>
+
+<div class="scroll" style="border:none">
+<svg viewBox="0 0 1000 330" role="img"
+     aria-label="Una consulta entra por la API, el recorrido la pasa por recuperación, grafo, verificador y política, y vuelve como ficha"
+     style="width:100%;height:auto;min-width:860px;display:block;margin:10px 0 4px">
+  <defs>
+    <marker id="g" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#8c8780"/>
+    </marker>
+  </defs>
+  <style>
+    .t{font:700 13px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+    .s{font:11px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; fill:#5f5f5f}
+    .m{font:10px ui-monospace,SFMono-Regular,Menlo,monospace; fill:#7a756e}
+    .z{font:600 10px -apple-system,sans-serif; fill:#9b958c; letter-spacing:1.1px}
+    .l{stroke:#8c8780; stroke-width:1.6; fill:none}
+  </style>
+
+  <text class="z" x="20" y="30">LO QUE PREGUNTA</text>
+  <rect x="20" y="52" width="150" height="62" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
+  <text class="t" x="34" y="76">POST /consult</text>
+  <text class="s" x="34" y="96">«se le murió el</text>
+  <text class="s" x="34" y="110">marido a una maestra»</text>
+  <path class="l" d="M170,83 H206" marker-end="url(#g)"/>
+
+  <text class="z" x="216" y="30">EL BORDE</text>
+  <rect x="216" y="52" width="150" height="62" rx="9" fill="#f1eef5" stroke="#6b5b8a" stroke-width="1.4"/>
+  <text class="t" x="230" y="76" fill="#6b5b8a">interfaces/api</text>
+  <text class="m" x="230" y="96">Case → Reply</text>
+  <text class="s" x="230" y="110">valida y serializa</text>
+  <path class="l" d="M291,114 V148" marker-end="url(#g)"/>
+
+  <text class="z" x="216" y="170">EL RECORRIDO</text>
+  <rect x="216" y="186" width="150" height="58" rx="9" fill="#f1eef5" stroke="#6b5b8a" stroke-width="1.4"/>
+  <text class="t" x="230" y="210" fill="#6b5b8a">graphs/flow</text>
+  <text class="s" x="230" y="229">tres pasos, sin supervisor</text>
+
+  <path class="l" d="M366,215 H410" marker-end="url(#g)"/>
+
+  <rect x="410" y="150" width="166" height="62" rx="9" fill="#e8f3f4" stroke="#00697a" stroke-width="1.4"/>
+  <text class="t" x="424" y="174" fill="#00697a">answer.py</text>
+  <text class="s" x="424" y="193">busca, entra al grafo</text>
+  <text class="s" x="424" y="206">y llena la ficha</text>
+
+  <rect x="410" y="224" width="166" height="56" rx="9" fill="#fdf3e7" stroke="#a8622a" stroke-width="1.4"/>
+  <text class="t" x="424" y="247" fill="#a8622a">agents/verifier</text>
+  <text class="s" x="424" y="266">¿contesta lo preguntado?</text>
+
+  <path class="l" d="M493,212 V224"/>
+  <path class="l" d="M576,181 H616" marker-end="url(#g)"/>
+  <path class="l" d="M576,252 H600 V181" marker-end="url(#g)"/>
+
+  <rect x="616" y="150" width="160" height="62" rx="9" fill="#f4eef0" stroke="#9c3f52" stroke-width="1.4"/>
+  <text class="t" x="630" y="174" fill="#9c3f52">policies/gate</text>
+  <text class="s" x="630" y="193">11 reglas en orden:</text>
+  <text class="s" x="630" y="206">emite, pregunta o deriva</text>
+  <path class="l" d="M776,181 H816" marker-end="url(#g)"/>
+
+  <text class="z" x="816" y="30">LO QUE RECIBE</text>
+  <rect x="816" y="150" width="164" height="62" rx="9" fill="#f4f2ee" stroke="#b8b2a8" stroke-width="1.3"/>
+  <text class="t" x="830" y="174">la ficha, o la</text>
+  <text class="t" x="830" y="190">pregunta que falta</text>
+  <text class="s" x="830" y="206">con la cita de cada campo</text>
+
+  <text class="z" x="410" y="310">LO QUE CONSULTAN</text>
+  <text class="m" x="560" y="310">rag/retrievers · kg/query · kg/ficha · tools/</text>
+</svg>
+</div>
+
+<h2><span class="n">§2</span>① Ingesta <span class="muted">— <code>src/rag/ingestion/</code><br>13 archivos · 5.092 líneas</span></h2>
+
+<p><b>Lo que hace</b>: de PDF escaneado de 1995 a <b>registros citables</b>. Es el bloque más grande
+del repo y el que decide la calidad de todo lo demás.</p>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>cli.py</code></td><td>la cadena entera por subcomandos: <code>harvest</code>, <code>build</code>, <code>graph</code>, <code>verify</code>. Cada etapa deja su archivo en <code>data/processed/</code> y se corre sola</td></tr>
+<tr><td><code>sources.py</code></td><td>la <b>ficha de procedencia</b> de cada documento: url, fecha de cosecha, volumen, el número que cada página imprime, y <code>enacted_by</code> —la norma que lo pone en vigencia, que es cómo el corpus supo que tenía el Decreto 1853/58 (§M58)</td></tr>
+<tr><td><code>record.py</code></td><td>los modelos del dominio: <code>Source</code>, <code>Licence</code> (las 12 columnas del Manual), <code>Provision</code>. Acá viven <code>LICENCE_FIELDS</code> y el vocabulario cerrado <code>SITUACIONES</code></td></tr>
+<tr><td><code>columns.py</code> · <code>tables.py</code></td><td>el OCR de dos columnas y de cuadros: encontrar el canalón y la grilla. Lo que convirtió 19,8 s por página en 8 s</td></tr>
+<tr><td><code>regimen.py</code> · <code>estatuto.py</code> · <code>epcapp.py</code></td><td>un parser por norma, porque cada una tiene su estructura: anexos e incisos, artículos, capítulos</td></tr>
+<tr><td><code>index_tematico.py</code></td><td>el índice del Manual, que es lo que cruza tema ↔ hoja</td></tr>
+<tr><td><code>swimlanes.py</code></td><td>los diagramas de carriles de los circuitos</td></tr>
+<tr><td><code>verify.py</code></td><td>los invariantes del corpus: lo que no se pudo ubicar <b>se reporta</b>, no se descarta</td></tr>
+</tbody></table></div>
+
+<p><b>Entra</b>: <code>data/raw/</code>. <b>Sale</b>: <code>data/processed/*.json</code> — 1.667
+pasajes recuperables y 255 registros estructurados.</p>
+
+<h2><span class="n">§3</span>② Grafo <span class="muted">— <code>src/kg/</code><br>6 archivos · 2.181 líneas</span></h2>
+
+<p><b>Lo que hace</b>: une los registros en <b>602 nodos y 438 aristas</b>, y contesta «dado este
+artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</p>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>vocabulary.py</code></td><td>los tipos de nodo y de arista, <b>cerrados</b>. Una arista que no esté acá no se construye</td></tr>
+<tr><td><code>build.py</code></td><td>el constructor y sus <b>guardas de conservación</b>: si los nodos no cuadran con los registros, lo dice. Acá se decide <code>held</code> —si el corpus tiene la norma, leyendo <b>todas</b> las capas— y la situación de revista normalizada</td></tr>
+<tr><td><code>norms.py</code></td><td>leer «Decreto 1.429/73» de una celda de OCR y resolver <b>precedencia</b>: jerarquía, después fecha</td></tr>
+<tr><td><code>query.py</code></td><td><code>closure()</code>: la clausura BFS desde un nodo de entrada</td></tr>
+<tr><td><code>ficha.py</code></td><td><code>Case</code> (lo que se pregunta) y <code>Ficha</code> (lo que se contesta). <b>El contrato</b>: una ficha se niega a construirse si un campo no tiene soporte, y donde las hojas discrepan la columna queda sin contestar</td></tr>
+<tr><td><code>draw.py</code></td><td>el grafo dibujado, para mirarlo</td></tr>
+</tbody></table></div>
+
+<p class="why"><b>La decisión que este bloque toma y nadie más</b>: qué norma <b>rige</b> una hoja, y
+si el corpus la tiene. De ahí sale la salvedad de vigencia que el directivo lee — hoy en 13 de las
+27 respuestas que el sistema emite.</p>
+
+<h2><span class="n">§4</span>③ Recuperación <span class="muted">— <code>src/rag/retrievers/</code><br>2 archivos · 865 líneas</span></h2>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>hybrid.py</code></td><td>los dos brazos —BM25 y denso <code>e5-base</code>—, la fusión <b>RRF k=60</b>, el tejido por capas, el reordenador <i>cross-encoder</i> y la ventana de 30 que se corta en 5. Y <b>multi-query</b>: cada forma de preguntar aporta su ranking y se funden todos</td></tr>
+<tr><td><code>imagined.py</code></td><td>el lado de la <b>consulta</b>: reescribir la pregunta al vocabulario del decreto. Dos interruptores, <code>MULTIQUERY</code> prendido y <code>IMAGINED</code> apagado, cada uno con su medición al lado</td></tr>
+</tbody></table></div>
+
+<p><b>Entra</b>: una pregunta. <b>Sale</b>: pasajes ordenados, cada uno con su cita.</p>
+
+<h2><span class="n">§5</span>④ Resolución del caso <span class="muted">— <code>answer.py</code> · <code>src/tools/</code> · <code>src/agents/</code> · <code>src/policies/</code> · <code>src/graphs/</code></span></h2>
+
+<p>Es el bloque con más piezas y el que decide <b>qué recibe la persona</b>.</p>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>answer.py</code></td><td>el orquestador: busca, entra al grafo, arma la ficha y junta la <b>evidencia</b> que la política mira. Acá se calculan las brechas de datos (<code>_gaps</code>): escalafón y situación de revista</td></tr>
+<tr><td><code>tools/licences.py</code><br><code>tools/deadlines.py</code></td><td>tres tools <b>deterministas</b> con property-based tests: qué licencia aplica, qué formulario, qué plazo</td></tr>
+<tr><td><code>agents/verifier.py</code></td><td>el segundo agente: <code>gemma2:9b</code> por ollama, temperatura 0 y <b>semilla fija</b>. Contesta <b>dos</b> preguntas distintas: «¿esta ficha contesta lo preguntado?» (<code>judges</code>) y «¿cuál de estas hermanas es?» (<code>chooses</code>). Y <code>smuggles</code> rechaza una entrada que trae los marcadores del protocolo</td></tr>
+<tr><td><code>agents/draft.py</code></td><td>la redacción, <b>sin modelo</b>: determinista por construcción, así que la respuesta no puede alucinar porque no genera</td></tr>
+<tr><td><code>policies/gate.py</code></td><td><b>11 reglas declarativas en orden</b>, primera que matchea gana, por omisión derivar. Cada regla trae su motivo como plantilla y su salvedad</td></tr>
+<tr><td><code>graphs/flow.py</code></td><td>el recorrido <code>Normativo → Verificador → Política</code>, sin supervisor y con halting acotado. Acá vive <code>disambiguate</code></td></tr>
+</tbody></table></div>
+
+<p class="why"><b>La decisión de este bloque</b>: emitir, preguntar un dato, o abstenerse y derivar.
+Y es la única parte del sistema que puede decir «no sé».</p>
+
+<h2><span class="n">§6</span>⑤ Evaluación <span class="muted">— <code>src/evaluation/</code><br>8 archivos · 2.321 líneas</span></h2>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>metrics.py</code></td><td>las cuatro métricas IR <b>copiadas</b> de <code>raglib</code> de la cátedra, más <code>hit_rate_at_k</code>, el intervalo de Wilson y el test apareado de <b>McNemar</b></td></tr>
+<tr><td><code>rubric.py</code></td><td>las cuatro de la lámina 44: Context Recall, Citación correcta, Abstención correcta, Formato/contrato</td></tr>
+<tr><td><code>scoring.py</code></td><td>qué gana una respuesta: los veredictos de ficha, de conversación y de los casos sin hoja, más <code>conflicts</code> —en qué columnas las hojas citadas se contradicen</td></tr>
+<tr><td><code>objectives.py</code></td><td><b>la regla de decisión</b>: una restricción dura —respuestas emitidas y mal— y dos niveles en orden. Acepta o rechaza un cambio sin que nadie elija el criterio después de ver el número</td></tr>
+<tr><td><code>cases.py</code></td><td>el armador del set derivado de 100 y de los 108 casos sin hoja</td></tr>
+<tr><td><code>real_cases.py</code></td><td>el contrato de los sets escritos a mano, con sus guardas: un caso que se contradice <b>no carga</b></td></tr>
+<tr><td><code>sample.py</code> · <code>ranking.py</code></td><td>las muestras y los objetivos de recuperación</td></tr>
+</tbody></table></div>
+
+<p><b>Los cuatro sets, y qué mide cada uno:</b></p>
+
+<pre><code>cases_handwritten.jsonl   60   contestarle a un directivo     <span class="muted">← el titular del producto</span>
+cases_derived.jsonl      100   encontrar una fila dado un fragmento de la fila
+cases_from_law.jsonl     108   contestar desde la ley sin inventar ficha   <span class="muted">(sin runner)</span>
+cases_holdout.jsonl       20   apartadas: se miden una vez y no deciden nada</code></pre>
+
+<h2><span class="n">§7</span>⑥ Borde y seguridad <span class="muted">— <code>src/interfaces/</code><br>5 archivos · 1.268 líneas</span></h2>
+
+<div class="scroll"><table class="arch"><tbody>
+<tr><td><code>api.py</code></td><td>FastAPI. <code>POST /consult</code> toma un <code>Case</code> —y <b>rechaza</b> el campo que no conoce en vez de perderlo— y devuelve <code>Reply</code> con la ficha, las citas resueltas, los pasos y el sello</td></tr>
+<tr><td><code>wording.py</code></td><td>las cuatro ranuras de lo que se dice, por desenlace de la política. La repregunta <b>nombra el dato</b> que falta</td></tr>
+<tr><td><code>steps.py</code></td><td>el recorrido que la página muestra: de dónde salió cada cosa</td></tr>
+<tr><td><code>derivation.py</code></td><td>la acción final: cuando la política se abstiene, el aviso a Dirección de Personal por webhook. Es el opcional de la consigna</td></tr>
+<tr><td><code>index.html</code></td><td>el chat. Un solo archivo, sin framework, con el guardia de escapado auditado por un test que recorre todo lo que entra a <code>innerHTML</code></td></tr>
+</tbody></table></div>
+
+<h2><span class="n">§8</span>Los tres paquetes declarados y vacíos</h2>
+
+<p><code>src/security/</code>, <code>src/audit/</code> y <code>src/mcp/</code> están en el diagrama y
+<b>no tienen código</b>. No es un olvido y conviene decir dónde está cada cosa:</p>
+
+<ul>
+<li><b>seguridad</b> → el guardia de inyección es <code>agents/verifier.smuggles</code> y el de
+  escapado vive en <code>index.html</code> con su auditoría; §M34 y §M36 los miden.</li>
+<li><b>auditoría</b> → <code>interfaces/derivation.py</code> escribe el registro de lo que cruza el
+  borde. Lo que <b>no</b> hay es registro de cada consulta (<code>#105</code>, declarado).</li>
+<li><b>mcp</b> → §M30 lo midió y lo descartó: cero superficie de archivo que defender.</li>
+</ul>
+
+<p class="why"><b>Cómo seguir una consulta de verdad</b>: <code>make run-api</code>, preguntar «se le
+murió el marido a una maestra, cuántos días tiene», y abrir el bloque «De dónde sale» de la
+respuesta. Ahí están el pasaje de entrada, la clausura recorrida, la hoja citada con su página y la
+regla de la política que decidió — que es este recorrido, pero con los datos puestos.</p>
+
+<footer>
+<p>Las mediciones y el por qué de cada decisión, en <code>docs/ESTADO.md</code>. El mapa de archivos,
+en <a href="mapa.html">mapa.html</a>. Los tickets triados, en <code>docs/plan/TRIAGE.md</code>.</p>
+</footer>
+
+</div>

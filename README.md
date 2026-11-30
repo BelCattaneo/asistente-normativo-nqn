@@ -71,9 +71,9 @@ y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres est�
 
 - `docs/architecture/mapa.html` — **el mapa: qué hace cada archivo, en qué orden corren y qué
   escribe cada uno.** Por acá conviene empezar si hace rato que no se mira el proyecto.
-- `docs/WALKTHROUGH.md` — **el recorrido del código bloque por bloque del diagrama**: qué archivo
-  hace qué, por dónde entra y sale el dato, y cuál es la decisión que cada bloque toma y los
-  demás no. Para leer con el mapa al lado.
+- `docs/architecture/recorrido.html` — **el recorrido del código bloque por bloque del diagrama**:
+  qué archivo hace qué, por dónde entra y sale el dato, y cuál es la decisión que cada bloque toma
+  y los demás no. Para leer con el mapa al lado.
 - `docs/ESTADO.md` — estado del proyecto: corpus, mediciones, decisiones vigentes y riesgos abiertos.
 - `docs/plan/TRIAGE.md` — los tickets abiertos triados contra lo que el repo mide hoy: los que ya
   están resueltos con su evidencia, los que avanzaron, los cuatro que valen antes de la entrega,
