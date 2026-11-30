@@ -629,6 +629,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M65 | **elegir la entrada con el término formal**: cuatro veredictos se mueven y se cancelan — revertido, con sus dos modos de falla medidos |
 | §M66 | **preguntaba «¿docente o general?» a quien escribió «una maestra»** — el mapa de roles estaba del lado que mide; y el arreglo obvio, que además filtra, da una licencia equivocada afirmada |
 | §M67 | **una revisión externa, tres defectos reales**: la caché guardaba las consultas en git, un JSON truncado tiraba toda consulta, y la copia de LangGraph no terminaba ni recorría lo mismo |
+| §M68 | **la regla de decisión rechazaba los dos puntos de operación del propio proyecto** — la tasa de canje estaba medida cuatro veces y una sola desigualdad las reproduce |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es

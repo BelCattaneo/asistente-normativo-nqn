@@ -4580,6 +4580,66 @@ servía: con un corpus de juguete el top sale igual duplicando o no, así que el
 Lo que es exacto es **cuántas veces se consulta cada forma**, y la aritmética de `fuse` por
 separado. Cuando una propiedad no se puede ver en la salida, se afirma donde sí es visible.
 
+### M68 — La regla de decisión rechazaba el punto de operación del proyecto
+
+**Pregunta**: la revisión corrió `decides()` sobre los dos vectores que el propio repo publica como
+sus decisiones. ¿Qué dice la regla de lo que el proyecto ya eligió?
+
+**Las rechaza las dos.**
+
+```
+Verificador apagado → prendido     C1 8 → 4 · O1 29 → 28     RECHAZA
+reordenador opina  → decide        C1 15 → 8 · O1 57 → 52    RECHAZA
+```
+
+Y las dos están **prendidas** —`api.py:303` y `hybrid.py:122`—, la primera descrita en su propio
+archivo como «el mejor canje medido del proyecto». El motivo que imprimía se contradecía solo:
+*«C1 no empeora (8 → 4)… RECHAZA»*.
+
+`[!]` **La causa es que la regla leía C1 como restricción y O1 como único decisor**, así que
+cualquier caída de O1 descalificaba por grande que fuera la mejora de C1. Un tercer caso cerraba el
+cuadro: un cambio cuyo único efecto era bajar C1 de 8 a 7 salía «sin efecto medible», que es lo
+contrario de lo que es.
+
+`[v]` **Y la tasa de canje no hubo que inventarla: está medida cuatro veces.**
+
+```
+Verificador prendido      −4 equivocadas, −1 correcta    aceptado
+reordenador decidiendo    −7 equivocadas, −5 correctas   aceptado
+§M37, seis por seis       +6 equivocadas, +6 correctas   rechazado
+CONSIDERED top=10         +14 equivocadas, +6 correctas  rechazado
+```
+
+**Una sola desigualdad las reproduce las cuatro**: una respuesta equivocada pesa más que una
+correcta, así que un canje se acepta sólo si evita **estrictamente más** equivocadas que las
+correctas que cuesta. Estricta y no `>=`, porque el 6 por 6 de §M37 era exactamente el empate y se
+rechazó — con `>=` el reordenador estaría opinando.
+
+**Por qué así y no subiendo C1 a decisor por encima de O1**, que era la otra salida posible: eso
+aceptaría bajar C1 en uno al precio de veinte correctas, el mismo defecto espejado. Lo que el
+proyecto reveló no es que C1 mande, sino que **pesa más** — y eso lo dice una desigualdad, no un
+orden.
+
+`[m]` **El criterio correcto estaba en el mismo archivo y no decidía.** `dominates` ya contaba
+`after.wrong < before.wrong` como dominación estricta, y su único uso era imprimir una nota al pie
+en `scripts/decide.py`. La preferencia estaba además escrita en prosa en `hybrid.py:97-112` —«los 8
+errores no tienen red; los 15 "no sé" sí»— que es exactamente un canje C1↔O1 que la regla no podía
+admitir.
+
+**Para el informe esto pesa más que cualquier bug**: §M64 ya declaró un límite de la regla —no mira
+si una verificación sigue pudiendo fallar, ni si una métrica cambió de significado—. Éste es más
+profundo: **la regla no podía aceptar la clase de cambio que el proyecto eligió dos veces.** El
+vector de las 60 no se mueve: la regla decide sobre cambios, no los produce.
+
+`[!]` **Y en la misma revisión, `maestranza` caía en el escalafón docente.** `escalafon_of`
+comparaba por subcadena y su docstring afirmaba —escrito por mí, sin medirlo— que «ninguno de estos
+diez es prefijo de otra cosa que aparezca en una consulta de licencias». `maestra` es prefijo de
+`maestranza`, que es personal de servicios de una escuela y por lo tanto del escalafón **contrario**;
+`profesorado` caía en `profesor`. Arreglado con límite de palabra y plural opcional, y `maestranza`
+declarada como rol General. **Las 60 no lo veían**: cero preguntas del set cambian su rol inferido,
+porque ninguna dice «maestranza» ni «profesorado». Cuarta vez en el día que el arnés no puede ver un
+defecto del producto.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
