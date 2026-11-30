@@ -23,10 +23,16 @@ el resultado principal del proyecto** (§M50):
 
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
-| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **36/60 · 60%** [47-71%] | **85%** |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **38/60 · 63%** [51-74%] | **86%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
-`[!]` **Y el último cambio movió los dos números en direcciones opuestas**, que es la confirmación
+`[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
+**construye** a partir de las aristas `grounded_in` (`src/evaluation/cases.py:115`), y §M60 movió
+nueve de las 48, así que regenerarlo cambiaría las **preguntas** y no sólo las respuestas: el 40/100
+de después no sería comparable con el de antes. Es la misma razón por la que `decides` rompe cuando
+las dos corridas no cubren las mismas preguntas. Queda como control fechado.
+
+`[!]` **Y el cambio de §M56 movió los dos números en direcciones opuestas**, que es la confirmación
 más limpia de §M50: multi-query sube el set real de 31 a **36** y le baja las respuestas emitidas y
 mal de 7 a **4**, y al mismo tiempo baja el derivado de 43 a 40 y su precisión de 86% a **82%**. La
 misma técnica, medida con los dos instrumentos, da signo contrario — porque el set derivado premia
@@ -42,12 +48,12 @@ porque 60 casos no sostienen más precisión que ésta:
 
 | | | |
 |---|---|---|
-| Context Recall | **100%** [98-100] | 202/202 columnas, de los casos con hoja patrón que aciertan |
-| Citación correcta | **78%** [65-87] | 39/50 valores con número hallados en lo que el campo cita |
-| Abstención correcta | **22%** [11-39] | 7/32 abstenciones caen en una pregunta fuera de alcance |
+| Context Recall | **100%** [98-100] | 225/225 columnas, de los casos con hoja patrón que aciertan |
+| Citación correcta | **68%** [56-78] | 43/63 valores con número hallados en lo que el campo cita |
+| Abstención correcta | **31%** [18-49] | 10/32 abstenciones caen en una pregunta fuera de alcance |
 | Formato/contrato | **100%** [94-100] | 59/59 fichas que el contrato dejó pasar |
 
-**Y de las 27 respuestas que emite, 14 son completas y 13 llevan la salvedad de vigencia**: el
+**Y de las 28 respuestas que emite, 15 son completas y 13 llevan la salvedad de vigencia**: el
 Manual funda esas hojas en una norma que el corpus no tiene (48 de 86, §M9). Contesta y lo avisa,
 que es la diferencia entre una respuesta y una afirmación sin fuente.
 
@@ -608,6 +614,8 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M57 | veinte preguntas **apartadas**, medidas una vez: 0 de 14, y la causa son las hojas sin provisión y no el sobreajuste |
 | §M58 | **el decreto que el corpus tenía sin saberlo** —1853/58 es el EPCAPP— y por qué la salvedad no se movió: la precedencia elige una ley de procedimiento |
 | §M59 | **el modelo en el recorrido vale 14 a 0** —`p < 0,001`, el único efecto significativo del proyecto— y mi predicción estaba al revés |
+| §M60 | **los días estaban bien y la cita mandaba a otro artículo**: el Manual trae dos columnas y se leía la que reglamenta, no la que concede — 21 → 24 de 34, O1 36 → 38 |
+| §M61 | **mi propio arreglo colgó una hoja de un texto de maternidad** —existir en el grafo no es ser correcto— y las 60 no lo vieron porque todas sus preguntas nombran la licencia |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
