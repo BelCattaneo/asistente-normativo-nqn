@@ -609,6 +609,7 @@ class Hybrid:
         top: int = 10,
         window: int = WINDOW,
         keep: Callable[[dict], bool] | None = None,
+        also: tuple[str, ...] = (),
     ) -> list[Retrieved]:
         """Both arms, fused, woven, reordered, and cut to `top`.
 
@@ -637,8 +638,24 @@ class Hybrid:
             # stores `'Docente'` matches nothing, and a silent empty
             # result reads exactly like a question with no answer.
             raise ValueError("the `keep` predicate allows no record in the corpus")
-        lexical = self.lexically(question, PER_ARM, allowed)
-        dense = self.densely(question, PER_ARM, allowed)
+        # **Multi-query**: cada forma de preguntar aporta su propio
+        # ranking por brazo y se funden todos. `also` son las otras
+        # formas; vacío deja exactamente el comportamiento de antes —dos
+        # rankings— y por eso el default no cambia ninguna medición.
+        #
+        # Es la cuarta de la lámina 28 y resuelve el dilema de §M50 en vez
+        # de elegir un lado: la pregunta literal sirve cuando la entrada
+        # es texto del documento, el término reescrito sirve cuando es una
+        # situación de verdad, y fundiendo las dos no hay que decidir cuál.
+        # Medido sobre los 37 casos que el brazo denso perdía: trae 29
+        # contra 22 y mete 12 en el top 20 contra 7.
+        #
+        # El reordenador sigue puntuando contra **la pregunta** y no
+        # contra las reescrituras: lo que juzga es si el pasaje contesta
+        # lo que se preguntó, y el término es un medio para encontrarlo.
+        asks = (question, *also)
+        lexical = fuse(*[self.lexically(ask, PER_ARM, allowed) for ask in asks])
+        dense = fuse(*[self.densely(ask, PER_ARM, allowed) for ask in asks])
 
         arms = {"bm25": set(lexical), "denso": set(dense)}
         order = weave(fuse(lexical, dense), self.records)[:window]

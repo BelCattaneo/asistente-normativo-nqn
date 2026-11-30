@@ -728,3 +728,57 @@ def test_dropping_the_second_copy_cannot_lose_a_graph_entry():
     assert not [r for r in fuera if r.get("article")], (
         "alguno de los que se sacan tiene artículo, así que podría ser entrada"
     )
+
+
+# ----- multi-query: varias formas de preguntar, un solo ranking ---------
+
+
+def _solo_lexico(retriever, monkeypatch):
+    """El brazo denso en cero, para que el test mida la fusión y no el
+    modelo. `densely` pide `sentence-transformers` y 1.667 vectores; lo
+    que esta prueba cuida es que **cada forma de preguntar aporte su
+    propio ranking**, y eso se ve con BM25 solo."""
+    monkeypatch.setattr(type(retriever), "densely", lambda *a, **k: [])
+    return retriever
+
+
+def test_another_phrasing_brings_its_own_candidates(monkeypatch):
+    """**Lo que compra multi-query**: la pregunta literal y el término
+    reescrito encuentran pasajes distintos, y fundir los dos rankings no
+    obliga a elegir cuál registro premiar (§M50).
+    """
+    # Cinco pasajes y no dos: con `N = 2` el IDF de un término que está
+    # en una sola mitad es **cero** y `lexically` descarta el cero, así
+    # que la primera versión de este test medía un BM25 mudo. Lo dice la
+    # nota de arriba sobre el puntaje cero, y me lo encontró el rojo.
+    retriever = _solo_lexico(
+        indexed(
+            "me caso el mes que viene",
+            "licencia por matrimonio del agente",
+            "antiguedad del agente",
+            "licencia por maternidad",
+            "justificacion por fallecimiento",
+        ),
+        monkeypatch,
+    )
+    sola = [found.record["text"] for found in retriever.search("me caso", top=1, window=1)]
+    assert sola == ["me caso el mes que viene"], "sin la otra forma, entra la literal"
+
+    fundidas = [
+        found.record["text"]
+        for found in retriever.search(
+            "me caso", top=3, window=3, also=("licencia matrimonio",)
+        )
+    ]
+    assert "me caso el mes que viene" in fundidas, "la literal no se pierde"
+    assert "licencia por matrimonio del agente" in fundidas, "y entra lo que trajo la otra"
+
+
+def test_with_no_other_phrasing_nothing_changes(monkeypatch):
+    """El default **no mueve ninguna medición**: sin `also`, los dos
+    rankings de siempre. Es la condición para que §M11 a §M49 sigan
+    describiendo lo que corre."""
+    retriever = _solo_lexico(indexed("licencia licencia", "licencia", "otra cosa"), monkeypatch)
+    antes = [f.record["text"] for f in retriever.search("licencia", top=2, window=2)]
+    igual = [f.record["text"] for f in retriever.search("licencia", top=2, window=2, also=())]
+    assert antes == igual == ["licencia licencia", "licencia"]

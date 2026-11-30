@@ -41,7 +41,7 @@ from kg.ficha import Case, Ficha, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
-from rag.retrievers.imagined import imagined, imagining_on
+from rag.retrievers.imagined import imagined, imagining_on, multiquery_on
 
 #: How many passages the closure is tried from. **Measured**, in §M19, and
 #: it was 10 for no reason — the first version of this line said «the same
@@ -283,9 +283,17 @@ def resolve(
     # **Lo que se cita no cambia**: `passages` sigue cortado en `top`, así
     # que el punto de operación de §M19 y los titulares de §M31 y §M37
     # siguen describiendo lo que el sistema entrega.
-    termino = imagined(case.asked) if imagining_on() else ""
-    buscado = f"{case.asked} {termino}".strip() if termino else case.asked
-    hallados = tuple(hybrid.search(buscado, top=window, keep=keep))
+    # Dos etapas de consulta y **una sola generación** para las dos: el
+    # término reescrito se pide una vez y cada interruptor lo usa a su
+    # manera. `IMAGINED` concatena —una consulta— y `MULTIQUERY` funde
+    # tres rankings. Prender las dos concatena y además funde, que es una
+    # tercera configuración y no la suma de dos: queda posible y medible,
+    # no recomendada a ciegas.
+    varias = multiquery_on()
+    termino = imagined(case.asked) if imagining_on() or varias else ""
+    buscado = f"{case.asked} {termino}".strip() if termino and imagining_on() else case.asked
+    otras = (f"{case.asked} {termino}".strip(), termino) if varias and termino else ()
+    hallados = tuple(hybrid.search(buscado, top=window, keep=keep, also=otras))
     considered: list[str] = []
     for found in hallados:
         name = node_of(found.record)

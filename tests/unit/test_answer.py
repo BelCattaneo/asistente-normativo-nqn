@@ -39,7 +39,7 @@ class Returning:
     def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
         return self.close
 
-    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+    def search(self, question, top=10, keep=None, also=()):  # noqa: ANN001, ANN201, ARG002
         self.keep_seen = keep
         kept = [r for r in self.records if keep is None or keep(r)]
         return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]

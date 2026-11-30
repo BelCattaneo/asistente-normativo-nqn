@@ -53,7 +53,7 @@ class Returning:
     def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
         return 0.9
 
-    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+    def search(self, question, top=10, keep=None, also=()):  # noqa: ANN001, ANN201, ARG002
         kept = [r for r in self.records if keep is None or keep(r)]
         return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
 
@@ -1121,7 +1121,7 @@ def test_the_page_tells_content_from_scanner_leftovers_per_column(value, column,
 class Breaks(Returning):
     """Un recuperador que falla, que es lo que pasa cuando el modelo no está."""
 
-    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+    def search(self, question, top=10, keep=None, also=()):  # noqa: ANN001, ANN201, ARG002
         raise RuntimeError("el índice no se pudo leer")
 
 

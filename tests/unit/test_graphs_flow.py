@@ -44,7 +44,7 @@ class Returning:
     def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
         return 0.9
 
-    def search(self, question, top=10, keep=None):  # noqa: ANN001, ANN201, ARG002
+    def search(self, question, top=10, keep=None, also=()):  # noqa: ANN001, ANN201, ARG002
         if self.tops is not None:
             self.tops.append(top)
         kept = [r for r in self.records if keep is None or keep(r)]

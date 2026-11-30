@@ -73,6 +73,22 @@ TERSE = "\n".join([
 CACHE = Path("data/interim/hyde")
 
 
+def multiquery_on() -> bool:
+    """Si la consulta se busca **en varias formas a la vez**, del entorno.
+
+    `IMAGINED=1` concatena el término reescrito a la pregunta y busca con
+    **una** consulta; `MULTIQUERY=1` busca con **tres** —la pregunta, la
+    pregunta más el término, y el término solo— y funde los rankings.
+    No son la misma cosa y la diferencia es la que §M50 dejó medida: la
+    concatenación hace elegir un registro, la fusión no.
+
+    Apagado por omisión, como el otro: lo que decide es la corrida de las
+    60 contra la regla de §M52, y hasta que esté el número el default es
+    lo que ya está medido.
+    """
+    return os.environ.get("MULTIQUERY") == "1"
+
+
 def imagining_on() -> bool:
     """Si la consulta se reescribe antes de buscar, leído del entorno.
 
