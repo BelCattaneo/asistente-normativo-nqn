@@ -3826,6 +3826,73 @@ donde el Verificador rechaza, y de esas 7 son correctas (las fuera de alcance). 
 remedido con multi-query puesto**, y es la única medición grande que queda pendiente: una corrida
 con `VERIFIER=0`.
 
+### M57 — Veinte preguntas apartadas, medidas una vez: 0 de 14, y no es sobreajuste
+
+**Pregunta**: las tres decisiones de esta semana se aceptaron midiendo **el mismo set de 60**. Por
+la convención que cualquier paper sigue, eso hace que su 60% sea una estimación **optimista**.
+¿Cuánto?
+
+**Veinte preguntas nuevas, escritas para medirse una sola vez.** La parte que no podía ser mía es
+**cuáles licencias**: se muestrearon al azar con semilla fija entre las **56 hojas que el set de 60
+no usa**, y recién después escribí la pregunta de cada una, sin correr nada. Más 3 que tienen que
+preguntar y 3 fuera de alcance.
+
+```
+20 casos · 14 responde · 3 pregunta · 3 abstiene
+solapamiento con el título: mediana 0,00 · máximo 0,33   (las 60: mediana 0,07)
+```
+
+`[m]` **El resultado, de una sola corrida** (`make check-holdout`):
+
+```
+                     held-out (20)      el set que decide (60)
+pasan                 5/20  25% [11-47]   36/60  60% [47-71]
+   de los `responde`  0/14                 …
+   de los `pregunta`  2/3
+   de los `abstiene`  3/3
+emite                 1 de 20             27 de 60
+C1                    1                   4
+```
+
+**Cero de catorce.** Y los intervalos casi no se superponen, así que la diferencia es real.
+
+`[!]` **Pero no mide sobreajuste, y eso es un defecto de mi diseño que la propia medición
+destapó.** Al muestrear entre las hojas que el set de 60 **no** usa, el held-out cayó sobre otra
+población — la cola del Manual. Medido, hoja por hoja:
+
+```
+                          n    con provisión que las funda   con su norma en el corpus   título compartido
+las hojas de las 60      34           33  (97%)                     18  (53%)                  5  (15%)
+las del held-out         14            5  (36%)                      5  (36%)                  8  (57%)
+```
+
+`[v]` **Y la causa del 0 de 14 se ve con eso al lado**: las 14 preguntas **llegaron todas a alguna
+hoja**, pero sólo 2 a la suya. Partido por si la hoja esperada tiene provisión que la funde —que es
+la arista por la que se entra al grafo—:
+
+```
+hoja patrón CON provisión    5 casos   citaron su hoja: 2
+hoja patrón SIN provisión    9 casos   citaron su hoja: 0
+```
+
+**Ninguna de las nueve hojas sin provisión fue alcanzada.** §M9 contaba 38 de 86 hojas sin
+`grounded_in` como una estadística del corpus; esto es su consecuencia medida de punta a punta:
+**esas hojas son prácticamente incontestables**, y el sistema lo maneja de la forma segura — emite
+1 de 20 y el Verificador rechaza 14, así que C1 queda en 1. No miente: no sirve.
+
+`[i]` **Lo que esto deja, en los dos frentes.**
+
+* **Para medir sobreajuste de verdad** hace falta un held-out de la **misma** población: preguntas
+  nuevas sobre las hojas que las 60 ya usan. El que hay no lo contesta, y decir que sí sería
+  atribuirle al sistema un defecto que esta medición no separó del otro.
+* **Para el producto**, el número que importa es éste: el sistema funciona sobre la mitad
+  **bien conectada** del Manual y no sobre la cola. Eso es corpus y parseo —las 38 hojas sin
+  provisión y las 48 sin su norma— y no recuperación.
+
+**La disciplina queda escrita donde se corre**: `make check-holdout` lleva la nota de que se mide
+una vez y **no decide nada**. Si alguien usa su resultado para elegir un cambio, dejan de valer y
+hay que escribir otras.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
