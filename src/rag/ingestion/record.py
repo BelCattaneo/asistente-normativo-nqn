@@ -65,6 +65,21 @@ class Source(BaseModel):
         default_factory=dict,
         description="the number each sheet prints on itself, where it could be read",
     )
+    #: La norma que **pone en vigencia** este documento, cuando no es el
+    #: documento mismo. Separada de `norm` a propósito: `norm` es el
+    #: nombre con el que se cita y con el que se arman los ids de los
+    #: nodos (`provision:EPCAPP:62:-`), así que meter la identidad ahí
+    #: **renombra 160 nodos** y rompe el set derivado, las §M y cualquier
+    #: cita escrita. Medido: el primer intento hizo exactamente eso.
+    #:
+    #: Hoy la usa una sola cosa, y es la que importa: `kg.build._norms`
+    #: decide con ella si el corpus **tiene** una norma. El EPCAPP es el
+    #: caso: su texto está en el corpus y el decreto que lo aprueba
+    #: —`Decreto 1853/58`, 27 de febrero de 1958— figuraba como ausente
+    #: porque el PDF arranca en el estatuto, sin el encabezado.
+    enacted_by: str | None = Field(
+        default=None, description="Decreto 1853/58 — la norma que aprueba este documento"
+    )
 
     def printed_page(self, pdf_page: int) -> int | None:
         """What the sheet calls itself: read from it, not computed.

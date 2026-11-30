@@ -25,6 +25,7 @@ from pathlib import Path
 from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
 from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM, situaciones
+from rag.ingestion.sources import ALL as SOURCES
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
 CORPUS = Path("data/processed")
@@ -1108,11 +1109,29 @@ def _norms(licences: list[dict], harvested: list[dict], nodes: dict[str, dict]) 
     says, and an answer that does not carry that distinction is claiming
     more than it knows.
     """
+    # Lo que el corpus **tiene** son las normas que cualquiera de sus
+    # capas declara, y no sólo la cosechada.
+    #
+    # `[!]` **Leer sólo la cosecha hacía que un documento parseado contara
+    # como ausente.** El EPCAPP está en el corpus desde el principio —194
+    # provisiones, su capítulo `LICENCIAS` incluido— y sus 28 pasajes
+    # cosechados declaran `norm: None`, porque el nombre que la cosecha
+    # les pone es el del archivo. Así que `Decreto 1853/58` —el decreto
+    # que **aprueba** ese estatuto (`sources.EPCAPP`)— figuraba como no
+    # tenido, y 22 hojas salían con la salvedad de vigencia de más.
+    #
+    # Y el Régimen y el Estatuto del Docente estaban tenidos **por
+    # accidente**: su segunda copia vive en la cosecha (§M49, los 338
+    # pasajes). El día que esa copia se saque, `held` se habría dado
+    # vuelta en silencio para 34 hojas más. Declarar las fuentes lo vuelve
+    # independiente de qué capa guarde el texto.
     corpus = {
         identity
-        for record in harvested
-        if record.get("norm")
-        for identity in read(str(record["norm"]))
+        for declared in (
+            *(str(record["norm"]) for record in harvested if record.get("norm")),
+            *(source.enacted_by or source.norm for source in SOURCES),
+        )
+        for identity in read(declared)
     }
 
     edges: list[Edge] = []

@@ -9,7 +9,7 @@ nobody could build says so out loud.
 
 import pytest
 
-from kg.build import Graph, _provisions, _sheets, _suspect_numbers, build
+from kg.build import Graph, _norms, _provisions, _sheets, _suspect_numbers, build
 from kg.vocabulary import UNPOPULATED, Edge, node_id
 
 
@@ -812,3 +812,44 @@ def test_what_differs_is_read_across_the_two_spellings():
             "days": {"Docente": "Dos (2) días", "General": "Un (1) día"}
         }, escrito
 
+
+# ----- qué normas tiene el corpus, y de dónde se sabe -------------------
+
+
+def _hoja_que_cita(regulation: str):
+    """Una hoja del Manual que nombra una norma en su columna."""
+    return {
+        "source": {"document": "Manual_de_procedimientos.pdf"},
+        "pdf_page": 1, "row": 0, "title": "LICENCIA X", "regulation": regulation,
+    }
+
+
+def test_a_norm_a_parsed_source_declares_is_held_even_if_the_harvest_says_nothing():
+    """**El EPCAPP**: su texto está en el corpus y el decreto que lo
+    aprueba figuraba ausente.
+
+    `held` se calculaba sólo con lo que declara la **cosecha**, y los 28
+    pasajes cosechados del EPCAPP traen `norm: None` —la cosecha los
+    nombra por el archivo—. Así que `Decreto 1853/58`, que es el decreto
+    que aprueba ese estatuto, contaba como no tenido y 22 hojas salían
+    con la salvedad de vigencia de más.
+    """
+    nodes = {"sheet:Manual_de_procedimientos:1:0": {"kind": "sheet"}}
+    _norms([_hoja_que_cita("Decreto 1853/58")], [], nodes)
+    assert nodes["norm:decreto:1853:1958"]["held"] is True
+
+
+def test_a_norm_nobody_declares_is_not_held():
+    """Y la contracara, que es la que hace a la métrica significar algo:
+    `Ley 1974` no está en ninguna capa ni la declara ninguna fuente."""
+    nodes = {"sheet:Manual_de_procedimientos:1:0": {"kind": "sheet"}}
+    _norms([_hoja_que_cita("Ley 1974")], [], nodes)
+    assert nodes["norm:ley:1974:-"]["held"] is False
+
+
+def test_the_harvest_still_declares_what_it_holds():
+    """Lo de antes sigue valiendo: una norma que sólo vive en la cosecha
+    se sigue leyendo de ahí. Las dos vías suman, no se reemplazan."""
+    nodes = {"sheet:Manual_de_procedimientos:1:0": {"kind": "sheet"}}
+    _norms([_hoja_que_cita("Res. 1405/88")], [{"norm": "Res. 1405/88"}], nodes)
+    assert nodes["norm:res:1405:1988"]["held"] is True

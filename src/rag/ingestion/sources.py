@@ -105,7 +105,40 @@ MANUAL_II = Source(
 )
 
 EPCAPP = Source(
+    #: **El decreto que lo aprueba, al lado del nombre con que se lo cita.**
+    #:
+    #: `[!]` **Y resuelve 22 de las 48 hojas que el producto marcaba sin
+    #: norma.** El Manual funda esas hojas en «EPCAPP Ley 1974 Decreto
+    #: 1853/58», y `held` se calcula con las identidades que los
+    #: documentos **declaran** (`kg/build.py:1111-1117`). Esta copia
+    #: arranca en «ESTATUTO DEL PERSONAL CIVIL…» —sin el encabezado del
+    #: decreto, verificado— así que declaraba `EPCAPP`, que `norms.read`
+    #: no reconoce como identidad: devuelve `[]`. El decreto quedaba «no
+    #: tenido» mientras su texto estaba en el corpus desde el principio,
+    #: y 22 respuestas salían con la salvedad de vigencia de más.
+    #:
+    #: El **Decreto 1853 del 27 de febrero de 1958 aprueba el Estatuto
+    #: del Personal Civil de la Administración Pública de la Provincia
+    #: del Neuquén** como parte integrante, 66 fojas. La evidencia es
+    #: externa al corpus —el Boletín Oficial de Neuquén y el digesto de
+    #: ATEN publican el decreto con el estatuto como anexo— y por eso se
+    #: declara acá, en la ficha de la fuente, y no se sintetiza en el
+    #: parseo: esto es un dato de procedencia, no una lectura del PDF.
+    #:
+    #: `[!]` **Y va en `enacted_by` y no en `norm`.** El primer intento lo
+    #: puso en `norm`, que es el nombre con que se arman los ids: renombró
+    #: los 160 nodos del EPCAPP —`provision:EPCAPP:62:-` pasó a
+    #: `provision:EPCAPP_(Decreto_1853/58):62:-`— y con eso rompía el set
+    #: derivado y toda cita escrita. Lo cazó diferir el grafo antes de
+    #: commitearlo.
+    #:
+    #: `[i]` **Lo correcto sería que el documento lo dijera.** Existe una
+    #: copia con el encabezado del decreto; bajarla haría que la
+    #: identidad salga del archivo y no de esta línea, que es la regla 3
+    #: del método. Queda anotado: mientras no esté, la identidad la
+    #: afirma esta ficha con su fuente escrita.
     norm="EPCAPP",
+    enacted_by="Decreto 1853/58",
     document="EPCAPP-1.pdf",
     url=f"{BASE}/2022/10/EPCAPP-1.pdf",
     harvested_on=harvested("EPCAPP-1.pdf"),
