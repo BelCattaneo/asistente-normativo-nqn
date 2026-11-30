@@ -23,7 +23,7 @@ el resultado principal del proyecto** (§M50):
 
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
-| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **38/60 · 63%** [51-74%] | **86%** |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **39/60 · 65%** [52-76%] | **86%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
@@ -50,7 +50,7 @@ porque 60 casos no sostienen más precisión que ésta:
 |---|---|---|
 | Context Recall | **100%** [98-100] | 225/225 columnas, de los casos con hoja patrón que aciertan |
 | Citación correcta | **68%** [56-78] | 43/63 valores con número hallados en lo que el campo cita |
-| Abstención correcta | **31%** [18-49] | 10/32 abstenciones caen en una pregunta fuera de alcance |
+| Abstención correcta | **31%** [18-49] | 10/32 **no-afirmaciones** caen en una pregunta fuera de alcance — y desde §M64 son **3 rechazos y 7 preguntas**, porque la métrica mide `not emits` y un `ASK` no emite |
 | Formato/contrato | **100%** [94-100] | 59/59 fichas que el contrato dejó pasar |
 
 **Y de las 28 respuestas que emite, 15 son completas y 13 llevan la salvedad de vigencia**: el
@@ -619,6 +619,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M61 | **mi propio arreglo colgó una hoja de un texto de maternidad** —existir en el grafo no es ser correcto— y las 60 no lo vieron porque todas sus preguntas nombran la licencia |
 | §M62 | **latencia y tokens: el sistema los tenía y los tiraba** — 131 llamadas, 18.727+1.223 tokens, mediana 1,19 s; y el portón de dominio rechaza una pregunta buena por seis milésimas |
 | §M63 | **el brazo léxico no aporta un caso propio y bajarle el peso cuesta cuatro**: el denso encuentra el barrio, el léxico elige la palabra |
+| §M64 | **preguntar en vez de derivar vale un caso, no diecinueve** — y deja dos límites escritos de la regla de decisión, más una métrica que cambió de significado |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es

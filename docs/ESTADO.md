@@ -4349,6 +4349,68 @@ quién sale primero, y un pasaje en posición tejida 14 compite igual. De las 14
 reordenamiento del tejido podría alcanzar son las 2 que caen **fuera** de la ventana, no las 3 de
 adentro.
 
+### M64 — Preguntar en vez de derivar vale un caso, no diecinueve
+
+**Pregunta**: cuando el Verificador dice que la ficha encontrada es de otra licencia, la política
+**deriva**. Pero *no afirmar* y *preguntar* son dos cosas distintas para quien espera del otro lado,
+y la maquinaria del segundo ya existe —`falta_dato_determinante` devuelve `ASK` y el borde ya
+repregunta—. La regla alcanza 19 de los 60 casos. ¿Cuánto vale cambiarla?
+
+`[m]` **Un caso, y se supo antes de correr.** El canje se simuló aplicando `check` sobre la corrida
+guardada con el desenlace cambiado, **con control**: las 60 filas reproducen su veredicto guardado
+cuando no se cambia nada, así que la aritmética es fiel. Después la corrida lo confirmó, idéntico:
+
+```
+antes  60 casos · emite 28 · C1 4 · O1 38 · O2 4 de 6 · precisión 86%
+ahora  60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · precisión 86%
+
+acepta: C1 no empeora (4 → 4) y O1 va 38 → 39 (+1)
+pares discordantes: gana 1 · pierde 0 — McNemar exacto p = 1,000
+```
+
+El único veredicto que se mueve es «un agente está adoptando una criatura», que el set declara
+conversación. Y los tokens y las llamadas salieron **byte a byte iguales** a la corrida anterior
+—131 llamadas, 18.727+1.223— que es la corroboración de que el cambio no tocó nada aguas arriba: la
+regla sólo elige el veredicto.
+
+`[!]` **Los otros 18 no se mueven, y la razón es el instrumento y no el cambio.** `check` puntúa
+igual un `ASK` que un `REFER` en los dos ramos grandes: para `espera=responde` los dos son «no
+emitió» y dan `NO RESPONDE`; para `espera=abstiene` los dos pasan. El upside de esos 18 —el
+directivo contesta la pregunta y el caso se resuelve— es real y **no es puntuable con un arnés de un
+turno**. Medirlo pide decidir qué contesta el directivo simulado, y esa decisión puede halagar al
+sistema, así que queda declarado y sin medir.
+
+**Es el mismo error de estimación que §M63**: el upside se calculó sobre «casos que la regla alcanza»
+(19) y no sobre «casos cuyo desenlace cambia» (1). Dos veces en el mismo día, en dos revisiones
+distintas.
+
+`[v]` **Y lo que esto deja para el informe es un límite de la regla de decisión, no un número.**
+C1 no puede empeorar con este cambio **por construcción** —un `ASK` no emite, así que no puede sumar
+a «emitidas y mal»— y eso es lo que lo hace seguro. Pero la regla de §M52 sólo mira C1, O1 y O2, así
+que **habría aceptado el cambio igual** si hubiera empeorado algo que ella no mira. Es el segundo
+límite que aparece hoy, junto con el de `missing_conditions` en §M60: el vector no mide si una
+verificación sigue pudiendo fallar, ni si una métrica de la rúbrica cambió de significado.
+
+`[!]` **Y cambió de significado una: «Abstención correcta» ahora cuenta preguntas.**
+`rubric.abstained` define la abstención como `not verdict.emits` (`rubric.py:269`), y un `ASK` no
+emite. Antes de este cambio toda no-emisión de esos 19 era un rechazo, así que «no emitió» y «se
+abstuvo» coincidían y el nombre era exacto. Ahora no. Medido sobre las 10 preguntas fuera de alcance:
+
+```
+7  no_contesta_lo_preguntado  → ahora PREGUNTA
+2  sin_hoja                   → rechazo
+1  ficha_demasiado_fina       → rechazo
+```
+
+Así que **el 10/32 se lee «3 rechazos y 7 preguntas», no «10 abstenciones»**, y la métrica no se
+movió porque mide la unión de las dos cosas.
+
+**La decisión tomada, declarada y no resuelta en silencio:** el criterio estricto —un `ASK` no es una
+abstención, y se cuenta aparte— **no se aplicó**, porque mover una métrica publicada a dos días de la
+entrega cambia el titular del informe por una razón de definición y no de sistema. Lo que se hizo es
+escribir acá de qué está hecho el número. Aplicar el criterio es trabajo de después, y su efecto está
+medido: la celda pasaría de `10/32` a `3/32`.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
