@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import json
 import re
+import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass
 from pathlib import Path
@@ -240,7 +241,8 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     edges += _provisions(regimen, nodes)
     edges += _sheets(licences, procedures, nodes)
     edges += _licences(index, licences, nodes)
-    edges += _grounds(regimen, licences, nodes)
+    docente, ungrounded = _grounds(regimen, licences, nodes)
+    edges += docente
     # The escalafón general, which had no normative half at all until the
     # EPCAPP was parsed: §M14 measured 0 of its 24 sheets grounded.
     epcapp = _load("epcapp", corpus)
@@ -263,7 +265,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             "incomplete — grounded_in: epcapp.json is absent, so the 24 sheets of the "
             "escalafón general rest on no norm at all"
         )
-    missing += [f"suspect — grounded_in: {note}" for note in outside]
+    missing += [f"suspect — grounded_in: {note}" for note in (*ungrounded, *outside)]
     if ciegas := [
         name
         for name, attrs in graph.nodes.items()
@@ -832,6 +834,20 @@ CITATION_RE = re.compile(
 )
 REGIMEN_RE = re.compile(r"R[eé]gimen\s+de\s+Licencias", re.IGNORECASE)
 
+#: Cómo escribe la columna `ARTICULO` del Manual lo que `REGLAMENTACION
+#: VIGENTE` escribe como cita. **Sin el prefijo `Art.`**: la celda trae el
+#: número pelado y, si lo tiene, su inciso — `4° d`, `78 Inc e)`, y con el
+#: escaneo encima `6%”g` y `69`.
+#:
+#: Existe porque `CITATION_RE` **exige** el prefijo, así que esta columna
+#: no resolvía nunca y la hoja quedaba fundada en lo que dijera la
+#: reglamentación. El grado leído como dígito lo arregla `_readings`, que
+#: ya lo hacía para la otra columna.
+ARTICLE_CELL_RE = re.compile(
+    r"""(\d{1,3})\s*[°ºo*%”?9'"\s]*["“']?\s*(?:Inc(?:iso)?\.?\s*,?\s*)?(ll|[a-zñ])?\)?""",
+    re.IGNORECASE,
+)
+
 #: How a general sheet names the inciso **inside** the article, which is
 #: the unit its licence actually is. Measured over the 24: eight print
 #: one, and the spelling moves as everything in this column moves —
@@ -897,6 +913,47 @@ def welded(name: str) -> bool:
     return bool(WELDED_RE.search(name)) or len(HEADING_RE.findall(name)) > 1
 
 
+#: Las palabras que **toda** provisión del Régimen trae, y que por eso no
+#: reconocen ninguna licencia en particular. Sin sacarlas, «licencia»
+#: corrobora cualquier cosa contra cualquier cosa.
+#:
+#: Son las que la lista enumera y no una lista de parada general: medidas
+#: sobre los 124 registros del Régimen, `licencia` aparece en 71 y
+#: `agente` en 62, así que compartirlas no es evidencia de nada.
+EVERYWHERE = frozenset(
+    {
+        "licencia", "licencias", "justificacion", "justificaciones",
+        "agente", "agentes", "dias", "haberes", "goce", "personal",
+        "articulo", "inciso", "incisos", "decreto", "regimen",
+        "franquicias", "computo", "sera", "seran", "podra", "hasta",
+        "cada", "anos",
+    }
+)
+
+
+def content_words(text: str) -> frozenset[str]:
+    """Con qué palabras un título de hoja y una provisión se reconocen.
+
+    Sin tildes y de cuatro letras para arriba, que es lo que deja afuera
+    `de`, `por`, `del`, `su` y `las` sin tener que enumerarlas, y sin las
+    de `EVERYWHERE`, que están en casi todas.
+
+    No es una medida de parecido y no se puede volver una: lo único que
+    se le pregunta es si **comparten alguna**. Un puntaje de solapamiento
+    sobre textos cortos ya se midió en este proyecto y dio 32 falsos
+    positivos de 35 (regla 6bis); lo que acá funciona es que el Régimen
+    **repite el nombre de la licencia** en el inciso que la concede —
+    «matrimonio:», «razones particulares:», «para ausentarse del país
+    acompañando a su cónyuge»— así que la pregunta es de presencia y no
+    de grado.
+    """
+    plano = unicodedata.normalize("NFKD", text.lower())
+    plano = "".join(c for c in plano if not unicodedata.combining(c))
+    return frozenset(
+        w for w in re.findall(r"[a-zñ]+", plano) if len(w) >= 4 and w not in EVERYWHERE
+    )
+
+
 def _readings(article: int, inciso: str | None, last: int) -> list[tuple[int, str | None]]:
     """The ways a citation could be read, best first.
 
@@ -912,7 +969,9 @@ def _readings(article: int, inciso: str | None, last: int) -> list[tuple[int, st
     return found
 
 
-def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) -> list[Edge]:
+def _grounds(
+    regimen: list[dict], licences: list[dict], nodes: dict[str, dict]
+) -> tuple[list[Edge], list[str]]:
     """Each sheet joined to the provision it names as its own ground.
 
     This is what closes the gap between the two halves of the corpus:
@@ -931,30 +990,124 @@ def _grounds(regimen: list[dict], licences: list[dict], nodes: dict[str, dict]) 
         for record in regimen
         if record["article"] and record["nature"] == "norma"
     }
+    # El texto de cada lectura posible, que es contra lo que se corrobora.
+    # Va acá y no se vuelve a leer por hoja: son 124 registros contra 31
+    # hojas.
+    says = {
+        (record["article"], record["inciso"]): record.get("text") or ""
+        for record in regimen
+        if record["article"] and record["nature"] == "norma"
+    }
     if not known:
-        return []
+        return [], []
     last = max(article for article, _ in known)
 
+    def nombrados(pattern: re.Pattern[str], text: str) -> list[tuple[int, str | None]]:
+        return [
+            (int(article), (inciso or "").lower() or None)
+            for article, inciso in pattern.findall(" ".join(text.split()))
+        ]
+
+    def confirmada(propuestas: list[tuple[int, str | None]], title: str) -> str | None:
+        """La primera lectura que el corpus confirma, o nada.
+
+        **Con inciso antes que sin inciso**, y eso no es cosmético: el
+        encabezado de un artículo sólo **anuncia** sus incisos y la
+        licencia *es* el inciso, así que fundar una hoja en el lead manda
+        a leer un texto que no tiene el plazo. El build ya reporta ese
+        patrón como `suspect` cuando ocurre.
+
+        `[!]` **Y existir no es ser correcto, que es el error que esta
+        guarda paga.** La primera versión de esto aceptaba cualquier
+        lectura que estuviera en `known`, y en una enumeración densa
+        —el Art. 5° tiene incisos a..k y el 6° también— existir es casi
+        gratis: la celda `ARTICULO` de `AUSENTARSE DEL PAIS ACOMPAÑANDO A
+        SU CONYUGE` trae `5% j` del escaneo, `provision:ANEXO_II:5:j`
+        existe, y es el **parto diferido**. La hoja quedó colgada de un
+        texto de maternidad, y entonces «una maestra tuvo un bebé» dejó
+        de llegar a `LICENCIA POR MATERNIDAD` y llegó a acompañar al
+        cónyuge al exterior. Es la regla 3 otra vez —construir no falla
+        nunca, buscar sí— con la existencia haciendo de falsa búsqueda.
+
+        Así que una lectura **a nivel inciso** tiene que compartir una
+        palabra con el título de la hoja, y un **encabezado de artículo**
+        se acepta sin corroborar: un lead no habla de ninguna licencia,
+        sólo las anuncia, así que no hay nada contra qué corroborarlo.
+        Medido sobre las 31 hojas docentes que citan el decreto: 30
+        corroboran y la única que no es exactamente esa. Un inciso
+        equivocado es peor que un artículo grueso — el grueso manda a
+        leer de más, el equivocado manda a leer otra cosa.
+        """
+        wanted = content_words(title)
+        con_inciso = [p for p in propuestas if p[1]]
+        for propuesta in [*con_inciso, *(p for p in propuestas if not p[1])]:
+            for reading in _readings(*propuesta, last):
+                if reading in known and (
+                    reading[1] is None or wanted & content_words(says[reading])
+                ):
+                    return known[reading]
+        return None
+
     edges: list[Edge] = []
+    notes: list[str] = []
     for licence in licences:
-        text = " ".join((licence.get("regulation") or "").split())
-        if not REGIMEN_RE.search(text):
+        regla = " ".join((licence.get("regulation") or "").split())
+        if not REGIMEN_RE.search(regla):
             continue
         sheet = sheet_id(licence["source"]["document"], licence["pdf_page"], licence["row"])
-        cited = [
-            (int(article), (inciso or "").lower() or None)
-            for article, inciso in CITATION_RE.findall(text)
+        # **La columna `ARTICULO` primero y `REGLAMENTACION VIGENTE` después.**
+        #
+        # `[!]` **Leer sólo la reglamentación fundaba la hoja en el artículo
+        # que la condiciona y no en el que la concede.** El Manual tiene las
+        # dos columnas y el Régimen está escrito así: el `Art. 6°` lista las
+        # licencias con sus días y el `Art. 7°` es su reglamentación —con o
+        # sin sueldo—. Las dos hojas de matrimonio traen `ARTICULO: 6° g` y
+        # `REGLAMENTACION: Art. 7° "g"`, y quedaban fundadas en `7:g`, cuyo
+        # texto completo son 98 caracteres que **no nombran ni un día**:
+        #
+        #     7° g)  «las licencias por matrimonio, del agente o de sus
+        #             hijos, serán concedidas con goce de haberes.»
+        #     6° g)  «matrimonio: — del agente: diez (10) días laborables.
+        #                          — de sus hijos: dos (2) días laborables.»
+        #
+        # Lo encontró auditar los días contra el texto de la norma citada:
+        # tres de los dieciocho casos que chequean días mandaban al directivo
+        # a un artículo que no tiene el plazo. La respuesta era correcta —el
+        # número sale de la tabulación del Manual— y la **cita** no.
+        #
+        # El orden no es una preferencia: `grounded_in` quiere decir «la
+        # provisión que funda esta hoja», y la que funda es el artículo. La
+        # reglamentación queda como respaldo para las hojas cuya columna
+        # `ARTICULO` el escaneo dejó ilegible.
+        del_articulo = nombrados(ARTICLE_CELL_RE, licence.get("article") or "")
+        de_la_regla = nombrados(CITATION_RE, regla)
+        # El número lo manda la columna `ARTICULO`; el inciso lo puede
+        # aportar cualquiera de las dos. Es «proponer y quedarse con lo que
+        # el documento confirma», que es el invariante de la épica ①: la
+        # hoja de `MATRIMONIO DE HIJOS` trae `ARTICULO: 69` sin inciso y
+        # `REGLAMENTACION: Art. 7° "g"`, y la lectura que el corpus confirma
+        # es el `6° g)` — el que concede.
+        incisos = [i for _, i in (*del_articulo, *de_la_regla) if i]
+        propuestas = [
+            (numero, inciso)
+            for numero, propio in del_articulo
+            for inciso in ([propio] if propio else incisos) or [None]
         ]
-        provision = next(
-            (known[reading]
-             for hit in cited
-             for reading in _readings(*hit, last)
-             if reading in known),
-            None,
-        )
+        title = licence["title"]
+        provision = confirmada(propuestas, title) or confirmada(de_la_regla, title)
         if provision and sheet in nodes:
             edges.append(Edge("grounded_in", sheet, provision, "licencias.json"))
-    return edges
+        elif sheet in nodes:
+            # Reportado y no descartado en silencio (regla 10), por el
+            # mismo canal que usa el lado general. Hoy la lista sale
+            # vacía: las 31 hojas que citan el decreto resuelven. Si el
+            # escaneo se rehace y una deja de resolver, esto lo dice en
+            # vez de restar una arista sin que nadie la extrañe.
+            notes.append(
+                f"{sheet} cites «{regla[:60]}» and no reading of it names a "
+                f"provision that speaks of «{title[:40]}»"
+            )
+    return edges, notes
 
 
 def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> None:

@@ -853,3 +853,142 @@ def test_the_harvest_still_declares_what_it_holds():
     nodes = {"sheet:Manual_de_procedimientos:1:0": {"kind": "sheet"}}
     _norms([_hoja_que_cita("Res. 1405/88")], [{"norm": "Res. 1405/88"}], nodes)
     assert nodes["norm:res:1405:1988"]["held"] is True
+
+
+# --- el lado docente: la hoja fundada en el artículo que la concede ------
+#
+# Estos dos no existían, y la ausencia se pagó: la lectura de la columna
+# `ARTICULO` entró al repo cubierta sólo por el diff del grafo y la corrida
+# de 60, y el defecto que traía no lo veía ninguna de las dos. El primer
+# test fija lo que el cambio quería; el segundo, lo que se le escapó.
+
+
+def docente(article_cell, regulation, title, row=0):
+    return {
+        "source": {"document": "Manual_de_procedimientos_parte_II.pdf", "volume": "tomo II"},
+        "pdf_page": 63, "row": row, "title": title, "code": "1",
+        "paid": "Con sueldo", "days": "Diez (10)", "article": article_cell,
+        "regulation": regulation, "supported_by": "Form. N* 001",
+        "citation": "pág. 63", "escalafon": "Docente",
+    }
+
+
+def norma(number, letter, text):
+    return {
+        "article": number, "inciso": letter, "nature": "norma", "annex": "ANEXO II",
+        "source": {"norm": "Decreto 1.429/73"}, "capitulo": None, "text": text,
+        "citation": f"Decreto 1.429/73 ANEXO II · Art. {number}° inciso {letter})",
+        "regulation_status": "unregulated",
+    }
+
+
+#: Los cuatro registros que alcanzan para forzar los dos casos: el artículo
+#: que concede con sus días y el que reglamenta sin ellos, más el inciso de
+#: otro artículo que existe y habla de otra cosa.
+REGIMEN = [
+    norma(6, "g", "g) matrimonio: — del agente: diez (10) días laborables."),
+    norma(7, "g", "g) las licencias por matrimonio serán concedidas con goce de haberes."),
+    norma(6, "i", "i) Para ausentarse del país acompañando a su cónyuge en una misión."),
+    norma(5, "j", "j) en el supuesto de parto diferido, se ajustará la licencia por maternidad."),
+    {**norma(6, None, "Art. 6°- las licencias extraordinarias serán acordadas:"), "inciso": None},
+]
+
+
+def test_a_sheet_grounds_in_the_article_that_grants_and_not_the_one_that_regulates():
+    """El `Art. 6°` tiene los días y el `Art. 7°` dice si son con sueldo.
+
+    Las dos hojas de matrimonio traen `ARTICULO: 6° g` y `REGLAMENTACION:
+    Art. 7° "g"`, y leer sólo la segunda las fundaba en un texto de 98
+    caracteres que no nombra ni un día. Lo encontró auditar los días
+    contra la norma citada: 3 de los 18 casos que chequean días mandaban
+    a un artículo sin el plazo.
+    """
+    from kg.build import _grounds, _sheets
+
+    hoja = docente("6% g", 'Art. "7? g" del Régimen de Licencias', "LICENCIA POR MATRIMONIO")
+    nodes = {}
+    _sheets([hoja], [], nodes)
+    edges, notes = _grounds(REGIMEN, [hoja], nodes)
+    assert [e.end for e in edges] == ["provision:ANEXO_II:6:g"]
+    assert notes == []
+
+
+def test_an_inciso_the_sheet_does_not_speak_of_is_refused_even_though_it_exists():
+    """La guarda que faltaba, con el caso real que la pidió.
+
+    `AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE` trae `ARTICULO: 5% j`
+    del escaneo, y `provision:ANEXO_II:5:j` **existe**: es el parto
+    diferido. Aceptarla por existir dejó la hoja colgada de un texto de
+    maternidad, y «una maestra tuvo un bebé» dejó de llegar a `LICENCIA
+    POR MATERNIDAD` para llegar a acompañar al cónyuge al exterior.
+
+    Se cae a `6:-`, el encabezado que nombra la reglamentación: artículo
+    correcto y grueso, que manda a leer de más y no otra cosa.
+    """
+    from kg.build import _grounds, _sheets
+
+    hoja = docente(
+        "5% j", 'Art. 6* "" del Régimen de Licencias',
+        "LICENCIA PARA AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE",
+    )
+    nodes = {}
+    _sheets([hoja], [], nodes)
+    edges, notes = _grounds(REGIMEN, [hoja], nodes)
+    assert [e.end for e in edges] == ["provision:ANEXO_II:6:-"]
+    assert notes == []
+
+
+def test_a_sheet_whose_every_reading_speaks_of_something_else_is_reported():
+    """Regla 10: lo que no resuelve se informa, no se descarta.
+
+    Hoy la lista sale vacía sobre el corpus real —las 31 hojas que citan
+    el decreto resuelven— así que sin este test la rama no se ejecuta
+    nunca y el día que el escaneo cambie se perdería una arista sin que
+    nadie la extrañe.
+    """
+    from kg.build import _grounds, _sheets
+
+    hoja = docente("5% j", 'Art. "5? j" del Régimen de Licencias', "LICENCIA POR VACACIONES")
+    nodes = {}
+    _sheets([hoja], [], nodes)
+    edges, notes = _grounds(REGIMEN, [hoja], nodes)
+    assert edges == []
+    assert len(notes) == 1
+    assert "VACACIONES" in notes[0]
+
+
+def test_a_citation_naming_two_articles_prefers_the_one_that_names_an_inciso():
+    """La preferencia «con inciso antes que sin inciso», forzada acá.
+
+    El corpus real no la fuerza y eso está medido: de las 31 hojas que
+    citan el decreto, **cero** proponen un inciso y un encabezado a la
+    vez. En `propuestas` no pueden —si una columna nombra un inciso, el
+    producto cruzado se lo pone a todas las lecturas— pero la columna de
+    reglamentación sí podría, porque nombra dos artículos y el escaneo
+    puede dejar legible el inciso de uno solo.
+
+    Sin este test la preferencia es una línea que ninguna corrida
+    ejecuta: invertir el orden deja la suite entera en verde, que es como
+    se descubrió que faltaba.
+
+    `7:g` y no `6:-` porque un inciso **es** la licencia y un encabezado
+    sólo la anuncia: el primero nombra el matrimonio y el goce, el
+    segundo no nombra nada.
+    """
+    from kg.build import _grounds, _sheets
+
+    # Nada en la columna `ARTICULO`, que es lo que deja decidir a la otra.
+    #
+    # La coma antes del segundo `Art.` no es decoración: con « y Art.» en
+    # el medio, `CITATION_RE` lee la conjunción como el inciso del primero
+    # —devuelve `(6, 'y')`— y entonces no hay ningún encabezado en juego y
+    # las dos órdenes dan lo mismo. La primera versión de este test cayó
+    # justo ahí y pasaba con el mutante puesto.
+    hoja = docente(
+        "", 'Art. 6* "" del Régimen de Licencias, Art. "7? g"', "LICENCIA POR MATRIMONIO"
+    )
+    nodes = {}
+    _sheets([hoja], [], nodes)
+    edges, notes = _grounds(REGIMEN, [hoja], nodes)
+    assert [e.end for e in edges] == ["provision:ANEXO_II:7:g"]
+    assert notes == []

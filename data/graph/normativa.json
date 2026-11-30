@@ -8441,7 +8441,7 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos:72:0",
-   "end": "provision:ANEXO_II:7:a",
+   "end": "provision:ANEXO_II:6:a",
    "source": "licencias.json"
   },
   {
@@ -8489,25 +8489,25 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:17:0",
-   "end": "provision:ANEXO_II:8:-",
+   "end": "provision:ANEXO_II:8:f",
    "source": "licencias.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:1:0",
-   "end": "provision:ANEXO_II:7:c",
+   "end": "provision:ANEXO_II:6:c",
    "source": "licencias.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:2:0",
-   "end": "provision:ANEXO_II:7:d",
+   "end": "provision:ANEXO_II:6:d",
    "source": "licencias.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:3:0",
-   "end": "provision:ANEXO_II:7:e",
+   "end": "provision:ANEXO_II:6:e",
    "source": "licencias.json"
   },
   {
@@ -8561,7 +8561,7 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:5:0",
-   "end": "provision:ANEXO_II:7:g",
+   "end": "provision:ANEXO_II:6:g",
    "source": "licencias.json"
   },
   {
@@ -8621,7 +8621,7 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:6:0",
-   "end": "provision:ANEXO_II:7:g",
+   "end": "provision:ANEXO_II:6:g",
    "source": "licencias.json"
   },
   {
@@ -8639,13 +8639,13 @@
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:8:0",
-   "end": "provision:ANEXO_II:7:-",
+   "end": "provision:ANEXO_II:6:j",
    "source": "licencias.json"
   },
   {
    "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos_parte_II:9:0",
-   "end": "provision:ANEXO_II:7:k",
+   "end": "provision:ANEXO_II:6:k",
    "source": "licencias.json"
   },
   {
