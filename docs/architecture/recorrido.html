@@ -109,7 +109,7 @@ del repo y el que decide la calidad de todo lo demás.</p>
 <tr><td><code>cli.py</code></td><td>la cadena entera por subcomandos: <code>harvest</code>, <code>build</code>, <code>graph</code>, <code>verify</code>. Cada etapa deja su archivo en <code>data/processed/</code> y se corre sola</td></tr>
 <tr><td><code>sources.py</code></td><td>la <b>ficha de procedencia</b> de cada documento: url, fecha de cosecha, volumen, el número que cada página imprime, y <code>enacted_by</code> —la norma que lo pone en vigencia, que es cómo el corpus supo que tenía el Decreto 1853/58 (§M58)</td></tr>
 <tr><td><code>record.py</code></td><td>los modelos del dominio: <code>Source</code>, <code>Licence</code> (las 12 columnas del Manual), <code>Provision</code>. Acá viven <code>LICENCE_FIELDS</code> y el vocabulario cerrado <code>SITUACIONES</code></td></tr>
-<tr><td><code>columns.py</code> · <code>tables.py</code></td><td>el OCR de dos columnas y de cuadros: encontrar el canalón y la grilla. Lo que convirtió 19,8 s por página en 8 s</td></tr>
+<tr><td><code>columns.py</code> · <code>tables.py</code></td><td>el OCR de dos columnas y de cuadros: encontrar el <b>canalón</b> que separa las dos columnas de un Manual impreso en 1995, y la <b>grilla</b> de los cuadros de doce columnas. Es lo que permite leer una fila como fila en vez de como un párrafo de palabras pegadas</td></tr>
 <tr><td><code>regimen.py</code> · <code>estatuto.py</code> · <code>epcapp.py</code></td><td>un parser por norma, porque cada una tiene su estructura: anexos e incisos, artículos, capítulos</td></tr>
 <tr><td><code>index_tematico.py</code></td><td>el índice del Manual, que es lo que cruza tema ↔ hoja</td></tr>
 <tr><td><code>swimlanes.py</code></td><td>los diagramas de carriles de los circuitos</td></tr>
@@ -209,7 +209,7 @@ cases_holdout.jsonl       20   apartadas: se miden una vez y no deciden nada</co
   escapado vive en <code>index.html</code> con su auditoría; §M34 y §M36 los miden.</li>
 <li><b>auditoría</b> → <code>interfaces/derivation.py</code> escribe el registro de lo que cruza el
   borde. Lo que <b>no</b> hay es registro de cada consulta (<code>#105</code>, declarado).</li>
-<li><b>mcp</b> → §M30 lo midió y lo descartó: cero superficie de archivo que defender.</li>
+<li><b>mcp</b> → §M30 lo descartó por una verificación que sigue en pie: por AST, <code>src/tools/</code> no tiene <code>open</code>, <code>Path</code>, <code>os</code>, <code>subprocess</code>, <code>eval</code> ni <code>urlopen</code>, así que no hay superficie de archivo que la indirección de MCP pudiera defender. <b>Lo que §M34 sí corrigió de esa sección es otra cosa</b>: el riesgo no vivía en el canal corpus→prompt como §M30 decía, sino en la pregunta interpolada cruda en la instrucción del juez.</li>
 </ul>
 
 <p class="why"><b>Cómo seguir una consulta de verdad</b>: <code>make run-api</code>, preguntar «se le
