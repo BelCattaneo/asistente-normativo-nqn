@@ -60,6 +60,28 @@ def test_hit_rate_is_whether_any_arrived():
     assert recall_at_k(RANKED, TWO, 1) == 0.5, "and half the recall"
 
 
+def test_hit_rate_asks_for_any_and_not_for_all_of_the_top_k():
+    """`[!]` **`any` y `all` eran indistinguibles para este test, y el
+
+    número se publica.** La pasada de mutación de `#120` cambió el `any`
+    por `all` y la suite siguió verde, porque lo de arriba sólo prueba
+    `k=1` — y sobre un solo elemento las dos cuantificaciones son la misma.
+
+    Con `k` mayor no lo son, y la diferencia es grande en la dirección
+    peligrosa: `all` pide que **los diez** del top-10 sean relevantes, y
+    con un relevante por caso —que es lo que el set derivado tiene— daría
+    **cero en todos** y el brazo se leería como si no recuperara nada.
+
+    `hit@k` no es decorativo: `sweep.py:682` lo escribe en cada artefacto
+    y §M32 publica `0,51 · 0,55 · 0,73` para sostener que la ventaja a
+    igual contexto es de +0,11 a +0,16 puntos. Ese argumento descansa en
+    esta línea.
+    """
+    assert hit_rate_at_k(RANKED, ONE, 4) == 1.0, "uno de cuatro alcanza: es «≥1 válido»"
+    assert hit_rate_at_k(RANKED, TWO, 4) == 1.0
+    assert hit_rate_at_k(RANKED, {"zzz"}, 4) == 0.0, "y ninguno es cero"
+
+
 def test_nothing_relevant_gives_zero_and_not_a_crash():
     """A case whose target is not in the corpus must not take the run down,
 
@@ -190,3 +212,32 @@ def test_the_reporting_cut_is_not_the_operating_point():
         "reportar por debajo del punto de operación esconde los casos que el "
         "producto sí mira"
     )
+
+
+def test_the_wilson_correction_is_what_widens_the_interval_at_the_extremes():
+    """`[!]` **El término que hace que esto sea Wilson no estaba testeado.**
+
+    La pasada de mutación de `#120` sacó el `z²/4n²` de abajo de la raíz y
+    la suite siguió verde. Y no es un detalle de cuarta cifra: es lo que
+    ensancha el intervalo justo donde el proyecto lo necesita.
+
+    Medido sobre `9 de 10`, que es el tamaño de las celdas flacas de este
+    set —6 conversaciones, 10 preguntas fuera de alcance—:
+
+        con el término (Wilson)   [59,6% · 98,2%]   ancho 0,386
+        sin el término            [65,5% · 92,3%]   ancho 0,269
+
+    O sea que el mutante **subestima la incertidumbre en 12 puntos** y lo
+    hace en la dirección peligrosa: un informe que publica `[65-92]`
+    cuando corresponde `[60-98]` afirma una precisión que diez casos no
+    sostienen.
+
+    Y el docstring de `interval` nombra otra cosa como alternativa —la
+    normal cruda, que para `9/10` da un límite superior de **1,086**, una
+    probabilidad mayor que uno—. Eso lo cubre el test de al lado. Este
+    cubre el caso intermedio que el mutante destapó: una versión **a
+    medias** de Wilson, que no da un número imposible y por eso no se nota.
+    """
+    bajo, alto = interval(9, 10)
+    assert (round(bajo, 4), round(alto, 4)) == (0.5958, 0.9821)
+    assert round(alto - bajo, 3) == 0.386, "el ancho es lo que el término corrige"

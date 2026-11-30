@@ -498,3 +498,24 @@ def test_the_fold_reads_the_verdict_from_the_field_it_is_told():
     por_omision = rubric([fila])
     assert (leido.coverage.expected, leido.coverage.resolved) == (12, 9)
     assert (por_omision.coverage.expected, por_omision.coverage.resolved) == (0, 0)
+
+
+def test_the_abstention_rate_divides_the_right_way_round():
+    """`[!]` **Nadie fijaba la dirección de esta tasa, y es publicada.**
+
+    La encontró la pasada de mutación de `#120`: dar vuelta la división
+    —`abstentions / unanswerable` en vez de `unanswerable / abstentions`—
+    pasaba la suite entera. Hoy el informe publica `10/32 · 31%`; con la
+    división al revés diría `320%`, y nada se habría puesto rojo.
+
+    Los dos números son distintos **y no son múltiplos**, que es lo que
+    hace que el test distinga: con `1/4` y `4/1` un `0,25` contra un `4,0`
+    no se puede confundir con un redondeo.
+
+    Lo que mide es «de lo que se abstuvo, cuánto no era contestable», así
+    que el denominador son las abstenciones. Al revés mediría «de lo no
+    contestable, cuántas veces se abstuvo», que es otra pregunta y la que
+    un sistema que nunca contesta aprobaría con 100%.
+    """
+    assert Abstained(abstentions=4, unanswerable=1).rate == 0.25
+    assert Abstained(abstentions=0, unanswerable=0).rate == 0.0, "sin abstenciones no hay tasa"
