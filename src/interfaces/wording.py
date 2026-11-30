@@ -151,12 +151,24 @@ def wording(
     days = fields.get("days", "")
 
     if outcome is Outcome.ASK:
+        # `[!]` **Dos preguntas distintas, y el fallback de antes decía la
+        # equivocada.** Cuando hay `gaps` lo que falta es un **dato** —la
+        # situación de revista, el escalafón— y la oración lo nombra.
+        # Cuando no hay, desde que `no_contesta_lo_preguntado` pregunta
+        # (§M64) lo que falta es **cuál licencia**, y «necesito un dato
+        # más» sería falso: el sistema tiene todos los datos y lo que no
+        # tiene es la hoja. Así que dice el motivo, que ya está redactado
+        # para el directivo, y pide lo que de verdad le falta.
+        if gaps:
+            return Wording(
+                says=f"Para contestar esto necesito saber {_named(gaps)}.",
+                caveats=caveats,
+                next="Decime ese dato y lo resuelvo.",
+            )
         return Wording(
-            says=f"Para contestar esto necesito saber {_named(gaps)}."
-            if gaps
-            else "Para contestar esto necesito un dato más.",
+            says=_sentence(reason) if reason else "No encontré la licencia para esto.",
             caveats=caveats,
-            next="Decime ese dato y lo resuelvo.",
+            next="Decime de qué licencia se trata y la busco.",
         )
 
     if outcome is not Outcome.EMIT or not days:

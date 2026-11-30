@@ -59,11 +59,39 @@ def test_what_the_manual_does_not_say_is_said_in_words():
 
 
 def test_a_question_does_not_pretend_to_be_an_answer():
+    """Lo que cuida: un `ASK` no sale con forma de respuesta — ni licencia,
+    ni días, ni citas."""
     dicho = wording(None, Outcome.ASK, "sin ese dato no se puede determinar qué artículo aplica",
-                    caveats=("La antigüedad cambia según el escalafón.",))
-    assert dicho.says == "Para contestar esto necesito un dato más."
+                    caveats=("La antigüedad cambia según el escalafón.",),
+                    gaps=("situacion_de_revista",))
+    assert dicho.says == (
+        "Para contestar esto necesito saber en qué situación de revista está: "
+        "titular, interino, suplente, permanente o temporario."
+    )
     assert dicho.cites == ()
     assert "Decime ese dato" in dicho.next
+
+
+def test_the_two_questions_the_system_can_ask_are_not_the_same_question():
+    """`[!]` **Y antes había una sola redacción para las dos.**
+
+    Con `gaps` lo que falta es un **dato** —la situación de revista, el
+    escalafón— y la oración lo nombra. Sin `gaps`, desde que
+    `no_contesta_lo_preguntado` pregunta en vez de derivar (§M64), lo que
+    falta es **cuál licencia**: el sistema tiene todos los datos y no tiene
+    la hoja, así que «necesito un dato más» era falso.
+
+    El caso sin `gaps` **no era alcanzable** cuando ese fallback se
+    escribió: `falta_dato_determinante` dispara con `bool(e.decisive_gaps)`,
+    así que su `ASK` siempre los trae. La primera versión de este test
+    pasaba el motivo de esa regla **sin** gaps, que es una combinación que
+    la política no produce, y afirmaba el fallback sobre ella.
+    """
+    sin_hoja = wording(None, Outcome.ASK,
+                       "la ficha encontrada es de otra licencia que la que se preguntó")
+    assert sin_hoja.says == "La ficha encontrada es de otra licencia que la que se preguntó."
+    assert "de qué licencia se trata" in sin_hoja.next
+    assert sin_hoja.cites == ()
 
 
 def test_with_no_number_the_reason_is_the_answer_and_not_a_fake_one():

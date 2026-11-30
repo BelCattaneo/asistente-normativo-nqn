@@ -212,7 +212,32 @@ RULES: tuple[Rule, ...] = (
     Rule(
         "no_contesta_lo_preguntado",
         when=lambda e: e.answers_the_question is False,
-        outcome=Outcome.REFER,
+        # `[m]` **ASK y no REFER, y el canje está medido antes de correr.**
+        # Era derivar: el Verificador dice que la ficha es de otra licencia
+        # y el sistema se abstenía. Pero **no afirmar** y **preguntar** son
+        # dos cosas distintas para quien espera del otro lado, y la
+        # maquinaria del segundo ya existe —`falta_dato_determinante` ya
+        # devuelve `ASK` y el borde ya repregunta—.
+        #
+        # El efecto sobre las 60, simulado aplicando `check` con el
+        # desenlace cambiado (el control reproduce las 60 guardadas):
+        #
+        #     antes  emite 28 · C1 4 · O1 38 · O2 4 de 6
+        #     ahora  emite 28 · C1 4 · O1 39 · O2 5 de 6
+        #
+        # **Un caso**, y es el de la adopción, que el set declara
+        # conversación. No diecinueve: de los 19 que esta regla alcanza,
+        # 11 esperan respuesta y `check` puntúa igual un ASK que un REFER
+        # —los dos son «no emitió»— y 7 esperan abstención y ya pasaban.
+        # El upside de los otros 18 es real y **no es puntuable con este
+        # arnés**, que juega un solo turno: medirlo pide decidir qué
+        # contesta el directivo simulado, y esa decisión puede halagar al
+        # sistema.
+        #
+        # **C1 no puede empeorar por construcción**, que es la propiedad
+        # que lo hace seguro: un ASK no emite, así que no puede sumar a
+        # «emitidas y mal».
+        outcome=Outcome.ASK,
         because="la ficha encontrada es de otra licencia que la que se preguntó",
     ),
     Rule(
