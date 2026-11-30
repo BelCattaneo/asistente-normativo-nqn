@@ -26,6 +26,8 @@ scoring passed 3 of 4 hand-written cases by accepting any sheet at all.
 
 from __future__ import annotations
 
+import re
+import unicodedata
 from collections.abc import Sequence
 from dataclasses import dataclass
 
@@ -49,6 +51,20 @@ UNSCORABLE = "SIN ETIQUETA — no puntuable"
 
 #: Every verdict, in the order a report should read them.
 VERDICTS = (HIT, WRONG, OTHER_ESCALAFON, NO_SHEET, UNSCORABLE, NO_ENTRY)
+
+
+def folded(text: str) -> str:
+    """El texto comparable: sin tildes, sin puntuación y en minúsculas.
+
+    Existe para `conflicts`: el escaneo del 95 dejó «días» y «dias» en dos
+    filas de la misma licencia, y compararlas crudas da un conflicto que
+    la norma no tiene. Mismo criterio que `rubric.folded`, que normaliza
+    para buscar un número — allá se repite porque `rubric` no importa de
+    acá y atarlos sería una dependencia al revés.
+    """
+    bare = unicodedata.normalize("NFD", (text or "").lower())
+    kept = "".join(c for c in bare if unicodedata.category(c) != "Mn")
+    return " ".join(re.sub(r"[^a-z0-9 ]", " ", kept).split())
 
 
 def sheets_of(graph: Graph, supports: Sequence[str]) -> dict[str, str | None]:
@@ -181,6 +197,47 @@ def columns(graph: Graph, answer: Answer, sheet: str) -> Columns:
         differs=sum(1 for f, v in got.items() if f in gold and v != gold[f]),
         missing=sum(1 for f in gold if f not in got),
         spurious=sum(1 for f in got if f not in gold),
+    )
+
+
+def conflicts(graph: Graph, sheets: Sequence[str]) -> tuple[str, ...]:
+    """Las columnas en que las hojas citadas **no dicen lo mismo**.
+
+    `columns` compara la ficha contra la hoja esperada y necesita un
+    patrón; esto no necesita ninguno: pregunta si lo que el sistema citó
+    se contradice entre sí. Hace falta porque los casos donde la ficha
+    sale fina son justamente los que **no tienen hoja patrón declarada**
+    —varias hojas comparten el título (§M54)— así que Context Recall los
+    excluye del denominador y la incompletitud no aparece en ningún
+    número.
+
+    `[m]` **Medido sobre las 60 preguntas a mano: de las 29 respuestas que
+    el producto emite, 25 citan una sola hoja y 4 citan varias — y las 4
+    tienen columnas en conflicto**, de 2 a 12. Tres de esas cuatro el
+    arnés las cuenta como acierto, porque `check` mira la licencia y los
+    días y las columnas vacías no son ninguno de los dos.
+
+    `Ficha` deja esas columnas sin contestar, que es lo correcto: con dos
+    valores distintos, afirmar uno sería elegir por el directivo (§M55).
+    Lo que falta no es arreglar `fill` — es **preguntar el dato que parte
+    esas filas**, la situación de revista.
+
+    Compara el texto plegado y no la cadena cruda: «Treinta (30) días» y
+    «Treinta (30) dias» son la misma norma leída dos veces por el escáner,
+    y contarlas como conflicto inventaría desacuerdos del papel.
+
+    `[!]` **Sin guarda para «una sola hoja», y eso lo decidió un mutante
+    que sobrevivió.** La primera versión abría con `if len(rows) < 2:
+    return ()`, y romperla no ponía rojo ningún test — porque con una
+    hoja el conjunto de cada columna tiene un elemento y `> 1` ya es
+    falso. No era un test que faltaba: era código muerto. Lo mismo con la
+    lista vacía.
+    """
+    rows = [graph.nodes[sheet] for sheet in sheets if sheet in graph.nodes]
+    return tuple(
+        column
+        for column in LICENCE_FIELDS
+        if len({folded(str(row.get(column) or "")) for row in rows}) > 1
     )
 
 

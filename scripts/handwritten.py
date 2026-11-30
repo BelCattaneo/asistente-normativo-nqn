@@ -24,10 +24,10 @@ sys.path.insert(0, "src")
 
 from answer import retriever
 from evaluation.metrics import said
-from evaluation.objectives import scored
+from evaluation.objectives import EMITS, scored
 from evaluation.real_cases import ABSTIENE, CASES, PASA, RUN, RealCase, check, load
 from evaluation.rubric import corpus_texts, parts_of, rubric
-from evaluation.scoring import sheets_of
+from evaluation.scoring import conflicts, sheets_of
 from graphs.flow import run
 from interfaces.api import verifier_on
 from kg.build import load as load_graph
@@ -59,6 +59,7 @@ class Ran(NamedTuple):
     days: str | None
     sheets: tuple[str, ...]
     state: object
+    unanswered: tuple[str, ...]
 
 
 def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
@@ -81,10 +82,11 @@ def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
     nodos = tuple(n for n in (ficha.supports if ficha else ()) if n.startswith("sheet:"))
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
-    return Ran(state.verdict.outcome, tuple(titulos), dias, nodos, state)
+    sin = tuple(ficha.unanswered) if ficha else ()
+    return Ran(state.verdict.outcome, tuple(titulos), dias, nodos, state, sin)
 
 
-def row_of(case: RealCase, got: str, salio: Ran, parts: dict) -> dict:
+def row_of(case: RealCase, got: str, salio: Ran, parts: dict, roces: tuple[str, ...]) -> dict:
     """La fila que queda en disco, para poder diferir dos corridas.
 
     Nada de timestamps ni de rutas absolutas: lo único que tiene que
@@ -106,6 +108,14 @@ def row_of(case: RealCase, got: str, salio: Ran, parts: dict) -> dict:
         "hojas": list(salio.sheets),
         "dias_dichos": salio.days,
         "veredicto": got,
+        # Las columnas que las hojas citadas se contradicen y las que la
+        # ficha dejó sin contestar. Van acá porque **no aparecen en
+        # ninguna otra métrica**: los casos donde la ficha sale fina son
+        # los de título compartido, que no tienen hoja patrón, así que
+        # Context Recall los deja fuera del denominador y `check` sólo
+        # mira la licencia y los días (§M55).
+        "en_conflicto": list(roces),
+        "sin_contestar": sorted(salio.unanswered),
         "rubric": parts,
     }
 
@@ -150,7 +160,10 @@ def main() -> int:
     for case in casos:
         salio = ran(case, graph, hybrid)
         resultado = check(case, salio.outcome, salio.licences, salio.days)
-        rows.append(row_of(case, resultado, salio, parts_for(graph, case, salio, texts)))
+        roces = conflicts(graph, salio.sheets)
+        rows.append(
+            row_of(case, resultado, salio, parts_for(graph, case, salio, texts), roces)
+        )
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
         marca = "  ok  " if resultado == PASA else f" {resultado} "
@@ -188,6 +201,14 @@ def main() -> int:
           "  abstenciones en un caso que no se debía contestar")
     print(f"  Formato/contrato    {said(cuatro.contract.built, cuatro.contract.asked)}"
           "  fichas que el contrato dejó pasar")
+    finas = [
+        row for row in rows if row["outcome"] == EMITS and row["en_conflicto"]
+    ]
+    print(f"  fichas finas        {len(finas)} de {sum(1 for r in rows if r['outcome'] == EMITS)}"
+          "  emitidas con columnas en blanco porque las hojas citadas discrepan")
+    for row in finas:
+        print(f"      {len(row['hojas'])} hojas · {len(row['en_conflicto'])} columnas · "
+              f"[{row['veredicto']}] «{row['pregunta'][:44]}»")
     print(f"\n  pasan {said(pasan, len(casos))}")
     for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
         if etiqueta != PASA:

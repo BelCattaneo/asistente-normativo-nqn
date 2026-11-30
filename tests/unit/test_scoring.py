@@ -30,6 +30,7 @@ from evaluation.scoring import (
     asked_for,
     by_form,
     columns,
+    conflicts,
     escalafon_of,
     judgement,
     sheets_of,
@@ -485,3 +486,50 @@ def test_without_an_entry_no_verdict_can_be_scored_as_asking():
     final = decided(Outcome.ASK, gaps=("escalafon",))
     assert asked_for(final, None, "escalafon") == NO_ENTRY
     assert asked_for(None, "provision:A:1:-", "escalafon") == NO_ENTRY
+
+
+# ----- las columnas en que las hojas citadas se contradicen -------------
+
+
+def _dos_hojas(**campos):
+    from kg.build import Graph
+
+    primera = {"kind": "sheet", "title": "LICENCIA X", "days": "Treinta (30) días"}
+    return Graph({"sheet:A:1:0": primera, "sheet:A:2:0": {**primera, **campos}}, ())
+
+
+def test_one_sheet_cannot_contradict_itself():
+    """Con una sola hoja no hay conflicto posible, y es el caso de 25 de
+    las 29 respuestas que el producto emite."""
+    from kg.build import Graph
+
+    graph = Graph({"sheet:A:1:0": {"kind": "sheet", "days": "x"}}, ())
+    assert conflicts(graph, ["sheet:A:1:0"]) == ()
+    assert conflicts(graph, []) == ()
+
+
+def test_two_sheets_that_disagree_name_the_column():
+    """La columna, no un booleano: el reporte dice en **qué** se
+    contradicen, que es lo que deja ver si el desacuerdo es sustantivo o
+    administrativo."""
+    assert conflicts(_dos_hojas(days="Veinte (20) días"), ["sheet:A:1:0", "sheet:A:2:0"]) == (
+        "days",
+    )
+
+
+def test_the_scan_writing_the_same_value_twice_is_not_a_conflict():
+    """**Plegado y no cadena cruda.** El escaneo del 95 dejó «días» en una
+    fila y «dias» en la otra de la misma licencia: contarlas como
+    conflicto inventaría un desacuerdo del papel. Medido: sobre las 60
+    preguntas, plegar baja los conflictos de las filas que citan varias
+    hojas de 4 a 3, y a la de seis hojas de 12 columnas a 11.
+    """
+    assert conflicts(_dos_hojas(days="Treinta (30) dias"), ["sheet:A:1:0", "sheet:A:2:0"]) == ()
+
+
+def test_a_node_the_graph_does_not_have_is_not_compared():
+    """Lo que no se puede resolver no entra, y con una sola hoja resuelta
+    no hay conflicto: es la regla 10 —reportar y no adivinar— en el borde
+    más chico."""
+    graph = _dos_hojas(days="Veinte (20) días")
+    assert conflicts(graph, ["sheet:A:1:0", "sheet:no:existe:0"]) == ()
