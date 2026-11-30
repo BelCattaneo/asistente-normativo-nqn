@@ -3623,6 +3623,13 @@ diferencia. La segunda mitad no se arregla acá: `pdf 54` y `pdf 55` **imprimen 
 según lo que `sources.printed_pages` leyó en los primeros 500 caracteres de cada página, y eso es
 un número del escaneo, no una decisión de esta propiedad.
 
+`[!]` **Corrección, y la trae §M55**: las hojas que comparten título **no son un corpus
+ambiguo** — son una fila por **(situación de revista × nivel)**, y la antigüedad que piden depende
+de eso. Lo que falta no es desambiguar entre hojas iguales: es **preguntar la situación de
+revista**, un dato que `Case` ya declara y nadie pide. Lo que sigue en esta sección vale igual —la
+cita tiene que identificar la fila— pero el «no dicen lo mismo» del título hay que leerlo como «son
+filas distintas», no como «se contradicen».
+
 `[i]` **Lo que esto deja pendiente, y por qué importa más de lo que parece.** El **titular** que el
 directivo lee sigue siendo el título, y el título no distingue 27 de las 86 hojas. La cita ahora sí
 —salvo los 3 pares del número impreso— así que la trazabilidad quedó un escalón mejor que la
@@ -3677,13 +3684,44 @@ bajo 10 títulos, 7 de esos títulos con días o antigüedad distintos— y esto
 ficha a medias no es un defecto de `fill`, es el corpus pidiendo una desambiguación que el título
 no permite hacer.**
 
-`[i]` **Lo que esto deja como próximo trabajo, y ya no es recuperación.** Desambiguar entre hojas
-del **mismo título** no lo puede hacer `chooses` (§M51), que elige por título y recibiría dos
-cadenas iguales. Lo que las distingue son las columnas en las que difieren —la antigüedad, los
-días— así que la pregunta al directivo no es «¿cuál de estas hojas?» sino «¿cuánta antigüedad
-tiene el agente?», que es la misma máquina que ya existe para el escalafón
-(`falta_dato_determinante`) con otro dato. Está medido que toca 25 de los 100 casos derivados y
-10 de los 44 del set a mano.
+`[!]` **Y el dato que las distingue no es la antigüedad: es la situación de revista.** Esto
+corrige lo que este párrafo decía y lo que §M54 insinuaba —que las hojas que comparten título eran
+un defecto del corpus—. Medido columna por columna sobre los siete grupos:
+
+```
+«LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES…»  (Docente)
+   pág. 54  status «Titular Interino»     nivel «Preprimario Primario»   antigüedad: Sin requisito
+   pág. 55  status «Interino»             nivel «Preprimario Primario»   antigüedad: Sin requisito
+   pág. 56  status «Interino»             nivel «Medio Superior Espec»   antigüedad: cuatro meses
+   pág. 56  status «interino Suplente»    nivel «Preprimario Primario»   antigüedad: cuatro meses
+```
+
+**El Manual no se contradice: tabula una fila por (situación de revista × nivel)**, y la antigüedad
+que exige **depende** de eso. Las dos redacciones que yo leí como discrepantes —«Antigüedad
+ininterrumpida de cuatro (4) meses de prestación» y «Cuatro (4) meses de servicios continuados en
+el cargo»— son el mismo requisito dicho de dos formas, en dos filas distintas. Y los días no
+difieren: «Treinta (30) días» contra «Treinta (30) **dias**» es el escaneo, no la norma.
+
+Así que la ficha a medias **no sale de un corpus ambiguo**: sale de que la clausura alcanza hojas de
+**varias situaciones de revista** y nada filtra por ella, igual que §M16 mostró para el escalafón.
+
+`[v]` **Y el campo para preguntarlo ya está declarado, con la razón por la que no se pregunta.**
+`kg/ficha.py:74` tiene `situacion_de_revista: «titular, interino, suplente — the sheets split on
+it»`, y `ASKED_FOR` lo deja afuera porque cuando se decidió, medido, **cuatro de los cinco campos
+no los leía nada** y preguntar cuesta —Tlaxcala mide 53,33% de abandono cuando el sistema pide
+aclaraciones—. Ese supuesto es el que esta medición refuta: **el corpus sí se parte por ese dato**,
+en 27 de las 86 hojas, y es la causa de los 21 de 21 aciertos incompletos.
+
+`[!]` **Lo que sí es un defecto del corpus es cómo quedó escrita esa columna**: `status` tiene **35
+valores distintos en 86 hojas** para lo que son seis conceptos —titular, interino, suplente,
+permanente, temporario, todos— con el escaneo encima: `Titutar`, `Permante o Temporario`,
+`Permanente lo) Temporario`, `Escatfón Docente: Titulares Interinos`. Preguntar la situación de
+revista pide antes **normalizar esa columna a un conjunto cerrado**, que es la misma forma del
+plegado de tildes de §M-OCR y no una adivinanza: los seis valores están en el Manual.
+
+El orden que esto deja: normalizar `status` → filtrar por situación como `serves` filtra por
+escalafón → y sólo entonces pedirla cuando decide, que es lo que `falta_dato_determinante` ya sabe
+hacer. Toca 25 de los 100 casos derivados y 10 de los 44 del set a mano.
 
 **Método**: `make check-handwritten` imprime las cuatro al final de cada corrida, con el pliegue en
 `evaluation.rubric.rubric(rows, right=PASA, key="veredicto")` y las partes por caso en
