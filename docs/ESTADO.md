@@ -4405,6 +4405,36 @@ abstuvo» coincidían y el nombre era exacto. Ahora no. Medido sobre las 10 preg
 Así que **el 10/32 se lee «3 rechazos y 7 preguntas», no «10 abstenciones»**, y la métrica no se
 movió porque mide la unión de las dos cosas.
 
+`[m]` **Y con esto medido conviene descomponer las 21 que no pasan, porque el titular se lee
+distinto.** Por la regla de la política y lo que el caso esperaba:
+
+```
+11  no_contesta_lo_preguntado   espera=responde   ← ahora pregunta (esta §M)
+ 4  falta_dato_determinante     espera=responde   ← pide un dato que la pregunta no traía
+ 3  completa                    espera=responde   ← emitidas y mal: son C1
+ 1  norma_ausente               espera=pregunta
+ 1  fuera_de_dominio            espera=responde   ← el portón de dominio de §M62
+ 1  ficha_demasiado_fina        espera=responde
+```
+
+**Quince de las veintiuna son el sistema preguntando**, y un arnés de un turno puntúa una pregunta
+como un fallo. Las que afirma y están mal son **tres**. Eso no mejora el 39 de 60 —el número es el
+número— pero cambia qué dice: el sistema no se equivoca veintiuna veces, se equivoca tres y pregunta
+quince.
+
+`[v]` **Y resuelve un hallazgo que una revisión dejó abierto**: entrar por `provision:ANEXO_II:4:a`
+alcanza **seis hojas con un solo título** —«TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y
+OPERACIONES QUIRÚRGICAS»— y nunca acierta. Medido, **once de las doce columnas discrepan** entre las
+seis y la única que coincide son los días («treinta (30) días por año calendario», con dos escrituras
+que difieren en una tilde del escaneo). Son la misma licencia para combinaciones distintas de nivel y
+situación.
+
+Lo que la revisión no podía ver es que **ahí el sistema hace lo correcto**: las seis traen tres
+conjuntos de situación de revista distintos, `_gaps` declara el hueco `situacion_de_revista`
+(verificado llamándolo sobre esas seis hojas) y `falta_dato_determinante` está **antes** de
+`ficha_demasiado_fina` en el orden de la política, así que pregunta en vez de rendirse. Dos de los
+cuatro casos de arriba son de esa familia. No falta un arreglo: falta un segundo turno en el arnés.
+
 **La decisión tomada, declarada y no resuelta en silencio:** el criterio estricto —un `ASK` no es una
 abstención, y se cuenta aparte— **no se aplicó**, porque mover una métrica publicada a dos días de la
 entrega cambia el titular del informe por una razón de definición y no de sistema. Lo que se hizo es
@@ -4478,7 +4508,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:236-241`, aplicado en `judges:297` y `chooses:328`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:243-248`, aplicado en `verifier.py:322` y `verifier.py:353`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |
