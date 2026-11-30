@@ -3779,6 +3779,21 @@ Abstención correcta    7/32  22% [11-39%]
 Formato/contrato      59/59 100% [94-100%]
 ```
 
+`[!]` **Y sobre el set derivado el mismo cambio va para el otro lado**, que es la confirmación más
+limpia que §M50 va a tener:
+
+```
+                       60 reales        100 derivados
+resuelve              31 → 36            43 → 40
+precisión             75% → 85%          86% → 82%
+Context Recall        100% (sin mover)   77% → 72%
+```
+
+**La misma técnica, los dos instrumentos, signo contrario.** El set derivado premia el match
+literal —sus «preguntas» son texto de la hoja— y fundir tres formas de preguntar se aleja de él.
+Si el titular del proyecto fuera el de los 100, este cambio se habría rechazado; es exactamente lo
+que pasó con HyDE cuando el único instrumento era ése.
+
 `[v]` **Y multi-query destapó el hueco de corpus en el único lugar donde todavía no se veía: la
 respuesta misma.** Ahora las tres formas fundidas alcanzan más seguido las hojas del escalafón
 **general**, cuya norma el corpus no tiene (48 de 86, §M9). Medido sobre las 27 que emite:

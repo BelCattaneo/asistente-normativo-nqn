@@ -24,9 +24,13 @@ el resultado principal del proyecto** (§M50):
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
 | **60 preguntas en registro de directivo** | contestarle a quien pregunta | **36/60 · 60%** [47-71%] | **85%** |
-| 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 43/100 · 43% | 86% |
+| 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
-*(la fila de los 100 es de §M48, **antes** de multi-query; se regenera con `make sweep`)*
+`[!]` **Y el último cambio movió los dos números en direcciones opuestas**, que es la confirmación
+más limpia de §M50: multi-query sube el set real de 31 a **36** y le baja las respuestas emitidas y
+mal de 7 a **4**, y al mismo tiempo baja el derivado de 43 a 40 y su precisión de 86% a **82%**. La
+misma técnica, medida con los dos instrumentos, da signo contrario — porque el set derivado premia
+el match literal y fundir varias formas de preguntar se aleja de él.
 
 `[!]` **El segundo número no describe la tarea, y eso está medido.** Las 100 «preguntas» del set
 derivado son texto de la hoja que es la respuesta —el armador corta una columna de la fila que
