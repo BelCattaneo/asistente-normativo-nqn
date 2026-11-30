@@ -47,6 +47,53 @@ def hit_rate_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
     return float(bool(relevant) and any(d in relevant for d in ranked[:k]))
 
 
+def interval(hits: int, cases: int, z: float = 1.96) -> tuple[float, float]:
+    """El intervalo de confianza del 95% de una proporción, de Wilson.
+
+    **Nuestro, no de `raglib`**, y está acá porque es lo que convierte un
+    número en una medición: `30 de 60` es `50%` y también `[38%, 62%]`, y
+    sin el intervalo el informe afirma una precisión que el tamaño del set
+    no sostiene.
+
+    `[m]` **Y dice dónde el set a mano es chico de verdad.** Sobre sus 60
+    casos una tasa del 50% lleva ±12 puntos; las celdas que importan son
+    peores: las 6 conversaciones dan ±30 y las 10 preguntas fuera de
+    alcance ±25. Ahí el número no se puede leer como número — se reporta
+    la lista— y es la razón por la que crecer esas dos celdas vale más que
+    crecer el total: para bajar el total a ±6 puntos harían falta 240
+    casos y cada decisión costaría 50 minutos de corrida en vez de 12.
+    De Wilson y no la normal simple, que con estas cuentas chicas se
+    rompe: `9 de 10` le da un límite superior de **1,086**, una
+    probabilidad mayor que uno.
+
+    **Lo que este intervalo no cubre**: las preguntas las escribimos
+    nosotros, así que esto acota el error de muestreo y **no** el sesgo de
+    selección. El campo `solapamiento` mide una parte de ese sesgo —que la
+    pregunta no copie el título— y nada mide si las situaciones elegidas
+    son las que un directivo pregunta.
+
+    **Y no se aplica a comparar dos corridas del mismo set**: ahí las
+    preguntas son las mismas y el sistema es determinista (§M51 lo midió
+    byte a byte), así que un +2 es un +2 y este intervalo no lo toca. Es
+    la diferencia entre «¿mejoró el sistema?» y «¿cuánto contesta bien?».
+    """
+    if cases <= 0:
+        return (0.0, 0.0)
+    rate = hits / cases
+    spread = 1 + z * z / cases
+    middle = (rate + z * z / (2 * cases)) / spread
+    half = z * math.sqrt(rate * (1 - rate) / cases + z * z / (4 * cases * cases)) / spread
+    return (max(0.0, middle - half), min(1.0, middle + half))
+
+
+def said(hits: int, cases: int) -> str:
+    """`30/60 50% [38-62%]`, que es la forma en que un número se reporta."""
+    if cases <= 0:
+        return f"{hits}/{cases} —"
+    low, high = interval(hits, cases)
+    return f"{hits}/{cases} {hits / cases:.0%} [{low * 100:.0f}-{high:.0%}]"
+
+
 #: El corte al que reportan las mediciones §M: cuántos casos caen en los
 #: primeros diez. **No es el punto de operación** — eso es
 #: `answer.CONSIDERED`, que §M19 fijó en 5 midiendo fichas equivocadas y

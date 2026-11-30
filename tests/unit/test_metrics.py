@@ -6,7 +6,18 @@ a metric silently returns zero and a report reads it as a bad result instead
 of a missing one.
 """
 
-from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, place, precision_at_k, recall_at_k
+import pytest
+
+from evaluation.metrics import (
+    hit_rate_at_k,
+    interval,
+    mrr,
+    ndcg_at_k,
+    place,
+    precision_at_k,
+    recall_at_k,
+    said,
+)
 
 RANKED = ["a", "b", "c", "d"]
 ONE = {"c"}
@@ -82,3 +93,38 @@ def test_place_does_not_confuse_position_with_identity():
     """`order` holds corpus indices; a wanted index equal to a position is
     not a hit at that position."""
     assert place([5, 1], {1}) == 2
+
+
+# --- el intervalo, que es lo que convierte un número en una medición ----
+
+
+def test_the_interval_of_a_small_count_does_not_leave_the_unit_range():
+    """Por esto es de Wilson y no la normal simple: con `9 de 10` la
+    normal propone un límite superior de 1,086 —una probabilidad mayor que
+    uno— y acá el informe estaría afirmando algo imposible."""
+    low, high = interval(9, 10)
+    assert 0.0 <= low <= high <= 1.0
+    assert high < 1.0
+
+
+def test_the_interval_narrows_with_the_cases_and_not_with_the_rate():
+    """Cuatro veces los casos, la mitad del ancho: es la cuenta que dice
+    que crecer el set de 60 a 240 compra ±6 puntos en vez de ±12, y que
+    por eso no se crece el total sin una razón."""
+    ancho = lambda k, n: interval(k, n)[1] - interval(k, n)[0]  # noqa: E731
+    assert ancho(30, 60) > ancho(60, 120) > ancho(120, 240)
+    assert ancho(30, 60) / ancho(120, 240) == pytest.approx(2, abs=0.1)
+
+
+def test_an_empty_population_has_no_interval_and_says_so():
+    """Cero de cero no es 0%: es que la pregunta no se puede hacer. Es el
+    mismo criterio que `Tally.precision`, que devuelve `None` cuando no se
+    emitió nada."""
+    assert interval(0, 0) == (0.0, 0.0)
+    assert said(0, 0).endswith("—")
+
+
+def test_the_reported_form_carries_the_count_the_rate_and_the_interval():
+    """Las tres cosas juntas, porque el informe copia esta línea: la tasa
+    sola invita a leer «50%» como un número exacto sobre 60 casos."""
+    assert said(30, 60) == "30/60 50% [38-62%]"

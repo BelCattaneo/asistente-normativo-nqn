@@ -23,6 +23,7 @@ sys.path.insert(0, "src")
 # con `--preview`— así que afirmaban una regla que este repo no corre.
 
 from answer import retriever
+from evaluation.metrics import said
 from evaluation.objectives import scored
 from evaluation.real_cases import ABSTIENE, CASES, PASA, RUN, RealCase, check, load
 from evaluation.rubric import corpus_texts, parts_of, rubric
@@ -174,17 +175,20 @@ def main() -> int:
     # el que se usa: dejar `pasan` solo invita a decidir con O1 nada más,
     # y C1 es la restricción.
     print(f"  {scored(rows)}")
-    print(f"  Context Recall      {cuatro.coverage.rate:>4.0%}   "
-          f"{cuatro.coverage.resolved}/{cuatro.coverage.expected} columnas, de los "
-          f"{con_patron} casos con hoja patrón que aciertan")
-    print(f"  Citación correcta   {cuatro.cited.rate:>4.0%}   "
-          f"{cuatro.cited.grounded}/{cuatro.cited.checkable} valores con número")
-    print(f"  Abstención correcta {cuatro.abstained.rate:>4.0%}   "
-          f"{cuatro.abstained.unanswerable}/{cuatro.abstained.abstentions} abstenciones "
-          "caen en un caso que no se debía contestar")
-    print(f"  Formato/contrato    {cuatro.contract.rate:>4.0%}   "
-          f"{cuatro.contract.built}/{cuatro.contract.asked} fichas que el contrato dejó pasar")
-    print(f"\n  pasan {pasan} de {len(casos)}")
+    # Con su intervalo, **las tasas y no el vector**: el vector sirve para
+    # comparar dos corridas del mismo set, donde las preguntas son las
+    # mismas y el sistema es determinista, así que un intervalo ahí
+    # invitaría justo a la confusión que `metrics.interval` documenta.
+    print(f"  Context Recall      {said(cuatro.coverage.resolved, cuatro.coverage.expected)}"
+          f"  columnas, de los {con_patron} casos con hoja patrón que aciertan")
+    print(f"  Citación correcta   {said(cuatro.cited.grounded, cuatro.cited.checkable)}"
+          "  valores con número")
+    sin_contestar = cuatro.abstained
+    print(f"  Abstención correcta {said(sin_contestar.unanswerable, sin_contestar.abstentions)}"
+          "  abstenciones en un caso que no se debía contestar")
+    print(f"  Formato/contrato    {said(cuatro.contract.built, cuatro.contract.asked)}"
+          "  fichas que el contrato dejó pasar")
+    print(f"\n  pasan {said(pasan, len(casos))}")
     for etiqueta, n in sorted(cuenta.items(), key=lambda kv: -kv[1]):
         if etiqueta != PASA:
             print(f"    {n:3}  {etiqueta}")
