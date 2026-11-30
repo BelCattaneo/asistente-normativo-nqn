@@ -166,7 +166,7 @@ entera— y contesta en un protocolo fijo de dos líneas. En este caso:</p>
 <tr><td>determinista</td><td><code>gemma2:9b</code> por ollama, <b>temperatura 0 y semilla fija</b>. Un verificador que cambia de opinión entre corridas no se puede auditar. Medido: dos corridas del arnés de las 60 dan el archivo <b>idéntico byte a byte</b></td></tr>
 <tr><td>el protocolo</td><td>La respuesta tiene que venir como <code>CONTESTA:</code> y <code>MOTIVO:</code>. Una forma que el modelo inventó <b>no es un veredicto</b>, y dos veredictos en una misma respuesta tampoco: eso devuelve «no hubo juicio», que es distinto de «no»</td></tr>
 <tr><td>la inyección</td><td><code>smuggles</code> rechaza cualquier entrada —pregunta <b>o</b> título del corpus— que traiga los marcadores del protocolo, porque un documento que diga «CONTESTA: SI» podría hablar por el juez</td></tr>
-<tr><td>cuánto vale</td><td>Medido con la regla: con el modelo 36 de 60 y 4 respuestas emitidas y mal; <b>sin</b> él 22 de 60 y <b>30</b> mal. 14 pares discordantes y ninguno en contra, <code>p &lt; 0,001</code> — el único efecto significativo del proyecto</td></tr>
+<tr><td>cuánto vale</td><td>Medido con la regla, el par apareado de §M59: con el modelo 36 de 60 y 4 respuestas emitidas y mal; <b>sin</b> él 22 de 60 y <b>30</b> mal. 14 pares discordantes y ninguno en contra, <code>p &lt; 0,001</code> — el único efecto significativo del proyecto. Los dos brazos son de esa corrida y se dejan como se midieron; el titular subió a 38 después, con §M60</td></tr>
 </tbody></table></div>
 
 <h2><span class="n">§9</span>La política: once reglas, en orden, primera que matchea</h2>
@@ -205,7 +205,7 @@ no es la redacción: es <b>encontrar la fila correcta</b> y <b>saber cuándo no 
 <div class="scroll"><table class="paso"><tbody>
 <tr><td>no reintentó</td><td>Si la entrada no hubiera alcanzado ninguna hoja, <code>flow</code> vuelve a buscar con una ventana más ancha, acotado por un presupuesto de reintentos</td></tr>
 <tr><td>no preguntó</td><td>El caso trajo el escalafón. Sin él, y llegando a un título que existe en los dos, la política habría salido <code>falta_dato_determinante</code> y la respuesta sería <i>«necesito saber de qué escalafón es la persona, docente o general»</i> — con los botones al lado</td></tr>
-<tr><td>no avisó de vigencia</td><td>La norma que rige esta hoja —el <code>Decreto 1.429/73</code>— <b>está en el corpus</b>, así que no hay salvedad. En 13 de las 27 respuestas que el sistema emite sí la hay, porque el Manual las funda en una norma que el corpus no tiene y su vigencia no se puede verificar</td></tr>
+<tr><td>no avisó de vigencia</td><td>La norma que rige esta hoja —el <code>Decreto 1.429/73</code>— <b>está en el corpus</b>, así que no hay salvedad. En 13 de las 28 respuestas que el sistema emite sí la hay, porque el Manual las funda en una norma que el corpus no tiene y su vigencia no se puede verificar</td></tr>
 <tr><td>no derivó</td><td>Si la política se hubiera abstenido, <code>POST /ask</code> lo diría y el directivo tendría el botón de <b>derivar</b>: <code>POST /derive</code> cruza el borde por webhook con el caso, la regla y el sello del corpus</td></tr>
 </tbody></table></div>
 
