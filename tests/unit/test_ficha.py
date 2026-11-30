@@ -407,3 +407,85 @@ def test_complete_is_true_even_for_the_blank_ficha_and_is_not_a_coverage_signal(
     made = fill(graph, closure(graph, "provision:ANEXO_II:10:-"), Case(asked="x"))
     assert made.fields == {}
     assert made.complete is True, "si esto cambia, revisar la regla de emisión de la épica ④"
+
+
+# ----- la situación de revista, cuando el caso la trae ------------------
+
+
+def _partidas():
+    """Una provisión que funda dos filas de la misma licencia, una por
+    situación de revista, discrepando en los días — que es la forma que
+    `provision:ANEXO_II:4:a` tiene en el corpus real con cuatro."""
+    return Graph(
+        {
+            "sheet:M:54:0": {**sheet(54, days="Treinta (30)"),
+                             "situaciones": ["titular", "interino"]},
+            "sheet:M:55:0": {**sheet(55, days="Sesenta (60)"),
+                             "situaciones": ["suplente"]},
+            "provision:A:4:a": {"kind": "provision", "article": 4, "inciso": "a"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:54:0", "provision:A:4:a", "l.json"),
+            Edge("grounded_in", "sheet:M:55:0", "provision:A:4:a", "l.json"),
+        ),
+    )
+
+
+def test_the_situacion_the_case_brings_picks_the_row_that_serves_it():
+    """**La otra mitad de `answer._gaps`**: sin esto, preguntar la
+    situación de revista no cambiaría nada y la columna seguiría en
+    blanco por discrepancia."""
+    graph = _partidas()
+    made = fill(graph, closure(graph, "provision:A:4:a"),
+                Case(asked="x", situacion_de_revista="Suplente"))
+    assert made.fields["days"].value == "Sesenta (60)"
+    assert "days" not in made.unanswered
+
+
+def test_without_the_datum_the_column_still_says_the_rows_disagree():
+    """Y el comportamiento de antes queda intacto donde el dato no está:
+    elegir una fila sin saber cuál corresponde es la decisión que esto
+    existe para no tomar en silencio."""
+    graph = _partidas()
+    made = fill(graph, closure(graph, "provision:A:4:a"), Case(asked="x"))
+    assert "disagree" in made.unanswered["days"]
+
+
+def test_a_situacion_that_no_row_serves_keeps_every_row():
+    """**Inclusivo**: §M16 midió que un filtro estricto saca la hoja
+    correcta del pozo cuando la etiqueta falta. Quedarse sin hojas
+    convertiría una respuesta parcial en «ninguna hoja documenta esto»,
+    que es falso."""
+    graph = _partidas()
+    made = fill(graph, closure(graph, "provision:A:4:a"),
+                Case(asked="x", situacion_de_revista="Permanente"))
+    assert "disagree" in made.unanswered["days"], "las dos filas siguen en juego"
+
+
+def test_a_row_that_serves_everyone_is_never_filtered_out():
+    """La hoja que dice `todos` sirve a cualquiera, así que ninguna
+    respuesta la puede dejar afuera.
+
+    `[!]` **Con dos filas y no con una, y lo decidió un mutante que
+    sobrevivió.** La primera versión ponía una sola hoja `todos` y pedía
+    «Interino»: sacar la cláusula de `todos` dejaba el filtro vacío, el
+    `or sheets` devolvía esa única hoja igual, y el test pasaba sin que
+    la cláusula existiera. Con una fila `todos` y otra `titular` la
+    diferencia se ve: o queda la de `todos` y contesta, o quedan las dos
+    y discrepan.
+    """
+    graph = Graph(
+        {
+            "sheet:M:60:0": {**sheet(60, days="Dos (2) años"), "situaciones": ["todos"]},
+            "sheet:M:61:0": {**sheet(61, days="Tres (3) años"), "situaciones": ["titular"]},
+            "provision:A:4:c": {"kind": "provision", "article": 4, "inciso": "c"},
+        },
+        (
+            Edge("grounded_in", "sheet:M:60:0", "provision:A:4:c", "l.json"),
+            Edge("grounded_in", "sheet:M:61:0", "provision:A:4:c", "l.json"),
+        ),
+    )
+    made = fill(graph, closure(graph, "provision:A:4:c"),
+                Case(asked="x", situacion_de_revista="Interino"))
+    assert made.fields["days"].value == "Dos (2) años"
+    assert "days" not in made.unanswered

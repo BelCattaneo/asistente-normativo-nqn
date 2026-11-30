@@ -29,7 +29,7 @@ from pydantic import BaseModel, Field, model_validator
 
 from kg.build import Graph
 from kg.query import Closure
-from rag.ingestion.record import LICENCE_FIELDS, Escalafon
+from rag.ingestion.record import LICENCE_FIELDS, Escalafon, situaciones
 
 #: Por qué una columna quedó sin contestar. Son tres y van con nombre
 #: porque **salen a la pantalla**: la convención del proyecto es código en
@@ -243,6 +243,7 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
             licence=found.entry,
             unanswered=dict.fromkeys(LICENCE_FIELDS, UNDOCUMENTED),
         )
+    sheets = _serving(graph, sheets, case.situacion_de_revista)
 
     # Si todas las hojas alcanzadas llevan el mismo título, no son varias
     # licencias: es **una, partida en varias filas** del Manual, y sus
@@ -280,6 +281,45 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
         fields=fields,
         unanswered=unanswered,
     )
+
+
+def _serving(graph: Graph, sheets: list[str], situacion: str | None) -> list[str]:
+    """Las hojas que sirven a esa situación de revista, si se sabe cuál.
+
+    **Es la otra mitad de `answer._gaps`**: ese pide el dato cuando las
+    hojas en juego no comparten su conjunto de situaciones, y esto lo usa
+    cuando llega. Sin las dos, preguntar no cambia nada y filtrar no se
+    puede: el Manual tabula una fila por (situación de revista × nivel)
+    —`provision:ANEXO_II:4:a` funda cuatro hojas— y `_settle` deja la
+    columna sin contestar cuando discrepan (§M55).
+
+    `[!]` **Inclusivo, y lo decidió una medición ajena.** §M16 midió el
+    filtro por escalafón y el hallazgo fue que un filtro estricto **saca
+    la hoja correcta del pozo** cuando la etiqueta falta: `serves`
+    conserva lo que no lleva etiqueta por eso. Acá se conserva la hoja
+    que dice `todos` —es la que sirve a cualquiera— y, si el filtro deja
+    la lista **vacía**, se devuelven todas: quedarse sin hojas convertiría
+    una respuesta parcial en un «ninguna hoja documenta esto», que es
+    falso y es la falla cara.
+
+    El dato llega como lo escribe una persona —«Titular», «interino»— y
+    las hojas lo llevan normalizado al vocabulario cerrado de
+    `record.SITUACIONES`, así que se compara plegado y por prefijo de
+    palabra, no por igualdad de cadena.
+    """
+    if not situacion:
+        return sheets
+    wanted = situaciones(situacion)
+    if not wanted:
+        return sheets
+    serving = [
+        sheet
+        for sheet in sheets
+        if not (held := graph.nodes[sheet].get("situaciones"))
+        or "todos" in held
+        or set(held) & set(wanted)
+    ]
+    return serving or sheets
 
 
 def _settle(said: dict[str, list[str]], one_licence: bool) -> tuple[str, list[str]] | None:
