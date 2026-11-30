@@ -24,6 +24,7 @@ sys.path.insert(0, "src")
 # con `--preview`— así que afirmaban una regla que este repo no corre.
 
 from answer import retriever
+from common import telemetry
 from evaluation.metrics import said
 from evaluation.objectives import EMITS, scored
 from evaluation.real_cases import ABSTIENE, CASES, PASA, RUN, RealCase, check, load
@@ -88,6 +89,30 @@ def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
     return Ran(
         state.verdict.outcome, tuple(titulos), dias, nodos, state, sin, state.verdict.rule
     )
+
+
+def cost_of(gastado: telemetry.Spent) -> dict:
+    """Lo que ese caso costó, para que la corrida lo pueda diferir.
+
+    Va en la fila y no sólo en el total porque el total no deja ver de
+    dónde sale la cola: el p95 de la corrida es **un** caso, y sin el
+    costo por fila no se puede decir cuál ni por qué —si pidió el juicio
+    de dos hojas, si el Verificador reintentó, si la reescritura no estaba
+    cacheada—.
+
+    `[!]` **Y estos números no son comparables entre máquinas**, a
+    diferencia del resto del archivo: los veredictos son deterministas
+    (§M51 lo midió byte a byte) y los segundos dependen de la máquina, la
+    carga y si el modelo estaba cargado en memoria. Por eso van con su
+    nombre aparte y `verify-determinism` no los mira.
+    """
+    return {
+        "llamadas": gastado.calls,
+        "cacheadas": gastado.cached,
+        "tokens_prompt": gastado.prompt_tokens,
+        "tokens_salida": gastado.output_tokens,
+        "segundos": round(gastado.seconds, 3),
+    }
 
 
 def row_of(case: RealCase, got: str, salio: Ran, parts: dict, roces: tuple[str, ...]) -> dict:
@@ -190,12 +215,16 @@ def main() -> int:
 
     print(f"\n{len(casos)} casos de {set_path.name}, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
+    gastadas: list[telemetry.Call] = []
     for case in casos:
+        telemetry.reset()
         salio = ran(case, graph, hybrid)
+        gastadas += telemetry.calls()
         resultado = check(case, salio.outcome, salio.licences, salio.days)
         roces = conflicts(graph, salio.sheets)
         rows.append(
             row_of(case, resultado, salio, parts_for(graph, case, salio, texts), roces)
+            | cost_of(telemetry.spent())
         )
         cuenta[resultado] += 1
         circulares += case.circular and resultado == PASA
@@ -237,6 +266,10 @@ def main() -> int:
     finas = [
         row for row in rows if row["outcome"] == EMITS and row["en_conflicto"]
     ]
+    # El costo, que hasta §M62 el sistema tenía y tiraba. Va con su
+    # denominador porque la caché de la reescritura lo puede volver
+    # engañoso: en una re-corrida acierta en todas y su costo sale 0.
+    print(f"  costo del modelo    {telemetry.summarize(tuple(gastadas))}")
     print(f"  fichas finas        {len(finas)} de {sum(1 for r in rows if r['outcome'] == EMITS)}"
           "  emitidas con columnas en blanco porque las hojas citadas discrepan")
     for row in finas:
