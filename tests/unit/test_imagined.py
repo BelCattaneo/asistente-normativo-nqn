@@ -9,7 +9,16 @@ generaciones de otro prompt haciéndolas pasar por las de éste.
 
 import json
 
-from rag.retrievers.imagined import GENERATOR, TERSE, imagined, imagining_on
+import pytest
+
+from rag.retrievers.imagined import (
+    CACHE,
+    GENERATOR,
+    TERSE,
+    asked_as,
+    imagined,
+    imagining_on,
+)
 
 
 def test_it_is_off_unless_someone_turns_it_on(monkeypatch):
@@ -66,8 +75,11 @@ def test_a_cached_term_costs_no_call(tmp_path, monkeypatch):
     import hashlib
 
     stamp = hashlib.sha256((GENERATOR + TERSE).encode()).hexdigest()[:12]
+    # La clave es el digest de la consulta y no la consulta: desde que la
+    # caché dejó de escribir la pregunta, un fixture con la clave cruda no
+    # acierta — y eso es la guarda funcionando, no el test roto.
     (tmp_path / f"{GENERATOR.replace(':', '_')}.{stamp}.json").write_text(
-        json.dumps({"x": "Licencia por vacaciones. Días."}), encoding="utf-8")
+        json.dumps({asked_as("x"): "Licencia por vacaciones. Días."}), encoding="utf-8")
     monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
     assert imagined("x", cache=tmp_path) == "Licencia por vacaciones. Días."
 
@@ -98,3 +110,97 @@ def test_multiquery_ships_on_and_one_variable_turns_it_off(monkeypatch):
     assert multiquery_on() is False
     monkeypatch.setenv("MULTIQUERY", "1")
     assert multiquery_on() is True
+
+
+# --- la caché no guarda la consulta, y no puede tirar la respuesta ----
+
+
+def respondiendo(payload: dict):
+    class _Answered:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_):
+            return False
+
+        def read(self) -> bytes:
+            return json.dumps(payload).encode()
+
+    def _urlopen(request, timeout=None):  # noqa: ANN001, ARG001
+        _urlopen.sent = json.loads(request.data)
+        return _Answered()
+
+    _urlopen.sent = {}
+    return _urlopen
+
+
+def test_the_cache_is_keyed_by_a_digest_and_not_by_the_question(tmp_path, monkeypatch):
+    """`[!]` **La consulta del directivo era la clave de un JSON versionado.**
+
+    `.gitignore` exceptúa `data/interim/hyde/` a propósito —para que una
+    medición reproduzca sin el modelo— así que seis archivos con hasta
+    190 consultas viajaban en el repositorio. Es el riesgo ① de §M36 en un
+    sumidero que §M36 no lista y que, a diferencia del registro de
+    derivaciones, **sí entra al control de versiones**.
+    """
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo({"response": "Licencia por X."}))
+    imagined("una docente con cancer de mama necesita licencia", cache=tmp_path)
+    escrito = next(tmp_path.glob("*.json")).read_text(encoding="utf-8")
+    for fragmento in ("cancer", "docente", "licencia necesita"):
+        assert fragmento not in escrito, f"la caché escribió «{fragmento}»"
+    assert "Licencia por X." in escrito, "el término generado sí se guarda"
+
+
+def test_the_prompt_gets_the_question_and_not_its_digest(tmp_path, monkeypatch):
+    """La trampa de este cambio, afirmada porque caí en ella: pisar
+    `question` con la clave manda el hash al modelo y la reescritura se
+    vuelve ruido sin que nada falle."""
+    espia = respondiendo({"response": "Licencia por matrimonio."})
+    monkeypatch.setattr("urllib.request.urlopen", espia)
+    imagined("una docente se casa", cache=tmp_path)
+    assert "una docente se casa" in espia.sent["prompt"]
+    assert asked_as("una docente se casa") not in espia.sent["prompt"]
+
+
+def test_the_same_question_written_differently_hits_the_same_entry(tmp_path, monkeypatch):
+    """Pliega espacios y mayúsculas, y eso **arregla** algo medido: la
+    caché real tenía dos entradas para la misma consulta —una diferencia
+    de mayúscula en un artefacto del OCR, y un espacio al final— con dos
+    términos distintos. La respuesta dependía de cómo se tipeara."""
+    espia = respondiendo({"response": "Licencia por matrimonio."})
+    monkeypatch.setattr("urllib.request.urlopen", espia)
+    primera = imagined("Una Docente  se casa", cache=tmp_path)
+    espia_dos = respondiendo({"response": "OTRA COSA"})
+    monkeypatch.setattr("urllib.request.urlopen", espia_dos)
+    assert imagined("una docente se casa ", cache=tmp_path) == primera
+    assert espia_dos.sent == {}, "no volvió a llamar al modelo"
+
+
+def test_a_corrupt_cache_does_not_take_the_query_down(tmp_path, monkeypatch):
+    """`[!]` **Un JSON truncado convertía toda consulta en un 500
+    permanente.** La lectura estaba fuera del `try` y el `except` sólo
+    atrapaba errores de red, así que `JSONDecodeError` subía por
+    `resolve` → `run` → `/ask` hasta el handler global y cada consulta
+    siguiente fallaba hasta que alguien borrara el archivo. Lo contrario
+    del contrato que este módulo declara.
+
+    Alcanzable sin que nadie interrumpa nada: los endpoints son `def`, así
+    que Starlette los corre en un threadpool y dos consultas concurrentes
+    hacían read-modify-write sobre el mismo archivo.
+    """
+    roto = tmp_path / f"{GENERATOR.replace(':', '_')}.x.json"
+    roto.write_text('{"abc": "Licencia por matri', encoding="utf-8")
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo({"response": "Licencia por Y."}))
+    assert imagined("una docente se casa", cache=tmp_path) == "Licencia por Y."
+
+
+def test_the_committed_cache_holds_no_questions():
+    """La guarda sobre el repositorio, no sobre el código: lo que viaja en
+    git tiene que ser digest y término, y nada más. Sin esto, una entrada
+    escrita por una versión vieja vuelve a entrar y nadie se entera."""
+    if not CACHE.exists():
+        pytest.skip("no hay caché en este árbol")
+    for archivo in sorted(CACHE.glob("*.json")):
+        held = json.loads(archivo.read_text(encoding="utf-8"))
+        crudas = [k for k in held if len(k) != 16 or any(c not in "0123456789abcdef" for c in k)]
+        assert not crudas, f"{archivo.name} guarda consultas: {crudas[:2]}"
