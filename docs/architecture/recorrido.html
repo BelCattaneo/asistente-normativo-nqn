@@ -60,7 +60,7 @@ docstring</b>, con la medición que la sostiene. Esto es el mapa; el porqué est
   <text class="z" x="216" y="170">EL RECORRIDO</text>
   <rect x="216" y="186" width="150" height="58" rx="9" fill="#f1eef5" stroke="#6b5b8a" stroke-width="1.4"/>
   <text class="t" x="230" y="210" fill="#6b5b8a">graphs/flow</text>
-  <text class="s" x="230" y="229">tres pasos, sin supervisor</text>
+  <text class="s" x="230" y="229">cuatro pasos, sin supervisor</text>
 
   <path class="l" d="M366,215 H410" marker-end="url(#g)"/>
 
@@ -72,10 +72,16 @@ docstring</b>, con la medición que la sostiene. Esto es el mapa; el porqué est
   <rect x="410" y="224" width="166" height="56" rx="9" fill="#fdf3e7" stroke="#a8622a" stroke-width="1.4"/>
   <text class="t" x="424" y="247" fill="#a8622a">agents/verifier</text>
   <text class="s" x="424" y="266">¿contesta lo preguntado?</text>
+  <text class="m" x="424" y="283" fill="#a8622a">judges · chooses</text>
 
   <path class="l" d="M493,212 V224"/>
   <path class="l" d="M576,181 H616" marker-end="url(#g)"/>
   <path class="l" d="M576,252 H600 V181" marker-end="url(#g)"/>
+
+  <!-- el reintento acotado: si la entrada no alcanza, se busca de nuevo con
+       una ventana más ancha. Es lo que «halting acotado» quiere decir. -->
+  <path class="l" d="M493,150 V130 H410 V181" marker-end="url(#g)" stroke-dasharray="4 4"/>
+  <text class="m" x="414" y="124">reintento acotado · ventana más ancha</text>
 
   <rect x="616" y="150" width="160" height="62" rx="9" fill="#f4eef0" stroke="#9c3f52" stroke-width="1.4"/>
   <text class="t" x="630" y="174" fill="#9c3f52">policies/gate</text>
@@ -110,8 +116,16 @@ del repo y el que decide la calidad de todo lo demás.</p>
 <tr><td><code>verify.py</code></td><td>los invariantes del corpus: lo que no se pudo ubicar <b>se reporta</b>, no se descarta</td></tr>
 </tbody></table></div>
 
-<p><b>Entra</b>: <code>data/raw/</code>. <b>Sale</b>: <code>data/processed/*.json</code> — 1.667
-pasajes recuperables y 255 registros estructurados.</p>
+<p><b>Entra</b>: <code>data/raw/</code>. <b>Sale</b>: <code>data/processed/*.json</code> —
+<b>1.701 pasajes recuperables</b> (Régimen 124 · Estatuto 639 · EPCAPP 194 · cosecha 744) y
+<b>255 registros estructurados</b> (92 del índice temático, 86 hojas de licencia, 77 circuitos).</p>
+
+<p class="why"><b>Y el producto no busca entre los 1.701, sino entre 1.363.</b> La diferencia son
+los 338 pasajes que son <b>segunda copia</b> de tres documentos ya parseados: §M49 midió que una
+página cruda no puede ser entrada al grafo —no tiene artículo— y los dejó fuera por el
+<code>keep</code> del producto en vez de sacarlos de la carga, porque el brazo crudo del
+experimento central <b>necesita</b> las copias crudas. Un corpus, un caché de vectores, dos
+consumidores. Con un escalafón declarado el filtro deja <b>1.169</b>.</p>
 
 <h2><span class="n">§3</span>② Grafo <span class="muted">— <code>src/kg/</code><br>6 archivos · 2.181 líneas</span></h2>
 
@@ -150,7 +164,7 @@ si el corpus la tiene. De ahí sale la salvedad de vigencia que el directivo lee
 <tr><td><code>agents/verifier.py</code></td><td>el segundo agente: <code>gemma2:9b</code> por ollama, temperatura 0 y <b>semilla fija</b>. Contesta <b>dos</b> preguntas distintas: «¿esta ficha contesta lo preguntado?» (<code>judges</code>) y «¿cuál de estas hermanas es?» (<code>chooses</code>). Y <code>smuggles</code> rechaza una entrada que trae los marcadores del protocolo</td></tr>
 <tr><td><code>agents/draft.py</code></td><td>la redacción, <b>sin modelo</b>: determinista por construcción, así que la respuesta no puede alucinar porque no genera</td></tr>
 <tr><td><code>policies/gate.py</code></td><td><b>11 reglas declarativas en orden</b>, primera que matchea gana, por omisión derivar. Cada regla trae su motivo como plantilla y su salvedad</td></tr>
-<tr><td><code>graphs/flow.py</code></td><td>el recorrido <code>Normativo → Verificador → Política</code>, sin supervisor y con halting acotado. Acá vive <code>disambiguate</code></td></tr>
+<tr><td><code>graphs/flow.py</code></td><td>el recorrido, sin supervisor y con halting acotado. Cuatro pasos y un reintento, en este orden (<code>flow.py:250-257</code>): <code>normative</code> busca y arma la ficha → <code>disambiguate</code> elige entre las hojas hermanas cuando hay varias → si la entrada no alcanzó, <b>vuelve a buscar con una ventana más ancha</b> → <code>verifier</code> → <code>policy</code></td></tr>
 </tbody></table></div>
 
 <p class="why"><b>La decisión de este bloque</b>: emitir, preguntar un dato, o abstenerse y derivar.
