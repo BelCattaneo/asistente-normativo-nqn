@@ -13,7 +13,7 @@ como resuelto.
 
 | # | por qué se cierra |
 |---|---|
-| **119** `ALTO` el titular está dominado por la forma que copia el título | **§M50 lo midió y el informe cambió de titular.** Las 100 «preguntas» del set derivado son texto de la hoja que es la respuesta; el README y `INFORME.md` abren ahora con los **dos** instrumentos y la brecha explicada: 36/60 · 60% en registro real contra 40/100 · 40% derivado |
+| **119** `ALTO` el titular está dominado por la forma que copia el título | **§M50 lo midió y el informe cambió de titular.** Las 100 «preguntas» del set derivado son texto de la hoja que es la respuesta; el README y `INFORME.md` abren ahora con los **dos** instrumentos y la brecha explicada: 38/60 · 63% en registro real contra 40/100 · 40% derivado |
 | **103** la respuesta cita identificadores internos | **Implementado y verificado hoy**: `Reply.citations` resuelve cada nodo del soporte (`interfaces/api.py:200-208`) y la página las muestra (`index.html:383`). §M54 lo mejoró además: la cita ahora dice **qué fila** de la página es |
 | **114** el corpus busca los dos brazos del experimento a la vez | **§M49**: los 338 pasajes que eran segunda copia de tres documentos parseados salieron del índice recuperable, y el canje quedó medido |
 | **75** los tres ejemplos de la interfaz no hacen lo que el código dice | El test de integración los lee **de la página** y afirma lo medido, actualizado hoy con multi-query: `norma_ausente`, `falta_dato_determinante`, `no_contesta_lo_preguntado` — tres salidas distintas de la política, que es para lo que están |
