@@ -180,14 +180,89 @@ def test_langgraph_and_the_hand_written_run_agree():
     assert a.verdict.outcome is b["verdict"].outcome
 
 
-def test_the_declared_graph_has_the_three_nodes_and_the_conditional_edge():
+def test_the_declared_graph_has_every_node_the_hand_written_run_has():
+    """`[!]` **Y faltaba uno.** El grafo declaraba `normativo`,
+    `verificador` y `politica`; `flow.run` pasa además por
+    `disambiguate` (`flow.py:252`). Con una provisión que funda dos hojas
+    de títulos distintos los dos trazos divergían, y el test de paridad no
+    lo veía porque su grafo de prueba tiene **una** hoja, donde
+    desambiguar es un no-op en las dos copias.
+    """
     from graphs.langgraph_app import build
 
     app = build(GRAPH, Returning(records=[passage(6, "g")]), ask=False)
     drawn = app.get_graph()
-    assert {"normativo", "verificador", "politica"} <= {n for n in drawn.nodes}
-    vuelve = [e for e in drawn.edges if e.source == "normativo" and e.target == "normativo"]
-    assert vuelve, "la arista que vuelve al Normativo tiene que estar declarada"
+    assert {"normativo", "desambigua", "reintento", "verificador", "politica"} <= set(drawn.nodes)
+    vuelve = [e for e in drawn.edges if e.source == "reintento" and e.target == "reintento"]
+    assert vuelve, "la arista que vuelve a buscar tiene que estar declarada"
+    # `[!]` **Declarado no es recorrido.** La primera versión de esto
+    # afirmaba sólo que el nodo estaba en el grafo, y sacarlo del camino
+    # —dejándolo registrado y huérfano— la dejaba en verde. Lo que importa
+    # es que el Normativo **desemboque** ahí.
+    entra = [e for e in drawn.edges if e.source == "normativo" and e.target == "desambigua"]
+    assert entra, "el Normativo tiene que desembocar en desambigua"
+
+
+SIBLINGS = Graph(
+    {
+        "provision:ANEXO_II:6:g": {"kind": "provision"},
+        "sheet:M:63:0": {
+            "kind": "sheet", "title": "LICENCIA POR MATRIMONIO DEL AGENTE",
+            "days": "Diez (10) días", "paid": "Con sueldo", "code": "21405",
+        },
+        "sheet:M:64:0": {
+            "kind": "sheet", "title": "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",
+            "days": "Dos (2) días", "paid": "Con sueldo", "code": "21406",
+        },
+    },
+    (
+        Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+        Edge("grounded_in", "sheet:M:64:0", "provision:ANEXO_II:6:g", "l.json"),
+    ),
+)
+
+
+def test_the_two_copies_agree_where_disambiguate_actually_does_something():
+    """El caso que el fixture de una sola hoja no puede forzar.
+
+    `Art. 6° g)` funda **dos** hojas de títulos distintos —es para eso que
+    `flow.siblings` existe— así que acá `disambiguate` deja su paso en el
+    trazo. Si una de las dos copias no lo recorre, los trazos difieren.
+    """
+    from graphs.langgraph_app import build
+
+    caso = Case(asked="me caso", escalafon="Docente")
+    a = run(caso, SIBLINGS, Returning(records=[passage(6, "g")]), ask=False)
+    b = build(SIBLINGS, Returning(records=[passage(6, "g")]), ask=False).invoke(
+        {"case": caso, "tries": 0, "trace": []}
+    )
+    assert any("desambigua" in paso for paso in a.trace), a.trace
+    assert a.trace == b["trace"]
+    assert a.verdict.rule == b["verdict"].rule
+
+
+def test_the_declared_graph_halts_on_the_budget_like_the_hand_written_one_does():
+    """`[!]` **No paraba, y el test de paridad no podía verlo** porque
+
+    comparaba con el presupuesto por omisión —`RETRIES = 0`, donde la
+    arista nunca dispara—. El contador crecía en el router, que en
+    LangGraph elige la arista y **no escribe estado**, así que la
+    condición volvía a dar verdadera para siempre: medido, 10.007
+    llamadas al Normativo antes de `GraphRecursionError`.
+
+    Con presupuesto 1 las dos copias tienen que parar en `tries = 1`.
+    """
+    from graphs.langgraph_app import build
+
+    caso = Case(asked="algo que no entra al grafo", escalafon="Docente")
+    sin_nodo = Returning(records=[{"text": "no es un nodo", "corpus": "cosechadas"}])
+    a = run(caso, GRAPH, sin_nodo, budget=1, ask=False)
+    b = build(GRAPH, sin_nodo, ask=False, budget=1).invoke(
+        {"case": caso, "tries": 0, "trace": []}
+    )
+    assert a.tries == b["tries"] == 1, "las dos paran en el presupuesto"
+    assert a.trace == b["trace"]
+    assert a.verdict.rule == b["verdict"].rule
 
 
 @pytest.mark.parametrize("budget", [0, 1, 2])
