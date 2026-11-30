@@ -16,21 +16,36 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 | 4 | Seguridad | filtrado de entrada y validación de salida en `src/agents/verifier.py:145-189` (§M34); revisión completa en §M36 | 🟡 **control de acceso no está** — `#50`, declarado |
 | 5 | Flujo de datos completo y modular | la cadena pasa por disco: cada etapa deja su archivo y se corre sola desde `src/rag/ingestion/cli.py` | ✅ |
 | 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
-| 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, corridas por `scripts/sweep.py` sobre 100 casos | ✅ con **dos resultados negativos declarados** |
+| 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, sobre **dos** sets —`make check-handwritten` las 60 en registro real, `make sweep` los 100 derivados— con intervalo de confianza y una **regla de decisión** escrita antes de medir (§M52) | ✅ con **dos resultados negativos declarados** |
 
-**Lo que el sistema contesta hoy, sobre los 100 casos** (§M48, y desde el 27 de noviembre sale de
-cada corrida del barrido en vez de calcularse a mano): de 100 preguntas emite **50** y de esas
-**43 son la ficha correcta y 7 la equivocada** — 86% de precisión sobre lo que afirma. El resto no
-sale: pide un dato que falta, o se abstiene y deriva.
+**Lo que el sistema contesta hoy** se mide con **dos instrumentos, y la diferencia entre ellos es
+el resultado principal del proyecto** (§M50):
 
-**Y el número no se puede leer sin la forma de la pregunta**, porque el set tiene tres y miden
-dificultades distintas (§M25, §M47):
-
-| forma de pregunta | n | precisión | de esas n, terminan bien |
+| | qué mide | resuelve | precisión |
 |---|---|---|---|
-| copia el título de la hoja | 48 | **94%** | 69% |
-| **no** copia el título (`nota` y `documento`) | 52 | **67%** | 19% |
-| las 100 | 100 | 86% | 43% |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **36/60 · 60%** [47-71%] | **85%** |
+| 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 43/100 · 43% | 86% |
+
+*(la fila de los 100 es de §M48, **antes** de multi-query; se regenera con `make sweep`)*
+
+`[!]` **El segundo número no describe la tarea, y eso está medido.** Las 100 «preguntas» del set
+derivado son texto de la hoja que es la respuesta —el armador corta una columna de la fila que
+después va a buscar— así que mide cuánto se parece un fragmento del Manual al Manual. Es la base de
+§M18 a §M49 y se conserva como control; el titular del producto es el primero.
+
+**Las cuatro métricas de la lámina 44, sobre el set que mide la tarea** (§M55), con su intervalo
+porque 60 casos no sostienen más precisión que ésta:
+
+| | | |
+|---|---|---|
+| Context Recall | **100%** [98-100] | 202/202 columnas, de los casos con hoja patrón que aciertan |
+| Citación correcta | **78%** [65-87] | 39/50 valores con número hallados en lo que el campo cita |
+| Abstención correcta | **22%** [11-39] | 7/32 abstenciones caen en una pregunta fuera de alcance |
+| Formato/contrato | **100%** [94-100] | 59/59 fichas que el contrato dejó pasar |
+
+**Y de las 27 respuestas que emite, 14 son completas y 13 llevan la salvedad de vigencia**: el
+Manual funda esas hojas en una norma que el corpus no tiene (48 de 86, §M9). Contesta y lo avisa,
+que es la diferencia entre una respuesta y una afirmación sin fuente.
 
 El punto de operación que lo produce está decidido y escrito: reordenador prendido y **decidiendo
 el orden**, 5 pasajes de entrada, `e5-base` (§M19, §M35, §M37). La configuración alternativa
@@ -42,8 +57,9 @@ repositorio no es lugar para las credenciales de nadie. El modelo CNN/ViT preexi
 afuera**: se evaluó para los diagramas de carriles y la medición lo descartó (ver abajo).
 
 `[!]` **Lo que no se alcanzó, que va como resultado y no como omisión**: la meta de `Recall@20 ≥ 0,85`
-quedó en **0,71**; la **abstención correcta no se puede medir con este set**, porque sus 100 casos son
-contestables por construcción (§M31); y la **capa procedimiento de las licencias de salud está
+quedó en **0,71**; la **abstención correcta no se podía medir con el set derivado**, porque sus 100
+casos son contestables por construcción (§M31) —se mide desde §M53 con 10 preguntas fuera de
+alcance, y da 22%—; y la **capa procedimiento de las licencias de salud está
 superada por el corpus** — el Manual de 1995 manda un formulario en papel donde el CPE hoy pide SISO
 y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres están escritas.
 
@@ -134,8 +150,16 @@ preguntas salen de las aristas `grounded_in`: un grafo viejo da un set viejo sin
     make measure-both                  # el índice compuesto con el grafo (§M14)
     make measure-escalafon             # el filtro por escalafón (§M16)
     make measure-answer                # de la pregunta a la ficha (§M17)
-    make sweep                         # los 100 casos y las siete métricas de la rúbrica (§M18, §M31)
+    make check-handwritten             # las 60 preguntas en registro real: el titular del producto
+    make sweep                         # los 100 derivados y las métricas de la rúbrica (§M18, §M31)
     make verify-determinism            # corre un brazo dos veces y exige el mismo byte (#44)
+
+Y la **regla de decisión** sobre dos corridas del mismo set, que es la que acepta o rechaza un
+cambio sin que nadie elija el criterio después de ver el número (§M52):
+
+    cp data/evaluation/runs/handwritten.jsonl /tmp/antes.jsonl
+    # … el cambio, y `make check-handwritten` otra vez …
+    python scripts/decide.py /tmp/antes.jsonl    # «acepta» o «RECHAZA», con su razón
 
 ## La interfaz
 
@@ -150,6 +174,8 @@ Dos variables de entorno, y **no están las dos apagadas**:
 
 | variable | qué hace | por omisión |
 |---|---|---|
+| `MULTIQUERY=0` | **apaga** la búsqueda en varias formas a la vez: la pregunta, la pregunta más el término reescrito, y el término solo, fundiendo los rankings | **prendido** — y lo decidió la regla de §M52: sobre las 60, O1 **31 → 36** y las respuestas emitidas y mal **7 → 4**. Es la cuarta técnica de la lámina 28 y cuesta una generación por consulta, cacheada |
+| `IMAGINED=1` | **prende** la reescritura concatenada a la pregunta —una sola consulta— que es otra cosa que `MULTIQUERY` | **apagado** — medido neutro en aciertos y +2 licencias equivocadas (§M50) |
 | `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — y §M48 lo midió sobre los 100 casos: frena **34 fichas equivocadas y 2 correctas**, 17 a 1. Dispara donde las preguntas son difíciles: 14 de los 18 casos `nota` y sólo 5 de los 48 que copian el título |
 | `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | sin destino: un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
 
