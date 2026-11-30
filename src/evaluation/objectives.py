@@ -36,10 +36,12 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 28 · C1 = 4 · O1 = 38 · O2 = 4 de 6 · precisión 86%
+    60 casos · emite 28 · C1 = 4 · O1 = 39 · O2 = 5 de 6 · precisión 86%
 
-`[m]` **Venía de `O1 = 36` y lo movió fundar cada hoja en el artículo que
-la concede** (§M60): la regla aceptó +2 con C1 quieto en 4. El test
+`[m]` **El `O1 = 39` tiene dos pasos**: fundar cada hoja en el artículo que
+la concede llevó 36 → 38 (§M60) y preguntar en vez de derivar cuando la ficha
+es de otra licencia llevó 38 → 39 (§M64), el segundo con `C1` intocable por
+construcción —un `ASK` no emite—. Del primero: la regla aceptó +2 con C1 quieto en 4. El test
 apareado da gana 3 · pierde 1, **p = 0,625**, que con cuatro discordantes
 es lo más que se puede decir —el `p` más chico alcanzable con cuatro es
 0,125— así que el cambio se acepta y la generalización queda declarada
