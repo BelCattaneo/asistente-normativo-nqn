@@ -9,6 +9,7 @@ of a missing one.
 import pytest
 
 from evaluation.metrics import (
+    REPORTED_AT,
     hit_rate_at_k,
     interval,
     mrr,
@@ -162,3 +163,30 @@ def test_comparing_runs_of_different_length_breaks():
     tiene un nivel más arriba."""
     with pytest.raises(ValueError, match="los mismos"):
         paired([True], [True, False])
+
+
+def test_the_reporting_cut_is_not_the_operating_point():
+    """**Son dos preguntas distintas y confundirlas es el error de §M19.**
+
+    `REPORTED_AT` es el corte al que las §M reportan —«cuántos casos caen
+    en los primeros diez»— y `answer.CONSIDERED` es cuántos pasajes entran
+    de verdad a la clausura, que §M19 fijó en 5 midiendo fichas
+    equivocadas y no posiciones. Mientras fueron el mismo número, una
+    tabla de recuperación parecía describir el producto.
+
+    `[!]` **Y este test existe porque un mutante sobrevivió**: cambiar
+    `REPORTED_AT` de 10 a 20 no ponía rojo nada, y ese número le da
+    sentido a media docena de tablas de §M. Afirmar su valor sería una
+    constante comparada consigo misma; lo que se fija es la **relación**
+    que el docstring promete, que es lo que se rompió una vez.
+    """
+    from answer import CONSIDERED
+
+    assert REPORTED_AT != CONSIDERED, (
+        "el corte de reporte volvió a coincidir con el punto de operación: "
+        "una tabla de recuperación vuelve a leerse como el producto"
+    )
+    assert REPORTED_AT > CONSIDERED, (
+        "reportar por debajo del punto de operación esconde los casos que el "
+        "producto sí mira"
+    )
