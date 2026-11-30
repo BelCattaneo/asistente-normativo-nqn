@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>37 archivos de código, 10.765 líneas, 747 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>42 archivos de código, 14.029 líneas, 1.020 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -334,7 +334,7 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tr><td><code>docs/architecture/arquitectura.html</code></td><td>El diagrama y las siete capas, con el por qué de cada decisión técnica.</td></tr>
 <tr><td><code>docs/architecture/epica-1.html</code> · <code>epica-2.html</code></td><td>Qué dejó cada épica cerrada.</td></tr>
 <tr><td><code>scripts/measurements/M*.py</code></td><td>Los scripts que sustentan los números. <code>M11</code> el recuperador, <code>M12</code> HyDE, <code>M14</code> índice+grafo, <code>M16</code> el escalafón, <code>M17</code> punta a punta.</td></tr>
-<tr><td><code>tests/unit/</code> · <code>tests/integration/</code></td><td>747 tests. Los de <code>integration</code> necesitan los PDF bajados y <b>se saltean solos</b> si no están.</td></tr>
+<tr><td><code>tests/unit/</code> · <code>tests/integration/</code></td><td>1.020 tests. Los de <code>integration</code> necesitan los PDF bajados y <b>se saltean solos</b> si no están.</td></tr>
 <tr><td><code>Makefile</code></td><td>Los atajos, en orden. <b>Verbo y después objeto</b>: <code>parse-corpus</code>, <code>build-graph</code>, <code>measure-answer</code>.</td></tr>
 </tbody></table></div>
 
@@ -346,7 +346,7 @@ make run-pipeline        # PDF → registros → grafo → invariantes
 make build-eval-set      # el set de evaluación
 make measure-answer      # qué contesta el sistema, de punta a punta
 make run-api             # la interfaz, en 127.0.0.1:8000
-make check-all           # lint + los 747 tests</code></pre>
+make check-all           # lint + los 1.020 tests</code></pre>
 
 <p><code>make</code> solo, sin argumentos, lista todo lo que hay.</p>
 

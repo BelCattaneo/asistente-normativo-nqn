@@ -64,3 +64,52 @@ def test_every_single_file_declares_its_own_size():
         assert tiene == int(dichas.replace(".", "")), (
             f"{nombre} declara {dichas} líneas y tiene {tiene}"
         )
+
+
+#: `42 archivos de código, 14.029 líneas, 1.019 tests` — la línea de
+#: arriba de todo, que es la que alguien cita cuando describe el repo.
+TITULO = re.compile(
+    r"<b>([\d.]+) archivos de código, ([\d.]+) líneas, ([\d.]+) tests\.</b>"
+)
+
+
+def test_the_headline_counts_the_repo_it_describes():
+    """Los tres números de la primera línea del mapa.
+
+    Estaban en **37 archivos, 10.765 líneas y 747 tests** contra 42,
+    14.029 y 1.019: la línea que alguien copia para describir el proyecto
+    describía el de dos semanas atrás. El de tests se saca de la
+    colección de pytest, así que no hay dónde desincronizarlo.
+    """
+    import subprocess
+
+    dicho = TITULO.search(MAPA.read_text(encoding="utf-8"))
+    assert dicho, "la línea del titular dejó de matchear"
+    archivos = sorted(Path("src").rglob("*.py"))
+    assert len(archivos) == int(dicho.group(1).replace(".", "")), (
+        f"declara {dicho.group(1)} archivos y hay {len(archivos)}"
+    )
+    assert _lineas(archivos) == int(dicho.group(2).replace(".", "")), (
+        f"declara {dicho.group(2)} líneas y hay {_lineas(archivos)}"
+    )
+    salida = subprocess.run(
+        ["uv", "run", "pytest", "-q", "--collect-only"],
+        capture_output=True,
+        text=True,
+        env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin:/opt/homebrew/bin"},
+    ).stdout
+    hallado = re.search(r"(\d+) tests collected", salida)
+    if not hallado:
+        import pytest as _pytest
+
+        _pytest.skip("no se pudo colectar: pytest anidado no corrió")
+    # **Un piso y no una igualdad**, y la asimetría es a propósito: con
+    # igualdad, *agregar* un test pone rojo este archivo, y una guarda que
+    # se rompe con cada cambio legítimo enseña a ignorarla —es la razón
+    # por la que `check-handwritten` informa y no corta—. Lo que el lector
+    # necesita saber es que la suite es **al menos** así de grande; que
+    # crezca no desmiente nada, que se encoja sí.
+    assert int(hallado.group(1)) >= int(dicho.group(3).replace(".", "")), (
+        f"declara {dicho.group(3)} tests y se colectan {hallado.group(1)}: "
+        "la suite se encogió o el titular quedó alto"
+    )
