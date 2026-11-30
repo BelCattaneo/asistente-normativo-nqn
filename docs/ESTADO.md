@@ -4520,6 +4520,66 @@ Y sobre la consulta de la pantalla, que es lo que motivó todo: deja de pregunta
 declaran escalafón: **6 nombran un rol y ninguna nombra los dos**, así que esa rama no se ejercita
 sobre el corpus real y vive en un test.
 
+### M67 — Una revisión externa encontró cuatro cosas, y tres eran defectos reales
+
+**Pregunta**: una lectura completa del repo, módulo por módulo, con pruebas escritas para falsar lo
+que el propio repo afirma. ¿Qué encuentra?
+
+`[v]` **Lo mejor del hallazgo no es cuántos: es que los tres se verificaron corriendo código, no
+leyéndolo.** Uno de los cuatro miraba una foto de media hora antes y ya estaba arreglado.
+
+**① La caché de reescrituras guardaba la consulta del directivo como clave de un JSON versionado en
+git.** `.gitignore:18` exceptúa `data/interim/hyde/` a propósito —para que una medición reproduzca
+sin el modelo— así que **seis archivos con 332 consultas viajaban en el repositorio**. Es el riesgo
+① de §M36 —el `Art. 4°` son licencias de salud— en un sumidero que §M36 **no lista**, y que a
+diferencia del registro de derivaciones sí entra al control de versiones. El propio §M36 escribe
+«que el archivo esté gitignoreado no es protección»; acá ni eso.
+
+`[!]` **Y lo empeoré el mismo día**: commiteé entradas nuevas a esos archivos **cuatro veces** en la
+sesión en que le saqué la consulta al aviso de derivación por privacidad. Arreglar un sumidero no
+es arreglar el riesgo; hay que enumerar los sumideros.
+
+Arreglado: la clave es `asked_as(question)` —digest de 16— y lo que queda escrito es el término
+generado, que es texto de la norma. Las seis cachés se migraron conservando los valores, así que
+ninguna medición se vuelve más lenta. **La historia de git todavía las tiene**: reescribirla es una
+decisión del dueño del repo y no se tomó acá.
+
+**② Un JSON de caché truncado convertía toda consulta en un 500 permanente.** La lectura estaba
+fuera del `try` y el `except` sólo atrapaba errores de red, así que `JSONDecodeError` subía por
+`resolve` → `run` → `/ask` hasta el handler global. Verificado escribiendo un archivo a medias.
+Alcanzable **sin que nadie interrumpa nada**: los endpoints son `def`, Starlette los corre en un
+threadpool, y dos consultas concurrentes hacían read-modify-write sobre el mismo archivo. Arreglado
+en los dos extremos: una caché ilegible se trata como vacía, y la escritura es atómica
+(`tmp` + `replace`).
+
+**③ La copia de LangGraph no terminaba, y no era el mismo recorrido.** `flow.py:246` afirmaba «los
+dos tienen que dar el mismo estado — hay un test que lo fija», y diferían de dos maneras:
+
+* El contador crecía **en el router**, que en LangGraph elige la arista y no escribe estado. Con
+  `budget=1` la versión a mano para en `tries = 1` y ésta daba `GraphRecursionError` a las **10.007**
+  llamadas al Normativo.
+* Faltaba el nodo `desambigua`, que `flow.run` sí recorre.
+
+**El test de paridad no podía verlo**: comparaba con el presupuesto por omisión —`RETRIES = 0`,
+donde la arista nunca dispara— sobre un grafo de **una sola hoja**, donde desambiguar es un no-op en
+las dos copias. Arreglado el grafo y fortalecido el test: ahora compara con presupuesto y sobre un
+grafo con hojas hermanas, y los dos mutantes mueren. Y uno de ellos **sobrevivió al primer intento**
+—sacar el nodo del camino dejándolo registrado— porque el test afirmaba que estuviera **declarado**
+y no que se **recorriera**.
+
+**④ `IMAGINED` y `MULTIQUERY` prendidos a la vez fundían la concatenación consigo misma.** Las
+formas salían `('p t', 'p t', 't')`: la concatenada dos veces y **la pregunta pelada ninguna**. Como
+`fuse` suma `peso/(k+puesto)`, una lista repetida pesa el doble y su segundo resultado salta sobre
+el primero de la otra —`fuse([10,11],[20])` da `[10,20,11]` y `fuse([10,11],[10,11],[20])` da
+`[10,11,20]`—. El comentario decía que prender las dos es «una tercera configuración y no la suma de
+dos»; era cierto, y lo que hacía no era esa tercera configuración. Plegado en `search`. No mueve
+ningún número medido: con `IMAGINED` apagado las tres formas ya eran distintas.
+
+`[m]` **Y una lección de método sobre el test que lo cubre.** Afirmar el **orden** que sale no
+servía: con un corpus de juguete el top sale igual duplicando o no, así que el mutante sobrevivía.
+Lo que es exacto es **cuántas veces se consulta cada forma**, y la aritmética de `fuse` por
+separado. Cuando una propiedad no se puede ver en la salida, se afirma donde sí es visible.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
@@ -4693,7 +4753,7 @@ Razón para elegir este caso: Tlaxcala reporta 53,33% de abandono durante las ac
    **Y esto refuerza la tesis en vez de debilitarla:** es la segunda demostración independiente de que el cuello de botella es el corpus y no el recuperador. La primera fue estructura destruida (OCR); ésta es contenido superado. Sobre preguntas de procedimiento de licencias médicas, **NotebookLM, el RAG híbrido y nuestro sistema fallan idénticamente**, porque los tres leen el mismo PDF obsoleto. Eso es un resultado medible y es el argumento más fuerte del informe.
 2. **Datos de salud.** El `Art. 4°` son licencias por enfermedad, largo tratamiento, maternidad y atención de familiar. Loguear casos reales implica guardar datos de salud de docentes identificables. O no se persiste el contenido de los casos, o se anonimiza antes de escribir. Esto **es** el ítem de seguridad, no un detalle suyo.
 
-   `[v]` **Y pasó exactamente eso.** §M36 lo verificó corriendo el sistema: el registro de derivaciones escribe la consulta **tal como el directivo la tipeó**, con el diagnóstico y el documento adentro. Que el archivo esté gitignoreado no es protección. Esta nota es de antes de que existiera el registro, así que el riesgo estaba escrito y se construyó igual: **sigue sin arreglar**, y es el primero de los tres refuerzos que §M36 deja diseñados.
+   `[v]` **Y pasó exactamente eso.** §M36 lo verificó corriendo el sistema: el registro de derivaciones escribe la consulta **tal como el directivo la tipeó**, con el diagnóstico y el documento adentro. Que el archivo esté gitignoreado no es protección. Esta nota es de antes de que existiera el registro, así que el riesgo estaba escrito y se construyó igual. `[v]` **Arreglado**: el aviso nombra la consulta con una referencia y no la escribe, y la caché de reescrituras —que la guardaba como clave de un JSON versionado, un sumidero que esta nota no listaba— ahora guarda el digest (§M67). De los tres refuerzos que §M36 deja diseñados queda el de la lista blanca de esquema en el webhook.
 3. **Abandono en las aclaraciones.** 53,33% en Tlaxcala. Para directivos apurados, el sistema epistémicamente correcto que pregunta antes de responder pierde la mitad de los usuarios.
 4. **La recuperación geométrica puede no alcanzar en los diagramas de carriles.** `[m]` Sobre tablas está medido y funciona (7 columnas con clustering ingenuo). `[i]` Sobre los carriles —donde la estructura son flechas entre cajas, no una grilla— **no está medido**, y al soltar el VLM **no queda fallback generativo**. Mitigación si falla: transcribir a mano los circuitos de las licencias del POC, que son acotados, y declararlo en el informe.
 

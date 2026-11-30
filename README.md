@@ -213,9 +213,15 @@ ollama apagado, `VERIFIER=0` es lo correcto: mide el Normativo solo y lo dice.
 Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
 de abajo, no la acción que la consigna pide.
 
-`[!]` **Ese registro guarda la consulta tal como se tipeó**, y las consultas de licencia traen datos
-de salud. Está medido y sin arreglar: §M36 lo detalla y `docs/ESTADO.md` §F riesgo 2 lo había
-advertido antes de que el registro existiera. **No apuntarlo a nada real todavía.**
+`[v]` **Ese registro ya no guarda la consulta** (§M36 riesgo ①, arreglado): el aviso la nombra con
+una referencia de ocho caracteres y lleva el motivo, la regla, la normativa consultada y el sello,
+que es con lo que Dirección de Personal puede actuar. La referencia **correlaciona y no anonimiza**
+—con una lista de preguntas candidatas se confirma una sospecha— y eso va dicho porque es lo que se
+puede prometer. Lo mismo se arregló en la caché de reescrituras, que guardaba la consulta como clave
+de un JSON **versionado en git** (§M67).
+
+`[!]` **Lo que sigue sin arreglar de ese ítem es el destino**: `ToWebhook` no valida el esquema de
+la URL, y `urlopen` acepta `file://`. **No apuntarlo a nada real todavía.**
 
 ## Cómo está armado el código
 
@@ -503,7 +509,7 @@ Los de `tests/integration/` necesitan el corpus bajado y se saltean solos si fal
 
 ## Convenciones
 
-Código íntegramente en inglés —identificadores, docstrings y comentarios—. La interfaz de
+**Idioma.** **Identificadores en inglés, en todas las capas** —Python y el JavaScript de la página—, y los términos del dominio conservan su nombre español: `inciso`, `anexo`, `escalafon`, `ficha`. **La prosa va donde ya está, y eso es una decisión y no un descuido**: medido por marcadores, `kg` y `rag` tienen sus docstrings en inglés (881 y 2.109 contra 88 y 80) y `policies`, `agents` e `interfaces` en castellano (537 contra 20 en `interfaces`). Unificarla es un diff de miles de líneas sobre el razonamiento medido del proyecto, con riesgo de perder matices y cero efecto en lo que el sistema hace. Si alguna vez se unifica, el destino es **inglés** —es el lado chico— y es trabajo de después de la entrega.
 usuario y la documentación del proyecto, en español.
 
 ## Mediciones
@@ -622,6 +628,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M64 | **preguntar en vez de derivar vale un caso, no diecinueve** — y deja dos límites escritos de la regla de decisión, más una métrica que cambió de significado |
 | §M65 | **elegir la entrada con el término formal**: cuatro veredictos se mueven y se cancelan — revertido, con sus dos modos de falla medidos |
 | §M66 | **preguntaba «¿docente o general?» a quien escribió «una maestra»** — el mapa de roles estaba del lado que mide; y el arreglo obvio, que además filtra, da una licencia equivocada afirmada |
+| §M67 | **una revisión externa, tres defectos reales**: la caché guardaba las consultas en git, un JSON truncado tiraba toda consulta, y la copia de LangGraph no terminaba ni recorría lo mismo |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
