@@ -86,6 +86,47 @@ def interval(hits: int, cases: int, z: float = 1.96) -> tuple[float, float]:
     return (max(0.0, middle - half), min(1.0, middle + half))
 
 
+def paired(before: list[bool], after: list[bool]) -> tuple[int, int, float]:
+    """Gana, pierde, y el `p` exacto de McNemar sobre los **mismos** casos.
+
+    **Es la convención que un paper usa para comparar dos sistemas sobre
+    las mismas consultas**, y la que a este proyecto le faltaba: `+5 de
+    60` es una diferencia de punto, no una afirmación sobre la población.
+    Lo que importa son los **pares discordantes** —los casos donde los dos
+    sistemas no coinciden— porque los 53 que coinciden no informan nada
+    sobre cuál es mejor.
+
+    `[m]` **Y el primer número que produjo es incómodo, así que va
+    escrito**: multi-query (§M56) gana 6 y pierde 1, siete discordantes,
+    **p = 0,125**. Por la convención de 0,05 **la mejora no es
+    significativa**, y con 60 casos no podía serlo salvo barriendo: con
+    siete discordantes el `p` más chico alcanzable es 0,016, y hace falta
+    7-0 para llegar.
+
+    **Eso no invalida la decisión, y conviene no confundir las dos
+    preguntas.** La regla de §M52 decide *«acepto este cambio en este
+    sistema»* sobre casos fijos y un sistema determinista (§M51 lo midió
+    byte a byte); el `p` contesta *«esta diferencia se generaliza a las
+    preguntas que un directivo haría»*, y para eso 60 casos alcanzan para
+    ±12 puntos y no más (`interval`). Las dos se reportan juntas: el
+    cambio se acepta y la generalización queda declarada como lo que es.
+
+    Exacto y no la aproximación chi-cuadrado: con siete discordantes la
+    corrección de continuidad es más supuesto que cuenta.
+    """
+    if len(before) != len(after):
+        raise ValueError(
+            f"{len(before)} casos contra {len(after)}: un test apareado pide los mismos"
+        )
+    wins = sum(1 for was, now in zip(before, after, strict=True) if now and not was)
+    losses = sum(1 for was, now in zip(before, after, strict=True) if was and not now)
+    discordant = wins + losses
+    if not discordant:
+        return (0, 0, 1.0)
+    tail = sum(math.comb(discordant, k) for k in range(min(wins, losses) + 1))
+    return (wins, losses, min(1.0, 2 * tail / 2**discordant))
+
+
 def said(hits: int, cases: int) -> str:
     """`30/60 50% [38-62%]`, que es la forma en que un número se reporta."""
     if cases <= 0:

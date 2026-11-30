@@ -13,6 +13,7 @@ from evaluation.metrics import (
     interval,
     mrr,
     ndcg_at_k,
+    paired,
     place,
     precision_at_k,
     recall_at_k,
@@ -128,3 +129,36 @@ def test_the_reported_form_carries_the_count_the_rate_and_the_interval():
     """Las tres cosas juntas, porque el informe copia esta línea: la tasa
     sola invita a leer «50%» como un número exacto sobre 60 casos."""
     assert said(30, 60) == "30/60 50% [38-62%]"
+
+
+# --- el test apareado, que es la convención para comparar dos sistemas --
+
+
+def test_only_the_discordant_pairs_count():
+    """Los casos donde los dos sistemas coinciden no informan cuál es
+    mejor, y por eso 53 de 60 iguales no mueven el `p`."""
+    before = [False] * 6 + [True] + [True] * 53
+    after = [True] * 6 + [False] + [True] * 53
+    assert paired(before, after) == (6, 1, 0.125)
+
+
+def test_a_change_that_moves_nothing_has_no_evidence_either_way():
+    assert paired([True, False, True], [True, False, True]) == (0, 0, 1.0)
+
+
+def test_the_same_net_gain_can_be_significant_or_not():
+    """**+5 neto no es un resultado**: 6-1 da p = 0,125 y 5-0 da 0,063 —
+    los dos con la misma diferencia neta y distinta evidencia. Es la razón
+    por la que el titular lleva el `p` al lado y no sólo el delta."""
+    seis_uno = paired([False] * 6 + [True] + [True] * 53, [True] * 6 + [False] + [True] * 53)
+    cinco_cero = paired([False] * 5 + [True] * 55, [True] * 5 + [True] * 55)
+    assert seis_uno[0] - seis_uno[1] == cinco_cero[0] - cinco_cero[1] == 5
+    assert seis_uno[2] > cinco_cero[2]
+
+
+def test_comparing_runs_of_different_length_breaks():
+    """Apareado quiere decir **los mismos casos**: con listas de distinto
+    largo el test no existe, es la misma guarda que `objectives.decides`
+    tiene un nivel más arriba."""
+    with pytest.raises(ValueError, match="los mismos"):
+        paired([True], [True, False])

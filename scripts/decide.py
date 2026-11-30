@@ -24,6 +24,7 @@ from pathlib import Path
 
 sys.path.insert(0, "src")
 
+from evaluation.metrics import paired
 from evaluation.objectives import NEUTRAL, REJECTED, decides, dominates, read, scored
 from evaluation.real_cases import RUN
 
@@ -42,6 +43,17 @@ def main() -> int:
     print(f"\n  antes    {decision.before}")
     print(f"  ahora    {decision.after}")
     print(f"\n  {decision.verdict}: {decision.because}")
+    # Y el test apareado al lado, que contesta **otra** pregunta: la regla
+    # decide sobre este sistema y estos casos; el `p` dice si la
+    # diferencia se generaliza. Reportar una sin la otra es afirmar de más
+    # o de menos.
+    gana, pierde, p = paired(
+        [row["veredicto"] == "pasa" for row in before],
+        [row["veredicto"] == "pasa" for row in now],
+    )
+    significativa = "sí" if p < 0.05 else "no"
+    print(f"  pares discordantes: gana {gana} · pierde {pierde} — McNemar exacto p = {p:.3f}"
+          f" · significativa al 0,05: {significativa}")
     # Y si ninguna domina, se dice: el informe muestra las dos y nombra
     # la regla que eligió, en vez de presentar un ganador que no lo es.
     #
