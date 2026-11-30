@@ -19,6 +19,7 @@ from evaluation.scoring import (
     INVENTED,
     JUDGE_FAILED,
     JUDGED,
+    LAW_VERDICTS,
     NO_ENTRY,
     NO_SHEET,
     NOT_CHECKED,
@@ -533,3 +534,37 @@ def test_a_node_the_graph_does_not_have_is_not_compared():
     más chico."""
     graph = _dos_hojas(days="Veinte (20) días")
     assert conflicts(graph, ["sheet:A:1:0", "sheet:no:existe:0"]) == ()
+
+
+def test_every_law_verdict_the_function_can_return_is_in_the_closed_set():
+    """`LAW_VERDICTS` era el único símbolo de `src/` sin una sola
+    referencia, y la respuesta no era borrarlo: era atarlo.
+
+    Las otras dos taxonomías —`VERDICTS` y `ASK_VERDICTS`— las lee el
+    reporte del barrido, así que un veredicto nuevo que nadie agregue a
+    la tupla se nota al imprimir. La de los casos sin hoja no tiene
+    reporte todavía —los 108 casos de `cases_from_law.jsonl` siguen sin
+    runner— así que la tupla no la leía nadie y podía quedar vieja en
+    silencio. Esto la vuelve verificable sin esperar al runner: si
+    `verdict_from_law` aprende a devolver otra cosa, acá se pone rojo.
+    """
+    import ast
+    import inspect
+
+    from evaluation import scoring
+
+    arbol = ast.parse(inspect.getsource(scoring.verdict_from_law))
+    devueltos = {
+        nodo.value.id
+        for nodo in ast.walk(arbol)
+        if isinstance(nodo, ast.Return) and isinstance(nodo.value, ast.Name)
+    }
+    nombrados = {
+        nombre
+        for nombre, valor in vars(scoring).items()
+        if isinstance(valor, str) and valor in LAW_VERDICTS
+    }
+    assert devueltos, "no se leyó ningún `return` — el test no está mirando la función"
+    assert devueltos <= nombrados, (
+        f"{sorted(devueltos - nombrados)} se devuelve y no está en LAW_VERDICTS"
+    )
