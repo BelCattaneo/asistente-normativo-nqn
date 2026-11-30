@@ -1992,7 +1992,7 @@ level                    24      0  el único dígito es «Adultos Ley 1429»
 notes                     8      2  OBSERVACIONES — instrucciones operativas
 ```
 
-`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando la columna `regulation`** (`kg/build.py:614-630`), así que el número del artículo citado sale de la misma cadena que se querría verificar. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
+`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando esas dos columnas mismas** (`kg/build.py:972-1110`), así que el número del artículo citado sale de la misma cadena que se querría verificar. `[!]` Y desde §M60 el argumento vale **más** y no menos: la arista lee primero `article` —la columna `ARTICULO`— y usa `regulation` de respaldo, así que las dos están del lado del constructor y chequear cualquiera de las dos es circular. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
 
 Con el corte, **Citación correcta = 67% (28 de 42)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
 
@@ -2055,7 +2055,7 @@ de 20 ya rendía peor que el de 5.
 
 `[v]` **14 de 14 mutantes muertos**, con dos que sobrevivieron primero y enseñaron algo:
 
-- Mirar **solo el primer soporte** pasaba todos los tests. Y el primero es **siempre la hoja** (`kg/ficha.py:251` arma `tuple(from_sheets) + _grounds_of(...)`), que no tiene texto: el mutante habría dado 0% fundado en todo el set y habría seguido pareciendo una medición.
+- Mirar **solo el primer soporte** pasaba todos los tests. Y el primero es **siempre la hoja** (`kg/ficha.py:287` arma `tuple(from_sheets) + _grounds_of(...)`), que no tiene texto: el mutante habría dado 0% fundado en todo el set y habría seguido pareciendo una medición.
 - La guarda de `SUBSTANTIVE` no se podía matar con un test que afirma lo mismo que ella. Ejercerla pidió importar el módulo **fresco** con `LICENCE_FIELDS` parcheado: `importlib.reload` reemplaza el contenido del módulo cacheado y rompía 12 de los 30 tests, porque las funciones que los otros tests ya importaron resuelven `Cited` a la clase nueva.
 
 ---
@@ -4223,7 +4223,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 
 | ítem | estado |
 |---|---|
-| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:195-276` — la interfaz, la salud, resolver, derivar |
+| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:416,420,474,523` — la interfaz, la salud, resolver, derivar |
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
