@@ -120,6 +120,14 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     queda con las dos hojas que funda el `Art. 6° g)` y pregunta el
     escalafón. Eso queda afirmado abajo, que es lo que el Verificador
     aporta medido en un caso concreto.
+    `[!]` **Los tres se movieron con multi-query, y la razón es el
+    corpus.** Antes el primero daba `completa` con el modelo; ahora las
+    tres formas fundidas alcanzan también la hoja del escalafón
+    **general**, cuya norma el corpus no tiene (48 de 86, §M9), así que la
+    respuesta sale con la salvedad de vigencia. El ejemplo sigue
+    mostrando una salida distinta de la política —que es para lo que
+    está— y ninguna de las tres miente: contesta y avisa qué no pudo
+    verificar.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
@@ -127,14 +135,19 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     assert len(ejemplos) == 3, "la página muestra tres"
 
     sin_modelo = [run(Case(asked=a), graph, hybrid, ask=False).verdict.rule for a in ejemplos]
-    assert sin_modelo[0] == "falta_dato_determinante", (
-        "sin desambiguar, el inciso funda dos licencias y una es ambigua"
-    )
-    assert sin_modelo[1:] == ["falta_dato_determinante", "sin_hoja"]
+    assert sin_modelo == [
+        "norma_ausente",
+        "falta_dato_determinante",
+        "falta_dato_determinante",
+    ], dict(zip(ejemplos, sin_modelo, strict=True))
 
     if judges("¿contesta esto?", ("LICENCIA POR X",))[0] is None:
         pytest.skip("el Verificador no contesta — levantá `ollama` para fijar los tres ejemplos")
     con_modelo = [run(Case(asked=a), graph, hybrid, ask=True).verdict.rule for a in ejemplos]
-    assert con_modelo == ["completa", "falta_dato_determinante", "sin_hoja"], dict(
+    assert con_modelo == [
+        "norma_ausente",
+        "falta_dato_determinante",
+        "no_contesta_lo_preguntado",
+    ], dict(
         zip(ejemplos, con_modelo, strict=True)
     )

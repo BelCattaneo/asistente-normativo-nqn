@@ -82,11 +82,26 @@ def multiquery_on() -> bool:
     No son la misma cosa y la diferencia es la que §M50 dejó medida: la
     concatenación hace elegir un registro, la fusión no.
 
-    Apagado por omisión, como el otro: lo que decide es la corrida de las
-    60 contra la regla de §M52, y hasta que esté el número el default es
-    lo que ya está medido.
+    `[m]` **Prendido por omisión, y lo decidió la regla de §M52 sobre la
+    corrida de las 60**, con la predicción escrita antes:
+
+        antes   60 casos · emite 28 · C1 7 · O1 31 · O2 3 · precisión 75%
+        ahora   60 casos · emite 27 · C1 4 · O1 36 · O2 4 · precisión 85%
+
+        acepta: C1 no empeora (7 → 4) y O1 va 31 → 36 (+5)
+
+    Predije O1 entre +2 y +5 y que **C1 podía subir hasta 2** —más
+    candidatos compiten con la hoja correcta, que es como HyDE pasó de 5
+    a 7 licencias equivocadas—. Dio el techo del rango en O1 y C1 **bajó**
+    de 7 a 4: fundir varias formas no sólo encuentra más, además afirma
+    menos de lo equivocado, porque la hoja correcta entra en la ventana en
+    casos donde antes competía sola contra ruido.
+
+    `MULTIQUERY=0` lo apaga, al revés que `IMAGINED`, y es el único lugar
+    que lo prende. Cuesta **una generación por consulta** —cacheada por
+    modelo y prompt— y tres rankings por brazo en vez de uno.
     """
-    return os.environ.get("MULTIQUERY") == "1"
+    return os.environ.get("MULTIQUERY") != "0"
 
 
 def imagining_on() -> bool:

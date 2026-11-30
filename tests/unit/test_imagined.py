@@ -81,3 +81,20 @@ def test_the_prompt_never_names_a_licence_an_article_or_a_number():
     for palabra in ("matrimonio", "maternidad", "licencia por", "artículo", "art.", "decreto"):
         assert palabra not in bajo, f"el prompt nombra «{palabra}»"
     assert not any(c.isdigit() for c in TERSE.replace("{question}", "")), "sin números"
+
+
+def test_multiquery_ships_on_and_one_variable_turns_it_off(monkeypatch):
+    """**Prendido por omisión**, al revés que `imagining_on`, porque la
+    regla de §M52 lo aceptó: C1 7 → 4 y O1 31 → 36 sobre las 60.
+
+    Y un solo lugar lo apaga, para que no se pueda desincronizar de lo
+    medido: lo mismo que `verifier_on` hace con el Verificador.
+    """
+    from rag.retrievers.imagined import multiquery_on
+
+    monkeypatch.delenv("MULTIQUERY", raising=False)
+    assert multiquery_on() is True
+    monkeypatch.setenv("MULTIQUERY", "0")
+    assert multiquery_on() is False
+    monkeypatch.setenv("MULTIQUERY", "1")
+    assert multiquery_on() is True

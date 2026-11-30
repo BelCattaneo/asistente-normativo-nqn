@@ -60,6 +60,7 @@ class Ran(NamedTuple):
     sheets: tuple[str, ...]
     state: object
     unanswered: tuple[str, ...]
+    rule: str
 
 
 def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
@@ -83,7 +84,9 @@ def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
     nodos = tuple(n for n in (ficha.supports if ficha else ()) if n.startswith("sheet:"))
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
     sin = tuple(ficha.unanswered) if ficha else ()
-    return Ran(state.verdict.outcome, tuple(titulos), dias, nodos, state, sin)
+    return Ran(
+        state.verdict.outcome, tuple(titulos), dias, nodos, state, sin, state.verdict.rule
+    )
 
 
 def row_of(case: RealCase, got: str, salio: Ran, parts: dict, roces: tuple[str, ...]) -> dict:
@@ -108,6 +111,12 @@ def row_of(case: RealCase, got: str, salio: Ran, parts: dict, roces: tuple[str, 
         "hojas": list(salio.sheets),
         "dias_dichos": salio.days,
         "veredicto": got,
+        # La regla de la política, para poder contar **cómo** contesta y
+        # no sólo si acierta: multi-query hizo que más respuestas lleguen
+        # a hojas del escalafón general, cuya norma el corpus no tiene,
+        # así que llevan la salvedad de vigencia (`norma_ausente`). Sin
+        # este campo eso no se puede medir sin volver a correr.
+        "regla": salio.rule,
         # Las columnas que las hojas citadas se contradicen y las que la
         # ficha dejó sin contestar. Van acá porque **no aparecen en
         # ninguna otra métrica**: los casos donde la ficha sale fina son

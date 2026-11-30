@@ -36,7 +36,7 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 28 · C1 = 7 · O1 = 31 · O2 = 3 de 6 · precisión 75%
+    60 casos · emite 27 · C1 = 4 · O1 = 36 · O2 = 4 de 6 · precisión 85%
 
 `[!]` **Y C1 creció dos veces, las dos por mirar mejor y no por empeorar
 el sistema.** Yo contaba **3**: las licencias equivocadas. Con las que
