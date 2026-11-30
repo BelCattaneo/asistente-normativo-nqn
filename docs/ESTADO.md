@@ -3653,6 +3653,10 @@ Abstención correcta        0%     0/47           23%     7/31
 Formato/contrato         100%    99/99          100%    59/59
 ```
 
+`[!]` **La columna del set a mano es de esta corrida y la de hoy está en §M60**: `225/225`, `43/63
+68%`, `10/32 31%` y `59/59`. Se deja como se midió porque el punto de esta §M es la **brecha entre
+las dos columnas**, y ésa no se movió.
+
 **Abstención correcta: de 0% a 23%**, y el 0% no era una falla del sistema sino del instrumento —
 sobre el set derivado los 100 casos son contestables por construcción, así que **ninguna** de sus 47
 abstenciones podía ser correcta (§M53). Con las 10 preguntas fuera de alcance la métrica tiene
@@ -3778,6 +3782,11 @@ Citación correcta     39/50  78% [65-87%]
 Abstención correcta    7/32  22% [11-39%]
 Formato/contrato      59/59 100% [94-100%]
 ```
+
+`[!]` **Éste es el titular de §M56 y se deja como se midió. El de hoy está en §M60**: `38/60 · 63%
+[51-74%]`, precisión `24/28 86%`, Context Recall `225/225`, Citación correcta `43/63 68%`,
+Abstención correcta `10/32 31%`, Formato `59/59`. Los seis se mueven juntos cuando cambia el
+fundamento, así que el bloque vale como foto de esa corrida y no como estado.
 
 `[!]` **Y sobre el set derivado el mismo cambio va para el otro lado**, que es la confirmación más
 limpia que §M50 va a tener:
@@ -4014,6 +4023,142 @@ el corpus**, y el grafo tiene provisiones de dos documentos nada más (`ANEXO_II
 194). Para las otras 25 no hay nada que parsear: el texto no está. Y un caso aparte vale anotarse:
 **`Ley 14473` figura como tenida y no tiene una sola provisión** —los 639 pasajes del Estatuto del
 Docente son recuperables y nunca se volvieron nodos—, que es `#99` y son 2 hojas.
+
+### M60 — Los días estaban bien y la cita mandaba a otro artículo
+
+**Pregunta**: el proyecto de VPC3 terminó con un error grave encontrado mientras se escribía el
+informe. Antes de escribir éste: ¿los días que el sistema contesta están en el texto de la norma
+que cita?
+
+**Auditado a mano, caso por caso, contra el texto del Régimen.** De los 18 casos que pasan y traen
+un plazo: **12 lo confirman literalmente**, 3 lo confirman en palabras o en otra unidad, y **3
+citaban un artículo que no tiene el plazo**. La respuesta era correcta —el número sale de la
+tabulación del Manual— y la **cita** no: mandaba al directivo a leer un artículo donde el número no
+está.
+
+`[!]` **La causa no era el parseo sino cuál de las dos columnas se leía.** El Manual trae
+`ARTICULO` y `REGLAMENTACION VIGENTE`, y el Régimen está escrito en dos pisos: el `Art. 6°` lista
+las licencias **con sus días** y el `Art. 7°` las reglamenta —con o sin sueldo—. `_grounds` leía
+sólo la segunda, porque `CITATION_RE` **exige** el prefijo `Art.` y la primera trae el número
+pelado, así que esa columna no resolvía nunca:
+
+```
+7° g)  «las licencias por matrimonio, del agente o de sus hijos, serán
+        concedidas con goce de haberes.»                     98 caracteres, ni un día
+6° g)  «matrimonio: — del agente: diez (10) días laborables.
+                     — de sus hijos: dos (2) días laborables.»
+```
+
+Las dos hojas de matrimonio traen `ARTICULO: 6° g` y `REGLAMENTACION: Art. 7° "g"`, y quedaban
+fundadas en la de arriba. El arreglo es un segundo patrón para la columna sin prefijo
+(`ARTICLE_CELL_RE`) y leerla primero: `grounded_in` quiere decir «la provisión que funda esta hoja»,
+y la que funda es la que concede (`src/kg/build.py:1082`).
+
+**Nueve aristas de 48 cambian**, todas verificadas contra la columna `ARTICULO` de su fila:
+
+```
+7:a → 6:a   representación política       7:e → 6:e   razones de estudio
+7:c → 6:c   rendir examen                 7:g → 6:g   matrimonio del agente
+7:d → 6:d   razones particulares          7:g → 6:g   matrimonio de hijos
+7:k → 6:k   reservista convocado          8:- → 8:f   revisación médica previa
+7:- → 6:j   servicio militar
+```
+
+`[m]` **La medición que aísla el defecto es a nivel grafo y es estática**: de las 34 hojas cuyo
+plazo tiene un número, cuántas fundan en una provisión cuyo texto lo contiene. **21 de 34 → 24 de
+34.** Es el número de esta §M, y se puede rehacer sin modelos.
+
+```
+la regla sobre las 60:  antes  60 casos · emite 27 · C1 4 · O1 36 · O2 4 de 6 · precisión 85%
+                        ahora  60 casos · emite 28 · C1 4 · O1 38 · O2 4 de 6 · precisión 86%
+                        acepta — C1 no empeora (4 → 4) y O1 va 36 → 38 (+2)
+pares discordantes: gana 3 · pierde 1 — McNemar exacto p = 0,625 · significativa al 0,05: no
+```
+
+Con cuatro discordantes **no podía ser significativo**: el `p` más chico alcanzable es 0,125 y hace
+falta 4-0. Se acepta el cambio y la generalización queda declarada como lo que es (§M56 pagó la
+misma lección con siete).
+
+`[!]` **Y «Citación correcta» de la rúbrica bajó, 46/66 70% → 43/63 68%, que parece contradecir
+todo.** No lo contradice: esa métrica concatena el texto de **todos** los nodos que el campo cita
+—la hoja y las provisiones— así que no aísla cuál artículo se cita, y los dos términos cayeron 3
+porque el conjunto de campos emitidos cambió. Las dos mediciones contestan preguntas distintas y
+por eso van las dos; la del grafo es la que responde a la auditoría.
+
+`[m]` **Uno de los cuatro casos que se movieron empeoró, y la razón no es el fundamento sino una
+arista de una sola dirección.** «un docente quiere pedirse un año sin sueldo por cosas personales»
+pasaba y ahora da licencia equivocada. El pasaje que matchea sus palabras es el `7:d` —es el que
+dice «sin goce de haberes»; el `6:d` sólo dice «razones particulares: hasta un (1) año dentro de
+cada decenio»— y `WALK["conditions"]` es `forward` (`src/kg/query.py:51`) mientras `grounded_in` va
+en los dos sentidos (`query.py:53`). Antes la hoja colgaba del 7 y entrar por ahí la alcanzaba en un
+salto; ahora la reglamentación **no puede volver** a la licencia que reglamenta. Entrando por el
+`6:d` la clausura queda más rica que antes —alcanza la hoja y el 7:d—, así que el canje es de puerta
+de entrada. Hacer `conditions` bidireccional es un candidato de una palabra y **queda sin medir**:
+son 11 aristas, el cambio es acotado, y no entra sin su corrida.
+
+### M61 — Mi propio arreglo colgó una hoja de un texto de maternidad, y las 60 no lo vieron
+
+**Pregunta**: §M60 movió nueve aristas y la regla las aceptó. ¿Las nueve son correctas?
+
+**Ocho lo eran. La novena colgó la hoja de `AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE` del
+`Art. 5° inciso j)`, que es el parto diferido.** El escaneo dejó su celda `ARTICULO` en `5% j`,
+`provision:ANEXO_II:5:j` **existe** —«en el supuesto de parto diferido… la iniciación de licencia
+por maternidad limita automáticamente…»— y `confirmada` la aceptó por existir. El artículo real es
+el `6:i`, cuyo texto dice «para ausentarse del país acompañando a su cónyuge… mientras dure la
+misión» y coincide palabra por palabra con la celda `days` de la fila: «Por el tiempo que dure la
+misión».
+
+`[!]` **Es la regla 3 otra vez, con la existencia haciendo de falsa búsqueda.** «Buscar, no
+construir» se cumplía de nombre: la lectura se resolvía *contra el corpus*. Pero en una enumeración
+densa —el `Art. 5°` tiene incisos a..k y el `6°` también— **existir es casi gratis**, así que la
+guarda no podía fallar, y una guarda que no puede fallar es lo mismo que ninguna.
+
+**Lo que se agregó es corroboración por texto, y no es un puntaje de parecido.** Una lectura **a
+nivel inciso** tiene que compartir una palabra de contenido con el título de la hoja; un
+**encabezado de artículo** se acepta sin corroborar, porque un lead no habla de ninguna licencia,
+sólo las anuncia. Medido sobre las 31 hojas docentes que citan el decreto: **30 corroboran y la
+única que no es exactamente ésa** (`src/kg/build.py:934,1011`).
+
+Que sea presencia y no grado es deliberado: un solapamiento léxico sobre textos cortos ya se midió
+acá y dio **32 falsos positivos de 35** (regla 6bis). Lo que lo hace funcionar es que el Régimen
+**repite el nombre de la licencia** en el inciso que la concede. Y la hoja mal fundada cae a `6:-`,
+el encabezado que nombra la otra columna: artículo correcto y grueso. **Un inciso equivocado es peor
+que un artículo grueso** — el grueso manda a leer de más, el equivocado manda a leer otra cosa.
+
+`[v]` **El daño que hacía, medido en la salida:** «una maestra tuvo un bebé, qué licencia le toca»
+—el segundo ejemplo de la página— llegaba a `LICENCIA POR MATERNIDAD` y pasó a llegar a acompañar al
+cónyuge al exterior. La pregunta recupera el `5:j` *correctamente* —habla de maternidad— y la arista
+inventada la llevaba a una hoja ajena. Con el modelo el Verificador lo cazaba
+(`no_contesta_lo_preguntado`); **sin modelo salía `completa`**, o sea afirmado con cara de seguro.
+
+`[!]` **Y lo que esta medición deja no es el arreglo: es que el instrumento no lo veía.** La corrida
+de las 60 con la guarda salió **byte a byte idéntica** a la corrida con el defecto. El set tiene
+cuatro preguntas de maternidad y las cuatro llegan a `LICENCIA POR MATERNIDAD` en las dos corridas,
+porque las cuatro **dicen** «maternidad» o «embarazada»:
+
+```
+cuantos dias de licencia corresponden por maternidad para una maestra
+que antiguedad necesita una portera para la licencia por maternidad
+tengo una portera embarazada, cuánto tiempo puede faltar cuando nazca
+una agente está embarazada, cuánto tiempo le corresponde cuando nazca
+```
+
+Una pregunta que nombra la licencia la recupera por léxico y **no depende del camino del grafo**.
+«Tuvo un bebé» no tiene ese gancho, y ahí es donde el defecto aparece. Es el mismo sesgo que el
+campo `solapamiento` mide en el set derivado (§M40), encontrado esta vez en el set a mano: **las 60
+no pueden medir un defecto de grafo en una licencia que todas sus preguntas nombran.** El cambio se
+acepta por el defecto que arregla, no por la métrica — y eso queda escrito así en vez de
+presentarlo como una mejora medida.
+
+`[m]` **Cuatro mutantes, y el tercero enseñó algo del test y no del código.** Mueren: no exigir
+corroboración nunca; exigirla también a los encabezados; vaciar la lista de palabras ubicuas (ahí
+«licencia» corrobora cualquier cosa contra cualquier cosa). El cuarto —invertir «inciso antes que
+encabezado»— **sobrevivió dos veces**. La primera porque el corpus real no fuerza el caso: medido,
+**0 de 31** filas proponen un inciso y un encabezado a la vez, y en `propuestas` no pueden por
+construcción. La segunda porque mi test tampoco lo forzaba: escribí la cita como `Art. 6* "" y Art.
+"7? g"` y `CITATION_RE` leyó la conjunción **«y» como el inciso del primero**, devolviendo `(6,
+'y')` en vez de un encabezado. Con una coma en lugar de la conjunción el mutante muere. Un test que
+pasa por otra razón, otra vez, y lo encontró mutar y no leerlo.
 
 ## Las épicas ①–⑤ quedan cerradas
 
