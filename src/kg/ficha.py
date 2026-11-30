@@ -61,7 +61,20 @@ class Case(BaseModel):
     wording. When it is missing the answer is a question, not a guess.
     """
 
-    model_config = {"frozen": True}
+    #: `extra="forbid"` además de `frozen`, y es una corrección.
+    #:
+    #: `[!]` **Un campo que el modelo no conoce se descartaba en
+    #: silencio.** El endpoint toma un `Case` como cuerpo del pedido
+    #: (`interfaces/api.py:466`), así que `{"asked": "...",
+    #: "escalafón": "Docente"}` —con tilde, que es como lo escribiría
+    #: cualquiera— entraba, perdía el escalafón y el sistema contestaba
+    #: **sin** el dato, o lo repreguntaba teniéndolo delante. El cliente
+    #: no tenía forma de notarlo: la respuesta llega con 200.
+    #:
+    #: Con `forbid` el pedido sale 422 nombrando el campo, y `_rejected`
+    #: ya lo traduce a una línea legible. Es la regla 10 —reportar y no
+    #: descartar en silencio— en la puerta de entrada.
+    model_config = {"frozen": True, "extra": "forbid"}
 
     asked: str = Field(
         min_length=1,

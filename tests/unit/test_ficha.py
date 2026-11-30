@@ -489,3 +489,17 @@ def test_a_row_that_serves_everyone_is_never_filtered_out():
                 Case(asked="x", situacion_de_revista="Interino"))
     assert made.fields["days"].value == "Dos (2) años"
     assert "days" not in made.unanswered
+
+
+def test_a_field_the_case_does_not_know_is_refused_and_not_dropped():
+    """**El endpoint toma un `Case` como cuerpo**, así que un campo mal
+    escrito entraba y se perdía.
+
+    `{"asked": …, "escalafón": "Docente"}` —con tilde, que es como lo
+    escribe cualquiera— devolvía 200 y el sistema contestaba sin el
+    escalafón, o lo repreguntaba teniéndolo delante. Ahora sale 422
+    nombrando el campo.
+    """
+    with pytest.raises(ValidationError):
+        Case(asked="x", **{"escalafón": "Docente"})
+    assert Case(asked="x", escalafon="Docente").escalafon == "Docente"
