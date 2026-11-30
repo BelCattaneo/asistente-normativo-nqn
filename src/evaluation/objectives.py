@@ -36,7 +36,14 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 27 · C1 = 4 · O1 = 36 · O2 = 4 de 6 · precisión 85%
+    60 casos · emite 28 · C1 = 4 · O1 = 38 · O2 = 4 de 6 · precisión 86%
+
+`[m]` **Venía de `O1 = 36` y lo movió fundar cada hoja en el artículo que
+la concede** (§M60): la regla aceptó +2 con C1 quieto en 4. El test
+apareado da gana 3 · pierde 1, **p = 0,625**, que con cuatro discordantes
+es lo más que se puede decir —el `p` más chico alcanzable con cuatro es
+0,125— así que el cambio se acepta y la generalización queda declarada
+como lo que es.
 
 `[!]` **Y C1 creció dos veces, las dos por mirar mejor y no por empeorar
 el sistema.** Yo contaba **3**: las licencias equivocadas. Con las que
