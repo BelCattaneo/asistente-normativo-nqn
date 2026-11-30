@@ -9,6 +9,8 @@ degrade the whole pipeline in silence.
 
 from unittest import mock
 
+import pytest
+
 from rag.retrievers import hybrid
 from rag.retrievers.hybrid import (
     RETRIEVABLE,
@@ -782,3 +784,18 @@ def test_with_no_other_phrasing_nothing_changes(monkeypatch):
     antes = [f.record["text"] for f in retriever.search("licencia", top=2, window=2)]
     igual = [f.record["text"] for f in retriever.search("licencia", top=2, window=2, also=())]
     assert antes == igual == ["licencia licencia", "licencia"]
+
+
+def test_affinity_raises_on_an_empty_filter_like_search_does(monkeypatch):
+    """El mismo vacío silencioso, en el otro extremo del módulo.
+
+    `search` levanta cuando el predicado no deja nada y `affinity`
+    devolvía **`0.0`**, que es la afinidad más baja posible: la política
+    tiene una regla que dispara bajo un piso, así que leía «fuera de
+    dominio» y le contestaba «esto no es de licencias» a una pregunta que
+    podía serlo. Lo que falló es el predicado, no la pregunta.
+    """
+    retriever = indexed("licencia", "otra cosa")
+    monkeypatch.setattr(type(retriever), "vectors", property(lambda self: None))
+    with pytest.raises(ValueError, match="allows no record"):
+        retriever.affinity("licencia", keep=lambda r: False)

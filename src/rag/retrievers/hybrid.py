@@ -583,11 +583,24 @@ class Hybrid:
         allowed = (
             [i for i, record in enumerate(self.records) if keep(record)]
             if keep
-            else range(len(self.records))
+            else list(range(len(self.records)))
         )
+        # **Levanta, como `search`, y por la misma razón.** Devolver `0.0`
+        # cuando el filtro no deja nada era el mismo vacío silencioso en
+        # el otro extremo: `0.0` es la afinidad más baja posible, así que
+        # la política lo lee como «fuera de dominio» —su regla dispara
+        # bajo un piso (`gate.py:187`)— y le contesta «esto no es de
+        # licencias» a una pregunta que podía serlo. Lo que falló es el
+        # predicado, no la pregunta, y son dos respuestas distintas.
+        #
+        # Hoy no puede pasar: el único `keep` que corre es `serves`, que
+        # es inclusivo y conserva lo que no lleva etiqueta (§M16). Esto es
+        # para el predicado más angosto de mañana.
+        if not allowed:
+            raise ValueError("the `keep` predicate allows no record in the corpus")
         asked = self.dense.encode(ASK + question, normalize_embeddings=True)
         close = self.vectors @ asked
-        return float(np.max(close[list(allowed)])) if len(list(allowed)) else 0.0
+        return float(np.max(close[allowed]))
 
     def densely(
         self, question: str, top: int = PER_ARM, allowed: set[int] | None = None
