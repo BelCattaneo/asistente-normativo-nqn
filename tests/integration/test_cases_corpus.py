@@ -193,3 +193,29 @@ def test_every_declared_gold_sheet_exists_and_is_the_licence_it_names(graph):
             f"«{case.pregunta[:40]}» espera «{case.licencia}» y su hoja se titula "
             f"«{attrs.get('title')}»: los dos campos derivaron"
         )
+
+
+def test_every_sheet_of_the_manual_declares_a_readable_situacion(graph):
+    """Que la columna que separa las filas que comparten título se pueda
+    leer en **todas** las hojas.
+
+    `[m]` **35 valores crudos, 8 conjuntos canónicos, ninguna hoja sin
+    mapear.** Es la condición para lo que viene —filtrar por situación de
+    revista como `serves` filtra por escalafón, y pedirla cuando decide—
+    y si el escaneo trae una forma nueva que las raíces no reconocen, esto
+    se pone rojo antes de que un filtro deje una hoja afuera en silencio.
+    """
+    from rag.ingestion.record import SITUACIONES
+
+    hojas = {
+        name: attrs for name, attrs in graph.nodes.items() if attrs.get("kind") == "sheet"
+    }
+    ciegas = [name for name, attrs in hojas.items() if not attrs.get("situaciones")]
+    assert not ciegas, f"{len(ciegas)} hojas sin situación de revista legible: {ciegas[:3]}"
+    fuera = {
+        valor
+        for attrs in hojas.values()
+        for valor in attrs["situaciones"]
+        if valor not in SITUACIONES
+    }
+    assert not fuera, f"valores que no están en el vocabulario cerrado: {sorted(fuera)}"

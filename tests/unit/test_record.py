@@ -475,3 +475,55 @@ def test_a_document_is_looked_for_where_it_is_declared_to_be():
     assert sources.raw_path(sources.EPCAPP.document).parent == sources.HARVESTED_DIR
     assert sources.EPCAPP.document in sources.IN_HARVEST
     assert sources.REGIMEN.document not in sources.IN_HARVEST
+
+
+# --- la situación de revista, normalizada a un conjunto cerrado ---------
+
+
+def test_the_scan_damage_measured_on_the_column_still_maps():
+    """Las formas que el escaneo del 95 dejó, una por una.
+
+    No son hipótesis: son los valores que `status` trae en las 86 hojas.
+    Por eso el reconocimiento va por **raíz** y no por palabra entera —
+    `titu` caza `Titular`, `Titutar` y `Titulares`— y por eso este test
+    enumera el daño en vez de describirlo.
+    """
+    from rag.ingestion.record import situaciones
+
+    assert situaciones("Titutar Interino") == ("titular", "interino")
+    assert situaciones("Permante o Temporario") == ("permanente", "temporario")
+    assert situaciones("Permanente lo) Temporario") == ("permanente", "temporario")
+    assert situaciones("Todas") == ("todos",)
+    assert situaciones("Escatfón Docente: Titulares Interinos Escalafón General: Permanente"
+                       " Temporario") == ("titular", "interino", "permanente", "temporario")
+
+
+def test_a_cell_that_names_none_is_empty_and_not_all():
+    """Vacío es un hallazgo, no «todas».
+
+    Tratar lo ilegible como «sirve para todos» haría que una hoja sin
+    columna legible pase cualquier filtro y conteste a cualquiera, que es
+    el modo de falla caro: afirmar con confianza algo de otra situación de
+    revista. El build lo reporta en vez de asumirlo.
+    """
+    from rag.ingestion.record import situaciones
+
+    assert situaciones("") == ()
+    assert situaciones(None) == ()
+    assert situaciones("una celda que el escaneo perdió") == ()
+
+
+def test_the_situations_come_back_in_a_fixed_order():
+    """Tupla y no conjunto, y en el orden del vocabulario.
+
+    Esto termina en un nodo del grafo que se serializa y que
+    `verify-determinism` difiere byte a byte entre dos corridas: un
+    `set` de strings sale en el orden que Python quiera entre procesos, y
+    §M32 ya se equivocó una vez por el orden de iteración de un conjunto.
+    """
+    from rag.ingestion.record import SITUACIONES, situaciones
+
+    got = situaciones("Suplente interino Titular")
+    assert isinstance(got, tuple)
+    assert got == ("titular", "interino", "suplente")
+    assert list(got) == [name for name in SITUACIONES if name in got]

@@ -24,7 +24,7 @@ from pathlib import Path
 
 from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
-from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM
+from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM, situaciones
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
 CORPUS = Path("data/processed")
@@ -263,6 +263,15 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             "escalafón general rest on no norm at all"
         )
     missing += [f"suspect — grounded_in: {note}" for note in outside]
+    if ciegas := [
+        name
+        for name, attrs in graph.nodes.items()
+        if attrs.get("kind") == "sheet" and not attrs.get("situaciones")
+    ]:
+        missing.append(
+            f"incomplete — sheet: {len(ciegas)} sheets whose situación de revista the scan "
+            f"left unreadable ({ciegas[0]}), so nothing can filter or ask for it"
+        )
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
             f"incomplete — processed_by: {len(fused)} index names are two rows the OCR "
@@ -684,6 +693,16 @@ def _sheets(
             "page": page,
             "row": licence["row"],
             "escalafon": escalafon(licence["source"].get("volume"), page),
+            # La columna `status` normalizada a un conjunto cerrado, al
+            # lado de la cruda: comparar la cruda es comparar el estado
+            # del papel —35 valores distintos en 86 hojas— y es el dato
+            # que separa las filas que comparten título (§M54, §M55).
+            # `list` y no la tupla que `situaciones` devuelve: el nodo
+            # va a JSON y vuelve, y `test_the_graph_round_trips_through_
+            # its_file` compara lo construido contra lo leído — una tupla
+            # vuelve como lista y el grafo deja de ser el mismo. Lo que
+            # importaba era el **orden** fijo, que la lista conserva.
+            "situaciones": list(situaciones(licence.get("status"))),
             "citation": licence.get("citation"),
             **{column: licence.get(column) for column in LICENCE_FIELDS},
         }

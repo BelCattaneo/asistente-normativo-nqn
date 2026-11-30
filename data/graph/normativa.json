@@ -5190,6 +5190,10 @@
    "page": 38,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 38 — LICENCIA PARA DESEMPEÑARSE COMO: AUTORIDADES SUPERIORES, ASESORES DE GABINETE",
    "article": "Art. 1* Ad Ley 1878",
    "code": "21878",
@@ -5211,6 +5215,12 @@
    "page": 39,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino",
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 39 — LICENCIA GREMIAL CUANDO SEA DESIGNADO O ELEGIDO PARA OCUPAR CARGOS DE REPRESEN",
    "article": "Ley 1913 Art. 1% y Art. 42",
    "code": "21913 Con goce haberes 21914 Sin goce haberes",
@@ -5232,6 +5242,12 @@
    "page": 40,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino",
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 40 — NO COMPUTO DE INASISTENCIAS DE LOS REPRESENTANTES GREMIALES ELEGIDOS O DESIGNADO",
    "article": "Art. 4? Ley 1913",
    "code": "21915 En caso de solicitar | días de viaje se debe informar además Código 22912 por dichos días",
@@ -5253,6 +5269,12 @@
    "page": 41,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino",
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 41 — FRANQUICIA GREMIAL PARA UTILIZACION DE CREDITO HORARIO PARA EL EJERCICIO DE SUS",
    "article": "Art. 1? Decreto 1291/92",
    "code": "22915",
@@ -5274,6 +5296,12 @@
    "page": 42,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino",
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 42 — LICENCIA PARA EL PERSONAL QUE SEA REQUERIDO POR LOS MUNICIPIOS DE LA PROVINCIA",
    "article": "Decreto N* 340/92",
    "code": "21340",
@@ -5295,6 +5323,12 @@
    "page": 43,
    "row": 0,
    "escalafon": null,
+   "situaciones": [
+    "titular",
+    "interino",
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 43 — LICENCIA ESPECIAL DEPORTIVA",
    "article": "Res. N* 1405/88",
    "code": "21405",
@@ -5316,6 +5350,11 @@
    "page": 53,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino",
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 53 — LICENCIA ORDINARIA PARA DESCANSO ANUAL",
    "article": "3o",
    "code": "2403",
@@ -5337,6 +5376,10 @@
    "page": 54,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 54 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "4a sueldo",
    "code": "2000",
@@ -5358,6 +5401,9 @@
    "page": 55,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 54 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "Con sueldo",
    "code": "2404 a",
@@ -5379,6 +5425,9 @@
    "page": 56,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "a Con sueldo",
    "code": "2000",
@@ -5400,6 +5449,10 @@
    "page": 56,
    "row": 1,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino",
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 56, 2ª hoja — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "a Con sueldo",
    "code": "2000",
@@ -5421,6 +5474,9 @@
    "page": 57,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 55 — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "4a Con sueldo",
    "code": "2404 a",
@@ -5442,6 +5498,10 @@
    "page": 57,
    "row": 1,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino",
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 55, 2ª hoja — LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI",
    "article": "4a Con sueldo",
    "code": "2404 a",
@@ -5463,6 +5523,10 @@
    "page": 58,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 56 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
    "article": "4”b Con sueldo",
    "code": "2000",
@@ -5484,6 +5548,9 @@
    "page": 58,
    "row": 1,
    "escalafon": "Docente",
+   "situaciones": [
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 56, 2ª hoja — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
    "article": "4”b Con sueldo",
    "code": "2000",
@@ -5505,6 +5572,10 @@
    "page": 59,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 59 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
    "article": "4%b Con sueldo",
    "code": "2000",
@@ -5526,6 +5597,9 @@
    "page": 60,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 60 — LICENCIA POR ACCIDENTE DE TRABAJO",
    "article": "4%c",
    "code": "2002 con 100% sueldo 2002 con 50% sueldo",
@@ -5547,6 +5621,9 @@
    "page": 61,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 61 — LICENCIA POR ACCIDENTE DE TRABAJO",
    "article": "4 :",
    "code": "2002 con 100% sueldo 2002 con 50% sueldo",
@@ -5568,6 +5645,9 @@
    "page": 64,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 64 — LICENCIA POR MATERNIDAD",
    "article": "4° d",
    "code": "244d1",
@@ -5589,6 +5669,10 @@
    "page": 65,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 65 — LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC",
    "article": "4e Con sueldo",
    "code": "2001",
@@ -5610,6 +5694,10 @@
    "page": 66,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 66 — LICENCIA PARA ATENCION DE UN FAMILIAR ENFERMO O ACCIDENTADO QUE REQUIERA ATENC",
    "article": "4e Con sueldo",
    "code": "2404 e",
@@ -5631,6 +5719,9 @@
    "page": 67,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 61 — LICENCIA POR ADOPCION",
    "article": "Art. 2* Ley 1492",
    "code": "244 d3",
@@ -5652,6 +5743,9 @@
    "page": 69,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 63 — LICENCIA POR COMPLICACIÓN DE EMBARAZO",
    "article": "Art. 5* Ley 1492",
    "code": "2000",
@@ -5673,6 +5767,9 @@
    "page": 70,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 70 — LICENCIA POR COMPLICACION DE EMBARAZO",
    "article": "Art 5% Ley 1492",
    "code": "2000",
@@ -5694,6 +5791,10 @@
    "page": 71,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 71 — FRANQUICIA POR CAMBIO DE FUNCIONES",
    "article": "9e",
    "code": "2409 c",
@@ -5715,6 +5816,10 @@
    "page": 72,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo I, pág. 72 — LICENCIA POR EJERCICIO DE REPRESENTACION POLITICA",
    "article": "6'a",
    "code": "2406 a",
@@ -5736,6 +5841,10 @@
    "page": 10,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 75 — JUSTIFICACIÓN POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
    "article": "8%a",
    "code": "2408 a",
@@ -5757,6 +5866,11 @@
    "page": 11,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino",
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 76 — JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES",
    "article": "8”b Punto 1",
    "code": "248 b1",
@@ -5778,6 +5892,11 @@
    "page": 12,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino",
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 77 — JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES",
    "article": "8* \"p\" Punto 2",
    "code": "248 b2",
@@ -5799,6 +5918,10 @@
    "page": 13,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 78 — JUSTIFICACIÓN POR FENOMENOS METEOROLÓGICOS Y CAUSAS DE FUERZA MAYOR",
    "article": "8%c",
    "code": "2408 c",
@@ -5820,6 +5943,10 @@
    "page": 14,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 79 — JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES - CARGOS -",
    "article": "8d",
    "code": "2408 d :",
@@ -5841,6 +5968,10 @@
    "page": 15,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 80 — JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES: HORAS CATEDRA - JEFES DEPAR",
    "article": "82d",
    "code": "2408 d",
@@ -5862,6 +5993,10 @@
    "page": 16,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 81 — JUSTIFICACION POR DONACION DE SANGRE",
    "article": "8%e",
    "code": "2408 e",
@@ -5883,6 +6018,10 @@
    "page": 17,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 82 — JUSTIFICACION POR REVISACION MEDICA PREVIA A LA INCORPORACION A LAS FFAA",
    "article": "8of",
    "code": "24081",
@@ -5904,6 +6043,10 @@
    "page": 18,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 83 — LICENCIA POR HABER SIDO DESIGNADO EN CARGO DIRECTIVO",
    "article": "Ley 1661",
    "code": "23117",
@@ -5925,6 +6068,10 @@
    "page": 19,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 84 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DEPENDIENTE DEL",
    "article": "Art. 19 inc 1)",
    "code": "26751",
@@ -5946,6 +6093,10 @@
    "page": 1,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 66 — LICENCIA PARA RENDIR EXAMEN",
    "article": "6%c",
    "code": "2406 c",
@@ -5967,6 +6118,10 @@
    "page": 20,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 85 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA NIVEL TERCIARI",
    "article": "Art 10 Inc 2)",
    "code": "26752",
@@ -5988,6 +6143,10 @@
    "page": 21,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 86 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN HORAS CATEDRA TOTALIZANDO UN",
    "article": "Art. 1? Inc 4)",
    "code": "26754",
@@ -6009,6 +6168,10 @@
    "page": 22,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 87 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO NO DIRECTIVO DE MAY",
    "article": "23951 23955",
    "code": "Preprimario Primario Medio Superior Especial Adultos Artística Ed.",
@@ -6030,6 +6193,10 @@
    "page": 23,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 88 — LICENCIA POR INCOMPATIBILIDAD AL SER DESIGNADO EN UN CARGO DIRECTIVO DE MAYOR",
    "article": "Art. 10 Inc 2)",
    "code": "23952",
@@ -6051,6 +6218,10 @@
    "page": 24,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 89 — LICENCIA POR DESIGNACION PARA OCUPAR CARGO DE PROSECRETARIO Y SECRETARIO",
    "article": "Art. 1? Inc 3) Inc 5)",
    "code": "23953 23956",
@@ -6072,6 +6243,10 @@
    "page": 25,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 90 — LICENCIA POR DESIGNACIÓN EN CARGOS DOCENTES DE ASESOR PEDAGÓGICO O AUXILIAR DE",
    "article": "Art 12 inc 4)",
    "code": "23954",
@@ -6093,6 +6268,10 @@
    "page": 26,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 91 — LICENCIA POR ASCENSO ESCALAFONARIO EN CARGOS NO DIRECTIVOS SIN QUE EXISTA INCO",
    "article": "Art. 5% Inc a) Art. 5? inc b)",
    "code": "23955 239595",
@@ -6114,6 +6293,10 @@
    "page": 27,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 92 — LICENCIA PARA OCUPAR CARGO DE JEFE DE AREA EN INSTITUTOS DE FORMACION DOCENTE",
    "article": "Resolución 1019/92 Art. 1? Inc 4) Pto b) Decreto 395/88",
    "code": "23997",
@@ -6135,6 +6318,9 @@
    "page": 28,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "todos"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 93 — NO COMPUTO DE ¡NASISTENCIA POR CURSO DE PERFECCIONAMIENTO",
    "article": "Res, N* 039/93",
    "code": "26107",
@@ -6156,6 +6342,10 @@
    "page": 29,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 94 — LICENCIA PARA INTEGRAR LA JUNTA DE CLASIFICACIÓN",
    "article": "Art. 10 Ley 1811",
    "code": "21811",
@@ -6177,6 +6367,10 @@
    "page": 2,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 67 — LICENCIA POR RAZONES PARTICULARES",
    "article": "6% d",
    "code": "2406 d",
@@ -6198,6 +6392,10 @@
    "page": 30,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 95 — LICENCIA PARA INTEGRAR LA JUNTA ELECTORAL",
    "article": "Art. 29% y 31 Res. N? 1607/84",
    "code": "2309 b",
@@ -6219,6 +6417,10 @@
    "page": 31,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 96 — LICENCIA PARA OCUPAR CARGOS EN EMETA",
    "article": "Decreto 3493/90 Anexo | Convenio Cláusula 16",
    "code": "23493",
@@ -6240,6 +6442,10 @@
    "page": 32,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 97 — LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE NIVEL MEDIO",
    "article": "Decreto 1016/91 y 1812/92",
    "code": "26106",
@@ -6261,6 +6467,10 @@
    "page": 33,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 98 — LICENCIA PARA CUBRIR UN CARGO DE JEFE DE DEPARTAMENTO DE EDUCACION FISICA",
    "article": "Decreto 1237/91 Art. 109",
    "code": "21237 :",
@@ -6282,6 +6492,10 @@
    "page": 34,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 99 — LICENCIA PARA OCUPAR CARGO EN CARRERA EDUCADOR DE ADULTOS",
    "article": "Decreto 552/93 Art. 6?",
    "code": "20552",
@@ -6303,6 +6517,10 @@
    "page": 35,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 100 — LICENCIA PARA OCUPAR CARGO DE ASESOR DE GESTION DOCENTE; ASESOR DE GESTION ADM",
    "article": "Decreto 1039/93 Art 6?",
    "code": "21039",
@@ -6324,6 +6542,10 @@
    "page": 3,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 68 — LICENCIA POR RAZONES DE ESTUDIO (Sin goce de haberes)",
    "article": "6%e",
    "code": "2406 e",
@@ -6345,6 +6567,9 @@
    "page": 45,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "suplente"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 110 — JUSTIFICACION DE AUSENCIA",
    "article": "¡ Art. 114 0 i A",
    "code": "23114 A",
@@ -6365,6 +6590,10 @@
    "page": 49,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 114 — LICENCIA POR VACACIONES (ORDINARIA)",
    "article": "52\"",
    "code": "2252",
@@ -6386,6 +6615,10 @@
    "page": 4,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 69 — LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS, TECNICAS O CULT",
    "article": "cf",
    "code": "2406 f",
@@ -6407,6 +6640,10 @@
    "page": 50,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 115 — LICENCIA POR CORTO TRATAMIENTO DE SALUD",
    "article": "61",
    "code": "2261",
@@ -6428,6 +6665,10 @@
    "page": 51,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 115 — LICENCIA POR CORTO TRATAMIENTO DE SALUD",
    "article": "61",
    "code": "2000",
@@ -6449,6 +6690,10 @@
    "page": 52,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 116 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
    "article": "62",
    "code": "2000",
@@ -6470,6 +6715,10 @@
    "page": 53,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 116 — LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO",
    "article": "62",
    "code": "2000",
@@ -6491,6 +6740,10 @@
    "page": 54,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 119 — LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO",
    "article": "65",
    "code": "2002",
@@ -6512,6 +6765,10 @@
    "page": 55,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 117 — LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO",
    "article": "65",
    "code": "2002",
@@ -6533,6 +6790,10 @@
    "page": 58,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 119 — LICENCIA POR MATERNIDAD",
    "article": "Art, 73",
    "code": "2273 Con sueldo 22731 | Sin sueldo",
@@ -6554,6 +6815,10 @@
    "page": 59,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 120 — LICENCIA POR ADOPCION",
    "article": "73 Decreto 1026/84 An 10 . Po.",
    "code": "- 21026 : os . -",
@@ -6575,6 +6840,10 @@
    "page": 5,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 70 — LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
    "article": "6%”g",
    "code": "246 g1 Matrimonio del agente",
@@ -6596,6 +6865,10 @@
    "page": 60,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 121 — FRANQUICIA POR LACTANCIA",
    "article": "75",
    "code": "2275",
@@ -6617,6 +6890,10 @@
    "page": 61,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 122 — LICENCIA PARA CUMPLIR EL SERVICIO MILITAR",
    "article": "76",
    "code": "2276",
@@ -6638,6 +6915,10 @@
    "page": 62,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 123 — LICENCIA PARA DESEMPEÑAR CARGOS ELECTIVOS O DE REPRESENTACION POLÍTICA EN EL O",
    "article": "Art. 77",
    "code": "2277 A",
@@ -6659,6 +6940,10 @@
    "page": 63,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 124 — LICENCIA POR MATRIMONIO DEL AGENTE",
    "article": "Inc. a)",
    "code": "2278A",
@@ -6680,6 +6965,10 @@
    "page": 64,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 125 — LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",
    "article": "78 Inc. b)",
    "code": "2278B",
@@ -6701,6 +6990,10 @@
    "page": 65,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 126 — LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
    "article": "78 Inc c)",
    "code": "2278c",
@@ -6722,6 +7015,10 @@
    "page": 66,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 127 — LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO",
    "article": "| 78 Inc d)",
    "code": "2278D",
@@ -6743,6 +7040,10 @@
    "page": 67,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 128 — LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES DE 1? GRADO CONSANGUINEOS Y AFI",
    "article": "78 Inc e)",
    "code": "2278 E",
@@ -6764,6 +7065,10 @@
    "page": 68,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 133 — LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR",
    "article": "Art. 78 Inc. f",
    "code": "2278 F",
@@ -6785,6 +7090,10 @@
    "page": 69,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 129 — LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR",
    "article": "Art 78 inc. f",
    "code": "2001",
@@ -6806,6 +7115,10 @@
    "page": 6,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 71 — LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE (Con goce de haberes)",
    "article": "69",
    "code": "246 g2 Matrimonio de los hijos del agente",
@@ -6827,6 +7140,10 @@
    "page": 70,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 135 — LICENCIA POR ASUNTOS PARTICULARES ESPECIALES",
    "article": "79",
    "code": "2279",
@@ -6848,6 +7165,10 @@
    "page": 71,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 131 — LICENCIA EXCEPCIONAL POR RAZONES ATENDIBLES O DE FUERZA MAYOR",
    "article": "80",
    "code": "2280",
@@ -6869,6 +7190,10 @@
    "page": 72,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 132 — LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS INCORPORADOS, NACIONALES, PROV",
    "article": "81",
    "code": "2281",
@@ -6890,6 +7215,10 @@
    "page": 74,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 134 — LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAIS O EN EL EXTRAN",
    "article": "83",
    "code": "2283",
@@ -6911,6 +7240,10 @@
    "page": 75,
    "row": 0,
    "escalafon": "General",
+   "situaciones": [
+    "permanente",
+    "temporario"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 140 — LICENCIA PARA REALIZAR ESTUDIOS O ACTIVIDAD CULTURAL EN EL PAÍS O EN EL EXTRAN",
    "article": "84",
    "code": "2284",
@@ -6932,6 +7265,10 @@
    "page": 7,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 72 — LICENCIA PARA AUSENTARSE DEL PAIS ACOMPAÑANDO A SU CONYUGE",
    "article": "5% j",
    "code": "2406 ¡",
@@ -6953,6 +7290,10 @@
    "page": 8,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 73 — LICENCIA PARA CUMPLIR EL SERVICIO MILITAR",
    "article": "69j",
    "code": "2406 j",
@@ -6974,6 +7315,10 @@
    "page": 9,
    "row": 0,
    "escalafon": "Docente",
+   "situaciones": [
+    "titular",
+    "interino"
+   ],
    "citation": "Manual de Procedimientos tomo II, pág. 74 — LICENCIA POR INCORPORACIÓN COMO RESERVISTA CONVOCADO A LAS FUERZAS ARMADAS",
    "article": "6* k",
    "code": "2406 k",

@@ -19,6 +19,7 @@ them would make the records harder to check against the decree.
 
 from __future__ import annotations
 
+import unicodedata
 from datetime import date
 from typing import Literal
 
@@ -396,6 +397,60 @@ class Catalogued(Cited):
         return f"{self.name} ({self.escalafon}) — {where}"
 
 
+
+
+#: Las situaciones de revista que el Manual reparte, como conjunto
+#: **cerrado**. Tres del escalafón docente, dos del general, y `todos`
+#: para las hojas que no distinguen.
+#:
+#: `[m]` **Existen como vocabulario porque la columna que las escribe está
+#: ilegible de a poco**: `status` trae **35 valores distintos en 86 hojas**
+#: para estos seis conceptos, con el escaneo del 95 encima —`Titutar`,
+#: `Permante o Temporario`, `Permanente lo) Temporario`, `Escatfón
+#: Docente: Titulares Interinos`—. Comparar esa columna como cadena es
+#: comparar el estado del papel.
+#:
+#: `[!]` **Y no es una columna decorativa, que es lo que una medición
+#: anterior supuso.** §M54 midió que **27 de las 86 hojas comparten su
+#: título con otra**, y §M55 que ahí es donde la ficha sale a medias —21
+#: de 21 aciertos incompletos—. Lo que separa esas filas es justamente
+#: esto: el Manual tabula **una fila por (situación de revista × nivel)**,
+#: y la antigüedad que cada una exige depende de eso. `kg/ficha.py:74`
+#: declara el campo para preguntarlo y `ASKED_FOR` lo deja afuera porque
+#: cuando se decidió, medido, no lo leía nada.
+SITUACIONES = ("titular", "interino", "suplente", "permanente", "temporario", "todos")
+
+#: La raíz con la que se reconoce cada una. **Raíz y no la palabra
+#: entera**: `titu` caza `Titular`, `Titutar` y `Titulares`; `perman`
+#: caza `Permanente` y `Permante`. Es el mismo criterio que el plegado de
+#: tildes del brazo léxico —tolerar el escaneo sin inventar— y se verifica
+#: contra las 86: ninguna queda sin mapear.
+_ROOTS = {
+    "titular": "titu",
+    "interino": "interin",
+    "suplente": "suplent",
+    "permanente": "perman",
+    "temporario": "temporari",
+    "todos": "tod",
+}
+
+
+def situaciones(raw: str | None) -> tuple[str, ...]:
+    """Las situaciones de revista que una celda nombra, normalizadas.
+
+    Devuelve una **tupla ordenada** y no un conjunto, porque esto termina
+    en un nodo del grafo que se serializa y se difiere entre corridas: un
+    `set` sale en el orden en que Python quiera y rompería
+    `verify-determinism`.
+
+    Una celda puede nombrar varias —`«Titular Interino»` son las dos— y
+    las cinco hojas que cubren los dos escalafones nombran cuatro. Vacía
+    cuando no reconoce ninguna, que es un hallazgo y no un cero: el
+    llamador lo reporta en vez de tratarlo como «todas».
+    """
+    folded = unicodedata.normalize("NFKD", (raw or "").lower())
+    text = "".join(c for c in folded if not unicodedata.combining(c))
+    return tuple(name for name in SITUACIONES if _ROOTS[name] in text)
 
 
 #: The template's columns, in order, as the fields of `Licence`. Kept
