@@ -36,7 +36,7 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from agents.verifier import chooses
+from agents.verifier import chosen
 from kg.build import Graph, ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.query import closure
@@ -387,7 +387,7 @@ def resolve(
         # todas — y medido sobre las 60: **C1 de 4 a 9** y la precisión de
         # 86% a 73%. La regla la rechaza, y con razón: donde el sistema
         # hoy sustituye en silencio —que ya es un error— el respaldo traía
-        # otra hoja y la afirmaba. `chooses` no alcanza a frenarlo: §M39
+        # otra hoja y la afirmaba. `chosen` no alcanza a frenarlo: §M39
         # lo midió 4/4 con **dos** candidatos, no con tres sobre cualquier
         # pregunta.
         if index is not None and (not entry or contradice):
@@ -453,12 +453,12 @@ def resolve(
 def _by_title(index: Hybrid, graph: Graph, case: Case, keep) -> str | None:  # noqa: ANN001
     """La hoja que el Verificador elige entre las que más se parecen al título.
 
-    **El que decide es `chooses` y no el coseno**, y eso no es ceremonia:
+    **El que decide es `chosen` y no el coseno**, y eso no es ceremonia:
     medido sobre estos 86 títulos, las preguntas del dominio dan una
     afinidad de 0,799 a 0,849 y las que están **fuera de alcance** de
     0,800 a 0,831 — solapan del todo, así que un umbral no protege de
     contestarle a «¿cuánto cobra un maestro?» con una licencia cualquiera.
-    Lo que protege es que `chooses` pueda contestar **NINGUNO**, que es
+    Lo que protege es que `chosen` pueda contestar **NINGUNO**, que es
     una negativa y no un puntaje (§M39 lo midió 4 de 4).
 
     Sin modelo devuelve `None` y el sistema sigue como antes, por la misma
@@ -467,19 +467,26 @@ def _by_title(index: Hybrid, graph: Graph, case: Case, keep) -> str | None:  # n
     permitidas = (
         {i for i, r in enumerate(index.records) if keep(r)} if keep else None
     )
-    candidatas = closest(index, case.asked, permitidas)
+    # **Las dos listas se arman en paralelo**, y no una filtrando a la
+    # otra: lo que vuelve es una **posición**, así que un candidato sin
+    # nodo o sin título que se cayera de `titulos` y no de `candidatas`
+    # correría el índice y devolvería la hoja de al lado.
+    candidatas = [
+        n for n in closest(index, case.asked, permitidas)
+        if graph.nodes.get(n, {}).get("title")
+    ]
     if not candidatas:
         return None
-    titulos = [graph.nodes[n].get("title", "") for n in candidatas if n in graph.nodes]
-    if not titulos:
-        return None
-    elegido = chooses(case.asked, titulos)
-    if not elegido:
-        return None
-    return next(
-        (n for n in candidatas if n in graph.nodes and graph.nodes[n].get("title") == elegido),
-        None,
-    )
+    titulos = [graph.nodes[n]["title"] for n in candidatas]
+    # `[!]` **Por posición y no por título.** Diez de los 86 títulos
+    # aparecen en más de una fila —y seis filas llegan a compartir título
+    # **y** escalafón—, así que resolver la elección comparando cadenas
+    # devolvía siempre la primera: lo que el modelo eligiera se
+    # descartaba. Medido sobre el índice real, 3 de 5 preguntas naturales
+    # ofrecen candidatos de título repetido, incluida «una maestra tuvo
+    # un bebé», que es la que pidió este módulo.
+    elegida = chosen(case.asked, titulos)
+    return candidatas[elegida] if elegida is not None else None
 
 
 def _consistent(graph: Graph, named: str | None, sheets: list[str]) -> str | None:

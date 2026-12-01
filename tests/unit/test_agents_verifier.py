@@ -16,6 +16,7 @@ from agents.verifier import (
     Checked,
     check,
     chooses,
+    chosen,
     conditioning,
     judges,
     read,
@@ -276,6 +277,35 @@ def test_the_choice_is_read_by_number_and_not_by_reproducing_the_title(monkeypat
     assert chooses("se le murió un tío", TITULOS) == TITULOS[1]
     _dice(monkeypatch, "ELIJO: 1\n")
     assert chooses("se le murió el marido", TITULOS) == TITULOS[0]
+
+
+def test_the_choice_comes_back_as_a_position_and_not_as_a_title(monkeypatch):
+    """`chosen` devuelve **la posición**, y `chooses` la traduce a título.
+
+    Dos llamadores quieren cosas distintas y por eso son dos funciones y
+    no dos implementaciones: `flow.disambiguate` mira hermanas de títulos
+    distintos —su diccionario está indexado por título— y `_by_title`
+    mira filas del Manual, donde diez títulos de 86 se repiten. Resolver
+    por título ahí devolvía siempre la primera fila, cualquiera fuera la
+    elección del modelo.
+    """
+    _dice(monkeypatch, "ELIJO: 2")
+    assert chosen("se le murió un tío", TITULOS) == 1
+    assert chooses("se le murió un tío", TITULOS) == TITULOS[1]
+
+
+def test_two_candidates_with_the_same_title_are_told_apart_by_position(monkeypatch):
+    """**El caso que el título no puede distinguir.** Seis filas docentes
+    de `LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES` comparten título
+    y escalafón y difieren en la antigüedad, así que el modelo elige
+    entre cadenas iguales y lo único que separa su respuesta de la
+    anterior es el número.
+    """
+    repetidos = ["LICENCIA POR MATERNIDAD", "LICENCIA POR MATERNIDAD", "OTRA COSA"]
+    _dice(monkeypatch, "ELIJO: 2")
+    assert chosen("una maestra tuvo un bebe", repetidos) == 1
+    _dice(monkeypatch, "ELIJO: 1")
+    assert chosen("una maestra tuvo un bebe", repetidos) == 0
 
 
 def test_a_number_outside_the_list_chooses_nothing(monkeypatch):

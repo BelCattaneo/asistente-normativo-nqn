@@ -330,10 +330,10 @@ def judges(
     return read(said)
 
 
-def chooses(
+def chosen(
     question: str, titles: list[str] | tuple[str, ...], model: str = MODEL
-) -> str | None:
-    """Cuál de esos títulos corresponde a la pregunta, o `None`.
+) -> int | None:
+    """**La posición** del título que corresponde a la pregunta, o `None`.
 
     **Una llamada con todos juntos y no una por título.** `disambiguate`
     preguntaba sí/no por cada hermana con `judges` y exigía una sola
@@ -342,12 +342,24 @@ def chooses(
     sola y la ambigüedad quedaba sin resolver. Elegir pide ver las dos
     juntas: es otra pregunta y necesita otra llamada.
 
-    `None` es **«no se eligió»** y no «ninguna sirve**: cubre el modelo
+    `None` es **«no se eligió»** y no «ninguna sirve»: cubre el modelo
     caído, el formato inesperado, el `NINGUNO` explícito y —el que
     importa— que el modelo devuelva algo que **no está en la lista**. Lo
-    último es la regla 3 del método: el título se **busca** entre los que
-    se le ofrecieron y no se acepta lo que el modelo escriba, porque un
+    último es la regla 3 del método: lo que vuelve se **busca** entre lo
+    que se le ofreció y no se acepta lo que el modelo escriba, porque un
     título inventado elegiría una hoja que nadie le propuso.
+
+    `[!]` **Devuelve la posición, y antes devolvía el título.** Dos
+    llamadores quieren cosas distintas: `disambiguate` mira hermanas
+    **de títulos distintos** —`flow.siblings` las junta por título, así
+    que no puede haber dos iguales— y el título le alcanza; pero
+    `answer._by_title` ofrece filas del Manual, donde **diez títulos de
+    86 aparecen en más de una fila** y seis filas llegan a compartir
+    título *y* escalafón. Ahí devolver el título obligaba a resolverlo
+    comparando cadenas, y entre dos idénticas ganaba siempre la primera:
+    la elección del modelo se descartaba en silencio. La posición indexa
+    la lista que se le dio y no tiene ese problema — es la misma razón
+    por la que se le pide un número y no que copie el título.
     """
     for text in (question, *titles):
         if smuggles(text):
@@ -366,8 +378,23 @@ def chooses(
         # numérico es «no se eligió», no un título cualquiera.
         if not dicho.isdigit() or not 1 <= int(dicho) <= len(titles):
             return None
-        return titles[int(dicho) - 1]
+        return int(dicho) - 1
     return None
+
+
+def chooses(
+    question: str, titles: list[str] | tuple[str, ...], model: str = MODEL
+) -> str | None:
+    """El título elegido, para quien tiene títulos únicos que resolver.
+
+    Envoltorio de `chosen` y no una segunda implementación: lo que
+    `disambiguate` necesita es el título —su diccionario de hermanas está
+    indexado por él— y lo que `_by_title` necesita es la posición. Dos
+    lugares que piden lo mismo al modelo y lo leen distinto se separan en
+    silencio, que es la lección de `derived()`.
+    """
+    where = chosen(question, titles, model)
+    return None if where is None else titles[where]
 
 
 def read(said: str) -> tuple[bool | None, str | None]:
