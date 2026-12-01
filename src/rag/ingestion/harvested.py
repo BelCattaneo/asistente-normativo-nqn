@@ -40,7 +40,7 @@ from rag.ingestion.record import Record
 
 #: Las normas cosechadas que se vuelven provisiones, y por qué cada una.
 #: Crece de a una y con su medición — no es una lista de deseos.
-PARSED = {
+ARTICULATED = {
     "Ley 2622": "deroga la Ley 1492, en la que se funda la hoja docente de maternidad",
 }
 
@@ -205,7 +205,7 @@ def provisions_of(records: list[dict]) -> list[Record]:
 
 
 def parse_harvested(harvested: list[dict]) -> list[Record]:
-    """Las provisiones de las normas que `PARSED` declara, y nada más.
+    """Las provisiones de las normas que `ARTICULATED` declara, y nada más.
 
     Agrupa por norma y no por documento: una ley puede venir en varias
     páginas cosechadas y un documento puede traer más de una norma.
@@ -213,7 +213,7 @@ def parse_harvested(harvested: list[dict]) -> list[Record]:
     by_norm: dict[str, list[dict]] = {}
     for record in harvested:
         norm = str(record.get("norm") or "")
-        if norm in PARSED:
+        if norm in ARTICULATED:
             by_norm.setdefault(norm, []).append(record)
     return [
         provision

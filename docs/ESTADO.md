@@ -2118,7 +2118,7 @@ contexto entregado   B-crudas   C3-parseadas
 
 `[!]` **La ventaja era +0,21 y bajó a +0,13–0,17 al regenerar el set** (§M33). El caso agregado no explica el cambio: lo explica que **diez preguntas de la forma `documento` cambiaron de texto** cuando la tool de formularios aprendió a sacarles el `Form. N* 003` del principio, y eso le dio al brazo crudo +8 puntos de R@20 en esa forma —0,29 a 0,37— sin mover al parseado. El número de formulario era un token del Manual que el corpus crudo no contiene, así que era ruido que arrastraba a BM25; sacarlo deja las palabras de contenido. **La conclusión no cambia de signo, y el margen es más chico de lo que decía.**
 
-`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:733`), que es la lección de §M18.
+`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:793`), que es la lección de §M18.
 
 `[m]` **Y el brazo del grafo entrega 3,4 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,61` entregando **3,4 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,2 KB**. De sus 20 lugares, la mayoría son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
 
@@ -4295,7 +4295,7 @@ Y en los 21 donde los dos la tienen, el denso la pone en el puesto 1 catorce vec
 propio?
 
 **Sí, y son cuatro.** Con `LEXICAL=0.25` —el peso del brazo léxico en la fusión **entre** brazos,
-`hybrid.py:741`— sobre las mismas 60:
+`hybrid.py:269`— sobre las mismas 60:
 
 ```
 antes   60 casos · emite 28 · C1 4 · O1 38 · O2 4 de 6 · precisión 86%

@@ -47,6 +47,8 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from rag.ingestion.harvested import ARTICULATED
+
 #: The dense arm. Asymmetric, and the prefixes are part of it, so they
 #: travel together: a name without its prefixes is an invitation to use it
 #: wrong.
@@ -358,7 +360,15 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
 #: título/capítulo and the harvest holds the same PDF as 240 pages;
 #: `regimen.json` 124 by article against 70 pages; `epcapp.json` 194
 #: against 28. That is **338 of the 744 harvested** (45%) and 338 of the
-#: 1.667 retrievable (20%).
+#: 1.701 retrievable (20%).
+#:
+#: `[!]` **El total era 1.667 y la prosa del repo todavía lo dice en nueve
+#: lugares más.** Medido hoy sobre los archivos: 124 + 639 + 194 + 744 =
+#: **1.701**, sin contar la capa `articuladas`. Nada lo guardaba, que es
+#: exactamente por qué derivó — `test_the_retrievable_total_is_the_sum_of
+#: _its_layers` lo convierte en un rojo de acá en adelante. Los otros
+#: nueve son `answer.py:248`, `answer.py:295`, `hybrid.py:436`,
+#: `cli.py:658` y cinco tests, y quedan para una pasada propia.
 #:
 #: No text hash matches between the two copies, because the chunking
 #: differs — article against page — so no content-based deduplication
@@ -396,9 +406,28 @@ def once(record: dict) -> bool:
     drop the EPCAPP's 194 provisions, which are the entry for the whole
     escalafón general (§M15, §M41). And by layer alone it would drop the
     406 harvested passages that are the only copy of their document.
+
+    `[!]` **Y `articuladas` es el mismo caso, que es por qué entra acá.**
+    Una norma que `harvested.ARTICULATED` promueve queda en el corpus dos
+    veces: sus páginas planas en `cosechadas` y sus artículos en
+    `articuladas`. Es exactamente la condición que esta función existe
+    para resolver —el mismo texto a dos granularidades, que ningún hash
+    de contenido empareja porque el troceado difiere— y la plana es la
+    que no puede ser entrada del grafo.
+
+    Se filtra **por la norma** y no por el nombre del archivo, porque es
+    la norma lo que `ARTICULATED` declara y un documento cosechado puede traer
+    más de una. Y se importa el nombre en vez de repetir la lista: cuatro
+    copias de un hecho ya se desincronizaron una vez en este corpus.
+
+    Los dos archivos quedan en disco por la misma razón que `TWICE`: el
+    brazo de control de §M32 **es** esa representación y `sweep.py` la
+    alcanza con su propio `keep`.
     """
     if record.get("corpus") != "cosechadas":
         return True
+    if record.get("norm") in ARTICULATED:
+        return False
     return record.get("source", {}).get("document") not in TWICE
 
 
@@ -523,7 +552,14 @@ VECTORS = Path("data/interim/vectors")
 #: construida**, y §M40 midió por qué no se priorizó: lo que daría está
 #: concentrado en la forma de pregunta que copia el título, que es la que
 #: ya anda al 94% (§M48). Es `#111`, cerrado con esa medición.
-RETRIEVABLE = ("regimen", "estatuto", "epcapp", "cosechadas")
+#: `[!]` **`articuladas` va al final, y la posición no es estética.** El
+#: cache denso se indexa por **posición**: agregar `epcapp` en el medio
+#: movió todas las posteriores, y se cazó sólo porque el total también se
+#: movió. El sello incluye las capas y el total, así que esta capa nueva
+#: lo invalida y se reencodea una vez — pero una capa insertada entre dos
+#: del mismo tamaño no movería el total y cada pasaje quedaría apareado
+#: con el vector de otro, en silencio.
+RETRIEVABLE = ("regimen", "estatuto", "epcapp", "cosechadas", "articuladas")
 
 
 def load_corpus(corpus: Path = CORPUS) -> list[dict]:

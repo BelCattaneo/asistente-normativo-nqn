@@ -26,7 +26,7 @@ from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.epcapp import parse_epcapp
 from rag.ingestion.estatuto import parse_estatuto
-from rag.ingestion.harvested import PARSED, parse_harvested
+from rag.ingestion.harvested import ARTICULATED, parse_harvested
 from rag.ingestion.index_tematico import (
     Entry,
     contrast,
@@ -339,7 +339,7 @@ def build_graph() -> str:
 
 def build_harvested(out_dir: Path) -> list[str]:
     """The hundred harvested norms, as one passage per page — and the few
-    that `PARSED` declares, a second time, parsed to the article.
+    that `ARTICULATED` declares, a second time, parsed to the article.
 
     Flat **by default**, and that was the whole story until `#126`: the
     four documents that govern the POC's licences are worth reading
@@ -394,11 +394,11 @@ def build_articulated(out_dir: Path, passages: list[dict]) -> list[str]:
     if provisions:
         lines.append(
             f"  {len(provisions)} provisions from {len(found)} of the "
-            f"{len(PARSED)} declared norms"
+            f"{len(ARTICULATED)} declared norms"
         )
     lines += [
         f"  /!\\ {norm} is declared and the harvest holds no page of it"
-        for norm in sorted(set(PARSED) - found)
+        for norm in sorted(set(ARTICULATED) - found)
     ]
     return lines
 

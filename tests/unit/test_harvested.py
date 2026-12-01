@@ -17,7 +17,7 @@ import pytest
 
 from rag.ingestion.harvested import (
     ARTICLE_RE,
-    PARSED,
+    ARTICULATED,
     flattened,
     page_at,
     parse_harvested,
@@ -276,7 +276,7 @@ def test_only_the_declared_norms_are_parsed():
 
 
 def test_every_declared_norm_says_why_it_is_there():
-    for norm, why in PARSED.items():
+    for norm, why in ARTICULATED.items():
         assert why and len(why) > 20, f"{norm} entró sin razón escrita"
 
 
@@ -294,7 +294,7 @@ def test_the_declared_norms_are_in_the_harvest():
     """Una norma declarada que el corpus no tiene es una lista de deseos,
     y este test la convierte en un rojo en vez de en cero nodos."""
     norms = {r.get("norm") for r in harvested()}
-    assert set(PARSED) <= norms, f"declaradas y no cosechadas: {set(PARSED) - norms}"
+    assert set(ARTICULATED) <= norms, f"declaradas y no cosechadas: {set(ARTICULATED) - norms}"
 
 
 def test_the_pilot_norm_parses_to_what_was_measured():

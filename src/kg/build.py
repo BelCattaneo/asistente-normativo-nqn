@@ -256,7 +256,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     _epcapp_provisions(epcapp, nodes)
     general, outside = _general_grounds(epcapp, licences, nodes)
     edges += general
-    # Las normas cosechadas que `harvested.PARSED` promueve a artículo.
+    # Las normas cosechadas que `harvested.ARTICULATED` promueve a artículo.
     # Van **después** del EPCAPP y antes de `_norms` porque `setdefault`
     # da la prioridad al primero que llega, y lo que estas aportan es
     # alcanzable y nuevo: ninguna comparte id con una provisión del

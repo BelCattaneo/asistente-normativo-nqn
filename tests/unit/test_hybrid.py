@@ -341,7 +341,7 @@ def test_the_vector_cache_is_keyed_by_the_layers_and_not_just_the_count():
     from rag.retrievers.hybrid import RETRIEVABLE
 
     stamp = "-".join(name[:3] for name in RETRIEVABLE)
-    assert stamp == "reg-est-epc-cos"
+    assert stamp == "reg-est-epc-cos-art"
     assert len(set(name[:3] for name in RETRIEVABLE)) == len(RETRIEVABLE), (
         "two layers sharing a three-letter prefix would share a cache file"
     )
@@ -720,18 +720,31 @@ def test_the_second_copy_is_dropped_by_layer_and_name_and_not_by_either_alone():
 
 
 def test_dropping_the_second_copy_cannot_lose_a_graph_entry():
-    """La propiedad que vuelve el canje defendible: **ninguno de los 338
-    puede ser entrada al grafo**, porque una página cruda no tiene
+    """La propiedad que vuelve el canje defendible: **ninguno de los que
+    salen puede ser entrada al grafo**, porque una página cruda no tiene
     artículo. Si alguno tuviera, sacarlo costaría respuestas en vez de
     liberar lugares, y habría que medirlo de nuevo.
+
+    `[!]` **Eran 338 y son 340.** Los 2 nuevos son las páginas planas de
+    la `Ley 2622`, que `ARTICULATED` promovió a artículo: la razón de
+    sacarlas es la misma —el mismo texto a otra granularidad— y el canje
+    es estrictamente mejor que antes, porque la copia que las reemplaza
+    **sí** puede ser entrada. Eso es lo que afirma la última línea.
     """
+    from kg.build import node_of
     from rag.retrievers.hybrid import load_corpus, once
 
-    fuera = [r for r in load_corpus() if not once(r)]
-    assert len(fuera) == 338, f"son 338 y salieron {len(fuera)}"
+    corpus = load_corpus()
+    fuera = [r for r in corpus if not once(r)]
+    assert len(fuera) == 340, f"son 340 y salieron {len(fuera)}"
     assert not [r for r in fuera if r.get("article")], (
         "alguno de los que se sacan tiene artículo, así que podría ser entrada"
     )
+    # Y la mitad que entra en su lugar sí tiene nombre de nodo, que es la
+    # diferencia entre liberar un lugar y perder una respuesta.
+    sustitutas = [r for r in corpus if r["corpus"] == "articuladas"]
+    assert sustitutas, "sin la capa articulada esto no afirma nada"
+    assert all(node_of(r) for r in sustitutas)
 
 
 # ----- multi-query: varias formas de preguntar, un solo ranking ---------
@@ -956,3 +969,94 @@ def test_repeating_a_list_in_the_fusion_doubles_its_weight():
     """
     assert fuse([10, 11], [20]) == [10, 20, 11]
     assert fuse([10, 11], [10, 11], [20]) == [10, 11, 20]
+
+
+# --- la capa de articulado cosechado (#126) ------------------------------
+
+
+def test_the_flat_pages_of_an_articulated_norm_do_not_compete_with_its_articles():
+    """`[!]` **Es la condición que `once` ya existía para resolver.** Una
+    norma que `ARTICULATED` promueve está en el corpus dos veces: sus
+    páginas planas en `cosechadas` y sus artículos en `articuladas`. El
+    mismo texto a dos granularidades, que ningún hash empareja porque el
+    troceado difiere — y la plana no puede ser entrada del grafo, así que
+    lo único que puede hacer en la ventana es desplazar a la que sí.
+
+    Medido: las 2 páginas planas de la `Ley 2622` salen, sus 12 artículos
+    entran.
+    """
+    from rag.retrievers.hybrid import once
+
+    plana = {"corpus": "cosechadas", "norm": "Ley 2622",
+             "source": {"document": "Ley_2622_maternidad.pdf"}}
+    articulo = {"corpus": "articuladas", "norm": "Ley 2622", "article": 8,
+                "source": {"document": "Ley_2622_maternidad.pdf"}}
+    assert not once(plana), "la página plana de una norma articulada sale"
+    assert once(articulo), "su artículo entra"
+
+
+def test_a_harvested_norm_nobody_articulated_stays_whole():
+    """Son 404 pasajes y son la única copia de su documento: filtrar por
+    capa sola los tiraría a todos."""
+    from rag.retrievers.hybrid import once
+
+    assert once({"corpus": "cosechadas", "norm": "Res. 1728/15",
+                 "source": {"document": "Res_1728_15.pdf"}})
+
+
+def test_the_second_copy_of_a_parsed_document_still_goes_out():
+    """La propiedad vieja sigue en pie: el filtro nuevo se suma, no
+    reemplaza. Son 338 pasajes y entrarían de nuevo si alguien pensara
+    que la norma articulada los cubre."""
+    from rag.retrievers.hybrid import once
+
+    assert not once({"corpus": "cosechadas", "norm": None,
+                     "source": {"document": "EPCAPP-1.pdf"}})
+    assert once({"corpus": "epcapp", "norm": None,
+                 "source": {"document": "EPCAPP-1.pdf"}}), "la capa parseada se queda"
+
+
+def test_the_articulated_layer_is_last_so_no_position_moves():
+    """El cache denso se indexa por **posición**. Agregar `epcapp` en el
+    medio movió todas las posteriores y se cazó sólo porque el total
+    también se movió: una capa insertada entre dos del mismo tamaño no
+    movería el total y cada pasaje quedaría apareado con el vector de
+    otro, en silencio."""
+    from rag.retrievers.hybrid import RETRIEVABLE
+
+    assert RETRIEVABLE[-1] == "articuladas"
+    assert RETRIEVABLE[:4] == ("regimen", "estatuto", "epcapp", "cosechadas")
+
+
+def test_the_retrievable_total_is_the_sum_of_its_layers():
+    """`[!]` **La prosa del repo decía 1.667 y son 1.701 sin la capa
+    nueva.** Nada lo guardaba, que es exactamente por qué derivó 34
+    pasajes sin que nadie lo viera. Esto no fija un número —el corpus
+    crece— sino la identidad: el corpus que el recuperador sirve es
+    **exactamente** la suma de los archivos de sus capas, sin pasajes
+    perdidos ni duplicados.
+    """
+    import json
+    from pathlib import Path
+
+    from rag.retrievers.hybrid import CORPUS, RETRIEVABLE, load_corpus
+
+    if not all((CORPUS / f"{name}.json").exists() for name in RETRIEVABLE):
+        pytest.skip("corpus sin parsear — correr `make parse-corpus`")
+
+    por_capa = {
+        name: sum(
+            1
+            for record in json.loads(
+                Path(CORPUS / f"{name}.json").read_text(encoding="utf-8")
+            )
+            if record.get("text")
+        )
+        for name in RETRIEVABLE
+    }
+    corpus = load_corpus()
+    assert len(corpus) == sum(por_capa.values()), por_capa
+    servido = {}
+    for record in corpus:
+        servido[record["corpus"]] = servido.get(record["corpus"], 0) + 1
+    assert servido == por_capa, "una capa sirve otra cantidad que la que tiene"
