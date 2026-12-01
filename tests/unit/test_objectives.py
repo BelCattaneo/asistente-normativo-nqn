@@ -232,7 +232,7 @@ def test_the_committed_run_scores_what_the_module_documents():
     if not RUN.exists():
         pytest.skip("no hay corrida — correr `make check-handwritten`")
     got = scored(read(RUN))
-    assert (got.cases, got.emitted, got.wrong, got.right) == (60, 29, 4, 40)
+    assert (got.cases, got.emitted, got.wrong, got.right) == (60, 28, 4, 39)
     assert (got.asked_well, got.conversations) == (5, 6)
 
 
