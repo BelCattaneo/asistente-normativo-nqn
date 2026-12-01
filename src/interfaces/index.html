@@ -48,9 +48,9 @@ h1{font-size:19px; margin:0; letter-spacing:-.3px; font-weight:700; position:rel
 
 .wrap{max-width:860px; margin:0 auto; width:100%}
 
-body.vacio #charla{display:flex; align-items:center; justify-content:center}
-body.vacio footer{border-top:0; background:transparent}
-body.vacio #turnos{text-align:center}
+body.inicio #charla{display:flex; align-items:center; justify-content:center}
+body.inicio footer{border-top:0; background:transparent}
+body.inicio #turnos{text-align:center}
 .arranque h2{font-size:30px; font-weight:700; letter-spacing:-.6px; margin:0 0 8px;
              color:var(--navy)}
 .arranque p{color:var(--muted); margin:0 auto 22px; max-width:530px}
@@ -92,7 +92,14 @@ tr:last-child td{border-bottom:0}
 td.col{white-space:nowrap; font-weight:600; width:1%; color:var(--navy)}
 .cita{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,monospace;
       color:var(--muted); word-break:break-all}
-.vacio{color:var(--muted); font-style:italic}
+/* `[!]` **Scoped, y antes era `.vacio` a secas con la clase puesta en el
+   `<body>`.** Son dos sentidos distintos con un solo nombre: el estado de
+   arranque —que centra el chat y es de layout, hoy `body.inicio`— y una
+   celda o un párrafo que **no dice nada**, que es lo que gris e itálica
+   comunican. Mientras el chat estaba vacío la página entera heredaba la
+   itálica: el título, los ejemplos, el placeholder y el pie. Una clase
+   que hace dos trabajos los hace mal en cuanto alguien la pone arriba. */
+p.vacio, td.vacio{color:var(--muted); font-style:italic}
 
 .opciones{display:flex; gap:9px; flex-wrap:wrap; margin-top:12px}
 /* Los botones del campus son **píldoras navy con flecha**. La lima no se
@@ -115,7 +122,7 @@ summary{cursor:pointer; font-size:12.5px; color:var(--muted)}
    lámina del CPE hace con su barra verde al pie. Navy y no verde porque
    el naranja de Lawal sobre verde queda turbio y sobre navy contrasta. */
 footer{background:var(--navy); padding:18px 20px}
-body.vacio footer{background:var(--navy)}
+body.inicio footer{background:var(--navy)}
 form{display:flex; gap:10px; align-items:flex-end}
 textarea{flex:1; font:inherit; padding:12px 15px; border:1px solid transparent;
          border-radius:12px; background:#fff; color:var(--ink); resize:none; min-height:48px;
@@ -175,7 +182,7 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
           padding:10px 13px;margin:10px 0;line-height:1.45}
 </style>
 </head>
-<body class="vacio">
+<body class="inicio">
 
 <header>
   <div class="formas"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
@@ -785,7 +792,7 @@ async function derive(boton, caso) {
 }
 
 function send(dicho) {
-  document.body.classList.remove("vacio");
+  document.body.classList.remove("inicio");
   const arranque = document.querySelector(".arranque");
   if (arranque) arranque.remove();
   turn("yo", "Vos", `<p>${escaped(dicho)}</p>`);

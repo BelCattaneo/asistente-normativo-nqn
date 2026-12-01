@@ -1655,3 +1655,43 @@ def test_without_a_ficha_there_is_no_form_to_resolve():
     from interfaces.api import _form_of
 
     assert _form_of(CON_FORM, SimpleNamespace(answer=None)) == ""
+
+
+def test_no_class_the_body_carries_styles_its_whole_subtree_as_empty(client):
+    r"""`[!]` **Una clase que hacía dos trabajos puso la página en itálica.**
+
+    `vacio` nombraba dos cosas: el **estado de arranque** —centra el chat,
+    saca el borde del pie— y un párrafo o una celda que **no dice nada**,
+    que es lo que gris e itálica comunican. Como el estado iba en el
+    `<body>`, mientras el chat estaba vacío heredaban la itálica el
+    título, los cuatro ejemplos, el placeholder y el pie: la pantalla que
+    todo el mundo ve primero.
+
+    Lo que esto fija no es el nombre sino la propiedad: **ninguna clase
+    que el `<body>` lleve puede traer estilo de contenido**. Hoy el
+    estado se llama `inicio` y el contenido `p.vacio`/`td.vacio`, pero lo
+    que rompe el día que alguien las vuelva a juntar es esto y no el
+    nombre que elijan.
+    """
+    import re
+
+    page = client.get("/").text
+    css = page[page.index("<style>") : page.index("</style>")]
+    # Sin comentarios: `[^{}]+` se los come dentro del selector y entonces
+    # el `fullmatch` de abajo no reconoce la clase. Lo encontró mutar la
+    # página y ver que este test sobrevivía.
+    css = re.sub(r"/\*.*?\*/", "", css, flags=re.S)
+    clases = set(re.search(r'<body class="([^"]*)"', page).group(1).split())
+    assert clases, "el body dejó de declarar su estado: este test dejó de mirar"
+
+    sueltas = set()
+    for selector, cuerpo in re.findall(r"([^{}]+)\{([^{}]*)\}", css):
+        if "font-style" not in cuerpo and "color:var(--muted)" not in cuerpo:
+            continue
+        for uno in selector.split(","):
+            if (hallado := re.fullmatch(r"\s*\.([a-z-]+)\s*", uno)):
+                sueltas.add(hallado.group(1))
+    assert not (clases & sueltas), (
+        f"el <body> lleva {sorted(clases & sueltas)}, que también estila contenido: "
+        "toda la página hereda lo que esa clase diga"
+    )
