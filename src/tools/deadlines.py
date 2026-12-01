@@ -17,6 +17,17 @@ diferencia entre escalafones muerde: `calcular_dias` devuelve «25 días
 laborales» para el General y «35 días corridos» para el Docente, y
 veinticinco laborales desde un lunes no terminan donde terminan
 veinticinco corridos. Un directivo que firma necesita la fecha.
+
+`[!]` **Nada la llama todavía, y la razón es el corpus y no el código.**
+Los plazos de un trámite viven en los pasos de los circuitos, y de los
+77 circuitos **7 están transcriptos**: es la misma ausencia que
+`kg/vocabulary.py` declara al dejar `expires_in` sin poblar —medido, 1
+plazo en 37 pasos—. La tool está escrita y testeada contra el corpus que
+todavía no hay, que es distinto de estar escrita por las dudas.
+
+Lo que sí se llama de `tools/` es `licences.resolver_formulario`, desde
+el borde: resuelve el formulario contra la arista `supported_by` del
+grafo cuando la respuesta sale.
 """
 
 from __future__ import annotations

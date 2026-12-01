@@ -267,9 +267,7 @@ Ninguna etapa del recuperador mueve tanto.
     src/rag/retrievers/hybrid.py   el recuperador: léxico y denso, fundidos, después tejidos por capa
     src/policies/gate.py           la política: del estado del caso a una decisión, 11 reglas y sin modelo
     src/agents/verifier.py         el Verificador: juzga el trabajo del Normativo y no se lo cree
-    src/agents/draft.py            la respuesta fundada en prosa breve, **sin modelo** (§M28)
     src/tools/licences.py          lo que la norma calcula, calculado y no generado: días y antigüedad
-    src/tools/deadlines.py         fechas: cuándo vence un plazo y cuándo se vuelve al trabajo
     src/graphs/flow.py             el recorrido del caso: Normativo -> Verificador -> Política, sin supervisor
     src/graphs/langgraph_app.py    el mismo recorrido armado con LangGraph, que es lo que la rúbrica nombra
     src/interfaces/api.py          la API: una consulta entra, una ficha fundada sale
@@ -278,6 +276,19 @@ Ninguna etapa del recuperador mueve tanto.
     src/evaluation/metrics.py      Recall@k, nDCG, MRR, Precision@k, y dónde cae el primer acierto
     src/evaluation/rubric.py       las otras cuatro de la lámina 44: cobertura, citación, abstención, contrato
     src/evaluation/ranking.py      cómo se nombra un pasaje y cuáles son los relevantes de un caso
+
+`[!]` **Dos piezas están escritas, medidas y el recorrido no las llama**, y van acá y no arriba
+porque la lista de arriba dice qué corre:
+
+| | qué es | por qué no se llama |
+|---|---|---|
+| `src/agents/draft.py` | la respuesta fundada en prosa breve, **sin modelo** (§M28) | redacta `src/interfaces/wording.py`, que ganó: arma la respuesta en ranuras fijas y es la que la interfaz dibuja. Dos redactores es un `derived()` duplicado en la capa de presentación |
+| `src/tools/deadlines.py` | fechas: cuándo vence un plazo y cuándo se vuelve al trabajo | los plazos viven en los pasos de los circuitos, y **7 de 77 están transcriptos** — es la misma ausencia que `expires_in` declara en `kg/vocabulary.py`. La tool está lista para el corpus que todavía no hay |
+
+Es el mismo movimiento que `soonest`, HyDE y la configuración alternativa del reordenador:
+**implementadas y medidas, no descartadas**. De `src/tools/licences.py` sí se llama
+`resolver_formulario`, que es lo que resuelve el formulario contra el grafo cuando la respuesta
+sale (`interfaces/api.py`).
 
 Las tablas del Manual se leen con **las dos pasadas de OCR a la vez**, fundidas celda por celda:
 no fallan en las mismas celdas, y el enrejado se detecta sobre el escaneo renderizado —idéntico

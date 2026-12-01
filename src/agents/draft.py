@@ -16,6 +16,19 @@ y §C2 mide que el fallo peligroso de estos sistemas es exactamente prosa
 que se lee bien — 17% en Lexis+ y 33% en Westlaw. Una plantilla no
 alucina, y cada palabra de lo que sigue se puede rastrear a un campo.
 
+`[!]` **Y el recorrido no lo llama: redacta `interfaces/wording.py`.**
+Las dos arman la respuesta de campos ya resueltos y sin modelo, y la
+segunda ganó porque la arma en **ranuras fijas** —qué, de dónde, bajo
+qué supuesto, qué hacer— que es lo que la interfaz dibuja y lo que el
+borde traduce. Tener dos redactores es el `derived()` implementado dos
+veces, en la capa de presentación: el día que una cambie, la otra queda
+describiendo una respuesta que nadie ve.
+
+Queda **implementado y medido, no descartado**, igual que `soonest`,
+HyDE y la configuración alternativa del reordenador. Lo que sostiene —
+que no hace falta un modelo para redactar esto— es la medición de §M28,
+y borrarlo borraría cómo se obtuvo.
+
 El modelo se queda en el único lugar donde gana algo que ninguna
 plantilla puede: el juicio del Verificador sobre si la ficha contesta lo
 que se preguntó, que §M28 midió cazando 2 de 4 fichas equivocadas en la
