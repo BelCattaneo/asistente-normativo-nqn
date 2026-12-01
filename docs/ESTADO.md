@@ -5036,7 +5036,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 
 | ítem | estado |
 |---|---|
-| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:417,421,475,524` — la interfaz, la salud, resolver, derivar |
+| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:453,457,511,560` — la interfaz, la salud, resolver, derivar |
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
