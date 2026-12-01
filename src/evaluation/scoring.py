@@ -28,7 +28,8 @@ from __future__ import annotations
 
 import re
 import unicodedata
-from collections.abc import Sequence
+from collections import Counter
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
 
 from agents.verifier import Checked
@@ -482,3 +483,164 @@ def by_form(rows: list[dict], *, right: str = HIT) -> list[Tally]:
             )
         )
     return found
+
+
+@dataclass(frozen=True)
+class Judging:
+    """Cuántos casos juzgó el Verificador, y en cuántos se cayó.
+
+    `[!]` **`failed` es la señal de instrumento roto y por eso va
+    primero** (regla 6). `judges` devuelve `None` cuando ollama no
+    responde (`agents/verifier.py:205-207`), que es fail-safe para el
+    producto y **silencioso** para una medición: sin esta cuenta, un juez
+    caído imprime los números del Normativo solo y el encabezado dice que
+    son los del producto. Ya pasó una vez, con una cadena fija que
+    afirmaba «sin Verificador» después de que el barrido pasara a correr
+    el camino del producto.
+
+    Se calculaba dentro de `scripts/sweep.py`. Acá se puede testear, que
+    es lo único que vuelve creíble una señal de instrumento roto.
+    """
+
+    judged: int
+    failed: int
+    nothing: int
+    unchecked: int
+
+    @property
+    def broken(self) -> bool:
+        """Si algún caso se midió con el juez caído."""
+        return self.failed > 0
+
+    @property
+    def asked(self) -> bool:
+        """Si al Verificador se le preguntó alguna vez."""
+        return self.judged > 0
+
+
+def judging(rows: list[dict]) -> Judging:
+    """El recuento de lo que el Verificador hizo sobre estas filas.
+
+    Lee `policy.judged`, que es la etiqueta que `judged_by` ya decide:
+    recontarla acá sería un segundo lugar donde decidir un hecho, que es
+    el `derived()` duplicado de nuevo.
+    """
+    tally = Counter(
+        (row["policy"] or {}).get("judged") for row in rows if row.get("policy")
+    )
+    return Judging(
+        judged=tally[JUDGED],
+        failed=tally[JUDGE_FAILED],
+        nothing=tally[NOTHING_TO_JUDGE],
+        unchecked=tally[NOT_CHECKED],
+    )
+
+
+@dataclass(frozen=True)
+class Turns:
+    """Las dos mitades de una conversación puntuada, y las que no se pudo.
+
+    Un caso que espera `pedir_dato` prueba **si el sistema pregunta**, y
+    puntuarlo por la ficha que se muestre al lado mide una pregunta que
+    el caso nunca hizo. Así que se reportan separadas: si pidió el dato
+    (`asked`), y si con el dato dicho contesta lo correcto (`right` sobre
+    `emitted`).
+
+    `[!]` **`unnamed` es la conservación y es el punto de este tipo.**
+    `ASK_VERDICTS` fija qué se imprime, así que una etiqueta nueva que no
+    esté en esa tupla **desaparecería del reporte sin dejar rastro**.
+    Contarla acá es lo que la vuelve visible, y vivía como una resta
+    dentro de `scripts/sweep.py`.
+    """
+
+    cases: int
+    asked: dict[str, int]
+    unnamed: int
+    played: int
+    emitted: int
+    right: int
+
+    @property
+    def wrong(self) -> int:
+        return self.emitted - self.right
+
+    @property
+    def precision(self) -> float | None:
+        """`None` y no cero cuando no emitió nada: no es 0% de precisión,
+        es que no hay nada cuya precisión medir."""
+        return self.right / self.emitted if self.emitted else None
+
+    @property
+    def plays(self) -> bool:
+        """Si este brazo juega los turnos. Un brazo que puntúa fichas y no
+        los juega se dice, en vez de imprimir la lista vacía."""
+        return bool(self.asked)
+
+
+def turns(rows: list[dict]) -> Turns:
+    """Los turnos jugados sobre las filas de conversación.
+
+    Recibe **sólo** las de conversación: separarlas de las sueltas es una
+    decisión de población que quien llama ya tomó, y rehacerla acá sería
+    un segundo lugar donde decidirla.
+    """
+    asked = Counter(row["asking"] for row in rows if row.get("asking"))
+    played = [row["after"] for row in rows if row.get("after")]
+    emitted = [a for a in played if a["emits"]]
+    return Turns(
+        cases=len(rows),
+        asked={v: asked[v] for v in ASK_VERDICTS if asked[v]},
+        unnamed=len(rows) - sum(asked[v] for v in ASK_VERDICTS) if asked else 0,
+        played=len(played),
+        emitted=len(emitted),
+        right=sum(1 for a in emitted if a["ficha"] == HIT),
+    )
+
+
+@dataclass(frozen=True)
+class Labelled:
+    """Un recuento por etiqueta, **con lo que la lista no sabe nombrar**.
+
+    `[!]` **La conservación es la razón de que esto sea un tipo y no un
+    `Counter`.** Las líneas del reporte imprimen `for v in VERDICTS if
+    tally[v]`, así que un veredicto nuevo que nadie agregue a esa tupla
+    **desaparece del informe sin dejar rastro** — y el total impreso al
+    lado es lo único que lo vuelve visible. Ya se pagó una vez con las
+    etiquetas de conversación, donde la resta vivía dentro de
+    `scripts/sweep.py` y no se podía testear.
+
+    Y no se llama `Tally` porque ese nombre ya es de otro tipo de este
+    módulo: ruff lo cazó al escribirlo, que es el `derived()` duplicado
+    frenado antes de existir.
+    """
+
+    named: dict[str, int]
+    unnamed: int
+
+    @property
+    def counted(self) -> int:
+        return sum(self.named.values()) + self.unnamed
+
+    def as_text(self) -> str:
+        """La línea del reporte, con la cola de lo innombrado si la hay."""
+        said = " · ".join(f"{label} {n}" for label, n in self.named.items())
+        if not self.unnamed:
+            return said
+        falta = f"{self.unnamed} sin etiqueta que esta línea sepa nombrar"
+        return f"{said} · {falta}" if said else falta
+
+
+def labelled(values: Iterable[str | None], labels: Sequence[str]) -> Labelled:
+    """Los valores contados en el orden de `labels`, y el resto aparte.
+
+    En el orden declarado y no alfabético: `acierta` y las dos formas de
+    equivocarse van primero porque son lo que se lee. Un `None` no cuenta
+    —es la fila que no tiene el campo— y una etiqueta fuera de `labels`
+    cuenta en `unnamed`, que es la propiedad que este tipo existe para
+    tener.
+    """
+    counted = Counter(value for value in values if value is not None)
+    return Labelled(
+        named={label: counted[label] for label in labels if counted[label]},
+        unnamed=sum(n for label, n in counted.items() if label not in labels),
+    )

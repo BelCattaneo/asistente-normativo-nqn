@@ -568,3 +568,157 @@ def test_every_law_verdict_the_function_can_return_is_in_the_closed_set():
     assert devueltos <= nombrados, (
         f"{sorted(devueltos - nombrados)} se devuelve y no está en LAW_VERDICTS"
     )
+
+
+# ----- el juez caído, que es la señal de instrumento roto ---------------
+
+
+def _juzgado(etiqueta: str | None) -> dict:
+    """Una fila del barrido con la etiqueta que `judged_by` ya decidió."""
+    return {"policy": {"judged": etiqueta} if etiqueta else {}}
+
+
+def test_the_count_separates_the_judge_being_down_from_nothing_to_judge():
+    """`[!]` **Es la regla 6 y la cuenta vivía en `scripts/sweep.py`.**
+    `judges` devuelve `None` cuando ollama no responde
+    (`agents/verifier.py:205-207`): fail-safe para el producto y
+    **silencioso** para una medición. Contarlo junto con «no había título
+    que juzgar» hace que un juez caído imprima los números del Normativo
+    solo diciendo que son los del producto."""
+    from evaluation.scoring import (
+        JUDGE_FAILED,
+        JUDGED,
+        NOT_CHECKED,
+        NOTHING_TO_JUDGE,
+        judging,
+    )
+
+    got = judging([
+        _juzgado(JUDGED), _juzgado(JUDGED), _juzgado(JUDGE_FAILED),
+        _juzgado(NOTHING_TO_JUDGE), _juzgado(NOT_CHECKED),
+    ])
+    assert (got.judged, got.failed, got.nothing, got.unchecked) == (2, 1, 1, 1)
+
+
+def test_a_single_failure_is_enough_to_call_the_instrument_broken():
+    """Un umbral sería una decisión; un caso medido con el juez caído ya
+    no es el mismo número."""
+    from evaluation.scoring import JUDGE_FAILED, JUDGED, judging
+
+    assert judging([_juzgado(JUDGED)] * 50 + [_juzgado(JUDGE_FAILED)]).broken
+    assert not judging([_juzgado(JUDGED)] * 50).broken
+
+
+def test_never_asking_the_judge_is_not_the_same_as_the_judge_failing():
+    """El brazo que corre el Normativo solo y el brazo cuyo juez se cayó
+    imprimen encabezados distintos, y confundirlos fue el error que la
+    cadena fija ya cometió."""
+    from evaluation.scoring import JUDGE_FAILED, NOT_CHECKED, judging
+
+    solo = judging([_juzgado(NOT_CHECKED)] * 3)
+    caido = judging([_juzgado(JUDGE_FAILED)] * 3)
+    assert (solo.asked, solo.broken) == (False, False)
+    assert (caido.asked, caido.broken) == (False, True)
+
+
+def test_rows_with_no_policy_are_not_counted_as_anything():
+    """Un brazo que no corre la política no tiene veredictos que contar, y
+    contarlos como `sin chequeo` inventaría una población."""
+    from evaluation.scoring import judging
+
+    got = judging([{}, {"policy": None}, _juzgado(None)])
+    assert (got.judged, got.failed, got.nothing, got.unchecked) == (0, 0, 0, 0)
+    assert judging([]).judged == 0
+
+
+# ----- los turnos de conversación, y la etiqueta que se perdería --------
+
+
+def _charla(asking=None, after=None) -> dict:
+    fila: dict = {"conversation": True}
+    if asking:
+        fila["asking"] = asking
+    if after:
+        fila["after"] = after
+    return fila
+
+
+def test_the_two_halves_of_a_conversation_are_counted_apart():
+    """Si pidió el dato, y si con el dato dicho contesta lo correcto. Un
+    caso que espera `pedir_dato` prueba **si el sistema pregunta**, y
+    puntuarlo por la ficha mide una pregunta que el caso nunca hizo."""
+    from evaluation.scoring import ASK_VERDICTS, HIT, turns
+
+    pide = ASK_VERDICTS[0]
+    got = turns([
+        _charla(asking=pide, after={"emits": True, "ficha": HIT}),
+        _charla(asking=pide, after={"emits": True, "ficha": "errada"}),
+        _charla(asking=pide, after={"emits": False, "ficha": None}),
+    ])
+    assert got.asked == {pide: 3}
+    assert (got.played, got.emitted, got.right, got.wrong) == (3, 2, 1, 1)
+    assert got.precision == 0.5
+
+
+def test_a_label_the_report_cannot_name_is_counted_and_not_lost():
+    """`[!]` **Es la conservación y el punto de este tipo.**
+    `ASK_VERDICTS` fija qué se imprime, así que una etiqueta nueva que no
+    esté ahí desaparecería del reporte sin dejar rastro. Vivía como una
+    resta dentro de `scripts/sweep.py`."""
+    from evaluation.scoring import ASK_VERDICTS, turns
+
+    got = turns([_charla(asking=ASK_VERDICTS[0]), _charla(asking="una etiqueta nueva")])
+    assert got.asked == {ASK_VERDICTS[0]: 1}
+    assert got.unnamed == 1, "la etiqueta que la línea no sabe nombrar tiene que contarse"
+
+
+def test_an_arm_that_does_not_play_the_turns_says_so_instead_of_printing_zeros():
+    """Un brazo que puntúa fichas y no juega los turnos: decirlo en vez de
+    imprimir el encabezado con la lista vacía."""
+    from evaluation.scoring import turns
+
+    callado = turns([_charla(), _charla()])
+    assert not callado.plays
+    assert (callado.asked, callado.unnamed) == ({}, 0)
+
+
+def test_emitting_nothing_is_not_zero_percent_precision():
+    """No es 0% de precisión: es que no hay nada cuya precisión medir. El
+    script lo trataba con un `if emite else ''`, que es lo mismo, pero no
+    se podía testear."""
+    from evaluation.scoring import ASK_VERDICTS, turns
+
+    got = turns([_charla(asking=ASK_VERDICTS[0], after={"emits": False, "ficha": None})])
+    assert (got.played, got.emitted) == (1, 0)
+    assert got.precision is None
+
+
+def test_a_verdict_the_report_cannot_name_is_counted_and_not_lost():
+    """`[!]` **El mismo agujero que las etiquetas de conversación, un nivel
+    más arriba.** La línea imprime `for v in VERDICTS if tally[v]`, así
+    que un veredicto nuevo que nadie agregue a esa tupla desaparecería
+    del informe sin dejar rastro."""
+    from evaluation.scoring import VERDICTS, labelled
+
+    got = labelled([VERDICTS[0], VERDICTS[0], "un veredicto nuevo", None], VERDICTS)
+    assert got.named == {VERDICTS[0]: 2}
+    assert got.unnamed == 1
+    assert got.counted == 3, "el None no cuenta: es la fila que no tiene el campo"
+    assert "sin etiqueta que esta línea sepa nombrar" in got.as_text()
+
+
+def test_the_labels_come_out_in_the_order_they_were_declared():
+    """`acierta` y las dos formas de equivocarse primero porque son lo que
+    se lee, no el orden alfabético."""
+    from evaluation.scoring import labelled
+
+    got = labelled(["c", "a", "b", "a"], ("a", "b", "c"))
+    assert list(got.named) == ["a", "b", "c"]
+    assert got.as_text() == "a 2 · b 1 · c 1"
+
+
+def test_nothing_unnamed_leaves_no_tail():
+    from evaluation.scoring import labelled
+
+    assert labelled(["a"], ("a", "b")).as_text() == "a 1"
+    assert labelled([], ("a",)).as_text() == ""
