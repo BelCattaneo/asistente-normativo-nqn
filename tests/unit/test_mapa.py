@@ -17,6 +17,7 @@ dice.
 
 from __future__ import annotations
 
+import os
 import re
 from pathlib import Path
 
@@ -86,6 +87,7 @@ def test_the_headline_counts_the_repo_it_describes():
     colección de pytest, así que no hay dónde desincronizarlo.
     """
     import subprocess
+    import sys
 
     dicho = TITULO.search(MAPA.read_text(encoding="utf-8"))
     assert dicho, "la línea del titular dejó de matchear"
@@ -96,11 +98,21 @@ def test_the_headline_counts_the_repo_it_describes():
     assert _lineas(archivos) == int(dicho.group(2).replace(".", "")), (
         f"declara {dicho.group(2)} líneas y hay {_lineas(archivos)}"
     )
+    # `[!]` **Era `["uv", "run", ...]` con un `PATH` escrito a mano que
+    # terminaba en `/opt/homebrew/bin`.** Eso es macOS: en el CI, Linux,
+    # `uv` no está ahí y el subproceso levanta `FileNotFoundError` antes
+    # de llegar al `skip` de abajo, así que el test no se salteaba —
+    # **explotaba**. Lo cazó la primera corrida del workflow, que es
+    # exactamente para lo que el workflow existe.
+    #
+    # `sys.executable -m pytest` corre con **este** intérprete, que es el
+    # que ya tiene todo instalado, y no pide un gestor de paquetes para
+    # colectar tests. El entorno se hereda en vez de construirse.
     salida = subprocess.run(
-        ["uv", "run", "pytest", "-q", "--collect-only"],
+        [sys.executable, "-m", "pytest", "-q", "--collect-only"],
         capture_output=True,
         text=True,
-        env={"PYTHONPATH": "src", "PATH": "/usr/bin:/bin:/opt/homebrew/bin"},
+        env={**os.environ, "PYTHONPATH": "src"},
     ).stdout
     hallado = re.search(r"(\d+) tests collected", salida)
     if not hallado:

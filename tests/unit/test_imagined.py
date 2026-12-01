@@ -54,16 +54,30 @@ def test_the_cache_is_keyed_by_the_prompt_and_not_only_by_the_model(tmp_path, mo
     """
     import hashlib
 
+    # `[!]` **Plantaba la pregunta cruda y el test pasaba por casualidad.**
+    # Desde que la caché guarda el digest (`asked_as`), una clave con el
+    # texto de la consulta **no se encuentra**: `imagined` iba al modelo,
+    # y con `ollama` levantado `gemma2:9b` contestaba exactamente
+    # «Licencia por matrimonio. Días.» —la misma cadena que el test había
+    # escrito— así que el verde no venía de la caché sino del modelo. En
+    # el CI, sin `ollama`, devolvía `""` y se caía. Lo cazó la primera
+    # corrida del workflow.
+    #
+    # Y el endpoint se corta **también en esta mitad**: si la búsqueda
+    # fallara, lo que vuelve es `""` y el test muere, en vez de que un
+    # modelo bien dispuesto lo tape.
+    monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
     stamp = hashlib.sha256((GENERATOR + TERSE).encode()).hexdigest()[:12]
     archivo = tmp_path / f"{GENERATOR.replace(':', '_')}.{stamp}.json"
-    archivo.write_text(json.dumps({"una portera se casa": "Licencia por matrimonio. Días."}),
-                       encoding="utf-8")
+    archivo.write_text(
+        json.dumps({asked_as("una portera se casa"): "Licencia por matrimonio. Días."}),
+        encoding="utf-8",
+    )
     assert imagined("una portera se casa", cache=tmp_path) == "Licencia por matrimonio. Días."
 
     # Con otro prompt, la clave cambia: el archivo de arriba no aplica y
     # sin modelo no hay de dónde sacarlo.
     monkeypatch.setattr("rag.retrievers.imagined.TERSE", TERSE + " Y algo más.")
-    monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
     assert imagined("una portera se casa", cache=tmp_path) == ""
 
 
