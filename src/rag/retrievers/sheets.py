@@ -31,8 +31,31 @@ probé.** Sobre estos 86 títulos, las preguntas del dominio dan 0,799 a
 0,849 y las que están fuera de alcance 0,800 a 0,831: **solapan del
 todo**. Es el mismo resultado que la afinidad de pasajes. Así que lo que
 protege de contestarle a «¿cuánto cobra un maestro?» con una licencia
-cualquiera no es un umbral sino el Verificador: `chooses` puede contestar
+cualquiera no es un umbral sino el Verificador: `chosen` puede contestar
 **NINGUNO**, y eso es una negativa y no un puntaje.
+
+`[!]` **Lo que esta ruta contesta es una fila, y eso no es lo mismo que
+una licencia.** El camino por pasajes entra por una provisión, así que
+`fill` recibe la clausura entera y `_settle` y `_serving` hacen lo suyo:
+funden las filas que el Manual parte, dejan en blanco la columna donde
+discrepan y filtran por situación de revista. Entrar por una **hoja** es
+otra cosa — `ficha.fill` lo dice: *«asked about one sheet, the answer is
+that sheet»*— y esa justificación se escribió para un llamador que
+preguntó por una hoja. Acá nadie preguntó por una: se eligió una fila.
+
+Medido sobre el grafo: **diez de los 86 títulos aparecen en más de una
+fila**, y ocho pares (título, escalafón) siguen colisionando después de
+separar por escalafón —`LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES`
+son **seis filas docentes** que difieren en la antigüedad, «Sin
+requisito» contra «Cuatro (4) meses»—. Así que en esas licencias la ruta
+contesta desde una de las filas y no desde la licencia, y la columna de
+antigüedad sale de la fila que haya quedado primera.
+
+Queda **nombrado y sin resolver**, que es distinto de no saberlo: las
+tres salidas —entrar por la provisión que funda la hoja elegida, declarar
+que la ruta contesta por fila, o pedir la situación de revista cuando las
+filas difieren— son decisiones de autor, y §M70 midió lo que hay. Lo que
+no puede quedar es la propiedad sin escribir.
 """
 
 from __future__ import annotations
