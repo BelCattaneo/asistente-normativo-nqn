@@ -76,8 +76,9 @@ from evaluation.scoring import (
 )
 from graphs.flow import State, run
 from interfaces.api import verifier_on
-from kg.build import Graph, load, node_of
+from kg.build import node_of
 from kg.ficha import Case
+from kg.graph import Graph, load
 from kg.query import closure
 from rag.retrievers.hybrid import Hybrid, serves
 

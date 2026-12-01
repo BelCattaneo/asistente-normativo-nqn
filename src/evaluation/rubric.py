@@ -39,7 +39,8 @@ from dataclasses import dataclass
 
 from answer import REFUSED, Answer
 from evaluation.scoring import HIT, Columns, answerable, columns
-from kg.build import Graph, node_of
+from kg.build import node_of
+from kg.graph import Graph
 from policies.gate import Verdict
 from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM
 

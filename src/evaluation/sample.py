@@ -18,7 +18,8 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from kg.build import Graph, node_of
+from kg.build import node_of
+from kg.graph import Graph
 
 #: The edge that makes a case: a sheet and the provision that grounds it.
 GROUNDS = "grounded_in"

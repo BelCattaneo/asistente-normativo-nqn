@@ -11,8 +11,8 @@ from dataclasses import dataclass
 import pytest
 
 from graphs.flow import RETRIES, State, policy, retries, run
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 from kg.vocabulary import Edge
 from policies.gate import Evidence, Outcome, Verdict
 from rag.retrievers.hybrid import Retrieved

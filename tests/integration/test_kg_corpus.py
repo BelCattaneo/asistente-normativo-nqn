@@ -11,7 +11,8 @@ Needs `cli build` to have run.
 
 import pytest
 
-from kg.build import CORPUS, build, load, save
+from kg.build import CORPUS, build
+from kg.graph import load, save
 
 #: `[!]` **De módulo y no un `autouse`.** Un `autouse` es de función y
 #: pytest construye los de módulo primero, así que la guarda llegaba

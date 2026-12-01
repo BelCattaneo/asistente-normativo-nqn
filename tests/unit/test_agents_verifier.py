@@ -22,8 +22,8 @@ from agents.verifier import (
     read,
     smuggles,
 )
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 from kg.vocabulary import Edge
 
 NODES = {

@@ -8,7 +8,7 @@ no salga de un campo.
 from dataclasses import dataclass
 
 from agents.draft import FIRST, LABELS, PROPOSAL, draft
-from kg.build import Graph
+from kg.graph import Graph
 from policies.gate import Evidence, Outcome, Verdict
 
 NODES = {

@@ -39,8 +39,8 @@ from evaluation.scoring import (
     verdict_asking,
     verdict_from_law,
 )
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 
 #: The real collision: the Manual writes the Docente sheet as the General
 #: one plus a parenthesis, so one title is a proper prefix of the other.
@@ -493,7 +493,7 @@ def test_without_an_entry_no_verdict_can_be_scored_as_asking():
 
 
 def _dos_hojas(**campos):
-    from kg.build import Graph
+    from kg.graph import Graph
 
     primera = {"kind": "sheet", "title": "LICENCIA X", "days": "Treinta (30) días"}
     return Graph({"sheet:A:1:0": primera, "sheet:A:2:0": {**primera, **campos}}, ())
@@ -502,7 +502,7 @@ def _dos_hojas(**campos):
 def test_one_sheet_cannot_contradict_itself():
     """Con una sola hoja no hay conflicto posible, y es el caso de 25 de
     las 29 respuestas que el producto emite."""
-    from kg.build import Graph
+    from kg.graph import Graph
 
     graph = Graph({"sheet:A:1:0": {"kind": "sheet", "days": "x"}}, ())
     assert conflicts(graph, ["sheet:A:1:0"]) == ()

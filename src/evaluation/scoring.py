@@ -33,7 +33,7 @@ from dataclasses import dataclass
 
 from agents.verifier import Checked
 from answer import Answer
-from kg.build import Graph
+from kg.graph import Graph
 from policies.gate import Outcome, Verdict
 from rag.ingestion.record import LICENCE_FIELDS
 

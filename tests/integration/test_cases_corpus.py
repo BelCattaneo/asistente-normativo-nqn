@@ -25,7 +25,7 @@ from evaluation.cases import OUT, build
 from evaluation.real_cases import CASES as HANDWRITTEN_CASES
 from evaluation.real_cases import load as load_handwritten
 from evaluation.real_cases import same_licence
-from kg.build import load
+from kg.graph import load
 
 
 @pytest.fixture(scope="module")

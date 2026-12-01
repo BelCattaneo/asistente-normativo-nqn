@@ -9,8 +9,8 @@ instead of going quiet. Both are enforced here rather than hoped for.
 import pytest
 from pydantic import ValidationError
 
-from kg.build import Graph
 from kg.ficha import Case, Ficha, Supported, escalafon_of, fill
+from kg.graph import Graph
 from kg.query import closure
 from kg.vocabulary import Edge
 from rag.ingestion.record import LICENCE_FIELDS

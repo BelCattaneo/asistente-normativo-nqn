@@ -1265,7 +1265,7 @@ Sigue separando —75% contra 58%— y marca **11 de las 25 equivocadas**, menos
 
 **D. El grafo, brazo D contra brazo C** `[m]`. `[!]` **La primera versión de esta comparación era un handicap disfrazado**: el brazo D corría con `top=10` por el default de `resolve` y el C con 20, y se comparaban sus R@20. Igualados en 20, el grafo parecía **ganar en todo** — nDCG@20 0,44 contra 0,41 y MRR 0,40 contra 0,36 — y bajar el Recall@20 (0,59 contra 0,61).
 
-`[!]` **Y esa segunda versión también estaba confundida, por dos cosas más que se cancelaban.** Las encontró una revisión externa y las remedí yo. Primero: **el brazo C no pasaba por `search`**. Llamaba a `lexically`/`densely`/`fuse`/`weave` a mano, así que no reordenaba ni recortaba a la ventana, mientras el D iba por `resolve` → `search` y sí. Los dos recibían el mismo `retriever()` —con reordenador— y solo uno lo usaba. Segundo: **el brazo D descarta el pasaje sin nodo antes de rankearlo** (`sweep.py:125`) y el C le daba nombre a los 1.667, así que D llegaba con más lugares útiles entre sus 20.
+`[!]` **Y esa segunda versión también estaba confundida, por dos cosas más que se cancelaban.** Las encontró una revisión externa y las remedí yo. Primero: **el brazo C no pasaba por `search`**. Llamaba a `lexically`/`densely`/`fuse`/`weave` a mano, así que no reordenaba ni recortaba a la ventana, mientras el D iba por `resolve` → `search` y sí. Los dos recibían el mismo `retriever()` —con reordenador— y solo uno lo usaba. Segundo: **el brazo D descarta el pasaje sin nodo antes de rankearlo** (`sweep.py:121`) y el C le daba nombre a los 1.667, así que D llegaba con más lugares útiles entre sus 20.
 
 Igualados de verdad —los tres por `search`, mismo presupuesto, mismo reordenador— el resultado es otro:
 
@@ -1296,7 +1296,7 @@ C3 · parseadas          0,690    0,492   0,434    contención de texto
 
 `[!]` **La línea del medio es una corrección de esta misma corrección.** La primera versión de este
 párrafo decía «el control crudo gana en R@20, 0,710 contra 0,630 del grafo» — y es inválido:
-`BY_TEXT = ("B-crudas", "C3-parseadas")` (`sweep.py:373`), así que esos dos miden relevancia por
+`BY_TEXT = ("B-crudas", "C3-parseadas")` (`sweep.py:386`), así que esos dos miden relevancia por
 **contención de texto dentro de su propia capa** y los otros tres por **identidad de nodo**. Son
 dos monedas, sobre dos conjuntos de candidatos distintos. El encabezado de cada corrida lo dice
 —*«relevancia por identidad de nodo»* contra *«por contención de texto»*— y yo lo leí por encima.
@@ -3244,7 +3244,7 @@ escalafón general (§M15, §M41). Hacen falta **capa y nombre**: por capa sola 
 pasajes cosechados que son la única copia de su documento.
 
 `[!]` **Y el filtro no va en `load_corpus`.** El brazo B de §M32 busca el **mismo corpus cargado**
-con `keep=lambda r: r["corpus"] in RAW` (`sweep.py:324`), así que sacarlos de la carga cambiaría el
+con `keep=lambda r: r["corpus"] in RAW` (`sweep.py:330`), así que sacarlos de la carga cambiaría el
 control del experimento central: el brazo crudo tiene que incluir las copias crudas, porque eso
 *es* un RAG ingenuo sobre los PDF. Va en el `keep` del producto —`serves`, que por eso **ya no
 devuelve `None`**: «sin escalafón» quiere decir sin filtro *de escalafón*, no sin filtro—. Un
@@ -4953,7 +4953,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 
 | ítem | estado |
 |---|---|
-| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:416,420,474,523` — la interfaz, la salud, resolver, derivar |
+| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:417,421,475,524` — la interfaz, la salud, resolver, derivar |
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |

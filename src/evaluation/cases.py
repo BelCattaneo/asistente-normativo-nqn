@@ -38,7 +38,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from kg.build import Graph
+from kg.graph import Graph
 from tools.licences import required_documents
 
 OUT = Path("data/evaluation/cases_derived.jsonl")

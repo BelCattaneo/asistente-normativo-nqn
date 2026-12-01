@@ -11,8 +11,8 @@ import pytest
 
 from graphs import flow
 from graphs.flow import State, disambiguate, siblings
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 from kg.vocabulary import Edge
 
 AGENTE = "LICENCIA POR MATRIMONIO DEL AGENTE"

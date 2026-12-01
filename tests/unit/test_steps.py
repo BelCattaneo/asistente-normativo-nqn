@@ -12,7 +12,7 @@ import pytest
 
 from agents.verifier import Checked
 from interfaces.steps import STAGES, cited, steps_of
-from kg.build import Graph
+from kg.graph import Graph
 from policies.gate import FLOOR, Evidence, Outcome, Verdict
 
 NODES = {

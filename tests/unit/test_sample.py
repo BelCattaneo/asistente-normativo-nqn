@@ -9,7 +9,7 @@ four historical errors turned into assertions.
 import pytest
 
 from evaluation.sample import Sampled, derived, targets, unreachable, untitled
-from kg.build import Graph
+from kg.graph import Graph
 from kg.vocabulary import Edge
 
 #: Two statutes that both number from 1 with no annex — the EPCAPP and the

@@ -52,7 +52,7 @@ sys.path.insert(0, "scripts/measurements")
 from evaluation.metrics import REPORTED_AT as TOP
 from evaluation.metrics import place
 from evaluation.sample import BY_HAND, derived, targets
-from kg.build import load
+from kg.graph import load
 
 #: Which generator writes the hypothetical passages. Pass another as argv[1]
 #: to re-measure with it; the cache is keyed by model, so each one keeps its

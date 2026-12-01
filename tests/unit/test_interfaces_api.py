@@ -24,7 +24,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from interfaces.api import Service, create_app
-from kg.build import Graph
+from kg.graph import Graph
 from kg.vocabulary import Edge
 from rag.retrievers.hybrid import Retrieved
 
@@ -263,7 +263,7 @@ def test_turning_the_verifier_off_takes_an_explicit_zero():
         return mock.MagicMock()
 
     with mock.patch("interfaces.api.create_app", espia), \
-         mock.patch("kg.build.load", return_value=GRAPH), \
+         mock.patch("kg.graph.load", return_value=GRAPH), \
          mock.patch("answer.retriever", return_value=Returning(records=[passage(6, "g")])):
         for value, expected in (("0", False), ("1", True), ("", True), (None, True)):
             entorno = {} if value is None else {"VERIFIER": value}

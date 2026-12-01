@@ -13,8 +13,8 @@ from dataclasses import dataclass
 import pytest
 
 from answer import AFFINITY, resolve
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 from kg.vocabulary import Edge
 from rag.retrievers.hybrid import Retrieved
 
@@ -437,7 +437,7 @@ def test_sheets_that_split_on_the_situacion_make_it_a_decisive_gap():
     trae todas — así que `fill` deja en blanco las columnas donde
     discrepan (§M55, 3 de 29 respuestas emitidas)."""
     from answer import _gaps
-    from kg.build import Graph
+    from kg.graph import Graph
 
     graph = _hojas(Graph, uno=("titular", "interino"), dos=("interino",))
     hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
@@ -450,7 +450,7 @@ def test_sheets_that_serve_the_same_situaciones_are_not_a_gap():
     y gastarle una vuelta al directivo cuesta —§F riesgo 3 mide 53% de
     abandono cuando el sistema pide aclaraciones."""
     from answer import _gaps
-    from kg.build import Graph
+    from kg.graph import Graph
 
     graph = _hojas(Graph, uno=("titular", "interino"), dos=("titular", "interino"))
     hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
@@ -461,7 +461,7 @@ def test_a_case_that_already_declares_the_situacion_is_not_asked_again():
     """Lo que el caso trae no se pide: `missing` es «no sé **y** algo lo
     lee», no «no está en la consulta»."""
     from answer import _gaps
-    from kg.build import Graph
+    from kg.graph import Graph
 
     graph = _hojas(Graph, uno=("titular",), dos=("suplente",))
     hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]

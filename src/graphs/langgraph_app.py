@@ -26,8 +26,8 @@ from graphs.flow import (
     retries,
     verifier,
 )
-from kg.build import Graph
 from kg.ficha import Case
+from kg.graph import Graph
 from rag.retrievers.hybrid import Hybrid
 
 

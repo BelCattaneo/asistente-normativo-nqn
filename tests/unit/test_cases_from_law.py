@@ -14,7 +14,7 @@ from evaluation.cases import (
     save_from_law,
     without_question,
 )
-from kg.build import Graph
+from kg.graph import Graph
 from kg.vocabulary import Edge
 
 NODES = {

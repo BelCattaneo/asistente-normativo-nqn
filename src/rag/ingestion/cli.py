@@ -276,8 +276,8 @@ def show_closure(node: str, as_diagram: bool = False) -> str:
     edges is not reading it. This answers the question the graph exists
     for, one node at a time.
     """
-    from kg.build import load
     from kg.draw import draw
+    from kg.graph import load
     from kg.query import closure
 
     graph = load()
@@ -307,7 +307,7 @@ def build_eval_set() -> str:
     enforces that.
     """
     from evaluation.cases import both_escalafones, build, save
-    from kg.build import load
+    from kg.graph import load
 
     graph = load()
     if not graph.nodes:
@@ -323,7 +323,7 @@ def build_graph() -> str:
     either should not look like a failure in the other.
     """
     from kg.build import build as join
-    from kg.build import save
+    from kg.graph import save
 
     graph, findings = join()
     lines = [save(graph), f"  {' '.join(f'{k}={v}' for k, v in graph.by_kind.items())}"]
@@ -838,8 +838,8 @@ def main(argv: list[str] | None = None) -> int:
         if args.closure:
             print(show_closure(args.closure, args.mermaid))
         elif args.mermaid:
-            from kg.build import load
             from kg.draw import shape
+            from kg.graph import load
 
             print(shape(load()))
         else:

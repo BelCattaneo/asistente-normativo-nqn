@@ -7,7 +7,8 @@ neighbourhood of the neighbourhood gives back noise with the authority
 of a rule.
 """
 
-from kg.build import Graph, welded
+from kg.build import welded
+from kg.graph import Graph
 from kg.query import closure
 from kg.vocabulary import Edge
 

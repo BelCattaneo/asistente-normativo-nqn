@@ -30,7 +30,7 @@ from collections import Counter
 from pydantic import BaseModel, Field
 
 from answer import NO_ENTRY, NOT_CLOSE, REFUSED
-from kg.build import Graph
+from kg.graph import Graph
 from policies.gate import FLOOR
 
 #: Cómo se llama cada capa del corpus cuando se la nombra en voz alta.

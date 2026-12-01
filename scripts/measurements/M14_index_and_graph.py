@@ -28,7 +28,7 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import Graph, load
+from kg.graph import Graph, load
 from kg.query import closure
 from rag.retrievers.hybrid import PER_ARM, Hybrid, fuse, weave
 

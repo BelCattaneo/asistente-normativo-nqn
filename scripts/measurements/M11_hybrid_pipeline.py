@@ -39,7 +39,7 @@ from evaluation.sample import (
     unreachable,
     untitled,
 )
-from kg.build import Graph, load
+from kg.graph import Graph, load
 from rag.retrievers.hybrid import (
     PER_ARM,
     RERANKER,

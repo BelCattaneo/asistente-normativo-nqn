@@ -30,7 +30,7 @@ import sys
 
 sys.path.insert(0, "src")
 
-from kg.build import Graph, load
+from kg.graph import Graph, load
 from rag.retrievers.hybrid import PER_ARM, WINDOW, Hybrid, fuse, serves, weave
 
 sys.path.insert(0, "scripts/measurements")

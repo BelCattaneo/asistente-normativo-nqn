@@ -19,7 +19,7 @@ from __future__ import annotations
 from collections import deque
 from dataclasses import dataclass, field
 
-from kg.build import Graph
+from kg.graph import Graph
 from kg.vocabulary import Edge, EdgeKind
 
 #: Which way each relation carries necessity, which is not the way the

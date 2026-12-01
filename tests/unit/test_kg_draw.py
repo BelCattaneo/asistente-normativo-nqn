@@ -6,8 +6,8 @@ says — the arrows in the direction the edges assert, and the boxes
 telling nodes of one kind apart.
 """
 
-from kg.build import Graph
 from kg.draw import draw, shape
+from kg.graph import Graph
 from kg.query import closure
 from kg.vocabulary import Edge
 

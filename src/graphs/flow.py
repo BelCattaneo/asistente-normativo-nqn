@@ -23,8 +23,8 @@ from pydantic import ValidationError
 
 from agents.verifier import Checked, check, chooses
 from answer import CONSIDERED, Answer, _evidence, resolve
-from kg.build import Graph
 from kg.ficha import Case, fill
+from kg.graph import Graph
 from kg.query import closure
 from policies.gate import Evidence, Verdict, decide
 from rag.retrievers.hybrid import Hybrid

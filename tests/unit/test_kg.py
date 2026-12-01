@@ -9,7 +9,8 @@ nobody could build says so out loud.
 
 import pytest
 
-from kg.build import Graph, _norms, _provisions, _sheets, _suspect_numbers, build
+from kg.build import _norms, _provisions, _sheets, _suspect_numbers, build
+from kg.graph import Graph
 from kg.vocabulary import UNPOPULATED, Edge, node_id
 
 
@@ -671,7 +672,7 @@ def test_no_edge_crosses_the_two_escalafones():
     hojas de los dos escalafones. Queda la misma forma que usa
     `test_only_the_titles_in_both_escalafones_are_ambiguous`.
     """
-    from kg.build import load
+    from kg.graph import load
 
     try:
         graph = load()
@@ -736,7 +737,8 @@ def test_the_real_graph_has_the_five_measured_licences():
     la norma —por eso están— y seis títulos para cinco licencias es
     exactamente ese paréntesis.
     """
-    from kg.build import ambiguous_titles, differs_between, licence_of, load
+    from kg.build import ambiguous_titles, differs_between, licence_of
+    from kg.graph import load
 
     try:
         graph = load()
@@ -1021,7 +1023,8 @@ def test_the_count_of_ambiguous_titles_the_docstrings_quote_is_the_real_one():
     su paréntesis). Lo encontró una revisión leyendo, no una guarda; ésta
     es la guarda.
     """
-    from kg.build import ambiguous_titles, licence_of, load
+    from kg.build import ambiguous_titles, licence_of
+    from kg.graph import load
 
     graph = load()
     titulos = ambiguous_titles(graph)
@@ -1049,7 +1052,8 @@ def test_each_parsed_harvested_article_becomes_a_node_the_walk_can_start_from():
     la clausura no podía arrancar. Lo que arregla el nodo es exactamente
     que `node_of` lo encuentre, y por eso el test afirma las dos mitades.
     """
-    from kg.build import Graph, _articulated_provisions, node_of
+    from kg.build import _articulated_provisions, node_of
+    from kg.graph import Graph
 
     records = [articulated(8, text="Derógase la Ley 1492."), articulated(6, "a")]
     nodes = {}
@@ -1106,7 +1110,8 @@ def test_the_conservation_guard_counts_the_articulated_provisions():
     from kg.build import _conserved
 
     nodes = {}
-    from kg.build import Graph, _articulated_provisions
+    from kg.build import _articulated_provisions
+    from kg.graph import Graph
 
     _articulated_provisions([articulated(1), articulated(2)], nodes)
     found = _conserved(Graph(nodes, ()), [], [], [], [], [], [articulated(1), articulated(2)])
@@ -1116,7 +1121,8 @@ def test_the_conservation_guard_counts_the_articulated_provisions():
 def test_the_conservation_guard_still_fires_when_a_provision_is_missing():
     """La señal de instrumento roto (regla 8): una guarda que no puede
     fallar pasa igual. Dos registros y un nodo tiene que decirlo."""
-    from kg.build import Graph, _articulated_provisions, _conserved
+    from kg.build import _articulated_provisions, _conserved
+    from kg.graph import Graph
 
     nodes = {}
     _articulated_provisions([articulated(1)], nodes)

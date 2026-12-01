@@ -33,8 +33,8 @@ from evaluation.scoring import conflicts, sheets_of
 from graphs.flow import run
 from interfaces.api import verifier_on
 from kg.build import differs_between
-from kg.build import load as load_graph
 from kg.ficha import Case
+from kg.graph import load as load_graph
 
 #: **Lo mismo que corre en producción, y no una conducta propia.**
 #:

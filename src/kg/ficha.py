@@ -27,7 +27,7 @@ from typing import ClassVar
 
 from pydantic import BaseModel, Field, model_validator
 
-from kg.build import Graph
+from kg.graph import Graph
 from kg.query import Closure
 from rag.ingestion.record import LICENCE_FIELDS, Escalafon, situaciones
 

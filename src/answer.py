@@ -37,8 +37,9 @@ from dataclasses import dataclass
 from pydantic import ValidationError
 
 from agents.verifier import chosen
-from kg.build import Graph, ambiguous_titles, node_of
+from kg.build import ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
+from kg.graph import Graph
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves

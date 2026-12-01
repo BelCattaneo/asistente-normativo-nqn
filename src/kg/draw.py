@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from kg.build import Graph
+from kg.graph import Graph
 from kg.query import Closure
 from kg.vocabulary import UNPOPULATED
 

@@ -51,7 +51,7 @@ from sentence_transformers import SentenceTransformer
 sys.path.insert(0, "src")
 
 from evaluation.sample import BY_HAND, derived, targets, unreachable
-from kg.build import load
+from kg.graph import load
 from rag.retrievers.hybrid import WINDOW
 
 #: Each model with the prefixes it was trained to expect. The E5 family

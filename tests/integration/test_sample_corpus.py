@@ -16,8 +16,8 @@ from answer import retriever
 from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived, targets, untitled
 from evaluation.scoring import escalafon_of
 from graphs.flow import run
-from kg.build import load
 from kg.ficha import Case
+from kg.graph import load
 from rag.retrievers.hybrid import load_corpus
 
 

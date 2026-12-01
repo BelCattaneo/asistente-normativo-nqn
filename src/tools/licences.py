@@ -34,7 +34,7 @@ import re
 from dataclasses import dataclass
 from datetime import date
 
-from kg.build import Graph
+from kg.graph import Graph
 
 #: La fecha en que se mide la antigüedad, y no es la del pedido.
 #:

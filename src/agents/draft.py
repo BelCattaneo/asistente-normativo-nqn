@@ -24,7 +24,7 @@ forma de pregunta que **es** una pregunta, sin rechazar ninguna correcta.
 
 from __future__ import annotations
 
-from kg.build import Graph
+from kg.graph import Graph
 from policies.gate import Outcome
 
 #: Las columnas que un directivo pregunta primero, en ese orden. El resto

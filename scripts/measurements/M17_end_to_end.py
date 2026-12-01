@@ -29,8 +29,8 @@ sys.path.insert(0, "src")
 from answer import CONSIDERED, resolve, retriever
 from evaluation.sample import BY_HAND, BY_HAND_EXPECTS, derived
 from evaluation.scoring import HIT, VERDICTS, verdict
-from kg.build import Graph, load
 from kg.ficha import Case
+from kg.graph import Graph, load
 from rag.retrievers.hybrid import Hybrid
 
 sys.path.insert(0, "scripts/measurements")

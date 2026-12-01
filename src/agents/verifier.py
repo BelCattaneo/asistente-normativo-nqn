@@ -34,7 +34,7 @@ import urllib.request
 from dataclasses import dataclass
 
 from common import telemetry
-from kg.build import Graph
+from kg.graph import Graph
 from kg.query import closure
 
 #: `gemma2:9b`, el que §M12 validó: con 3B el proyecto rechazó HyDE por

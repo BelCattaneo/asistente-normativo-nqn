@@ -43,8 +43,9 @@ from graphs.flow import run
 from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
 from interfaces.steps import Step, cited, steps_of
 from interfaces.wording import Wording, wording
-from kg.build import Graph, ambiguous_titles, differs_between
+from kg.build import ambiguous_titles, differs_between
 from kg.ficha import BLANK, DISAGREE, UNDOCUMENTED, Case, Ficha
+from kg.graph import Graph
 from kg.query import closure
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid, once
@@ -583,7 +584,7 @@ def serve() -> FastAPI:
     """
     from answer import retriever
     from interfaces.derivation import ToWebhook
-    from kg.build import load
+    from kg.graph import load
 
     # Sin `DERIVE_TO` no se cruza el borde: solo queda anotado. Un destino
     # por omisión sería mandar a algún lado sin que nadie lo haya puesto.
