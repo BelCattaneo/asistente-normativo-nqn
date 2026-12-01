@@ -355,7 +355,7 @@ def documents_of(rows: list[dict]) -> tuple[str, ...]:
     )
 
 
-def resolver_formulario(
+def requirements_for(
     graph: Graph, sheet: str, rows: dict[str, dict] | None = None
 ) -> Requirements:
     """Qué formulario corresponde a una licencia, leído del grafo.

@@ -22,7 +22,7 @@ arnés de medición no llega a ninguna respuesta que un directivo lea.
 
 `[!]` **Y propaga hacia adentro de `src/tools/`.** `rows_of`,
 `documents_of` y `required_documents` no los llama nadie de afuera: los
-llama `resolver_formulario`, que sí entra desde `interfaces.api`. Sin
+llama `requirements_for`, que sí entra desde `interfaces.api`. Sin
 propagar, los tres saldrían muertos y la lista de abajo tendría tres
 razones inventadas para funciones que corren en cada consulta.
 
@@ -117,8 +117,8 @@ def _alcanzables(modulos: dict[str, ast.Module]) -> set[str]:
 def _llamadas(arbol: ast.AST, candidatas: set[str]) -> set[str]:
     """Los nombres de `candidatas` que este árbol llama.
 
-    Las dos formas: `resolver_formulario(...)` después de un
-    `from tools.licences import`, y `licences.resolver_formulario(...)`
+    Las dos formas: `requirements_for(...)` después de un
+    `from tools.licences import`, y `licences.requirements_for(...)`
     después de un `from tools import licences`. La segunda hoy no corre y
     va igual, porque una guarda que solo cubre la forma de hoy no cubre la
     refactorización de mañana.

@@ -80,7 +80,7 @@ class Wording(BaseModel):
     caveats: tuple[str, ...] = Field(default=(), description="bajo qué supuesto, o qué falta")
     needs: tuple[str, ...] = Field(default=(), description="la documentación, si la hay")
     #: El formulario que la licencia pide, **resuelto contra el grafo**
-    #: por `tools.licences.resolver_formulario` y no leído del texto de
+    #: por `tools.licences.requirements_for` y no leído del texto de
     #: la fila. Son dos cosas distintas y la diferencia está medida: la
     #: columna `supported_by` de **una** fila la deja el OCR del 95, y
     #: mirar todas las filas de la licencia recupera **siete hojas** cuyo

@@ -1794,7 +1794,7 @@ Las tres inusables se reconocen solas: *«Cómo se aplica **esto** a nuestra esc
 
 ### M26 — `resolver_circuito()` no se construye, y por qué eso vale más que construirla
 
-`[v]` **Decisión de alcance, con su costo medido.** El plan de la épica ④ nombra cuatro tools deterministas. Dos están hechas —`calcular_dias` (92 tests entre las dos) y `resolver_formulario`— y la cuarta, `resolver_circuito()`, **no se construye**. El requisito que el proyecto se fijó es *«funciones de Python normales, expuestas al agente como herramientas tipadas: el modelo no las calcula, las llama»* (`arquitectura.html:555`); los cuatro nombres son elaboración propia y no una lista exigida.
+`[v]` **Decisión de alcance, con su costo medido.** El plan de la épica ④ nombra cuatro tools deterministas. Dos están hechas —`calcular_dias` (92 tests entre las dos) y `requirements_for`— y la cuarta, `resolver_circuito()`, **no se construye**. El requisito que el proyecto se fijó es *«funciones de Python normales, expuestas al agente como herramientas tipadas: el modelo no las calcula, las llama»* (`arquitectura.html:555`); los cuatro nombres son elaboración propia y no una lista exigida.
 
 **El dato que decide**: `data/processed/procedimientos.json` tiene **77 circuitos recortados y 7 transcriptos** —páginas 5, 10, 11, 43, 50, 53 y 58—, y los 77 están citados por una hoja de licencia (`has_procedure`: 77 de 77 alcanzados, 76 sirviendo una hoja y 1 sirviendo dos). La tool contestaría para **9%**.
 
@@ -5070,7 +5070,7 @@ cinco y 30 pasados los veinte. `kg.ficha.fill` ahora la llama cuando la celda re
 antigüedad, y el soporte del campo pasa de la hoja, que no dice los tramos, a la provisión que los
 fija.
 
-Es **la primera tool que invoca un agente.** Lo que había era `resolver_formulario` llamada desde
+Es **la primera tool que invoca un agente.** Lo que había era `requirements_for` llamada desde
 `interfaces/api.py`, o sea desde el borde al componer la respuesta. El ítem 2 de la consigna no pide
 tools, pero la diferencia entre una herramienta que existe y una que un agente llama es la que el
 propio `api.py:329` había dejado escrita como deuda.
@@ -5177,7 +5177,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 |---|---|
 | `calcular_dias()` | ✅ los dos escalafones, y el plan especificaba uno (§M25) |
 | `calcular_plazos()` | ✅ los 3 plazos del alcance y la aritmética de fechas |
-| `resolver_formulario()` | ✅ resolviendo entre las filas de la licencia |
+| `requirements_for()` | ✅ resolviendo entre las filas de la licencia |
 | `resolver_circuito()` | ⊘ **no se construye** — §M26, 7 de 77 circuitos |
 | MCP | ⊘ **queda afuera** — §M30 |
 | property-based tests | ✅ Hypothesis en las tres tools |

@@ -357,7 +357,7 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
             # que fija los tramos en vez de la hoja que no los dice.
             #
             # **Es la primera tool que un agente llama**, y no el borde: lo
-            # que había hasta ahora era `resolver_formulario` invocada
+            # que había hasta ahora era `requirements_for` invocada
             # desde `interfaces/api.py` al componer la respuesta.
             escalafon = _escalafon_of(graph, from_sheets)
             if column == "days" and defers_to_seniority(value) and escalafon:

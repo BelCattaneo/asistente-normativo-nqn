@@ -25,7 +25,7 @@ Los plazos de un trámite viven en los pasos de los circuitos, y de los
 plazo en 37 pasos—. La tool está escrita y testeada contra el corpus que
 todavía no hay, que es distinto de estar escrita por las dudas.
 
-Lo que sí se llama de `tools/` es `licences.resolver_formulario`, desde
+Lo que sí se llama de `tools/` es `licences.requirements_for`, desde
 el borde: resuelve el formulario contra la arista `supported_by` del
 grafo cuando la respuesta sale.
 """

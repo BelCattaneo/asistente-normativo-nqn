@@ -216,7 +216,7 @@ from kg.vocabulary import Edge  # noqa: E402
 from tools.licences import (  # noqa: E402
     documents_of,
     required_documents,
-    resolver_formulario,
+    requirements_for,
     rows_of,
 )
 
@@ -242,7 +242,7 @@ def test_a_row_whose_ocr_lost_the_form_still_gets_it_from_its_siblings():
     que nombra el formulario y otra que no**. Resolver por fila sola
     contesta «sin formulario» para 7 hojas que sí lo llevan."""
     for row in ("sheet:M:54:0", "sheet:M:55:0", "sheet:M:56:0"):
-        assert resolver_formulario(PARTIDA, row).form == "003"
+        assert requirements_for(PARTIDA, row).form == "003"
 
 
 def test_absence_is_not_a_counter_claim_unlike_a_column_disagreement():
@@ -250,7 +250,7 @@ def test_absence_is_not_a_counter_claim_unlike_a_column_disagreement():
     formulario contra una con él dan el formulario, porque el OCR borra y
     no inventa números. Y la justificación es medida: **ninguna licencia
     nombra dos formularios distintos**, 0 de 8."""
-    got = resolver_formulario(PARTIDA, "sheet:M:54:0")
+    got = requirements_for(PARTIDA, "sheet:M:54:0")
     assert got.form == "003"
     assert got.form_node == "form:003"
 
@@ -263,13 +263,13 @@ def test_two_rows_naming_different_forms_raises_instead_of_choosing():
         PARTIDA.edges + (Edge("supported_by", "sheet:M:56:0", "form:002", "l.json"),),
     )
     with pytest.raises(ValueError, match="formularios distintos"):
-        resolver_formulario(conflict, "sheet:M:54:0")
+        requirements_for(conflict, "sheet:M:54:0")
 
 
 def test_a_licence_with_no_form_says_so_and_that_is_an_answer():
     """Medido: 19 de las 86 hojas no piden formulario numerado sino otra
     cosa. Devolver un formulario ahí sería inventar el trámite."""
-    got = resolver_formulario(
+    got = requirements_for(
         PARTIDA, "sheet:M:99:0", {"sheet:M:99:0": {"supported_by": "Certificado Médico"}}
     )
     assert got.form is None
@@ -293,7 +293,7 @@ def test_the_siblings_are_the_same_title_and_the_same_escalafon():
 
 def test_asking_about_something_that_is_not_a_sheet_raises():
     with pytest.raises(ValueError, match="no es una hoja"):
-        resolver_formulario(PARTIDA, "provision:ANEXO_II:4:c")
+        requirements_for(PARTIDA, "provision:ANEXO_II:4:c")
 
 
 def test_the_documents_keep_their_whole_text():
@@ -367,7 +367,7 @@ def test_the_resolver_takes_the_documents_from_the_siblings_too():
         "sheet:M:55:0": {"supported_by": "Solicitud de licencia  Certificado Médico"},
         "sheet:M:56:0": {"supported_by": "Certificado Médico"},
     }
-    got = resolver_formulario(PARTIDA, "sheet:M:54:0", filas)
+    got = requirements_for(PARTIDA, "sheet:M:54:0", filas)
     assert got.form == "003", "el formulario sale de la hermana que lo nombra"
     assert len(got.documents) == 2, "y los documentos de la hermana menos dañada"
     assert "Solicitud de licencia" in got.documents

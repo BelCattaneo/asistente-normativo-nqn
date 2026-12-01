@@ -49,7 +49,7 @@ from kg.graph import Graph
 from kg.query import closure
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid, once
-from tools.licences import resolver_formulario
+from tools.licences import requirements_for
 
 #: La interfaz, al lado del código que la sirve. Un archivo y no una
 #: plantilla: `#46` pide *«HTML servido por FastAPI con los tokens de marca
@@ -349,7 +349,7 @@ def _form_of(graph: Graph, state) -> str:  # noqa: ANN001 — graphs.flow.State
     if len(hojas) != 1:
         return ""
     try:
-        return resolver_formulario(graph, hojas.pop()).form or ""
+        return requirements_for(graph, hojas.pop()).form or ""
     except ValueError:
         # Dos formularios para una licencia: la tool se niega a elegir y
         # el borde no inventa uno. Lo que el directivo ve es lo de antes.

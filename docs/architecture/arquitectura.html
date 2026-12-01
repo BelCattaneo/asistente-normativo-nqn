@@ -199,7 +199,7 @@ El Manual de 1995 manda, para exactamente lo mismo, llenar un formulario de pape
   <text class="bt" x="434" y="546" fill="#b5651d">5 · TOOLS</text>
   <text class="tag" x="692" y="545" fill="#b5651d" text-anchor="end">T2 · T3 · T5</text>
   <text class="bm" x="434" y="566">calcular_dias() · calcular_plazos()</text>
-  <text class="bm" x="434" y="582">resolver_formulario() · _circuito()</text>
+  <text class="bm" x="434" y="582">requirements_for() · _circuito()</text>
   <path class="ln" d="M366,558 H416" marker-end="url(#a)" marker-start="url(#a)"/>
 
   <rect x="420" y="606" width="286" height="58" rx="9" fill="#f7f6f4" stroke="#6b6660" stroke-width="1.4"/>
@@ -278,7 +278,7 @@ O sea: para este profesor <b>probablemente sí corresponda</b> —si fue designa
 <thead><tr><th style="width:4%">#</th><th style="width:20%">Bloque</th><th>Qué pasa</th></tr></thead>
 <tbody>
 <tr><td><b>⑥</b></td><td><b>Normativo decide</b><br><span class="muted">punto de decisión 1</span></td><td><b>Única discreción del agente:</b> lo recuperado no cierra —hay un hilo normativo sin seguir—, así que decide <b>volver a buscar</b>, ahora por Res. 1405/88. Vuelve con que la norma no está en el corpus. El bucle corta por <b>halting</b>: la segunda vuelta no agregó evidencia nueva.</td></tr>
-<tr><td><b>⑦</b></td><td>Normativo ⇄ <b>Deterministas</b></td><td>Se llaman <b>solo las que aplican</b>: <code>resolver_formulario()</code> → <b>Form. 002</b>; <code>resolver_circuito()</code> → rama de <b>más de 30 días</b>, pág. 44. <code>calcular_dias()</code> no se invoca: la antigüedad es irrelevante para esta licencia.</td></tr>
+<tr><td><b>⑦</b></td><td>Normativo ⇄ <b>Deterministas</b></td><td>Se llaman <b>solo las que aplican</b>: <code>requirements_for()</code> → <b>Form. 002</b>; <code>resolver_circuito()</code> → rama de <b>más de 30 días</b>, pág. 44. <code>calcular_dias()</code> no se invoca: la antigüedad es irrelevante para esta licencia.</td></tr>
 <tr><td><b>⑧</b></td><td><b>Verificador decide</b><br><span class="muted">punto de decisión 2</span></td><td>Detecta una <b>contradicción entre dos soportes</b> —Decreto restrictivo contra Res. 1405/88 amplia— y una <b>norma invocada pero ausente</b>. No manda a re-draft: el Normativo ya agotó la búsqueda. Emite veredicto con la inconsistencia declarada.</td></tr>
 <tr><td><b>⑨</b></td><td>Agentes ⇄ <b>Policy</b></td><td>Se la <b>consulta</b>, no despacha. Con una contradicción sin resolver y una norma faltante, devuelve <code>abstener_y_derivar</code>. <span class="muted">Si el directivo confirmara la designación por autoridad competente, devolvería <code>pedir_dato</code> primero y <code>emitir_ficha</code> después.</span></td></tr>
 <tr><td><b>⑩</b></td><td><b>Respuesta fundada</b><br><span class="muted">→ API → directivo</span></td><td>Texto breve que <b>contesta la pregunta</b>, no un formulario: qué se encontró, que el Manual remite a la <code>Res. 1405/88</code> y no al Decreto, que esa resolución no está en el corpus, y la propuesta — <em>derivar a Dirección de Personal</em>. <span class="muted">En un caso que sí cierra, esta respuesta termina con «¿querés que arme la ficha para presentar?», y <b>recién ahí</b> se piden los datos de la persona.</span></td></tr>
@@ -552,7 +552,7 @@ la decisión se tomó con un número y no por gusto.</b>
 </div>
 <p>Entra en escena cuando el directivo ya tiene su respuesta y pide el documento. Hace <b>dos cosas, y ninguna es decidir</b>: conduce la entrevista que completa los campos que faltan, y redacta.</p>
 <p><b>Por qué es un agente y no una rama del Normativo.</b> Porque es otro flujo de control: el Normativo responde una vez, el Tramitador itera hasta que el esquema está completo, y necesita estado propio —qué rubros faltan—. Hay mecanismo para eso: <code>create_react_agent</code> toma <code>state_schema=State</code> (<code>agent.py:105</code>). Y porque los prompts se pelean: «respondé con cita y terminá» contra «no respondas todavía, seguí preguntando» son instrucciones opuestas, y fusionarlas es donde un modelo chico empieza a contestar en medio de la entrevista.</p>
-<p><b>Qué NO decide.</b> Qué formulario corresponde lo resuelve <code>resolver_formulario()</code> contra el grafo; cuántos días, <code>calcular_dias()</code>; qué circuito, <code>resolver_circuito()</code>; qué artículo funda cada campo, la recuperación. Si el Tramitador eligiera alguna de esas cosas, se rompen las dos propiedades que sostienen el proyecto: que el LLM no decide, y que cada campo es trazable a su norma.</p>
+<p><b>Qué NO decide.</b> Qué formulario corresponde lo resuelve <code>requirements_for()</code> contra el grafo; cuántos días, <code>calcular_dias()</code>; qué circuito, <code>resolver_circuito()</code>; qué artículo funda cada campo, la recuperación. Si el Tramitador eligiera alguna de esas cosas, se rompen las dos propiedades que sostienen el proyecto: que el LLM no decide, y que cada campo es trazable a su norma.</p>
 <p><b>Su dominio es más chico de lo que parece.</b> Medido sobre los dos tomos: la mayoría de las «actas» del Manual son <em>entradas</em> —Matrimonio, Nacimiento, Defunción son partidas del registro civil que aporta el agente y caen en la columna <code>DOCUMENTACION QUE AVALA</code>—. La <b>única pieza con texto redactado propio por el establecimiento</b> es el <b>Acta de Denuncia de Accidente de Trabajo</b>, verificada sobre las páginas 62 y 63 del tomo I. Y los formularios (001, 002, 003, 006, 007, 009, 011) son impresos físicos por cuadruplicado: el sistema genera el contenido, no reemplaza el impreso.</p>
 <p><b>Por qué acá la entrevista no espanta al usuario.</b> Tlaxcala reporta <b>53,33% de abandono durante las aclaraciones</b>, porque el usuario quería una respuesta rápida y terminó contestando preguntas. Acá el incentivo está invertido: el directivo <em>quiere el documento</em>, así que «¿quiénes fueron los testigos?» no es un peaje previo a la respuesta —ya la tuvo— sino llenar el acta que igual tenía que llenar.</p>
 
@@ -576,7 +576,7 @@ la decisión se tomó con un número y no por gusto.</b>
 <tbody>
 <tr><td><code>calcular_dias_licencia()</code></td><td><code>Art. 3° inc. a)</code></td><td>20 / 25 / 30 / 35 días corridos según antigüedad al 31 de diciembre</td></tr>
 <tr><td><code>calcular_plazos()</code></td><td>Manual y Régimen</td><td>Fechas límite: 24 h, 3 días, 5 días, 30 días según el trámite</td></tr>
-<tr><td><code>resolver_formulario()</code></td><td>Manual</td><td>Número de formulario: 001, 002, 003, 006, 007, 009, 011</td></tr>
+<tr><td><code>requirements_for()</code></td><td>Manual</td><td>Número de formulario: 001, 002, 003, 006, 007, 009, 011</td></tr>
 <tr><td><code>resolver_circuito()</code></td><td>diagramas de carriles</td><td>Quién hace qué, en qué orden, y a dónde va cada copia</td></tr>
 </tbody></table></div>
 
@@ -890,7 +890,7 @@ volumes: { qdrant_data: }</code></pre>
 <h3>④ Resolución del caso <span class="muted">· entregada, con seis piezas del plan retiradas por medición</span></h3>
 <p class="muted"><b>Entrega:</b> de la evidencia a una respuesta fundada, o a una abstención fundada · <b>Construye:</b> bloques 4, 5, 6 y las salidas</p>
 <ul>
-<li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>resolver_formulario()</code>, <code>resolver_circuito()</code></li>
+<li>Tools deterministas: <code>calcular_dias()</code>, <code>calcular_plazos()</code>, <code>requirements_for()</code>, <code>resolver_circuito()</code></li>
 <li>Exponerlas por MCP con firma tipada</li>
 <li><b>Property-based tests</b> de <code>calcular_dias()</code> con Hypothesis — cubre el test obligatorio de la lámina 11, el contract testing de T5 y el property-based de T7 de una vez</li>
 <li>Grafo LangGraph: supervisor + Normativo + Verificador <span class="muted">— dos agentes; el tercero es la épica ⑧</span></li>
