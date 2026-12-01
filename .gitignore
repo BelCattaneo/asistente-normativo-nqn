@@ -17,14 +17,14 @@ data/interim/*
 # pregunta sobre matrimonio ES el hallazgo, y son 20 KB.
 !data/interim/hyde/
 data/processed/*
-!**/.gitkeep
 
-# `logs/` es el único de los tres que el código escribe por su cuenta:
-# `derivation.py` anota ahí cada aviso. El `.gitkeep` no es decoración —
-# hace que el directorio exista en un clon limpio, así que `ToLedger` no
-# tiene que crearlo antes de poder anotar.
+# `logs/` lo escribe `derivation.py`, que lo crea antes de anotar
+# (`derivation.py:237`). Ya no lleva `.gitkeep`: **ninguno de este
+# repositorio era necesario**, porque todo escritor hace su propio
+# `mkdir` —`cli.py:144`, `hybrid.py:723`, `imagined.py:244`,
+# `fetch_corpus.sh:5`, `reocr_manual.sh:20`— y un `.gitkeep` en un
+# directorio que ya tiene archivos sólo dice que alguna vez estuvo vacío.
 logs/*
-!logs/.gitkeep
 
 # artefactos de modelos. `src/vectorstore/` ya no existe: los vectores
 # viven en un `.npy` cacheado y `chromadb` salió de las dependencias.
