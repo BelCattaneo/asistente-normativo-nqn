@@ -38,7 +38,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
-from kg.build import BY_DECLARATION
+from kg.build import from_documents
 from kg.graph import Graph
 from tools.licences import required_documents
 
@@ -130,7 +130,7 @@ def build(graph: Graph, ask_escalafon: set[str] | None = None) -> list[Case]:
     grounded = {
         edge.start: edge.end
         for edge in graph.edges
-        if edge.kind == "grounded_in" and edge.source != BY_DECLARATION
+        if edge.kind == "grounded_in" and from_documents(edge)
     }
     topics = {
         edge.end: graph.nodes[edge.start].get("topic")

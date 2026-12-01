@@ -18,7 +18,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import NamedTuple
 
-from kg.build import node_of
+from kg.build import from_documents, node_of
 from kg.graph import Graph
 
 #: The edge that makes a case: a sheet and the provision that grounds it.
@@ -99,8 +99,18 @@ def derived(graph: Graph) -> list[Sampled]:
 
     Raises if the graph holds no `grounded_in` edge, because an empty
     sample reports as "every variant scored 0" and reads like a result.
+
+    `[!]` **Una arista declarada a mano no entra, y esta función la
+    contaba.** «so the sample is not four by hand» es lo que este
+    docstring promete, y `kg.build.SUPERSEDED` es exactamente a mano:
+    afirma lo que ningún campo del Manual dice. La exclusión se escribió
+    primero sólo en `evaluation.cases.build` y acá quedó sin poner —39
+    casos donde debían ser 38—, que es el `derived()` duplicado una vez
+    más. Ahora las dos preguntan lo mismo a `from_documents`.
     """
-    grounding = [edge for edge in graph.edges if edge.kind == GROUNDS]
+    grounding = [
+        edge for edge in graph.edges if edge.kind == GROUNDS and from_documents(edge)
+    ]
     if not grounding:
         raise ValueError(
             f"the graph holds no {GROUNDS!r} edge, so the sample would be empty"

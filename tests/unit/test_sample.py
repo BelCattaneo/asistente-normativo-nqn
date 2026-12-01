@@ -141,3 +141,62 @@ def test_a_case_unpacks_as_a_pair_and_reads_by_name():
     case = Sampled("me caso", "provision:EPCAPP:52:-")
     question, node = case
     assert (question, node) == (case.question, case.node)
+
+
+# ----- la arista declarada a mano no es una etiqueta -------------------
+
+
+def test_a_hand_declared_grounding_is_not_a_sample_case():
+    """`[!]` **Esta función la contaba, y el defecto lo introdujo el
+    arreglo de otra cosa.** La exclusión se escribió primero sólo en
+    `evaluation.cases.build`; acá quedó sin poner y el muestreo pasó de
+    38 a 39 casos — con seis scripts de medición (§M10–§M17) que lo
+    consumen. Es el `derived()` implementado dos veces, otra vez.
+
+    Lo que decide es `kg.build.from_documents`, una sola vez: `SUPERSEDED`
+    afirma lo que ningún campo del Manual dice, así que puntuar contra
+    ella sería medir el sistema contra una etiqueta que él mismo trae.
+    """
+    from evaluation.sample import derived
+    from kg.build import BY_DECLARATION
+    from kg.graph import Graph
+
+    nodes = {
+        "sheet:M:1:0": {"kind": "sheet", "title": "LICENCIA POR MATERNIDAD"},
+        "provision:ANEXO_II:4:d": {"kind": "provision"},
+        "provision:Ley_2622:2:-": {"kind": "provision"},
+    }
+    del_manual = Edge("grounded_in", "sheet:M:1:0", "provision:ANEXO_II:4:d", "licencias.json")
+    declarada = Edge("grounded_in", "sheet:M:1:0", "provision:Ley_2622:2:-", BY_DECLARATION)
+
+    assert [c.node for c in derived(Graph(nodes, (del_manual, declarada)))] == [
+        "provision:ANEXO_II:4:d"
+    ]
+
+
+def test_the_two_notions_of_derived_ask_the_same_question():
+    """`[!]` **La lección que este repo lleva escrita en seis docstrings.**
+    `sample.derived` y `cases.build` son dos muestreos distintos del mismo
+    grafo, y lo único que comparten —qué arista cuenta como «de los
+    documentos»— se define **una** vez. Si alguien vuelve a escribir el
+    `!=` en uno solo, esto se pone rojo.
+    """
+    import inspect
+
+    from evaluation import cases, sample
+
+    for modulo in (sample, cases):
+        fuente = inspect.getsource(modulo)
+        assert "from_documents" in fuente, f"{modulo.__name__} no usa el predicado"
+        assert "!= BY_DECLARATION" not in fuente, (
+            f"{modulo.__name__} volvió a escribir la exclusión a mano"
+        )
+
+
+def test_the_declared_edge_is_still_walkable_by_the_closure():
+    """No se excluye del grafo: se excluye del **muestreo**. La clausura
+    tiene que poder caminarla —es cómo se llega a la hoja docente de
+    maternidad— y son dos preguntas distintas."""
+    from kg.query import WALK
+
+    assert WALK["grounded_in"] == "both"

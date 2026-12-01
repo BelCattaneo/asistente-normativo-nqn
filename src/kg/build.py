@@ -881,8 +881,13 @@ def content_words(text: str) -> frozenset[str]:
     """
     plano = unicodedata.normalize("NFKD", text.lower())
     plano = "".join(c for c in plano if not unicodedata.combining(c))
+    # `[a-z]` y no `[a-zñ]`: la clase tenía una `ñ` **inalcanzable**. El
+    # `NFKD` de arriba la descompone en `n` + tilde combinante y la línea
+    # siguiente tira la tilde, así que para cuando el regex mira ya no hay
+    # ninguna `ñ` que ver — «acompañando» llega como «acompanando». No
+    # cambiaba el resultado; afirmaba un cuidado que el código no tenía.
     return frozenset(
-        w for w in re.findall(r"[a-zñ]+", plano) if len(w) >= 4 and w not in EVERYWHERE
+        w for w in re.findall(r"[a-z]+", plano) if len(w) >= 4 and w not in EVERYWHERE
     )
 
 
@@ -1132,10 +1137,30 @@ def _articulated_provisions(articulated: list[dict], nodes: dict[str, dict]) -> 
 #: son los superados. Las dos rutas son distintas y **esta elige citar la
 #: ley en vigor**. La otra está medida en §M71 y cuesta 100 → 106 casos
 #: del set derivado contra los 103 de ésta.
-#: El `source` con que viajan estas aristas. Nombrado acá y leído por
-#: `evaluation.cases` para distinguirlas de las 48 que el Manual funda:
-#: definirlo dos veces es el `derived()` de nuevo.
+#: El `source` con que viajan estas aristas, para distinguirlas de las 48
+#: que el Manual funda.
 BY_DECLARATION = "kg/build.py:SUPERSEDED"
+
+
+def from_documents(edge: Edge) -> bool:
+    """Si esta arista salió de los documentos y no de una persona.
+
+    `[!]` **Una función y no un `!=` repetido en cada consumidor, y la
+    razón es que el repetido ya ocurrió.** La exclusión se escribió
+    primero sólo en `evaluation.cases.build`, y `evaluation.sample.derived`
+    —la otra noción de «derivado», que consumen seis scripts de medición—
+    quedó contando la declarada: 39 casos donde debía haber 38. Es el
+    `derived()` implementado dos veces, otra vez, y esta vez en el arreglo
+    de otra cosa.
+
+    Lo que la pregunta decide es si un muestreo puede usar esta arista
+    como etiqueta. No puede: `SUPERSEDED` afirma lo que ningún campo del
+    Manual dice, así que medir el sistema contra ella sería medirlo contra
+    una etiqueta que él mismo trae puesta. La clausura **sí** la camina
+    —`kg/query.py:53` la recorre en los dos sentidos— porque ahí la
+    pregunta es otra: cómo se llega a la hoja, no con qué se puntúa.
+    """
+    return edge.source != BY_DECLARATION
 
 SUPERSEDED: dict[str, tuple[str, str]] = {
     "sheet:Manual_de_procedimientos:64:0": (
