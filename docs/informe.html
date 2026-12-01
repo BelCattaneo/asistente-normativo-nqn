@@ -180,6 +180,13 @@ independiente, de modo que una discrepancia en la respuesta final pueda atribuir
 determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
 integridad.</p>
 
+<p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
+izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
+recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
+indica el tipo de componente según la leyenda, y las etiquetas T1 a T6 remiten a la clase de la
+materia de la que sale cada pieza, indicadas sólo donde el proyecto cita el material que lo
+sostiene.</p>
+
 <figure>
 <svg viewBox="0 0 620 604" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
@@ -333,19 +340,20 @@ integridad.</p>
   <text class="s" x="428" y="573">recuperación y no solo en</text>
   <text class="s" x="428" y="584">el borde</text>
 </svg>
-<figcaption>Figura 1. Arquitectura del sistema. Las etiquetas T1, T2, T3 y T6 remiten a la
-clase de la materia de la que sale cada pieza, y sólo se indican donde el proyecto cita el material
-que lo sostiene. La zona superior corre una sola vez y deja
-sus productos en disco. A la izquierda, el recorrido de una consulta. A la derecha, los componentes
-que los dos agentes consultan, entre ellos la herramienta determinista que calcula los días que
-ninguna hoja tabula. La última banda enumera lo que el plan preveía y
-la evaluación descartó, con la razón de cada descarte. El sistema tiene dos agentes y ningún
-coordinador: las transiciones son aristas declaradas, y la de reintento está construida con
-presupuesto cero, de modo que hoy no dispara.</figcaption>
+<figcaption>Figura 1. Arquitectura del sistema.</figcaption>
 </figure>
 
+<p>Tres rasgos de esa arquitectura conviene señalarlos porque son decisiones y no omisiones.
+El sistema tiene dos agentes y ningún coordinador, de modo que las transiciones son aristas
+declaradas y no una elección de un modelo. La arista de reintento está construida y su presupuesto
+es cero, así que hoy no dispara. Y la última banda enumera lo que el plan preveía y la evaluación
+descartó, con la razón de cada descarte, porque un componente ausente y uno medido y rechazado no
+son lo mismo.</p>
+
 <p>La etapa 1 concentra siete transformaciones sucesivas sobre las estructuras construidas en la
-fase de preparación. La Figura 2 las expande sin salir de ese bloque.</p>
+fase de preparación. La Figura 2 las expande. El recuadro punteado delimita lo que ocurre dentro de
+ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa entrega a las etapas
+2 a 4.</p>
 
 <figure>
 <svg viewBox="0 0 620 504" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -440,9 +448,7 @@ fase de preparación. La Figura 2 las expande sin salir de ese bloque.</p>
   <text class="e" x="310" y="478">VENTANA DE 30 PASAJES</text>
   <text class="g" x="310" y="490">sobre ella operan las etapas 2 a 4</text>
 </svg>
-<figcaption>Figura 2. Expansión de la etapa 1 del bloque Normativo de la Figura 1. El recuadro
-punteado delimita lo que ocurre dentro de ese bloque. La salida es una ventana de treinta pasajes
-sobre la que operan las etapas 2 a 4.</figcaption>
+<figcaption>Figura 2. Expansión de la etapa 1 del bloque Normativo.</figcaption>
 </figure>
 
 <h3>2.2. Descripción de componentes</h3>
