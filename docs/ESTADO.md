@@ -1497,7 +1497,7 @@ con la columna de días       34 de 77
 
 **Y no es «5 en promedio», es binaria**: 24 vacías contra 23 completas. Las 24 vacías son exactamente las 24 `sin hoja` de §M20. La pregunta de ejemplo del propio proyecto —«cuántos días por casamiento»— no se contesta en más de la mitad del set, y el titular `acierta 45/99` no lo puede mostrar.
 
-**E. Y uno que rompe una demo en vivo** `[m]`. No hay umbral de relevancia en ninguna parte: `lexically` tiene piso de puntaje (`hybrid.py:435`) y `densely` no (`:449`), así que el brazo denso entrega 50 candidatos para cualquier pregunta. Corrido:
+**E. Y uno que rompe una demo en vivo** `[m]`. No hay umbral de relevancia en ninguna parte: `lexically` tiene piso de puntaje (`hybrid.py:743`) y `densely` no (`:785`), así que el brazo denso entrega 50 candidatos para cualquier pregunta. Corrido:
 
 ```
 "cual es la capital de francia"  ->  ficha 12/12 · dias = 'Veintiocho (28) días por año calendario'

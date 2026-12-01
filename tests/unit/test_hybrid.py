@@ -19,6 +19,7 @@ from rag.retrievers.hybrid import (
     fuse,
     lexical_weight,
     load_corpus,
+    once,
     soonest,
     tokenize,
     weave,
@@ -719,32 +720,52 @@ def test_the_second_copy_is_dropped_by_layer_and_name_and_not_by_either_alone():
     assert once(otra), "y la cosechada que es única copia de su documento también"
 
 
-def test_dropping_the_second_copy_cannot_lose_a_graph_entry():
+def test_dropping_the_second_copy_cannot_lose_a_graph_entry(monkeypatch):
     """La propiedad que vuelve el canje defendible: **ninguno de los que
     salen puede ser entrada al grafo**, porque una página cruda no tiene
     artículo. Si alguno tuviera, sacarlo costaría respuestas en vez de
     liberar lugares, y habría que medirlo de nuevo.
 
-    `[!]` **Eran 338 y son 340.** Los 2 nuevos son las páginas planas de
-    la `Ley 2622`, que `ARTICULATED` promovió a artículo: la razón de
-    sacarlas es la misma —el mismo texto a otra granularidad— y el canje
-    es estrictamente mejor que antes, porque la copia que las reemplaza
-    **sí** puede ser entrada. Eso es lo que afirma la última línea.
+    `[!]` **La cuenta depende del interruptor, y los dos lados van.**
+    Prendida salen **340**: los 338 más las 2 páginas planas de la `Ley
+    2622`, que `ARTICULATED` promovió a artículo — el mismo texto a otra
+    granularidad, y ahí el canje es estrictamente mejor porque la copia
+    que las reemplaza **sí** puede ser entrada. Apagada salen **350**: los
+    338 más las 12 provisiones, que no se sirven.
+
+    Y la propiedad no es la misma de los dos lados, así que se enuncia
+    dos veces en vez de forzar una. Prendida: ninguno de los que salen
+    tiene artículo. Apagada: los únicos que salen **con** artículo son
+    las 12, y por cada una sigue servida la página plana de su norma —
+    que es la diferencia entre no servir una representación y perder el
+    texto.
     """
     from kg.build import node_of
     from rag.retrievers.hybrid import load_corpus, once
 
     corpus = load_corpus()
+
+    monkeypatch.setenv("ARTICULATED_LAYER", "1")
     fuera = [r for r in corpus if not once(r)]
-    assert len(fuera) == 340, f"son 340 y salieron {len(fuera)}"
+    assert len(fuera) == 340, f"prendida salieron {len(fuera)}"
     assert not [r for r in fuera if r.get("article")], (
         "alguno de los que se sacan tiene artículo, así que podría ser entrada"
     )
-    # Y la mitad que entra en su lugar sí tiene nombre de nodo, que es la
-    # diferencia entre liberar un lugar y perder una respuesta.
+    # La mitad que entra en lugar de las dos planas sí tiene nombre de
+    # nodo, que es la razón por la que la capa existe.
     sustitutas = [r for r in corpus if r["corpus"] == "articuladas"]
     assert sustitutas, "sin la capa articulada esto no afirma nada"
-    assert all(node_of(r) for r in sustitutas)
+    assert all(once(r) and node_of(r) for r in sustitutas)
+
+    monkeypatch.setenv("ARTICULATED_LAYER", "0")
+    fuera = [r for r in corpus if not once(r)]
+    assert len(fuera) == 350, f"apagada salieron {len(fuera)}"
+    con_articulo = [r for r in fuera if r.get("article")]
+    assert {r["corpus"] for r in con_articulo} == {"articuladas"}
+    servidas = {r.get("norm") for r in corpus if once(r) and r["corpus"] == "cosechadas"}
+    assert {r["norm"] for r in con_articulo} <= servidas, (
+        "una norma salió de las dos capas: ahí sí se pierde el texto"
+    )
 
 
 # ----- multi-query: varias formas de preguntar, un solo ranking ---------
@@ -974,7 +995,25 @@ def test_repeating_a_list_in_the_fusion_doubles_its_weight():
 # --- la capa de articulado cosechado (#126) ------------------------------
 
 
-def test_the_flat_pages_of_an_articulated_norm_do_not_compete_with_its_articles():
+PLANA = {"corpus": "cosechadas", "norm": "Ley 2622",
+         "source": {"document": "Ley_2622_maternidad.pdf"}}
+ARTICULO = {"corpus": "articuladas", "norm": "Ley 2622", "article": 8,
+            "source": {"document": "Ley_2622_maternidad.pdf"}}
+
+
+def test_with_the_layer_off_nothing_changes_for_anybody(monkeypatch):
+    """`[!]` **Apagada por omisión porque la regla de §M52 la rechazó**:
+    39/60 contra 37/60, cero ganados y dos perdidos por desplazamiento de
+    ventana. Lo que este test fija es que apagarla sea un no-op de
+    verdad: la página plana se queda donde estaba y el artículo no
+    compite, así que el ranking es el de antes.
+    """
+    monkeypatch.delenv("ARTICULATED_LAYER", raising=False)
+    assert once(PLANA), "con la capa apagada la página plana sigue siendo la única copia"
+    assert not once(ARTICULO), "y el artículo no entra a competir"
+
+
+def test_the_flat_pages_of_an_articulated_norm_do_not_compete_with_its_articles(monkeypatch):
     """`[!]` **Es la condición que `once` ya existía para resolver.** Una
     norma que `ARTICULATED` promueve está en el corpus dos veces: sus
     páginas planas en `cosechadas` y sus artículos en `articuladas`. El
@@ -983,33 +1022,30 @@ def test_the_flat_pages_of_an_articulated_norm_do_not_compete_with_its_articles(
     lo único que puede hacer en la ventana es desplazar a la que sí.
 
     Medido: las 2 páginas planas de la `Ley 2622` salen, sus 12 artículos
-    entran.
+    entran. Las dos mitades del canje van juntas y por eso las afirma el
+    mismo test: servir las dos representaciones sería meter el mismo
+    texto dos veces en la misma ventana.
     """
-    from rag.retrievers.hybrid import once
-
-    plana = {"corpus": "cosechadas", "norm": "Ley 2622",
-             "source": {"document": "Ley_2622_maternidad.pdf"}}
-    articulo = {"corpus": "articuladas", "norm": "Ley 2622", "article": 8,
-                "source": {"document": "Ley_2622_maternidad.pdf"}}
-    assert not once(plana), "la página plana de una norma articulada sale"
-    assert once(articulo), "su artículo entra"
+    monkeypatch.setenv("ARTICULATED_LAYER", "1")
+    assert not once(PLANA), "la página plana de una norma articulada sale"
+    assert once(ARTICULO), "su artículo entra"
 
 
-def test_a_harvested_norm_nobody_articulated_stays_whole():
+def test_a_harvested_norm_nobody_articulated_stays_whole(monkeypatch):
     """Son 404 pasajes y son la única copia de su documento: filtrar por
-    capa sola los tiraría a todos."""
-    from rag.retrievers.hybrid import once
-
+    capa sola los tiraría a todos. Vale con la capa prendida, que es
+    cuando el filtro nuevo corre."""
+    monkeypatch.setenv("ARTICULATED_LAYER", "1")
     assert once({"corpus": "cosechadas", "norm": "Res. 1728/15",
                  "source": {"document": "Res_1728_15.pdf"}})
 
 
-def test_the_second_copy_of_a_parsed_document_still_goes_out():
-    """La propiedad vieja sigue en pie: el filtro nuevo se suma, no
-    reemplaza. Son 338 pasajes y entrarían de nuevo si alguien pensara
-    que la norma articulada los cubre."""
-    from rag.retrievers.hybrid import once
-
+@pytest.mark.parametrize("prendida", [False, True])
+def test_the_second_copy_of_a_parsed_document_still_goes_out(monkeypatch, prendida):
+    """La propiedad vieja sigue en pie con la capa prendida y apagada: el
+    filtro nuevo se suma, no reemplaza. Son 338 pasajes y entrarían de
+    nuevo si alguien pensara que la norma articulada los cubre."""
+    monkeypatch.setenv("ARTICULATED_LAYER", "1" if prendida else "0")
     assert not once({"corpus": "cosechadas", "norm": None,
                      "source": {"document": "EPCAPP-1.pdf"}})
     assert once({"corpus": "epcapp", "norm": None,

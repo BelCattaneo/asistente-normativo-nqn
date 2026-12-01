@@ -1170,10 +1170,21 @@ def _articulated_provisions(articulated: list[dict], nodes: dict[str, dict]) -> 
 
     `[!]` **And the Manual's own sheet is not corrected by this.** The
     docente maternity sheet still tabulates ninety days; what this adds
-    is the norm that says a hundred and twenty, retrievable and citable,
-    for the answer to show next to it. Deciding which of the two the
-    system states is `#127` and is a decision for an author, not for a
-    build pass.
+    is the norm that says a hundred and twenty, citable, for the answer
+    to show next to it. Deciding which of the two the system states is
+    `#127` and is a decision for an author, not for a build pass.
+
+    `[!]` **And these nodes are not reachable today, which is measured
+    and not an oversight.** The retriever's `articuladas` layer is behind
+    `ARTICULATED_LAYER`, **off by default**, because §M52's rule rejected
+    it: 39/60 against 37/60, nothing gained and two cases lost to window
+    displacement, and none of the 60 exercises the docente maternity
+    sheet these would serve (§M71). So the nodes are built — the graph is
+    the artefact that outlives the switch and `_conserved` counts them —
+    and nothing retrieves a record that maps to them until the switch is
+    on. A node nobody can enter is still the thing a closure walks
+    *through*, which is why building them costs nothing and why they are
+    not deleted.
     """
     for record in articulated:
         if record.get("article") and record["nature"] == "norma":

@@ -424,11 +424,45 @@ def once(record: dict) -> bool:
     brazo de control de §M32 **es** esa representación y `sweep.py` la
     alcanza con su propio `keep`.
     """
+    if record.get("corpus") == "articuladas":
+        return articulated_on()
     if record.get("corpus") != "cosechadas":
         return True
-    if record.get("norm") in ARTICULATED:
+    if articulated_on() and record.get("norm") in ARTICULATED:
         return False
     return record.get("source", {}).get("document") not in TWICE
+
+
+def articulated_on() -> bool:
+    """Si la capa de articulado cosechado se sirve. **Apagada por omisión.**
+
+    `[!]` **Y está apagada porque la regla de §M52 la rechazó, no porque
+    esté a medio hacer.** Medida sobre los 60 a mano: 39/60 contra 37/60,
+    C1 de 4 respuestas mal a 5, cero casos ganados y **dos perdidos**.
+    Los dos perdidos no son errores de la `Ley 2622` —los dos aterrizan
+    en otra hoja del Manual, 17 en vez de 16 y 58 en vez de 65— sino
+    desplazamiento: la ventana es de 30 y doce pasajes nuevos corren el
+    ranking.
+
+    `[v]` **Y el titular no podía subir, que es el hallazgo.** Ninguno de
+    los 60 ejercita la hoja **docente** de maternidad: los cinco casos de
+    maternidad del set son del escalafón General y caen todos en
+    `sheet:…_parte_II:58:0`, que es la hoja general. La hoja docente —la
+    que descansa en la `Ley 1492` derogada y la que esta capa alcanzaría—
+    no tiene caso. Así que el canje medido es todo costo y ninguna de las
+    ganancias que el mecanismo habilita, y agregar el caso que lo
+    ejercite es cambiar el instrumento de medición, que no se hace en la
+    misma corrida (regla 4).
+
+    Un interruptor y no un borrado, como `TITLES`, `MULTIQUERY` y
+    `LEXICAL`: lo que decide es una corrida, y la capa queda construida,
+    testeada y medida para la corrida que la acepte.
+
+    Apagada, el corpus es el mismo que antes **bit a bit**: `search` toma
+    sus `PER_ARM` desde dentro de lo que `keep` permite, así que un
+    registro excluido no compite y no desplaza a nadie.
+    """
+    return os.environ.get("ARTICULATED_LAYER") == "1"
 
 
 def serves(escalafon: str | None) -> Callable[[dict], bool]:
