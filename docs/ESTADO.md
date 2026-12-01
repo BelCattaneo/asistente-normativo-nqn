@@ -4688,12 +4688,28 @@ right»— y el arnés lo estaba **premiando**.
 **Así que el titular baja a 39 de 60 y eso es una corrección, no una regresión**: el 40 incluía una
 respuesta de la mitad equivocada.
 
-`[!]` **Lo que esto deja abierto es el instrumento, y es la decisión de quien entrega.** `check`
-puede mirar el escalafón —el artefacto ya guarda el nodo de la hoja, así que la etiqueta está a
-mano— y entonces las 60 podrían ver esta clase de error en vez de premiarla. No se hizo acá porque
-cambiar el scorer la víspera mueve **todos** los números del informe, y esa no es una decisión que
-se tome con el reloj en contra. Queda medida: hoy el arnés no distingue «la licencia correcta» de
-«la licencia correcta de la mitad equivocada».
+`[v]` **Y el instrumento se arregló, con la decisión tomada: no cuesta nada hoy.** `check` ahora
+mira de qué mitad salió la ficha, y **sólo falla cuando las dos mitades difieren**. Esa segunda
+condición no es cosmética: para `LICENCIA POR MATRIMONIO DEL AGENTE` las dos hojas dicen lo mismo
+—diez días, sin requisito, con sueldo— así que contestar de la otra mitad da **exactamente** la
+respuesta correcta, y hacerla fallar sería castigar una respuesta buena por su atribución: el error
+espejado. Quien dice si difieren es `kg.build.differs_between`, que ya existía para justificar la
+repregunta.
+
+```
+MATERNIDAD                  difieren: days, paid, seniority   → de la otra mitad es un error
+MATRIMONIO DEL AGENTE       difieren: (nada)                  → de la otra mitad es correcta
+```
+
+**El vector no se mueve** —`O1 39 · C1 4`, cero pares discordantes— y la regla lo llama «sin efecto
+medible», que es exacto: una guarda que hoy no caza nada igual vale, porque lo que evita es que el
+arnés vuelva a premiar la mitad equivocada. Verificado que la rama se evalúa con datos reales y no
+que los argumentos no llegaron: para «una docente titular se casa» da `pedido=Docente`,
+`answered_for=General`, `difieren=(nada)` y por eso pasa.
+
+`[m]` **El arnés puntúa ahora con el mismo criterio que el producto** (`asked_half` usa
+`kg.ficha.escalafon_of`) y no con uno propio — medir con una idea distinta de la que el sistema
+tiene es la forma del error que §M50 encontró un nivel más arriba.
 
 ## Las épicas ①–⑤ quedan cerradas
 
