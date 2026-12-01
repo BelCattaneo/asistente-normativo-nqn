@@ -2655,7 +2655,7 @@ una hoja del `Art. 77/78`**, antes:
 ```
 
 y hoy: **9 aciertos, todos con la ficha alcanzando exactamente una hoja**, 3 erradas y 2 sin hoja.
-`scoring.py:94` da acierto si la hoja esperada **está entre** las citadas, sin mirar cuántas más
+`scoring.py:95` da acierto si la hoja esperada **está entre** las citadas, sin mirar cuántas más
 haya, así que entrar al artículo puntuaba acierto para cualquiera de sus seis licencias con la
 ficha en 2 de 12 columnas — la misma ficha que la política rechaza por fina. Es la lección de §M40
 otra vez: **la métrica puede estar de acuerdo con el sistema en su punto ciego**. Corroborado por

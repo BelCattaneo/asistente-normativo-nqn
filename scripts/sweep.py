@@ -34,9 +34,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import statistics
 import sys
-from collections import Counter
 from collections.abc import Callable
 from pathlib import Path
 
@@ -50,6 +48,8 @@ sys.path.insert(0, "src")
 from answer import resolve, retriever
 from evaluation.cases import OUT as CASES
 from evaluation.metrics import (
+    context_delivered,
+    exactness,
     hit_rate_at_k,
     means_by_form,
     mrr,
@@ -66,19 +66,17 @@ from evaluation.ranking import (
 )
 from evaluation.rubric import corpus_texts, parts_of, rubric
 from evaluation.scoring import (
-    ASK_VERDICTS,
     COPIES_THE_TITLE,
     HIT,
-    JUDGE_FAILED,
-    JUDGED,
-    NOT_CHECKED,
-    NOTHING_TO_JUDGE,
     VERDICTS,
     answerable,
     asked_for,
     by_form,
     columns,
     judgement,
+    judging,
+    labelled,
+    turns,
     verdict,
 )
 from graphs.flow import State, run
@@ -435,16 +433,19 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             + "  ".join(f"{c:>5}" for c in cells)
             + f"   {fila.mrr:.2f}"
         )
-    if any("chars@20" in r for r in rows):
-        # A igual `k` los brazos entregan unidades distintas, así que esta
-        # fila es la que hace comparable la de arriba.
+    # A igual `k` los brazos entregan unidades distintas, así que esta
+    # fila es la que hace comparable la de arriba. La cuenta la hace
+    # `evaluation.metrics.delivered` y no este archivo: es el titular de
+    # §M32 y acá no tenía un solo test (regla 9).
+    if (entregado := context_delivered(rows, CUTS)) is not None:
         cells = "  ".join(
-            f"@{k} {statistics.mean(r[f'chars@{k}'] for r in rows) / 1000:.1f}k" for k in CUTS
+            f"@{k} {c / 1000:.1f}k"
+            for k, c in zip(CUTS, entregado.chars, strict=True)
         )
         lines.append(f"    contexto entregado por consulta: {cells}")
-        if extra := sum(r.get("nodes@20", 0) for r in rows):
+        if entregado.nodes:
             lines.append(
-                f"    y {extra} nodos del grafo que no son pasajes del corpus — su "
+                f"    y {entregado.nodes} nodos del grafo que no son pasajes del corpus — su "
                 "contenido no son caracteres, así que no entran en la fila de arriba"
             )
     if any("ficha" in r for r in rows):
@@ -455,13 +456,13 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # preguntar, se corren igual y se reportan separadas.
         suelta = [r for r in rows if not r["conversation"]]
         charla = [r for r in rows if r["conversation"]]
-        tally = Counter(r["ficha"] for r in suelta if "ficha" in r)
         # En el orden de `VERDICTS` y no alfabético: `acierta` y las dos
-        # formas de equivocarse van primero porque son lo que se lee.
-        lines.append(
-            f"    ficha · pregunta suelta ({len(suelta)}): "
-            + " · ".join(f"{v} {tally[v]}" for v in VERDICTS if tally[v])
-        )
+        # formas de equivocarse van primero porque son lo que se lee. Y la
+        # cuenta la hace `evaluation.scoring.labelled`, que cuenta aparte
+        # lo que esta lista no sabe nombrar: un veredicto nuevo
+        # desaparecía de esta línea sin dejar rastro.
+        fichas = labelled((r.get("ficha") for r in suelta), VERDICTS)
+        lines.append(f"    ficha · pregunta suelta ({len(suelta)}): {fichas.as_text()}")
         if charla:
             # **Los de conversación se puntúan por lo que prueban.** La
             # versión anterior los listaba por veredicto de ficha al lado
@@ -471,38 +472,36 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             # cambia. Ahora se juega el turno declarado, así que se
             # reportan las dos mitades: si pidió el dato, y si con el
             # dato dicho contesta lo correcto.
-            pedir = Counter(r.get("asking") for r in charla if r.get("asking"))
-            if pedir:
-                # La conservación en la línea: `ASK_VERDICTS` fija qué se
-                # imprime, así que una etiqueta nueva que no esté ahí
-                # desaparecería del reporte sin dejar rastro. El total
-                # dicho al lado es lo que lo vuelve visible.
-                dichos = sum(pedir[v] for v in ASK_VERDICTS)
+            # El recuento y la conservación los hace
+            # `evaluation.scoring.turns`: la etiqueta que `ASK_VERDICTS`
+            # no sabe nombrar se cuenta allá, donde hay un test que
+            # verifica que no desaparezca.
+            jugo = turns(charla)
+            if jugo.plays:
                 falta = (
-                    f" · {len(charla) - dichos} sin etiqueta que esta línea sepa nombrar"
-                    if dichos != len(charla)
+                    f" · {jugo.unnamed} sin etiqueta que esta línea sepa nombrar"
+                    if jugo.unnamed
                     else ""
                 )
                 lines.append(
-                    f"    pregunta · conversación ({len(charla)}): "
-                    + " · ".join(f"{v} {pedir[v]}" for v in ASK_VERDICTS if pedir[v])
+                    f"    pregunta · conversación ({jugo.cases}): "
+                    + " · ".join(f"{v} {n}" for v, n in jugo.asked.items())
                     + falta
                 )
             else:
                 # Un brazo que puntúa fichas y no juega los turnos: decirlo
                 # en vez de imprimir el encabezado con la lista vacía.
                 lines.append(
-                    f"    conversación ({len(charla)}): este brazo no juega los turnos, "
+                    f"    conversación ({jugo.cases}): este brazo no juega los turnos, "
                     "así que no se puntúa si el sistema pregunta"
                 )
-            jugados = [r["after"] for r in charla if r.get("after")]
-            if jugados:
-                emite = [a for a in jugados if a["emits"]]
-                bien = sum(1 for a in emite if a["ficha"] == HIT)
+            if jugo.played:
+                precision = (
+                    f" · precisión {jugo.precision:.0%}" if jugo.precision is not None else ""
+                )
                 lines.append(
-                    f"    y con el dato dicho ({len(jugados)}): emite {len(emite)} · "
-                    f"acierta {bien} · errada {len(emite) - bien}"
-                    + (f" · precisión {bien / len(emite):.0%}" if emite else "")
+                    f"    y con el dato dicho ({jugo.played}): emite {jugo.emitted} · "
+                    f"acierta {jugo.right} · errada {jugo.wrong}{precision}"
                 )
     if any(r.get("policy") for r in rows):
         # **Por forma de pregunta, y condicionado a lo que la política
@@ -545,22 +544,22 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         # que es fail-safe para el producto y **silencioso** para una
         # medición — sin esta cuenta, un juez caído imprime los números
         # del Normativo solo diciendo que son los del producto.
-        hecho = Counter(
-            (r["policy"] or {}).get("judged") for r in rows if r.get("policy")
-        )
-        juzgo, fallo = hecho[JUDGED], hecho[JUDGE_FAILED]
-        if fallo:
+        # El recuento lo hace `evaluation.scoring.judging`, que es donde
+        # se puede testear que un juez caído no se confunda con «no había
+        # nada que juzgar» (regla 6). Acá sólo se elige la cadena.
+        juez = judging(rows)
+        if juez.broken:
             # Primero y con nombre propio: es el instrumento roto, y un
             # número medido con el juez caído no es el mismo número.
             said = (
-                f"← Verificador: juzgó {juzgo}, **falló en {fallo}** — "
+                f"← Verificador: juzgó {juez.judged}, **falló en {juez.failed}** — "
                 "esos miden el Normativo solo"
             )
-        elif not juzgo:
+        elif not juez.asked:
             said = "← Normativo solo: no se le preguntó al Verificador en ningún caso"
         else:
-            sin = hecho[NOTHING_TO_JUDGE] + hecho[NOT_CHECKED]
-            said = f"← con Verificador, que juzgó {juzgo}" + (
+            sin = juez.nothing + juez.unchecked
+            said = f"← con Verificador, que juzgó {juez.judged}" + (
                 f" · {sin} sin título que juzgar" if sin else ""
             )
         lines.append(
@@ -605,19 +604,17 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
         aciertan = [r for r in rows if r.get("ficha") == HIT]
         emitidas = [r for r in rows if "columns" in r]
         for etiqueta, grupo in (("de las que aciertan", aciertan), ("de todas", emitidas)):
-            if not grupo:
+            if not (medido := exactness(grupo)).cases:
                 continue
-            c = [r["columns"] for r in grupo]
-            exacto = sum(x["exact"] for x in c)
-            esperado = sum(x["expected"] for x in c)
-            contestado = sum(x["answered"] for x in c)
-            vacias = sum(1 for x in c if x["answered"] == 0)
+            # `rate` es `None` y no 0% cuando no se esperaba ninguna
+            # columna: cero sobre cero no es un fracaso. Este archivo
+            # imprimía 0% ahí.
+            tasa = "—" if medido.rate is None else f"{medido.rate:.0%}"
             lines.append(
-                f"    columnas · {etiqueta} ({len(grupo)}): "
-                f"exactas {exacto}/{esperado} "
-                f"({100 * exacto / esperado if esperado else 0:.0f}%) · "
-                f"contestadas {contestado} · difieren {sum(x['differs'] for x in c)} · "
-                f"sin contestar {sum(x['missing'] for x in c)} · fichas en blanco {vacias}"
+                f"    columnas · {etiqueta} ({medido.cases}): "
+                f"exactas {medido.exact}/{medido.expected} ({tasa}) · "
+                f"contestadas {medido.answered} · difieren {medido.differs} · "
+                f"sin contestar {medido.missing} · fichas en blanco {medido.blank}"
             )
     if any("rubric" in r for r in rows):
         # Las cuatro de la lámina 44 que estaban computadas y sin nombre. El
