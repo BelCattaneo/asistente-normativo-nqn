@@ -39,7 +39,7 @@ def test_a_model_that_is_not_there_returns_no_term_instead_of_raising(tmp_path, 
     exactamente lo que el sistema hacía antes de que esta etapa
     existiera. Es la misma decisión que `judges` devolviendo `None`.
     """
-    monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:1/api/generate")
     assert imagined("una portera se casa", cache=tmp_path) == ""
 
 
@@ -66,7 +66,7 @@ def test_the_cache_is_keyed_by_the_prompt_and_not_only_by_the_model(tmp_path, mo
     # Y el endpoint se corta **también en esta mitad**: si la búsqueda
     # fallara, lo que vuelve es `""` y el test muere, en vez de que un
     # modelo bien dispuesto lo tape.
-    monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:1/api/generate")
     stamp = hashlib.sha256((GENERATOR + TERSE).encode()).hexdigest()[:12]
     archivo = tmp_path / f"{GENERATOR.replace(':', '_')}.{stamp}.json"
     archivo.write_text(
@@ -92,7 +92,7 @@ def test_a_cached_term_costs_no_call(tmp_path, monkeypatch):
     # acierta — y eso es la guarda funcionando, no el test roto.
     (tmp_path / f"{GENERATOR.replace(':', '_')}.{stamp}.json").write_text(
         json.dumps({asked_as("x"): "Licencia por vacaciones. Días."}), encoding="utf-8")
-    monkeypatch.setattr("rag.retrievers.imagined.ENDPOINT", "http://127.0.0.1:1/api/generate")
+    monkeypatch.setenv("OLLAMA_URL", "http://127.0.0.1:1/api/generate")
     assert imagined("x", cache=tmp_path) == "Licencia por vacaciones. Días."
 
 

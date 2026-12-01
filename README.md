@@ -551,7 +551,7 @@ instrucciones»* (`src/agents/verifier.py:79-81` y `:206-208`).
 
 **Detección por regla, antes del modelo.** `PROTOCOL` son los tres marcadores con los que el
 sistema lee la respuesta —`contesta:`, `motivo:`, `elijo:`— y `smuggles` rechaza la entrada que
-traiga uno (`verifier.py:243`, `:246`).
+traiga uno (`verifier.py:242`, `:245`).
 
 `[!]` **El hallazgo de §M34 fue cuál era el canal: el protocolo, no el corpus.** Lo que puede
 secuestrar este juicio no es la prosa normativa sino las tres palabras con las que el llamador

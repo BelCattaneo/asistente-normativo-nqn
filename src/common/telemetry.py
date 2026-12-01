@@ -30,11 +30,33 @@ olvidó de resetear reporta un número que crece y se ve.
 
 from __future__ import annotations
 
+import os
+
 import time
 from dataclasses import dataclass
 
 #: Los nanosegundos que ollama reporta, por segundo.
 NANOS = 1_000_000_000
+
+
+#: Dónde corre el modelo. **Una función y no una constante**, para que
+#: leer el entorno sea en cada llamada: así un test lo mueve con
+#: `monkeypatch.setenv` sin parchear atributos de módulo, que es como se
+#: hacía antes y ataba el test a la forma del código en vez de a la
+#: variable que el despliegue usa.
+#:
+#: El valor por omisión es el de siempre, así que una corrida sin la
+#: variable se comporta igual que antes de que esto existiera.
+#:
+#: `[!]` **Mueve el host y no el proveedor.** El cuerpo que se manda y la
+#: respuesta que se lee son los de ollama —`prompt_eval_count`,
+#: `eval_count`, `response`—, así que esto sirve para apuntar a **otro
+#: ollama**, por ejemplo uno en una máquina con GPU, y no a un servicio
+#: que hable el formato de OpenAI, que pide otro cuerpo, otro parseo y
+#: una credencial. Eso es trabajo aparte y está nombrado como tal.
+def endpoint() -> str:
+    """La URL del modelo, del entorno, con el local por omisión."""
+    return os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
 
 
 @dataclass(frozen=True)

@@ -184,3 +184,19 @@ def test_with_two_calls_the_median_is_the_lower_one_and_not_their_average():
     telemetry.record(Call(MODEL, 1, 1, 1.0, 1.0))
     telemetry.record(Call(MODEL, 1, 1, 5.0, 5.0))
     assert spent().p50 == 1.0
+
+
+def test_the_endpoint_follows_the_environment_and_falls_back_to_the_local_one(monkeypatch):
+    """**Para que desplegarlo no pida tocar código.** El modelo puede
+    correr en otra máquina —una con GPU, por ejemplo— y hasta acá eso
+    exigía editar dos constantes en dos módulos.
+
+    Las dos mitades importan: que la variable mande cuando está, y que
+    sin ella el valor sea el de siempre. Sin la segunda, una corrida en
+    una máquina sin la variable apuntaría a ningún lado y el sistema
+    degradaría en silencio, que es justo lo que `imagined` evita.
+    """
+    monkeypatch.delenv("OLLAMA_URL", raising=False)
+    assert telemetry.endpoint() == "http://localhost:11434/api/generate"
+    monkeypatch.setenv("OLLAMA_URL", "http://granja:11434/api/generate")
+    assert telemetry.endpoint() == "http://granja:11434/api/generate"

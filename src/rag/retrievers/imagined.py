@@ -48,7 +48,6 @@ from common import telemetry
 #: Es el mismo modelo que el Verificador ya carga, así que la etapa no
 #: agrega una dependencia: agrega una llamada.
 GENERATOR = "gemma2:9b"
-ENDPOINT = "http://localhost:11434/api/generate"
 
 #: **El prompt terso, que es el que ganó.** §M12 midió los dos: pedir un
 #: párrafo en estilo de decreto **diluye** —48 tokens al 23% de precisión
@@ -219,7 +218,7 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     }).encode()
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})
+        request = urllib.request.Request(telemetry.endpoint(), body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=120) as answer:
             payload = json.loads(answer.read())
             written = payload["response"].strip()

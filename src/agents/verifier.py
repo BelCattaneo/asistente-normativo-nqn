@@ -41,7 +41,6 @@ from kg.query import closure
 #: error y lo recuperó con este. Local, por §F riesgo 2 — el corpus toca
 #: datos de salud y nada sale de la máquina.
 MODEL = "gemma2:9b"
-ENDPOINT = "http://localhost:11434/api/generate"
 
 #: Determinista a propósito: un verificador que cambia de opinión entre
 #: corridas no se puede auditar, y la rúbrica pide trazar justificativos.
@@ -279,7 +278,7 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
     # sistema incluye los intentos que no contestaron.
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(ENDPOINT, body, {"Content-Type": "application/json"})
+        request = urllib.request.Request(telemetry.endpoint(), body, {"Content-Type": "application/json"})
         with urllib.request.urlopen(request, timeout=120) as response:
             payload = json.loads(response.read())
             said = str(payload["response"])
