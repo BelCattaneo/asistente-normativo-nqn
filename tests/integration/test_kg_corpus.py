@@ -13,13 +13,18 @@ import pytest
 
 from kg.build import CORPUS, build, load, save
 
-pytestmark = pytest.mark.corpus
-
-
-@pytest.fixture(autouse=True)
-def _require_corpus():
-    if not (CORPUS / "regimen.json").exists():
-        pytest.skip("corpus missing — run `cli build`")
+#: `[!]` **De módulo y no un `autouse`.** Un `autouse` es de función y
+#: pytest construye los de módulo primero, así que la guarda llegaba
+#: tarde: en los otros cinco archivos de corpus eso daba 29 errores en un
+#: clon limpio donde el README promete un salteo. Acá no explotaba
+#: —`build` reporta el corpus faltante en vez de levantar— pero la trampa
+#: era la misma y queda cerrada igual.
+pytestmark = [
+    pytest.mark.corpus,
+    pytest.mark.skipif(
+        not (CORPUS / "regimen.json").exists(), reason="corpus missing — run `cli build`"
+    ),
+]
 
 
 @pytest.fixture(scope="module")
@@ -94,3 +99,48 @@ def test_the_file_is_written_in_a_stable_order(graph, tmp_path):
     save(graph, first)
     save(build()[0], second)
     assert first.read_text(encoding="utf-8") == second.read_text(encoding="utf-8")
+
+
+#: `[!]` **Vivía en `tests/unit/test_contratos.py` y abría
+#: `data/processed/licencias.json` sin guarda.** Un test que necesita el
+#: corpus construido no es unitario: en un clon limpio era un
+#: `FileNotFoundError`, no un salteo. Acá está donde corresponde y bajo
+#: la misma guarda que el resto.
+def test_the_prefix_notion_and_the_parenthesis_notion_differ_in_exactly_one_pair():
+    """Y el tercero **no es la misma pregunta**, con su diferencia medida.
+
+    `_same_licence` acepta que un título sea **prefijo** del otro;
+    `kg.licence_of` saca el paréntesis y compara. Sobre los 69 títulos
+    distintos del Manual difieren en **un** par, y es cruzado de
+    escalafón: `LICENCIA PARA RENDIR EXAMEN` (Docente) contra
+    `… EN ESTABLECIMIENTOS INCORPORADOS, NACIONALES, PROV…` (General).
+
+    Consecuencia: `scoring.verdict` le da `OTHER_ESCALAFON` a esa
+    confusión y `ambiguous_titles` **no** la marca ambigua, así que nunca
+    dispara la repregunta. Cuál de las dos corresponde es una decisión de
+    autor; esto la deja **visible** y fija el número, para que el día que
+    alguien unifique los criterios aparezca un rojo en vez de un cambio
+    silencioso en la repregunta.
+    """
+    import itertools
+    import json
+    from pathlib import Path
+
+    from evaluation.scoring import _same_licence
+    from kg.build import licence_of
+
+    with Path("data/processed/licencias.json").open(encoding="utf-8") as handle:
+        hojas = json.load(handle)
+    titulos = sorted({x["title"] for x in hojas if x.get("title")})
+    assert len(titulos) == 69, f"el corpus cambió: {len(titulos)} títulos"
+    difieren = [
+        (a, b)
+        for a, b in itertools.combinations(titulos, 2)
+        if _same_licence(a, b) != (licence_of(a) == licence_of(b))
+    ]
+    assert len(difieren) == 1, difieren
+    uno, otro = difieren[0]
+    assert uno == "LICENCIA PARA RENDIR EXAMEN"
+    assert otro.startswith("LICENCIA PARA RENDIR EXAMEN EN ESTABLECIMIENTOS")
+    assert _same_licence(uno, otro), "el prefijo dice que son la misma"
+    assert licence_of(uno) != licence_of(otro), "y el paréntesis dice que no"
