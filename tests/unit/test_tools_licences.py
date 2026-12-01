@@ -371,3 +371,79 @@ def test_the_resolver_takes_the_documents_from_the_siblings_too():
     assert got.form == "003", "el formulario sale de la hermana que lo nombra"
     assert len(got.documents) == 2, "y los documentos de la hermana menos dañada"
     assert "Solicitud de licencia" in got.documents
+
+
+# ----- la única columna del Manual que no contesta ---------------------
+
+
+@pytest.mark.parametrize(
+    "celda",
+    [
+        "Los que correspondan de acuerdo ala antiguedad",
+        "los que correspondan de acuerdo a la antigüedad",
+        "LOS QUE CORRESPONDAN DE ACUERDO ALA ANTIGUEDAD",
+    ],
+)
+def test_the_pointer_is_read_through_its_spellings(celda):
+    """`[!]` **La misma frase aparece de tres formas.** El escaneo del 95
+    pegó «ala», la tilde de «antigüedad» va y viene, y las dos hojas la
+    escriben distinto. Fijar una sola forma deja la mitad sin detectar,
+    que es el error que el Régimen ya pagó con las formas del grado."""
+    from tools.licences import defers_to_seniority
+
+    assert defers_to_seniority(celda)
+
+
+@pytest.mark.parametrize(
+    "celda",
+    ["Treinta (30) días por año calendario", "PIAR Noventa (90) días", "", None],
+)
+def test_a_cell_that_gives_a_number_is_not_a_pointer(celda):
+    """Si esto diera verdadero de más, el sistema reemplazaría un número
+    que la hoja sí tiene por una tabla genérica."""
+    from tools.licences import defers_to_seniority
+
+    assert not defers_to_seniority(celda)
+
+
+def test_the_table_carries_the_unit_because_it_is_not_the_same(escalafon=None):
+    """`[!]` **Y es la mitad del dato.** El Régimen cuenta días corridos y
+    el EPCAPP laborales: veinte corridos desde un lunes no terminan donde
+    terminan veinte laborales. Una tabla sin su unidad invita a comparar
+    los dos números como si fueran lo mismo."""
+    from tools.licences import seniority_table
+
+    assert "corridos" in seniority_table("Docente")
+    assert "laborales" in seniority_table("General")
+
+
+def test_the_table_says_every_tier_and_what_pasa_al_final():
+    """Los tramos cerrados más el abierto. Omitir el último deja sin
+    contestar justo a quien más antigüedad tiene."""
+    from tools.licences import DOCENTE, GENERAL, seniority_table
+
+    docente = seniority_table("Docente")
+    for techo, dias in DOCENTE.tiers:
+        assert f"hasta {techo} años, {dias}" in docente
+    assert f"más de {DOCENTE.tiers[-1][0]} años, {DOCENTE.beyond}" in docente
+
+    general = seniority_table("General")
+    assert f"más de {GENERAL.tiers[-1][0]} años, {GENERAL.beyond}" in general
+
+
+def test_the_two_escalafones_give_different_tables():
+    """Contestarle a un portero con la tabla docente es el error que
+    `regime_for` existe para impedir, un nivel más arriba."""
+    from tools.licences import seniority_table
+
+    assert seniority_table("Docente") != seniority_table("General")
+
+
+def test_an_escalafon_nobody_declared_raises_instead_of_choosing_one():
+    """Hereda la guarda de `regime_for`: sin escalafón no hay tabla, y
+    elegir una por omisión contestaría a la mitad del personal con la
+    norma de la otra mitad."""
+    from tools.licences import seniority_table
+
+    with pytest.raises(ValueError, match="hay que decir cuál"):
+        seniority_table(None)

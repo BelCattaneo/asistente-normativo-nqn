@@ -406,3 +406,56 @@ def resolver_formulario(
         documents=documents_of([rows[n] for n in family if n in rows]) if rows else (),
         sheet=sheet,
     )
+
+
+#: Lo que la columna `CANTIDAD DE DIAS` dice cuando la hoja **no tiene el
+#: número** y apunta a la norma. Verbatim de las dos hojas, sin tilde en
+#: «antiguedad» porque así lo dejó el escaneo del 95.
+DEFERS_TO_SENIORITY = "los que correspondan de acuerdo ala antiguedad"
+
+
+def defers_to_seniority(value: str | None) -> bool:
+    """Si la hoja, en vez de dar los días, remite a la antigüedad.
+
+    `[!]` **Es la única columna del Manual que no contesta.** Las 86 hojas
+    tabulan un número o un plazo —«Treinta (30) días por año calendario»—
+    y las dos de licencia ordinaria dicen «Los que correspondan de acuerdo
+    ala antiguedad», que es un puntero a una tabla que el Manual no trae.
+    Medido sobre los 60 casos a mano: las dos preguntas por esa licencia
+    **fallan las dos**, y las dos llegan a la hoja correcta, así que lo que
+    falta no es recuperación.
+
+    Compara en minúsculas y sobre espacios normalizados, porque el
+    escaneo pegó «ala» y porque las dos hojas la escriben distinto.
+
+    `[!]` **Sin plegar tildes, y la primera versión las plegaba.** La
+    subcadena que busca —«correspondan de acuerdo»— no tiene ninguna
+    vocal acentuada, así que normalizar y quitar diacríticos no podía
+    cambiar el resultado: una mutación que sacaba el plegado no mataba
+    ningún test, porque no había nada que matar. Lo que sí hace falta es
+    bajar a minúsculas, que la hoja escribe la frase en versales.
+    """
+    if not value:
+        return False
+    return "correspondan de acuerdo" in " ".join(value.lower().split())
+
+
+def seniority_table(escalafon: str | None) -> str:
+    """La tabla de días por antigüedad de ese escalafón, en una línea.
+
+    **Contesta lo que la norma contesta, y nada más.** Sin fecha de
+    ingreso no se puede dar un número, y dárselo igual sería inventar el
+    dato que el directivo no dijo. Lo que sí se puede es decir los tramos,
+    que es exactamente lo que el artículo dice.
+
+    La unidad va en la frase porque **no es la misma en los dos
+    escalafones**: el Régimen cuenta días corridos y el EPCAPP laborales,
+    y veinte corridos desde un lunes no terminan donde terminan veinte
+    laborales. Una tabla sin su unidad hace comparar números que no son
+    comparables.
+    """
+    regime = regime_for(escalafon)
+    tramos = [f"hasta {techo} años, {dias}" for techo, dias in regime.tiers]
+    ultimo = regime.tiers[-1][0]
+    tramos.append(f"más de {ultimo} años, {regime.beyond}")
+    return f"Según antigüedad, en días {regime.kind}: " + " · ".join(tramos)
