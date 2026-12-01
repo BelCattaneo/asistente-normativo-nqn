@@ -135,13 +135,22 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     (`kg.ficha.escalafon_of`) el dato no falta y la política contesta con
     la hoja de maternidad, con la salvedad de vigencia.
 
-    `[!]` **Y esta línea cazó lo que las 60 no podían ver.** El primer
-    intento de ese cambio además **filtraba** la recuperación por el
-    escalafón inferido, y entonces este ejemplo contestaba `completa` con
-    `FRANQUICIA POR CAMBIO DE FUNCIONES` — una licencia equivocada,
-    afirmada sin salvedad. El vector de las 60 quedó **idéntico**: sus
-    cuatro preguntas de maternidad dicen «maternidad» y traen el
-    escalafón declarado, así que el arnés no tenía con qué verlo.
+    `[!]` **Y esta línea cazó dos intentos fallidos del mismo cambio.** El
+    primero además **filtraba** la recuperación por el escalafón
+    inferido, y este ejemplo contestaba `completa` con `FRANQUICIA POR
+    CAMBIO DE FUNCIONES` — una licencia equivocada afirmada sin salvedad.
+    El segundo sólo **callaba la pregunta**, y entonces contestaba *«la
+    licencia por maternidad, para el escalafón **general**…»* a una
+    consulta que dice «una maestra»: la mitad equivocada, sin repreguntar.
+    El vector de las 60 quedó **idéntico** en los dos: sus cuatro
+    preguntas de maternidad dicen «maternidad» y traen el escalafón
+    declarado, así que el arnés no tenía con qué verlo.
+
+    `[v]` **Por eso vuelve a `falta_dato_determinante`**, que es donde
+    estaba antes de §M66: la consulta nombra Docente, la ficha que se
+    armó es General, y un dato contradicho **no es un dato dicho**. El
+    rol sirve para no repetir una pregunta ya contestada, no para
+    sustituirla.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
@@ -151,7 +160,7 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     sin_modelo = [run(Case(asked=a), graph, hybrid, ask=False).verdict.rule for a in ejemplos]
     assert sin_modelo == [
         "norma_ausente",
-        "norma_ausente",
+        "falta_dato_determinante",
         "falta_dato_determinante",
     ], dict(zip(ejemplos, sin_modelo, strict=True))
 
@@ -160,7 +169,7 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     con_modelo = [run(Case(asked=a), graph, hybrid, ask=True).verdict.rule for a in ejemplos]
     assert con_modelo == [
         "norma_ausente",
-        "norma_ausente",
+        "falta_dato_determinante",
         "no_contesta_lo_preguntado",
     ], dict(
         zip(ejemplos, con_modelo, strict=True)

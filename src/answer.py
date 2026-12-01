@@ -396,6 +396,24 @@ def resolve(
     )
 
 
+def _consistent(graph: Graph, named: str | None, sheets: list[str]) -> str | None:
+    """El escalafón que la consulta nombra, si las hojas lo confirman.
+
+    `None` cuando la consulta no nombra ninguno —no hay nada que
+    confirmar— y también cuando lo nombra y **las hojas son de otro**: ahí
+    el dato no está dicho, está contradicho, y lo que corresponde es
+    preguntar y no elegir. Las hojas sin etiqueta no contradicen nada.
+    """
+    if not named:
+        return None
+    de_las_hojas = {
+        graph.nodes[sheet].get("escalafon")
+        for sheet in sheets
+        if graph.nodes.get(sheet, {}).get("escalafon")
+    }
+    return named if de_las_hojas <= {named} else None
+
+
 def _gaps(
     graph: Graph, case: Case, sheets: list[str], titles: set[str | None]
 ) -> tuple[str, ...]:
@@ -426,9 +444,29 @@ def _gaps(
     decidirse, **medido, no lo leía nada**. Lo lee desde acá.
     """
     gaps: tuple[str, ...] = ()
-    # El mismo criterio que arriba: si la consulta nombra el rol, el
-    # dato no falta y preguntarlo sería pedir lo que ya está escrito.
-    if not (case.escalafon or escalafon_of(case.asked)) and titles & ambiguous_titles(graph):
+    # El escalafón que la consulta nombra cuenta como dicho **sólo si la
+    # ficha que se armó es de ése**.
+    #
+    # `[!]` **Callar la pregunta sin chequearlo deja la respuesta del lado
+    # equivocado, afirmada.** La primera versión de esto sólo miraba si la
+    # consulta nombraba un rol, y entonces «una maestra tuvo un bebé»
+    # dejaba de preguntar y contestaba *«la licencia por maternidad, para
+    # el escalafón **general**…»* — la consulta dice Docente y la ficha
+    # contesta General, sin salvedad y sin repregunta. Antes del cambio
+    # preguntaba: molesto, pero honesto.
+    #
+    # Y el validador de `Ficha` no lo podía atajar porque compara contra
+    # `case.escalafon`, que sigue siendo `None` cuando el rol se infiere:
+    # su guarda `if asked and …` corta antes. Una inferencia que no se
+    # guarda en ninguna parte no puede ser verificada por nadie, que es
+    # exactamente lo que una revisión señaló.
+    #
+    # Así que la inferencia **chequea** en vez de sólo callar: si la ficha
+    # contesta de otro escalafón que el que la consulta nombra, el dato
+    # sigue faltando y se pregunta. Filtrar la recuperación con él ya se
+    # midió y es peor (§M66).
+    dicho = case.escalafon or _consistent(graph, escalafon_of(case.asked), sheets)
+    if not dicho and titles & ambiguous_titles(graph):
         gaps += ("escalafon",)
     situaciones = {tuple(graph.nodes[sheet].get("situaciones") or ()) for sheet in sheets}
     if case.situacion_de_revista is None and len(situaciones) > 1:
