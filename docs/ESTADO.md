@@ -3263,7 +3263,7 @@ siguieron en 4 de 8 a través de todos. ¿Qué es lo que no estamos viendo?
 
 `[v]` **El instrumento. Las 100 «preguntas» del set derivado son texto de la hoja que es la
 respuesta esperada, las 100, y no por casualidad sino por construcción**: el armador no sabe hacer
-otra cosa que cortar una columna de la fila que va a buscar (`cases.py:156-161`):
+otra cosa que cortar una columna de la fila que va a buscar (`cases.py:157-162`):
 
 ```
 forma       n    de dónde sale el texto                           cómo se corta
@@ -4889,6 +4889,89 @@ Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:478`, `m
 en `tests/` y cuatro en `scripts/`. **No se arreglan con un sed**: varias hacen cuentas con el total
 —«399 de los 1.667», «744 of the 1.667», «763 de sus 1.667»— y cambiar el divisor sin volver a medir
 el dividendo deja afirmada una proporción que nadie verificó. Es una pasada con su medición.
+
+### M72 — La licencia más preguntada del dominio pasa a contestarse, y la regla igual rechaza
+
+**Pregunta**: §M71 dejó los 12 nodos de la `Ley 2622` construidos y **sin arista**, y midió que el
+titular no podía moverse porque ninguno de los 60 ejercita la hoja docente de maternidad. ¿Qué pasa
+si se funda la hoja en la ley que derogó la suya?
+
+`[v]` **Contesta, y antes contestaba otra licencia.** Corrido por el recorrido entero:
+
+```
+antes   veredicto pedir_dato   entrada provision:ANEXO_II:9:c
+        hoja FRANQUICIA POR CAMBIO DE FUNCIONES   (sheet:…:71:0)
+
+ahora   veredicto emitir       entrada provision:Ley_2622:2:-
+        hoja LICENCIA POR MATERNIDAD              (sheet:Manual_de_procedimientos:64:0, Docente)
+```
+
+**Las dos piezas sólo funcionan juntas, y está verificado.** Con la arista y la capa `articuladas`
+apagada la consulta vuelve a `FRANQUICIA`: la provisión no se recupera, así que nada puede entrar por
+ella. Con la capa prendida y sin la arista, el nodo se encuentra —§M71 midió que `found` pasa a
+`provision:Ley_2622:6:a`— pero la clausura no llega a ninguna hoja.
+
+`[!]` **Y lo que contesta son los noventa días del Manual, no los ciento veinte de la ley.** La ficha
+se arma con las **columnas de la hoja**, y la hoja tabula «PIAR Noventa (90) días divididos en dos
+períodos». La `Ley 2622` es por dónde **entra**, no de dónde sale el número. Que el sistema prefiera
+el texto de la provisión por encima de la tabulación del Consejo es otro cambio y discutible —el
+Manual *es* la tabulación oficial—, así que queda planteado y no resuelto. La regla que sí dispara es
+`norma_ausente`, que avisa que la norma de la hoja no se puede chequear: sigue siendo cierto, porque
+lo que el corpus tiene es la derogante y no la derogada.
+
+**Qué se afirma, y quién lo firma.** `kg.build.SUPERSEDED` es un mapeo declarado hoja → provisión con
+su razón escrita, y es **la única afirmación que el build hace sin respaldo en el corpus**. Por eso:
+
+- va arriba del módulo y no escondida en un `if`;
+- la arista viaja con `source = kg/build.py:SUPERSEDED` y no con un archivo del corpus, porque de ahí
+  no salió;
+- **la razón sale por `notes` en toda corrida** —`authored — grounded_in: …`—, no sólo cuando algo
+  falla: una razón que nadie imprime se puede vaciar y el grafo sale igual (regla 2);
+- las dos puntas se **buscan** entre los nodos ya construidos y no se fabrican (regla 3), y lo que
+  falta se reporta.
+
+`[i]` **Por qué no alcanzaba con leer la columna `ARTICULO`.** Esa hoja dice `4° d` ahí, que es el
+`Art. 4° inciso d)` del Régimen, y fundarla ahí sería leer un campo que el corpus ya trae en vez de
+afirmar nada. Pero ese artículo es un **puntero de seis palabras** —«Maternidad: conforme a las leyes
+vigentes»—: alcanza para llegar a la hoja y entonces el sistema contesta igual los noventa días, sin
+citar ninguna ley vigente. Y cuesta más: ensanchar el gate a esa columna lleva el set derivado de
+100 a **106**. Las dos rutas llegan a la misma hoja; ésta cita la ley en vigor y cuesta menos.
+
+**El canje, sobre los 60, con la capa prendida:**
+
+```
+antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · precisión 86%
+ahora   60 casos · emite 24 · C1 3 · O1 37 · O2 6 de 6 · precisión 88%
+
+RECHAZA: canje: evita 1 respuesta emitida y mal al precio de 2 correctas — no alcanza
+pares discordantes: gana 2 · pierde 4 — McNemar exacto p = 0,688
+(ninguna domina a la otra: el canje es real y la regla es la que eligió)
+```
+
+`[v]` **Y este rechazo no es el de §M71.** Ahí el canje era todo costo: C1 empeoraba de 4 a 5 y no se
+ganaba un solo caso. Acá la **restricción dura mejora** —4 a 3—, la precisión sube a 88%, `O2` llega
+a 6 de 6, y se ganan 2 casos contra 4 perdidos. El sistema se vuelve **más conservador**: emite 24 en
+vez de 28, se equivoca menos y acierta menos. La regla rechaza porque evitar un error no paga dos
+aciertos, que es exactamente el canje que §M68 le enseñó a expresar.
+
+**El costo sobre lo publicado es cero, y por una razón y no por un filtro.** El set derivado existe
+para medir **lo que el grafo sabe por los documentos** —«so the sample is not four by hand»,
+`sample.py:89`— y una arista declarada a mano no es eso: contarla sería medir el sistema contra una
+etiqueta que él mismo trae puesta. Así que `evaluation.cases.build` excluye las de
+`BY_DECLARATION`, el control queda en **100 casos exactos**, y
+`test_the_committed_set_is_what_the_graph_yields_today` sigue verde. Incluirlas lo llevaría a 103 y
+la comparación de §M32 dejaría de tener el mismo denominador.
+
+`[v]` **Estado: la arista queda puesta, la capa sigue apagada.** El grafo pasa a 614 nodos y **439**
+aristas, y la corrida de control lo verifica: con la capa apagada los 60 dan **0 veredictos
+distintos** de la base, C1 4 y O1 39. Así que lo que el producto contesta hoy no cambió en nada, y
+`ARTICULATED_LAYER=1` es una configuración con número propio.
+
+`[m]` **La decisión de producto que la regla no puede tomar, otra vez** (§M70 la planteó igual). Con
+el interruptor prendido el sistema contesta la licencia más preguntada del dominio, cita la ley
+vigente, se equivoca una vez menos y acierta dos veces menos. Si lo que se defiende el miércoles es
+una demo, eso es mejor producto; si lo que se publica es el titular, manda la regla. Las dos
+lecturas están acá con su número y la elección es de quien entrega.
 
 ## Las épicas ①–⑤ quedan cerradas
 

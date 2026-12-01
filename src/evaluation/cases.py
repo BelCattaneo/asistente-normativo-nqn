@@ -116,15 +116,16 @@ def build(graph: Graph, ask_escalafon: set[str] | None = None) -> list[Case]:
     `[!]` **Una arista declarada a mano no entra, y es la definición y no
     una excepción.** Este set existe para medir lo que el grafo sabe **por
     los documentos** —«so the sample is not four by hand», dice
-    `sample.derived`— y `kg.build.SUPERSEDED` es exactamente cuatro a
-    mano: afirma que la hoja docente de maternidad se rige por la `Ley
-    2622` porque el `Art. 8°` derogó la `Ley 1492`, que es una lectura de
-    autor y no un campo del Manual. Contarla sería medir el sistema
-    contra una etiqueta que el sistema mismo trae puesta.
-    
-    Y tiene su número: incluirla llevaría el control de **100 a 103**
-    casos, así que la comparación de §M32 —corrida sobre los 100— dejaría
-    de tener el mismo denominador la noche antes de la entrega.
+    `sample.derived` de su propio muestreo— y las de
+    `kg.build.SUPERSEDED` son justamente a mano: afirman lo que ningún
+    campo del Manual dice, como que la hoja docente de maternidad se rige
+    por la `Ley 2622` porque su `Art. 8°` derogó la `Ley 1492`. Eso es
+    una lectura de autor, y contarla sería medir el sistema contra una
+    etiqueta que él mismo trae puesta.
+
+    Y tiene su número: con la única declarada que hay hoy, incluirla
+    llevaría el control de **100 a 103** casos, así que la comparación de
+    §M32 —corrida sobre los 100— dejaría de tener el mismo denominador.
     """
     grounded = {
         edge.start: edge.end
