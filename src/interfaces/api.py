@@ -464,16 +464,6 @@ def create_app(service: Service) -> FastAPI:
     def index() -> HTMLResponse:
         return HTMLResponse(page)
 
-    @app.get("/health", response_model=Health, summary="Si el sistema puede contestar")
-    def health() -> Health:
-        return Health(
-            nodes=len(service.graph.nodes),
-            passages=len(service.hybrid.records),
-            verifier=service.verifier,
-        )
-
-    # El sello se calcula una vez: el corpus no cambia entre peticiones, y
-    # recalcularlo sería recorrer 1.667 pasajes por consulta.
     # **Los pasajes que el producto puede alcanzar, no todos los cargados.**
     # Desde `#114` el `keep` del producto deja afuera la segunda copia que
     # la cosecha tiene de tres documentos parseados, y uno de los tres
@@ -481,7 +471,28 @@ def create_app(service: Service) -> FastAPI:
     # archivo. Sin este filtro el sello diría «101 documentos» cuando el
     # sistema llega a 100: una cifra que el directivo lee, y que el
     # docstring de `seal_of` promete que sólo puede subestimar.
-    seal: Seal = seal_of([r for r in service.hybrid.records if once(r)])
+    #
+    # Se calcula una vez y lo leen los dos, el sello y `/health`: el corpus
+    # no cambia entre peticiones.
+    #
+    # `[!]` **Y `/health` informaba el otro número, contra lo que su propio
+    # campo promete.** `passages` se describe como «pasajes recuperables
+    # del corpus» y devolvía `len(hybrid.records)`, que son los cargados:
+    # 1.713 contra los 1.363 que `serves` deja buscar. La diferencia son
+    # las 338 segundas copias y los 12 de la capa articulada que el
+    # interruptor deja afuera. Dos lugares del mismo archivo contaban el
+    # corpus distinto, que es el `derived()` duplicado en chico.
+    alcanzables = [r for r in service.hybrid.records if once(r)]
+
+    @app.get("/health", response_model=Health, summary="Si el sistema puede contestar")
+    def health() -> Health:
+        return Health(
+            nodes=len(service.graph.nodes),
+            passages=len(alcanzables),
+            verifier=service.verifier,
+        )
+
+    seal: Seal = seal_of(alcanzables)
     outbox = service.outbox or ToLedger()
 
     def why_it_asks(state) -> dict[str, dict[str, str]]:  # noqa: ANN001

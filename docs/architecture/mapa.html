@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="recorrido.html">recorrido del código</a> · <a href="un-caso.html">un caso paso a paso</a> · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>47 archivos de código, 16.528 líneas, 1.251 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>47 archivos de código, 16.539 líneas, 1.256 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -224,7 +224,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/</code><br>3 archivos · 1.340 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
 <tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>657 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
 <tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>7 archivos · 1.993 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
-<tr><td><b>⑥ Borde</b><br><span class="muted">lo que ve el directivo</span></td><td><code>src/interfaces/</code><br>5 archivos · 1.486 líneas</td><td>La API, el chat, y <b>lo que sale del sistema cuando el sistema se niega a contestar</b>: el aviso a Dirección de Personal con el caso, la regla y el sello de vigencia.</td></tr>
+<tr><td><b>⑥ Borde</b><br><span class="muted">lo que ve el directivo</span></td><td><code>src/interfaces/</code><br>5 archivos · 1.497 líneas</td><td>La API, el chat, y <b>lo que sale del sistema cuando el sistema se niega a contestar</b>: el aviso a Dirección de Personal con el caso, la regla y el sello de vigencia.</td></tr>
 </tbody></table></div>
 
 <p class="muted">Y <code>src/common/</code> —1 archivo, 169 líneas— tampoco es un bloque: es la contabilidad

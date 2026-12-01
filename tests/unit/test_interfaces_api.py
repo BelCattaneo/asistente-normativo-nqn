@@ -187,6 +187,35 @@ def test_health_tells_the_two_halves_apart(client):
     assert body["passages"] == 1
 
 
+def test_health_counts_what_the_product_can_reach_and_not_what_it_loaded():
+    """`passages` promete «pasajes recuperables» y contaba los cargados.
+
+    El índice carga las cinco capas y `serves` deja buscar en menos: las
+    segundas copias que la cosecha tiene de tres documentos parseados no
+    sirven, y la capa articulada depende de un interruptor. Medido sobre
+    el corpus de verdad, 1.713 cargados contra 1.363 alcanzables, y el
+    sello de este mismo archivo ya usaba el segundo. Dos cuentas del
+    mismo corpus en un archivo es el `derived()` duplicado en chico.
+
+    El fixture trae **uno de cada uno** a propósito: con dos alcanzables
+    el test pasaría igual contando mal.
+    """
+    from rag.retrievers.hybrid import TWICE
+
+    segunda_copia = {
+        **passage(9),
+        "corpus": "cosechadas",
+        "source": {"document": TWICE[0], "harvested_on": "2026-11-14"},
+    }
+    salud = TestClient(
+        create_app(Service(graph=GRAPH, hybrid=Returning(records=[passage(8), segunda_copia]),
+                           verifier=False))
+    ).get("/health").json()
+    assert salud["passages"] == 1, (
+        "cuenta los pasajes cargados y no los que el producto puede recuperar"
+    )
+
+
 def test_health_says_whether_the_model_is_on(client):
     """Prenderlo cuesta 5,4 GB, así que quien opera tiene que poder saber
     si lo que contestó pasó por el modelo o no."""
