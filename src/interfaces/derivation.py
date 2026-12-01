@@ -27,6 +27,7 @@ from __future__ import annotations
 import hashlib
 import json
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import asdict, dataclass
 from datetime import UTC, datetime
@@ -239,6 +240,48 @@ class ToLedger:
         return f"anotado en {self.path}"
 
 
+#: Los esquemas por los que el aviso puede salir. `https` y nada más, con
+#: `http` admitido **sólo contra loopback** para desarrollo.
+#:
+#: `[!]` **Es el refuerzo que §M36 dejó diseñado y era el único de los
+#: tres sin hacer.** `urlopen` acepta cualquier esquema que `urllib`
+#: sepa abrir, así que un `DERIVE_TO` mal escrito no fallaba: hacía otra
+#: cosa. `file:///...` abre un archivo local y `ftp://` sale por otro
+#: puerto, los dos sin un solo aviso.
+#:
+#: Y el que importa de verdad acá no es el exótico sino `http://`: el
+#: aviso lleva la referencia del caso y el sello de vigencia, y el riesgo
+#: 2 de §F es **datos de salud de docentes identificables**. Un destino
+#: en claro los pone en la red de quien mire. Que sea un `ValueError` y
+#: no una advertencia es porque una advertencia se lee después del POST.
+SCHEMES = ("https",)
+
+#: Dónde se admite `http`: la máquina de quien desarrolla y nada más.
+#: Nombrado y no `in url`, porque `http://localhost.atacante.com` contiene
+#: la palabra y no es loopback.
+LOOPBACK = ("localhost", "127.0.0.1", "::1", "[::1]")
+
+
+def crosses(url: str) -> str:
+    """La URL, si el aviso puede salir por ahí. `ValueError` si no.
+
+    **Al construir y no al entregar** (regla 2): un destino mal
+    configurado tiene que frenar el arranque, no descubrirse en la
+    primera derivación — que es justo el caso en que alguien está
+    esperando. Falla cerrado y ruidoso.
+    """
+    parsed = urllib.parse.urlparse(url)
+    if parsed.scheme in SCHEMES:
+        return url
+    if parsed.scheme == "http" and parsed.hostname in LOOPBACK:
+        return url
+    admitidos = ", ".join(SCHEMES)
+    raise ValueError(
+        f"el aviso no puede salir por {parsed.scheme or 'una URL sin esquema'!r}: "
+        f"sólo {admitidos}, y http contra {', '.join(LOOPBACK[:2])} para desarrollo"
+    )
+
+
 @dataclass(frozen=True)
 class ToWebhook:
     """El destino que **sí** cruza el borde: un POST a donde se configure.
@@ -250,11 +293,16 @@ class ToWebhook:
     Registra siempre, salga o no: un aviso que el destino rechazó no
     puede desaparecer, porque entonces nadie sabe que el directivo quedó
     esperando.
+
+    **El esquema se valida al construir** y no al entregar: ver `crosses`.
     """
 
     url: str
     ledger: ToLedger = ToLedger()
     timeout: int = 10
+
+    def __post_init__(self) -> None:
+        crosses(self.url)
 
     def deliver(self, notice: Derivation) -> str:
         self.ledger.deliver(notice)

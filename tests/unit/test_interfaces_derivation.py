@@ -244,3 +244,67 @@ def test_the_webhook_writes_the_ledger_before_it_tries_to_send(buzon, tmp_path):
     ledger = ToLedger(tmp_path / "d.jsonl")
     ToWebhook(buzon, ledger=ledger).deliver(aviso())
     assert len(ledger.path.read_text(encoding="utf-8").strip().splitlines()) == 1
+
+
+# ----- por dónde puede salir el aviso (§M36, el refuerzo que faltaba) ---
+
+
+def test_the_notice_goes_out_over_https():
+    from interfaces.derivation import ToWebhook, crosses
+
+    assert crosses("https://personal.neuquen.edu.ar/avisos") is not None
+    assert ToWebhook("https://personal.neuquen.edu.ar/avisos").url.startswith("https://")
+
+
+@pytest.mark.parametrize(
+    "destino",
+    [
+        "file:///etc/passwd",
+        "ftp://archivos.interno/avisos",
+        "gopher://127.0.0.1:11211/_algo",
+        "personal.neuquen.edu.ar/avisos",  # sin esquema
+    ],
+)
+def test_a_scheme_that_is_not_https_cannot_carry_the_notice(destino):
+    """`[!]` **`urlopen` acepta cualquier esquema que `urllib` sepa abrir**,
+    así que un `DERIVE_TO` mal escrito no fallaba: hacía otra cosa.
+    `file://` abre un archivo local, sin un solo aviso."""
+    from interfaces.derivation import crosses
+
+    with pytest.raises(ValueError, match="no puede salir"):
+        crosses(destino)
+
+
+def test_plaintext_http_is_refused_because_the_notice_carries_health_context():
+    """El riesgo 2 de §F son **datos de salud de docentes identificables**.
+    Un destino en claro los pone en la red de quien mire, y éste es el
+    caso realista — no el `gopher://` exótico."""
+    from interfaces.derivation import crosses
+
+    with pytest.raises(ValueError, match="no puede salir"):
+        crosses("http://personal.neuquen.edu.ar/avisos")
+
+
+def test_http_against_loopback_is_allowed_for_development():
+    from interfaces.derivation import crosses
+
+    for destino in ("http://localhost:8000/avisos", "http://127.0.0.1:8000/avisos"):
+        assert crosses(destino) == destino
+
+
+def test_a_hostname_that_merely_contains_localhost_is_not_loopback():
+    """`in url` habría dejado pasar esto, y es el modo de falla de una
+    lista blanca escrita como búsqueda de texto."""
+    from interfaces.derivation import crosses
+
+    with pytest.raises(ValueError, match="no puede salir"):
+        crosses("http://localhost.atacante.com/avisos")
+
+
+def test_a_bad_destination_stops_the_build_and_not_the_first_derivation():
+    """Regla 2: la guarda dispara al construir. Descubrirlo en la primera
+    derivación es descubrirlo cuando alguien ya está esperando."""
+    from interfaces.derivation import ToWebhook
+
+    with pytest.raises(ValueError, match="no puede salir"):
+        ToWebhook("http://personal.neuquen.edu.ar/avisos")
