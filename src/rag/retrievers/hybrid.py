@@ -362,13 +362,19 @@ def weave(order: list[int], records: list[dict]) -> list[int]:
 #: against 28. That is **338 of the 744 harvested** (45%) and 338 of the
 #: 1.701 retrievable (20%).
 #:
-#: `[!]` **El total era 1.667 y la prosa del repo todavía lo dice en nueve
-#: lugares más.** Medido hoy sobre los archivos: 124 + 639 + 194 + 744 =
-#: **1.701**, sin contar la capa `articuladas`. Nada lo guardaba, que es
-#: exactamente por qué derivó — `test_the_retrievable_total_is_the_sum_of
-#: _its_layers` lo convierte en un rojo de acá en adelante. Los otros
-#: nueve son `answer.py:248`, `answer.py:295`, `hybrid.py:436`,
-#: `cli.py:658` y cinco tests, y quedan para una pasada propia.
+#: `[!]` **El total era 1.667 y la prosa del repo todavía lo dice en
+#: diecinueve lugares.** Medido hoy sobre los archivos: 124 + 639 + 194 +
+#: 744 = **1.701**, sin contar la capa `articuladas`. La capa cosechada
+#: creció 34 pasajes y la prosa no la siguió; nada lo guardaba, que es
+#: exactamente por qué derivó (regla 2), y
+#: `test_the_retrievable_total_is_the_sum_of_its_layers` lo convierte en
+#: un rojo de acá en adelante.
+#:
+#: Las diecinueve quedan para una pasada propia y **no para un sed**: diez
+#: en `src/`, cinco en `tests/` y cuatro en `scripts/`, y varias hacen
+#: cuentas con el total —«399 de los 1.667», «744 of the 1.667», «763 de
+#: sus 1.667»— así que cambiar el divisor sin volver a medir el dividendo
+#: deja afirmada una proporción que nadie verificó.
 #:
 #: No text hash matches between the two copies, because the chunking
 #: differs — article against page — so no content-based deduplication

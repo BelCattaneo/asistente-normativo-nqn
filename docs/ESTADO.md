@@ -3407,7 +3407,7 @@ hermana y exigía **una sola aceptada**. Medido sobre las hermanas del `Art. 8°
 Las dos tratan de fallecimientos, así que las dos reciben «sí», y con dos aceptadas la función se
 rinde. **El motivo que el modelo da lo dice solo**: contestaba *«¿esta hoja trata del tema?»*, que
 no es la pregunta. Y el propio repo ya lo tenía escrito sin usarlo: *«lo que una hoja contesta es
-"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:500-501`).
+"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:576-577`).
 
 **El arreglo**: `chooses(pregunta, titulos)` — una llamada que ve las hermanas **juntas** y elige
 una, o ninguna. Cuesta menos que antes: una llamada por caso ambiguo en vez de una por hermana.
@@ -4445,7 +4445,7 @@ medido: la celda pasaría de `10/32` a `3/32`.
 
 **Pregunta**: la entrada a la clausura era **el primero** de los candidatos que alcanzara una hoja,
 y el orden es el del cross-encoder, que contesta *«¿este pasaje responde a la pregunta?»* y no
-*«¿es ésta la licencia correcta?»* — otra pregunta y otra escala, y el propio `hybrid.py:500` lo
+*«¿es ésta la licencia correcta?»* — otra pregunta y otra escala, y el propio `hybrid.py:576` lo
 tiene escrito. Y la señal para elegir estaba en el recorrido sin usarse: `imagined` produce el
 término que la norma usaría y `resolve` lo gastaba sólo en armar formas de consulta.
 
@@ -4797,6 +4797,98 @@ licencia más preguntada del dominio, y el que rompe es uno de sesenta. Si lo qu
 demo, contestar «una maestra tuvo un bebé» vale más que una equivocada de más; si lo que se publica
 es el titular, la regla manda. Las dos lecturas están acá con su número, y la elección es de quien
 entrega y no del arnés.
+
+### M71 — Parsear el articulado cosechado: el cuello era real, el canje no
+
+**Pregunta**: §M70 dejó dicho que lo que falta es parsear el decreto, y §M59 que 23 de las 38 hojas
+sin fundar nombran una norma que **el corpus ya tiene**. ¿Alcanza con volver provisiones el texto
+cosechado?
+
+`[v]` **El cuello era exactamente eso y está medido.** Con «una maestra tuvo un bebé», filtrando por
+escalafón docente, los cuatro primeros pasajes de la ventana son `Ley 2622`, `Decreto 2048/22`,
+`Res. 1728/15` y `Decreto 2907/83`. El puesto 1 es la ley vigente de maternidad docente: **el
+recuperador ya encontraba la norma correcta**. Pero las cuatro son páginas cosechadas con
+`article: None`, así que `node_of` devuelve `None` para las cuatro, la clausura no puede arrancar
+desde ninguna y el recorrido se va caminando a `FRANQUICIA POR CAMBIO DE FUNCIONES`. **El cuello no
+era recuperar: era que 744 registros no pueden ser nodos.**
+
+`[v]` **Y lo que esa ley dice es el hallazgo del corpus.** La hoja docente de maternidad del Manual
+tabula «PIAR Noventa (90) días» y se funda en `Ley 1492 Dto. 2907/83`, de 1983. La `Ley 2622`, del 6
+de noviembre de 2008, dice en su **`Artículo 8°`: «Derógase la Ley 1492»**, y en el `2°` concede
+**ciento veinte (120) días**. El Manual está superado en treinta días y el corpus tenía la prueba
+desde que se cosechó, en una página que nada podía citar.
+
+**Qué se construyó.** Un parser genérico sobre el texto ya cosechado —no uno por decreto: los tres
+parsers existentes entran por `PageColumns` porque cada PDF pone las columnas en otro lado, y la
+cosecha ya aplanó la geometría—, con una lista declarada de qué normas se promueven a nodo
+(`harvested.ARTICULATED`). Sobre la `Ley 2622` da **12 provisiones**: artículos 1° a 10°, con los
+incisos a/b/c del 6°. El grafo pasa de 602 a **614 nodos** y de 438 a **438 aristas** — la pasada no
+construye ninguna, a propósito: una arista a una hoja sería `grounded_in`, y `cases_derived.jsonl`
+se construye **a partir de** `grounded_in`, así que una sola invalidaría un control ya publicado.
+
+`[!]` **Un defecto que la medición cazó antes de que llegara a una respuesta.** La primera versión
+estampaba a las doce provisiones la página del primer registro. Los artículos 7° a 10° están en la
+**página 2**, así que el `Artículo 8°` —la derogación, el hallazgo— salía citado con `#page=1`. Un
+`link` a la página equivocada es una cita falsa que nada chequea, porque el PDF existe y la página
+también. Ahora cada artículo lleva la página donde abre, y hay un test que lo fija.
+
+**La corrida, con la capa servida:**
+
+```
+antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · precisión 86%
+ahora   60 casos · emite 28 · C1 5 · O1 37 · O2 4 de 6 · precisión 82%
+
+RECHAZA: la restricción dura empeora: 4 respuestas emitidas y mal pasan a 5
+pares discordantes: gana 0 · pierde 2 — McNemar exacto p = 0,500
+```
+
+`[!]` **Y los dos que pierde no son errores de la Ley 2622: son desplazamiento de ventana.** Los dos
+aterrizan en **otra hoja del Manual** —página 17 en vez de 16, y 58 en vez de 65—. La ventana es de
+30 y doce pasajes nuevos corren el ranking; es el mismo mecanismo que `once` administra para los 338
+pasajes que la cosecha tiene por duplicado.
+
+`[v]` **Lo que explica el cero de la otra columna es el hallazgo metodológico, y es incómodo.**
+Ninguno de los 60 casos a mano ejercita la hoja **docente** de maternidad. Los cinco casos de
+maternidad del set son del escalafón General —«una portera embarazada», «una agente está
+embarazada»— y caen **todos** en `sheet:…_parte_II:58:0`, que es la hoja general. La hoja docente,
+la que descansa en la ley derogada y la única que esta capa alcanzaría, **no tiene caso**. Así que
+el canje medido es todo costo y ninguna de las ganancias que el mecanismo habilita: el titular no
+podía subir.
+
+`[m]` **Y agregar el caso que lo ejercite no se hace en la misma corrida.** Sería cambiar el
+instrumento de medición para que apruebe el cambio que se está midiendo, que es la regla 4 y la que
+este proyecto ya pagó con el andamio de 42 casos. Queda declarado como la limitación que es: **el
+set de 60 no cubre la licencia que el proyecto identificó como la más preguntada del dominio, del
+lado docente.** Es el mismo hueco que §M70 nombró desde el otro extremo.
+
+`[v]` **Queda construida, apagada y medida** (`ARTICULATED_LAYER=1`), como `TITLES`, HyDE, `soonest`
+y el peso del brazo léxico. Apagada, el corpus que el recuperador sirve es el de antes **registro por
+registro** —1.363 pasajes— porque `search` toma sus candidatos desde dentro de lo que `keep` permite,
+así que un registro excluido no compite ni desplaza a nadie. El control lo verifica: con la capa
+apagada los 60 dan **0 veredictos distintos** de la corrida base y los tres niveles empatan.
+
+Los 12 nodos sí quedan en el grafo, y eso es deliberado: un nodo que nadie puede entrar sigue siendo
+algo por donde una clausura **camina**, construirlo no cuesta nada y `_conserved` los cuenta. El
+costo de borrarlos sería tener que volver a parsear para medirlo de nuevo.
+
+`[i]` **Por qué una lista declarada y no las 49 normas que tienen articulado.** Medido: de las 81
+normas cosechadas, 49 traen tres o más artículos reconocibles, y una sola —`Ley 14473`, el Estatuto
+del Docente— tiene 184 artículos y medio millón de caracteres. Parsearlas todas son cientos de nodos
+nuevos de una vez, sin saber cuál aporta y cuál ensucia, y con el desplazamiento de ventana ya
+medido acá como costo seguro. La lista crece de a una y con su corrida.
+
+`[!]` **Un número de la prosa estaba corrido en 34 y nada lo guardaba.** El repo dice «1.667
+pasajes recuperables» en **diecinueve** lugares; medido hoy sobre los archivos de las cuatro capas,
+son **1.701**. La capa cosechada creció 34 pasajes y la prosa no la siguió. Derivó porque era prosa
+y no una guarda (regla 2); `test_the_retrievable_total_is_the_sum_of_its_layers` lo convierte en un
+rojo: no fija el número —el corpus crece— sino la identidad, que el corpus servido sea exactamente
+la suma de sus capas.
+
+Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:478`, `cli.py:658`,
+`build.py:127`, `ranking.py:29` y `:178`, `rubric.py:240`, `api.py:429`, `derivation.py:75`), cinco
+en `tests/` y cuatro en `scripts/`. **No se arreglan con un sed**: varias hacen cuentas con el total
+—«399 de los 1.667», «744 of the 1.667», «763 de sus 1.667»— y cambiar el divisor sin volver a medir
+el dividendo deja afirmada una proporción que nadie verificó. Es una pasada con su medición.
 
 ## Las épicas ①–⑤ quedan cerradas
 
