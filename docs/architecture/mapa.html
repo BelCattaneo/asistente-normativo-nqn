@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="recorrido.html">recorrido del código</a> · <a href="un-caso.html">un caso paso a paso</a> · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>45 archivos de código, 15.632 líneas, 1.148 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>45 archivos de código, 15.655 líneas, 1.148 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -221,7 +221,7 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <tbody>
 <tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>14 archivos · 5.360 líneas</td><td>Convierte 104 PDF en <b>1.667 pasajes citables</b> —1.922 registros contando las 86 hojas, las 92 entradas del índice y los 77 carriles, que no son pasajes—. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
 <tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>6 archivos · 2.450 líneas</td><td>Une los registros en <b>602 nodos y 438 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
-<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/</code><br>3 archivos · 1.274 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
+<tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/</code><br>3 archivos · 1.297 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
 <tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>656 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
 <tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>7 archivos · 1.916 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
 <tr><td><b>⑥ Borde</b><br><span class="muted">lo que ve el directivo</span></td><td><code>src/interfaces/</code><br>5 archivos · 1.358 líneas</td><td>La API, el chat, y <b>lo que sale del sistema cuando el sistema se niega a contestar</b>: el aviso a Dirección de Personal con el caso, la regla y el sello de vigencia.</td></tr>
