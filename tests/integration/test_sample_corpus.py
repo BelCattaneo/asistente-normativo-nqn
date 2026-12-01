@@ -101,7 +101,7 @@ def test_the_derived_sample_resolves_and_nothing_is_lost_in_silence(graph, recor
 # --- los tres ejemplos de la interfaz, que son lo primero que se toca ---
 
 
-def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
+def test_the_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     """`#75`: los tres anteriores no hacían lo que su propia nota decía.
 
     Dos de ellos copiaban el título de la hoja —que §M40 midió como la
@@ -151,26 +151,46 @@ def test_the_three_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     armó es General, y un dato contradicho **no es un dato dicho**. El
     rol sirve para no repetir una pregunta ya contestada, no para
     sustituirla.
+
+    `[!]` **Los cuatro de ahora son otros, y los tres anteriores salieron
+    por lo que este test mide.** «Una docente titular se casa» contesta
+    *«para el escalafón **general**»* —la hoja de matrimonio no difiere
+    entre escalafones, así que `ambiguous_titles` con razón no
+    repregunta, pero la oración afirma el que no se preguntó—; «cual es
+    el regimen disciplinario» cae en `pedir_dato`, que en una pregunta
+    fuera de alcance se lee como un sistema roto y no como el «si no lo
+    sé, lo digo» del subtítulo; y «una maestra tuvo un bebé» pregunta el
+    escalafón y, al contestarle **Docente**, emite `completa` con
+    `FRANQUICIA POR CAMBIO DE FUNCIONES`: una licencia equivocada,
+    afirmada **sin salvedad**, a dos clics de la pantalla inicial. Es el
+    caso que la ruta por título arregla y que §M72 dejó apagado.
+
+    Los cuatro de ahora salen uno por desenlace de la política —emite
+    limpio, emite con la salvedad de vigencia, y se abstiene— y los dos
+    escalafones están representados, para que no parezca que sólo sabe
+    de docentes.
     """
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
     ejemplos = re.findall(r'"([^"]+)"', bloque)
-    assert len(ejemplos) == 3, "la página muestra tres"
+    assert len(ejemplos) == 4, "la página muestra cuatro"
 
     sin_modelo = [run(Case(asked=a), graph, hybrid, ask=False).verdict.rule for a in ejemplos]
     assert sin_modelo == [
+        "completa",
+        "completa",
         "norma_ausente",
-        "falta_dato_determinante",
-        "falta_dato_determinante",
+        "sin_hoja",
     ], dict(zip(ejemplos, sin_modelo, strict=True))
 
     if judges("¿contesta esto?", ("LICENCIA POR X",))[0] is None:
         pytest.skip("el Verificador no contesta — levantá `ollama` para fijar los tres ejemplos")
     con_modelo = [run(Case(asked=a), graph, hybrid, ask=True).verdict.rule for a in ejemplos]
     assert con_modelo == [
+        "completa",
+        "completa",
         "norma_ausente",
-        "falta_dato_determinante",
-        "no_contesta_lo_preguntado",
+        "sin_hoja",
     ], dict(
         zip(ejemplos, con_modelo, strict=True)
     )

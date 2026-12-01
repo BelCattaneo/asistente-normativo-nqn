@@ -81,7 +81,13 @@ body.inicio #turnos{text-align:center}
 .el .quien::before{content:"● "; color:var(--lima)}
 .burbuja p{margin:0 0 9px}
 .burbuja p:last-child{margin-bottom:0}
-.regla{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted); margin-top:9px}
+/* `[!]` **Era monoespaciada de 11,5px, y es una frase para una
+   persona.** «Conviene confirmarlo antes de firmar» en tipografía de
+   código se lee como salida de máquina, no como la acción siguiente —y
+   es la cuarta ranura de `wording`, la que la Guía SAIJ justifica
+   diciendo que entender tiene que hacer **posible actuar**. Tres
+   registros tipográficos en una burbuja la cargan sin decir nada más. */
+.regla{font-size:12.5px; color:var(--muted); margin-top:9px}
 
 table{border-collapse:collapse; width:100%; font-size:13.5px; margin:14px 0 4px;
       background:var(--panel); border:1px solid var(--line); border-radius:10px; overflow:hidden}
@@ -90,7 +96,7 @@ th{font-size:10.5px; text-transform:uppercase; letter-spacing:1px; color:#fff;
    background:var(--navy); font-weight:700}
 tr:last-child td{border-bottom:0}
 td.col{white-space:nowrap; font-weight:600; width:1%; color:var(--navy)}
-.cita{display:block; margin-top:3px; font:11px ui-monospace,SFMono-Regular,Menlo,monospace;
+.cita{display:block; margin-top:3px; font-size:11.5px;
       color:var(--muted); word-break:break-all}
 /* `[!]` **Scoped, y antes era `.vacio` a secas con la clase puesta en el
    `<body>`.** Son dos sentidos distintos con un solo nombre: el estado de
@@ -114,7 +120,7 @@ button.suave:hover{background:var(--accent-soft); border-color:var(--verde); col
 
 details{margin-top:12px}
 summary{cursor:pointer; font-size:12.5px; color:var(--muted)}
-.rastro{font:11.5px ui-monospace,SFMono-Regular,Menlo,monospace; color:var(--muted);
+.rastro{font-size:12px; color:var(--muted);
         background:var(--code-bg); border:1px solid var(--line); border-radius:8px;
         padding:10px 12px; margin-top:8px; white-space:pre-wrap; overflow-x:auto}
 
@@ -163,11 +169,15 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
   .ficha{margin:10px 0 0}
   .papeles{margin:2px 0 0; padding-left:20px}
   .papeles li{padding:1px 0}
-  .papeles-t{margin:10px 0 0}
+  .papeles-t{margin:10px 0 0; font-size:12.5px; color:var(--muted)}
   .ficha summary{cursor:pointer; color:var(--muted); font-size:14px}
   .unapie{display:block; margin:8px 0 0; padding-top:8px; border-top:1px solid var(--line)}
   .pasos{margin:4px 0 2px; font-size:13px}
   .pasos summary{cursor:pointer; color:var(--muted); outline-offset:3px}
+  .etiqueta-debug{display:inline-block; font:10px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;
+                  text-transform:uppercase; letter-spacing:.8px; padding:1px 6px; border-radius:4px;
+                  background:var(--code-bg); color:var(--muted); border:1px solid var(--line);
+                  vertical-align:1px; margin-right:6px}
   .paso{display:flex; gap:9px; padding:3px 0; opacity:0;
         animation:aparece .2s ease-out forwards}
   .paso b{color:var(--navy); font-weight:600; min-width:92px; flex:none}
@@ -178,8 +188,12 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
 
   /* Un reparo no es una nota al pie: es lo que puede estar mal en lo que
      el directivo está por firmar. Barra ámbar y arriba de la ficha. */
-  .reparo{background:#fef7e5;border-left:4px solid #d08700;border-radius:0 8px 8px 0;
-          padding:10px 13px;margin:10px 0;line-height:1.45}
+  /* Sin fondo lleno: dentro de una burbuja que ya tiene color propio,
+     el bloque relleno más el borde de 4px eran dos señales para una
+     salvedad de un renglón. La regla al costado alcanza para decir
+     «esto califica lo de arriba». */
+  .reparo{border-left:2px solid #d08700; padding:2px 0 2px 12px;
+          margin:10px 0; line-height:1.45}
 </style>
 </head>
 <body class="inicio">
@@ -189,7 +203,6 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
   <div class="wrap">
   <p class="rotulo">Consejo Provincial de Educación · Neuquén</p>
   <h1>Asistente normativo · personal de escuelas</h1>
-  <p class="sello" id="sello">Toda respuesta cita el artículo que la sostiene.</p>
 </div></header>
 
 <main id="charla"><div class="wrap" id="turnos"></div></main>
@@ -275,7 +288,7 @@ const OPTIONS = {
 //: son lo primero que se ve y lo primero que alguien toca.
 const EXAMPLES = [
   "un docente va a donar sangre, le justifican el día",
-  "una maestra tuvo un bebe, que licencia le toca",
+  "un docente quiere tomarse un año para terminar una carrera",
   "un portero arrancó un tratamiento largo, cuánto puede faltar",
   "que antiguedad necesito para jubilarme",
 ];
@@ -650,7 +663,13 @@ async function reveal(pasos, fila) {
   const panel = document.createElement("details");
   panel.className = "pasos";
   panel.open = !STILL;
-  panel.innerHTML = `<summary>Lo que hice · ${pasos.length} pasos</summary>`;
+  //: **Marcado como depuración y no como parte de la respuesta.** Es el
+  //: `#80` —poder ver el razonamiento— y sirve para auditar, pero quien
+  //: lo lea tiene que saber que está mirando la máquina y no lo que el
+  //: Manual dice. Lo que el directivo necesita para firmar está arriba,
+  //: en las ranuras de `wording`; esto es de quien revisa el sistema.
+  panel.innerHTML = `<summary><span class="etiqueta-debug">debug</span> ` +
+    `lo que hice · ${pasos.length} pasos</summary>`;
   fila.querySelector(".burbuja").appendChild(panel);
   for (const paso of pasos) {
     panel.insertAdjacentHTML("beforeend", oneStep(paso));
