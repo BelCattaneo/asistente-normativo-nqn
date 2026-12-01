@@ -467,3 +467,58 @@ def test_a_case_that_already_declares_the_situacion_is_not_asked_again():
     hojas = ["sheet:M:uno:0", "sheet:M:dos:0"]
     case = Case(asked="x", situacion_de_revista="Titular")
     assert _gaps(graph, case, hojas, {"LICENCIA X"}) == ()
+
+
+# ----- el rol que la consulta nombra, y lo que las hojas dicen de él ---
+
+
+#: Una licencia que existe en los dos escalafones y **no dice lo mismo**,
+#: que es la condición que `ambiguous_titles` exige: sin eso el dato no
+#: cambia la respuesta y preguntarlo le gasta una vuelta al directivo.
+_TITULO = "LICENCIA POR MATERNIDAD"
+
+
+def _ambas() -> Graph:
+    return Graph(
+        {
+            "sheet:d": {"kind": "sheet", "title": _TITULO, "escalafon": "Docente",
+                        "days": "Noventa (90) días", "seniority": "Sin requisito"},
+            "sheet:g": {"kind": "sheet", "title": _TITULO, "escalafon": "General",
+                        "days": "Noventa (90) dias", "seniority": "Diez (10) meses"},
+            "provision:a": {"kind": "provision"},
+            "provision:b": {"kind": "provision"},
+        },
+        (
+            Edge("grounded_in", "sheet:d", "provision:a", "l.json"),
+            Edge("grounded_in", "sheet:g", "provision:b", "l.json"),
+        ),
+    )
+
+
+def test_a_role_the_sheets_contradict_does_not_silence_the_question():
+    """El rol que la consulta nombra **no vale si las hojas lo contradicen**.
+
+    «Una maestra» dice Docente y la recuperación llegó a la hoja General:
+    ahí el dato no está dicho, está **contradicho**, y lo que corresponde
+    es preguntar. Sin esto el sistema contesta desde la mitad equivocada
+    de la licencia correcta —diez meses de antigüedad donde la docente no
+    exige ninguna—, que es el error que §M69 encontró y el arnés premiaba.
+
+    `[!]` **Y no estaba fijado.** `_consistent` devolviendo `named` a secas
+    —o sea tomando el rol por bueno sin mirar las hojas— pasaba la suite
+    unitaria entera.
+    """
+    from answer import _gaps
+
+    case = Case(asked="una maestra tuvo un bebe, que licencia le toca")
+    assert _gaps(_ambas(), case, ["sheet:g"], {_TITULO}) == ("escalafon",)
+
+
+def test_a_role_the_sheets_confirm_does_silence_the_question():
+    """Y cuando las hojas lo confirman, no se vuelve a pedir: es el dato
+    que el directivo ya escribió, y repreguntarlo es la vuelta que §F
+    riesgo 3 mide en 53% de abandono."""
+    from answer import _gaps
+
+    case = Case(asked="una maestra tuvo un bebe, que licencia le toca")
+    assert _gaps(_ambas(), case, ["sheet:d"], {_TITULO}) == ()
