@@ -49,7 +49,14 @@ sys.path.insert(0, "src")
 
 from answer import resolve, retriever
 from evaluation.cases import OUT as CASES
-from evaluation.metrics import hit_rate_at_k, mrr, ndcg_at_k, precision_at_k, recall_at_k
+from evaluation.metrics import (
+    hit_rate_at_k,
+    means_by_form,
+    mrr,
+    ndcg_at_k,
+    precision_at_k,
+    recall_at_k,
+)
 from evaluation.ranking import (
     delivered,
     passage_ids,
@@ -416,22 +423,17 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
     moneda = "contención de texto" if arm in BY_TEXT else "identidad de nodo"
     vistos = ", ".join(SEEN[arm]) if arm in SEEN else "el corpus entero"
     lines = [f"=== {arm}: {len(rows)} casos · ve {vistos} · relevancia por {moneda}"]
-    forms = sorted({r["form"] for r in rows}) + ["TOTAL"]
     header = "  ".join(f"R@{k}  nDCG@{k}" for k in CUTS)
     lines.append(f"    {'forma':16} {'n':>3}   {header}   MRR")
-    for form in forms:
-        group = rows if form == "TOTAL" else [r for r in rows if r["form"] == form]
-        if not group:
-            continue
-        cells = []
-        for k in CUTS:
-            cells.append(f"{statistics.mean(r[f'recall@{k}'] for r in group):.2f}")
-            cells.append(f"{statistics.mean(r[f'ndcg@{k}'] for r in group):.2f}")
-        mean_mrr = statistics.mean(r["mrr"] for r in group)
+    # La aritmética vive en `evaluation.metrics` y acá sólo se dibuja: es
+    # la regla 9, que este archivo violaba justo donde más caro sale —
+    # son los números que el informe cita.
+    for fila in means_by_form(rows, CUTS):
+        cells = [f"{x:.2f}" for par in zip(fila.recall, fila.ndcg, strict=True) for x in par]
         lines.append(
-            f"    {form:16} {len(group):>3}   "
+            f"    {fila.form:16} {fila.cases:>3}   "
             + "  ".join(f"{c:>5}" for c in cells)
-            + f"   {mean_mrr:.2f}"
+            + f"   {fila.mrr:.2f}"
         )
     if any("chars@20" in r for r in rows):
         # A igual `k` los brazos entregan unidades distintas, así que esta

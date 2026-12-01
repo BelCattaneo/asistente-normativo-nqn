@@ -9,9 +9,11 @@ of a missing one.
 import pytest
 
 from evaluation.metrics import (
+    EVERY,
     REPORTED_AT,
     hit_rate_at_k,
     interval,
+    means_by_form,
     mrr,
     ndcg_at_k,
     paired,
@@ -241,3 +243,64 @@ def test_the_wilson_correction_is_what_widens_the_interval_at_the_extremes():
     bajo, alto = interval(9, 10)
     assert (round(bajo, 4), round(alto, 4)) == (0.5958, 0.9821)
     assert round(alto - bajo, 3) == 0.386, "el ancho es lo que el término corrige"
+
+
+# ----- la agregación, que vivía en `scripts/` sin red ------------------
+
+
+def _fila(form, recall, ndcg, mrr_):
+    """Una fila de corrida con lo que la tabla del informe promedia.
+
+    Quien la use tiene que pasar `recall` y `ndcg` **distintos**: con el
+    mismo número, intercambiar las dos columnas no se ve. Lo cazó una
+    pasada de mutación sobre esta misma tabla.
+    """
+    return {
+        "form": form, "mrr": mrr_,
+        **{f"recall@{k}": recall for k in (5, 10, 20)},
+        **{f"ndcg@{k}": ndcg for k in (5, 10, 20)},
+    }
+
+
+def test_each_form_is_averaged_apart_and_the_total_comes_last():
+    """§M11 midió que las muestras fáciles y las difíciles miden tareas
+    distintas, y el set lo heredó: la forma «por título» comparte el 88%
+    de sus palabras con la respuesta y la «por documento» el 24%. Por eso
+    el total va **además** de las formas y no en su lugar."""
+    filas = [_fila("titulo", 1.0, 0.8, 1.0), _fila("titulo", 0.0, 0.2, 0.0),
+             _fila("nota", 0.5, 0.3, 0.5)]
+    salida = means_by_form(filas, (5, 10, 20))
+    assert [m.form for m in salida] == ["nota", "titulo", EVERY]
+    assert [m.cases for m in salida] == [1, 2, 3]
+    nota, titulo, total = salida
+    assert titulo.recall == (0.5, 0.5, 0.5), "las dos de título, promediadas entre sí"
+    assert titulo.ndcg == (0.5, 0.5, 0.5)
+    assert nota.recall == (0.5, 0.5, 0.5)
+    assert nota.ndcg == (0.3, 0.3, 0.3), "cada columna promedia la suya"
+    assert total.cases == 3, "el total cuenta todas las filas y no las formas"
+
+
+def test_the_total_is_over_the_cases_and_not_over_the_forms():
+    """Promediar los promedios le daría a una forma de un caso el mismo
+    peso que a una de cuarenta y ocho, que es como un set desbalanceado
+    miente sin que se vea."""
+    filas = [_fila("titulo", 1.0, 1.0, 1.0)] * 9 + [_fila("nota", 0.0, 0.0, 0.0)]
+    total = means_by_form(filas, (5,))[-1]
+    assert total.form == EVERY
+    assert total.recall == (0.9,), "nueve de diez, no el promedio de 1,0 y 0,0"
+
+
+def test_a_form_with_no_cases_is_not_a_row_of_zeros():
+    """Una fila de ceros se lee como un resultado y es una ausencia: la
+    regla 10 pide que lo que no hay no se invente."""
+    assert [m.form for m in means_by_form([_fila("nota", 0.2, 0.2, 0.2)], (5,))] == [
+        "nota", EVERY
+    ]
+
+
+def test_the_cuts_decide_how_many_columns_come_back():
+    """La tabla del informe tiene un par de columnas por corte, así que
+    el largo de la tupla **es** el ancho de la tabla."""
+    una = means_by_form([_fila("nota", 0.3, 0.7, 0.3)], (5, 20))[0]
+    assert len(una.recall) == len(una.ndcg) == 2
+    assert una.recall == (0.3, 0.3) and una.ndcg == (0.7, 0.7)

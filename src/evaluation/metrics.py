@@ -17,6 +17,9 @@ one it does not, which is why both are reported.
 from __future__ import annotations
 
 import math
+import statistics
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 
 def precision_at_k(ranked: list[str], relevant: set[str], k: int) -> float:
@@ -154,3 +157,60 @@ def place(order: list[int], wanted: set[int]) -> int | None:
         if i in wanted:
             return position
     return None
+
+
+@dataclass(frozen=True)
+class Means:
+    """Los promedios de una forma de pregunta, con su población.
+
+    `cases` no es decorativo: con seis conversaciones un promedio lleva
+    ±30 puntos (`interval`), así que la fila sin su `n` no se puede leer.
+    """
+
+    form: str
+    cases: int
+    recall: tuple[float, ...]
+    ndcg: tuple[float, ...]
+    mrr: float
+
+
+#: Cómo se llama la fila que junta todas las formas. Una constante porque
+#: la tabla la imprime y los tests la buscan, y un literal en dos lugares
+#: es una fila que desaparece del informe al renombrarla en uno solo.
+EVERY = "TOTAL"
+
+
+def means_by_form(rows: list[dict], cuts: Sequence[int]) -> list[Means]:
+    """Cada forma de pregunta promediada, y el total al final.
+
+    **Vivía dentro de `scripts/sweep.py`**, que es el archivo que arma los
+    titulares del informe y que `grep -rn "from scripts" tests/` mostraba
+    sin un solo test. La regla 9 lo dice al revés de como estaba: lo que
+    una medición usa para decidir vive en `src/evaluation/` y lleva
+    tests; `scripts/` llama y tabula.
+
+    Separado **por forma** porque §M11 midió que las muestras fáciles y
+    las difíciles miden tareas distintas, y el set lo heredó: la forma
+    «por título» comparte el 88% de sus palabras con la respuesta y la
+    «por documento» el 24%. Un promedio solo las taparía — y por eso la
+    fila `TOTAL` va **además** de las otras y no en su lugar.
+
+    Una forma sin casos no sale: una fila de ceros se lee como un
+    resultado y es una ausencia.
+    """
+    formas = sorted({row["form"] for row in rows})
+    salida: list[Means] = []
+    for form in [*formas, EVERY]:
+        group = rows if form == EVERY else [r for r in rows if r["form"] == form]
+        if not group:
+            continue
+        salida.append(
+            Means(
+                form=form,
+                cases=len(group),
+                recall=tuple(statistics.mean(r[f"recall@{k}"] for r in group) for k in cuts),
+                ndcg=tuple(statistics.mean(r[f"ndcg@{k}"] for r in group) for k in cuts),
+                mrr=statistics.mean(r["mrr"] for r in group),
+            )
+        )
+    return salida
