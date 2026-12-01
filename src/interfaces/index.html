@@ -187,13 +187,27 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
   @media (prefers-reduced-motion:reduce){ .paso{animation:none; opacity:1} }
 
   /* Un reparo no es una nota al pie: es lo que puede estar mal en lo que
-     el directivo está por firmar. Barra ámbar y arriba de la ficha. */
-  /* Sin fondo lleno: dentro de una burbuja que ya tiene color propio,
-     el bloque relleno más el borde de 4px eran dos señales para una
-     salvedad de un renglón. La regla al costado alcanza para decir
-     «esto califica lo de arriba». */
-  .reparo{border-left:2px solid #d08700; padding:2px 0 2px 12px;
-          margin:10px 0; line-height:1.45}
+     el directivo está por firmar.
+
+     `[!]` **Pasó de bloque a ícono, y la forma importa más de lo que
+     parece.** El bloque ámbar ocupaba cuatro renglones para una salvedad
+     de uno y cargaba la burbuja; el ícono la deja chica. Pero un reparo
+     escondido detrás de *hover* no existe en una tablet, así que **no es
+     un tooltip**: es un `<details>` con el ícono de `summary`. Se abre
+     con click y con teclado, el texto vive en el DOM —no se construye al
+     pasar el mouse— y un lector de pantalla lo encuentra. Lo que se gana
+     es espacio; lo que no se cede es que el aviso llegue. */
+  .reparo{display:inline-block; margin:8px 0; vertical-align:top}
+  .reparo>summary{cursor:pointer; list-style:none; display:inline-flex;
+                  align-items:center; gap:6px; color:#9a6500; font-size:12.5px;
+                  border:1px solid #e8d5a8; background:#fdf6e6;
+                  border-radius:999px; padding:2px 10px 2px 8px}
+  .reparo>summary::-webkit-details-marker{display:none}
+  .reparo>summary:hover{background:#faeed2}
+  .reparo .aviso-ico{font-size:12px; line-height:1}
+  .reparo .aviso-txt{display:block; margin:7px 0 0; padding-left:12px;
+                     border-left:2px solid #d08700; line-height:1.45;
+                     max-width:62ch}
 </style>
 </head>
 <body class="inicio">
@@ -550,7 +564,12 @@ function unofferable(asksFor) {
 function asCaveat(texto) {
   const partido = escaped(texto).split("**");
   const html = partido.map((t, i) => (i % 2 ? `<strong>${t}</strong>` : t)).join("");
-  return `<p class="reparo">${html}</p>`;
+  // El `title` da el tooltip nativo en escritorio; el `<details>` da el
+  // click en pantalla táctil y el foco con teclado. Las dos cosas sobre
+  // el mismo texto, que es el que ya está escrito.
+  return `<details class="reparo"><summary title="${escaped(texto.replace(/\*\*/g, ""))}">` +
+    `<span class="aviso-ico" aria-hidden="true">&#9888;</span>Hay un reparo</summary>` +
+    `<span class="aviso-txt">${html}</span></details>`;
 }
 
 function render(r) {
@@ -585,10 +604,18 @@ function render(r) {
   // cambia es explicar por qué todavía no se puede contestar.
   const sinOfrecer = unofferable(r.asks_for);
   for (const dicho of sinOfrecer) {
-    const linea = document.createElement("p");
-    linea.className = "reparo";
-    linea.textContent = dicho;
-    burbuja.appendChild(linea);
+    // El mismo ícono que `asCaveat`, armado por nodos porque acá el texto
+    // no trae énfasis que interpretar.
+    const caja = document.createElement("details");
+    caja.className = "reparo";
+    const titulo = document.createElement("summary");
+    titulo.title = dicho;
+    titulo.textContent = "\u26a0 Hay un reparo";
+    const cuerpo = document.createElement("span");
+    cuerpo.className = "aviso-txt";
+    cuerpo.textContent = dicho;
+    caja.append(titulo, cuerpo);
+    burbuja.appendChild(caja);
   }
   for (const falta of r.asks_for || []) {
     const pide = OPTIONS[falta];
