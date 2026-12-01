@@ -11,7 +11,7 @@ from datetime import date
 
 import pytest
 
-from rag.ingestion.cli import _licences, load_cell_fixes
+from rag.ingestion.manual import _licences, load_cell_fixes
 from rag.ingestion.record import Source
 from rag.ingestion.tables import CANONICAL_COLUMNS, Grid, Table
 
