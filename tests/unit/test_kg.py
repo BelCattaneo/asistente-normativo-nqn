@@ -689,9 +689,18 @@ def test_no_edge_crosses_the_two_escalafones():
 
 
 def test_only_the_titles_in_both_escalafones_are_ambiguous():
-    """§M16 los midió en 4 de 69, y son los únicos donde no saber el
-    escalafón cambia la respuesta: preguntarlo fuera de ahí le gasta al
-    directivo una vuelta por un dato que no mueve nada."""
+    """Son los únicos donde no saber el escalafón cambia la respuesta:
+    preguntarlo fuera de ahí le gasta al directivo una vuelta por un dato
+    que no mueve nada.
+
+    `[!]` **El «4 de 69» de §M16 es de la comparación exacta y acá decía
+    eso.** Desde que `ambiguous_titles` lee por `licence_of` y además
+    exige que algo difiera entre los dos escalafones son **6 títulos de
+    69, que son 5 licencias** —la sexta es la hoja docente de una de las
+    cinco, con su paréntesis—. El número vive afirmado en
+    `test_the_real_graph_has_the_five_measured_licences`; acá queda el
+    criterio, que es lo que este test fija.
+    """
     from kg.build import ambiguous_titles
 
     graph = Graph(
