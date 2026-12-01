@@ -18,7 +18,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from agents import draft
+from interfaces import wording
 from agents.verifier import MODEL, SEED, TEMPERATURE, _asked
 from evaluation.ranking import passage_ids
 from rag.retrievers.hybrid import DENSE, RERANKER, Hybrid
@@ -83,11 +83,18 @@ def test_temperature_and_seed_travel_in_the_request_and_not_only_in_a_constant(m
     assert sent["options"]["seed"] == SEED
 
 
-def test_the_drafting_agent_imports_no_model_at_all():
+def test_the_drafting_layer_imports_no_model_at_all():
     """La redacción es determinista por construcción (§M28): no hay
     temperatura que fijar porque no hay modelo. Si alguien mete uno, el
-    barrido deja de ser reproducible y esto se pone rojo."""
-    source = Path(draft.__file__).read_text(encoding="utf-8")
+    barrido deja de ser reproducible y esto se pone rojo.
+
+    `[!]` **Miraba `agents/draft.py`, que no redacta.** Ese módulo era un
+    duplicado que su propio docstring declaraba —«el recorrido no lo
+    llama: redacta `interfaces/wording.py`»— así que la guarda pasaba
+    cuidando un archivo muerto mientras el que arma la respuesta de
+    verdad quedaba sin cubrir. Se borró el módulo y la guarda quedó.
+    """
+    source = Path(wording.__file__).read_text(encoding="utf-8")
     for sospechoso in ("ollama", "ChatOllama", "OpenAI", "SentenceTransformer"):
         assert sospechoso not in source, f"{sospechoso} entró a la redacción"
 
