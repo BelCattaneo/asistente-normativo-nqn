@@ -38,6 +38,7 @@ from collections import Counter, defaultdict
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
 
+from kg.build import BY_DECLARATION
 from kg.graph import Graph
 from tools.licences import required_documents
 
@@ -111,8 +112,25 @@ def build(graph: Graph, ask_escalafon: set[str] | None = None) -> list[Case]:
     all four. Those cases leave the escalafón out and expect the system to
     ask for it, which is what makes the set a set of **conversations** and
     not of questions.
+
+    `[!]` **Una arista declarada a mano no entra, y es la definición y no
+    una excepción.** Este set existe para medir lo que el grafo sabe **por
+    los documentos** —«so the sample is not four by hand», dice
+    `sample.derived`— y `kg.build.SUPERSEDED` es exactamente cuatro a
+    mano: afirma que la hoja docente de maternidad se rige por la `Ley
+    2622` porque el `Art. 8°` derogó la `Ley 1492`, que es una lectura de
+    autor y no un campo del Manual. Contarla sería medir el sistema
+    contra una etiqueta que el sistema mismo trae puesta.
+    
+    Y tiene su número: incluirla llevaría el control de **100 a 103**
+    casos, así que la comparación de §M32 —corrida sobre los 100— dejaría
+    de tener el mismo denominador la noche antes de la entrega.
     """
-    grounded = {edge.start: edge.end for edge in graph.edges if edge.kind == "grounded_in"}
+    grounded = {
+        edge.start: edge.end
+        for edge in graph.edges
+        if edge.kind == "grounded_in" and edge.source != BY_DECLARATION
+    }
     topics = {
         edge.end: graph.nodes[edge.start].get("topic")
         for edge in graph.edges

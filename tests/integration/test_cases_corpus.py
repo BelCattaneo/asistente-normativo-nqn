@@ -236,3 +236,38 @@ def test_every_sheet_of_the_manual_declares_a_readable_situacion(graph):
         if valor not in SITUACIONES
     }
     assert not fuera, f"valores que no están en el vocabulario cerrado: {sorted(fuera)}"
+
+
+def test_a_hand_declared_grounding_does_not_enter_the_derived_set(graph):
+    """`[!]` **Es la definición del set y por eso va con la guarda de
+    arriba.** Éste mide lo que el grafo sabe **por los documentos** —«so
+    the sample is not four by hand»—, y `kg.build.SUPERSEDED` es
+    literalmente a mano: afirma que la hoja docente de maternidad se rige
+    por la `Ley 2622` porque su `Art. 8°` derogó la `Ley 1492`. Contarla
+    sería medir el sistema contra una etiqueta que él mismo trae puesta.
+
+    Y tiene su número: incluirla lleva el control de **100 a 103**, así
+    que `test_the_committed_set_is_what_the_graph_yields_today` se
+    pondría rojo y la comparación de §M32 dejaría de tener el mismo
+    denominador.
+
+    Los dos lados se afirman: que la declarada no entre, y que las 48 del
+    Manual **sí** — un filtro que se lleve todo pasaría la primera mitad.
+    """
+    from evaluation.cases import both_escalafones, build
+    from kg.build import BY_DECLARATION, SUPERSEDED
+
+    declaradas = [e for e in graph.edges if e.source == BY_DECLARATION]
+    assert len(declaradas) == len(SUPERSEDED), "sin aristas declaradas esto no afirma nada"
+    del_manual = [
+        e for e in graph.edges if e.kind == "grounded_in" and e.source != BY_DECLARATION
+    ]
+    assert len(del_manual) == 48, f"las del Manual son 48 y hay {len(del_manual)}"
+
+    casos = build(graph, both_escalafones(graph))
+    hojas = {c.expects["sheet"] for c in casos}
+    for e in declaradas:
+        assert e.start not in hojas, f"{e.start} entró al set por una arista declarada"
+    assert {e.start for e in del_manual} <= hojas | {
+        e.start for e in del_manual if not (graph.nodes[e.start].get("title") or "").strip()
+    }, "el filtro se llevó alguna de las 48 del Manual"
