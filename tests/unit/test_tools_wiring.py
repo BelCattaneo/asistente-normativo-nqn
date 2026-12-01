@@ -53,22 +53,14 @@ ENTRADAS = ("interfaces.api", "graphs.flow")
 #: de días, *«sin la fecha de ingreso no hay un número, así que se dan los
 #: tramos que fija la norma»*, y por eso lo que sí se cablea es
 #: `seniority_table` y no `ordinary_leave_days`.
-SIN_LLAMADOR = {
-    "las cinco piden la fecha de alta, que la pregunta de un directivo no trae": (
-        "seniority_at",
-        "months_at",
-        "ordinary_leave_days",
-        "ordinary_leave",
-        "eligible_for",
-    ),
-    "los plazos viven en los pasos de los circuitos y 7 de 77 están transcriptos": (
-        "is_working",
-        "next_working",
-        "ends_on",
-        "returns_on",
-        "deadline",
-    ),
-}
+#: `[!]` **Está vacío, y eso es el resultado y no un pendiente.** Las diez
+#: que vivían acá se borraron: las cinco de licencias pedían la fecha de
+#: alta, que la pregunta de un directivo no trae, y las cinco de plazos
+#: necesitaban los circuitos transcriptos, de los que hay 7 de 77. Ninguna
+#: de las dos razones se arregla escribiendo código, así que el código
+#: sobraba. Lo que queda es la guarda: si alguien suma una tool que nadie
+#: llama, el test de abajo falla y obliga a declararla acá con su razón.
+SIN_LLAMADOR: dict[str, tuple[str, ...]] = {}
 
 DECLARADAS = {nombre: razon for razon, nombres in SIN_LLAMADOR.items() for nombre in nombres}
 
