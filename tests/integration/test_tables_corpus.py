@@ -15,13 +15,19 @@ MANUAL = Path("data/interim/Manual_de_procedimientos.reocr.pdf")
 # The licence tables of volume I, found by looking for the header words.
 LICENCE_PAGES = [36, 38, 39, 40, 41, 42, 43, 53, 64, 68, 71, 72]
 
-pytestmark = pytest.mark.corpus
-
-
-@pytest.fixture(autouse=True)
-def _require_reocr():
-    if not MANUAL.exists():
-        pytest.skip(f"missing {MANUAL.name} — run scripts/reocr_manual.sh")
+#: `[!]` **La guarda es de módulo y antes era un fixture `autouse`.**
+#: Un `autouse` es de **función**, y pytest construye los fixtures de
+#: módulo primero: el que parsea el PDF levantaba `FileNotFoundError`
+#: antes de que la guarda llegara a correr. Medido sobre un clon limpio:
+#: **29 errores** en estos cinco archivos, donde el README promete que
+#: «se saltean solos si falta el corpus». Un `skipif` de módulo se evalúa
+#: al colectar, así que la ausencia del corpus vuelve a ser un salteo.
+pytestmark = [
+    pytest.mark.corpus,
+    pytest.mark.skipif(
+        not MANUAL.exists(), reason=f"missing {MANUAL.name} — run scripts/reocr_manual.sh"
+    ),
+]
 
 
 @pytest.fixture(scope="module")

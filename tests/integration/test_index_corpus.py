@@ -17,14 +17,20 @@ from rag.ingestion.index_tematico import INDEX_PAGES, cross_read, read_index
 ORIGINAL = Path("data/raw/Manual_de_procedimientos_parte_II.pdf")
 REOCRED = Path("data/interim/Manual_de_procedimientos_parte_II.reocr.pdf")
 
-pytestmark = pytest.mark.corpus
-
-
-@pytest.fixture(autouse=True)
-def _require_both_scans():
-    for pdf in (ORIGINAL, REOCRED):
-        if not pdf.exists():
-            pytest.skip(f"missing {pdf.name}")
+#: `[!]` **La guarda es de módulo y antes era un fixture `autouse`.**
+#: Un `autouse` es de **función**, y pytest construye los fixtures de
+#: módulo primero: el que parsea el PDF levantaba `FileNotFoundError`
+#: antes de que la guarda llegara a correr. Medido sobre un clon limpio:
+#: **29 errores** en estos cinco archivos, donde el README promete que
+#: «se saltean solos si falta el corpus». Un `skipif` de módulo se evalúa
+#: al colectar, así que la ausencia del corpus vuelve a ser un salteo.
+pytestmark = [
+    pytest.mark.corpus,
+    pytest.mark.skipif(
+        not (ORIGINAL.exists() and REOCRED.exists()),
+        reason=f"missing {ORIGINAL.name} or {REOCRED.name}",
+    ),
+]
 
 
 @pytest.fixture(scope="module")

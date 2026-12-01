@@ -8,13 +8,19 @@ from rag.ingestion.estatuto import parse_estatuto
 
 ESTATUTO = Path("data/raw/Estatuto-del-Docente-Ley-14473.pdf")
 
-pytestmark = pytest.mark.corpus
-
-
-@pytest.fixture(autouse=True)
-def _require_corpus():
-    if not ESTATUTO.exists():
-        pytest.skip(f"missing {ESTATUTO.name} — run scripts/fetch_corpus.sh")
+#: `[!]` **La guarda es de módulo y antes era un fixture `autouse`.**
+#: Un `autouse` es de **función**, y pytest construye los fixtures de
+#: módulo primero: el que parsea el PDF levantaba `FileNotFoundError`
+#: antes de que la guarda llegara a correr. Medido sobre un clon limpio:
+#: **29 errores** en estos cinco archivos, donde el README promete que
+#: «se saltean solos si falta el corpus». Un `skipif` de módulo se evalúa
+#: al colectar, así que la ausencia del corpus vuelve a ser un salteo.
+pytestmark = [
+    pytest.mark.corpus,
+    pytest.mark.skipif(
+        not ESTATUTO.exists(), reason=f"missing {ESTATUTO.name} — run scripts/fetch_corpus.sh"
+    ),
+]
 
 
 @pytest.fixture(scope="module")
