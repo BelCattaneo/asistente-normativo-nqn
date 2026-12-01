@@ -30,6 +30,7 @@ from pydantic import BaseModel, Field, model_validator
 from kg.graph import Graph
 from kg.query import Closure
 from rag.ingestion.record import LICENCE_FIELDS, Escalafon, situaciones
+from tools.licences import defers_to_seniority, regime_for, seniority_table
 
 #: Por qué una columna quedó sin contestar. Son tres y van con nombre
 #: porque **salen a la pantalla**: la convención del proyecto es código en
@@ -348,6 +349,28 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
             unanswered[column] = DISAGREE.format(n=len(said))
         else:
             value, from_sheets = settled
+            # `[!]` **La única columna del Manual que no contesta.** Las 86
+            # hojas tabulan un número y las dos de licencia ordinaria dicen
+            # «los que correspondan de acuerdo ala antiguedad», que es un
+            # puntero a una tabla que el Manual no trae. Ahí la tool la
+            # calcula contra la norma, y el soporte pasa a ser la provisión
+            # que fija los tramos en vez de la hoja que no los dice.
+            #
+            # **Es la primera tool que un agente llama**, y no el borde: lo
+            # que había hasta ahora era `resolver_formulario` invocada
+            # desde `interfaces/api.py` al componer la respuesta.
+            escalafon = _escalafon_of(graph, from_sheets)
+            if column == "days" and defers_to_seniority(value) and escalafon:
+                regime = regime_for(escalafon)
+                fields[column] = Supported(
+                    value=seniority_table(escalafon),
+                    support=(regime.provision,),
+                    assumption=(
+                        "sin la fecha de ingreso no hay un número, "
+                        "así que se dan los tramos que fija la norma"
+                    ),
+                )
+                continue
             fields[column] = Supported(
                 value=value,
                 support=tuple(from_sheets) + _grounds_of(graph, from_sheets),

@@ -570,3 +570,90 @@ def test_naming_a_role_of_each_escalafon_chooses_neither():
     docente» nombra uno de cada lado, y elegir sería adivinar justo donde
     el Manual separa."""
     assert escalafon_of("una auxiliar docente pide licencia") is None
+
+
+# ----- la columna que la hoja no contesta, calculada por la tool -------
+
+
+def _ordinaria(escalafon, dias="Los que correspondan de acuerdo ala antiguedad"):
+    """Un grafo con la hoja de licencia ordinaria y la provisión que la funda."""
+    nodes = {
+        "sheet:M:53:0": sheet(53, title="LICENCIA ORDINARIA", escalafon=escalafon, days=dias),
+        "provision:ANEXO_II:3:-": {"kind": "provision", "article": 3, "inciso": None},
+    }
+    edges = (Edge("grounded_in", "sheet:M:53:0", "provision:ANEXO_II:3:-", "licencias.json"),)
+    return Graph(nodes, edges)
+
+
+@pytest.mark.parametrize(
+    ("escalafon", "unidad", "primero"),
+    [("Docente", "corridos", "hasta 5 años, 20"), ("General", "laborales", "hasta 5 años, 10")],
+)
+def test_the_sheet_that_points_at_the_norm_gets_the_table_the_norm_fixes(
+    escalafon, unidad, primero
+):
+    """`[!]` **Es la única columna del Manual que no contesta, y falla
+    medido.** Las 86 hojas tabulan un número, y las dos de licencia
+    ordinaria dicen «los que correspondan de acuerdo ala antiguedad». Las
+    dos preguntas de los 60 por esa licencia fallaban las dos, llegando a
+    la hoja correcta: lo que faltaba no era recuperación."""
+    g = _ordinaria(escalafon)
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon=escalafon))
+    dias = ficha.fields["days"]
+    assert unidad in dias.value and primero in dias.value
+
+
+def test_the_support_moves_to_the_provision_that_fixes_the_tiers():
+    """La hoja no dice los tramos, así que no puede sostenerlos. El
+    soporte pasa a la provisión, que es lo que el Verificador va a poder
+    chequear contra el grafo."""
+    g = _ordinaria("Docente")
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon="Docente"))
+    assert ficha.fields["days"].support == ("provision:ANEXO_II:3:a",)
+
+
+def test_the_assumption_says_why_there_is_no_single_number():
+    """Sin fecha de ingreso no hay un número, y darlo igual sería inventar
+    el dato que nadie dijo. El supuesto lo deja escrito en la ficha."""
+    g = _ordinaria("Docente")
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon="Docente"))
+    assert "fecha de ingreso" in (ficha.fields["days"].assumption or "")
+
+
+def test_a_sheet_that_gives_a_number_is_left_alone():
+    """La tool se llama **sólo** donde la hoja no contesta. Si corriera
+    siempre, reemplazaría los treinta días tabulados de una licencia por
+    enfermedad con la tabla de vacaciones."""
+    g = _ordinaria("Docente", dias="Treinta (30) días por año calendario")
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon="Docente"))
+    assert ficha.fields["days"].value == "Treinta (30) días por año calendario"
+    assert ficha.fields["days"].support[0].startswith("sheet:")
+
+
+def test_without_an_escalafon_the_pointer_is_left_as_the_sheet_wrote_it():
+    """`regime_for` levanta sin escalafón, y con razón: son dos tablas
+    distintas. Acá eso no puede romper la ficha entera, así que se deja la
+    celda como está y el sistema sigue pudiendo pedir el dato."""
+    g = _ordinaria(None)
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon=None))
+    assert "correspondan" in ficha.fields["days"].value
+
+
+def test_only_the_days_column_is_answered_by_the_tool():
+    """`[!]` **Lo cazó una mutación.** Sin el chequeo de columna, cualquier
+    celda que contenga esa frase se reemplaza por la tabla de días. Las
+    observaciones de una hoja bien pueden decir «los días que correspondan
+    de acuerdo a la antigüedad del agente» al explicar otra cosa, y ahí la
+    ficha contestaría la antigüedad de vacaciones en la columna de
+    observaciones."""
+    g = _ordinaria("Docente", dias="Treinta (30) días")
+    g.nodes["sheet:M:53:0"]["notes"] = "los que correspondan de acuerdo ala antiguedad"
+    ficha = fill(g, closure(g, "provision:ANEXO_II:3:-"),
+                 Case(asked="cuántos días", escalafon="Docente"))
+    assert "correspondan" in ficha.fields["notes"].value
+    assert "Según antigüedad" not in ficha.fields["notes"].value
