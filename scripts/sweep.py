@@ -478,11 +478,13 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             # verifica que no desaparezca.
             jugo = turns(charla)
             if jugo.plays:
-                falta = (
-                    f" · {jugo.unnamed} sin etiqueta que esta línea sepa nombrar"
-                    if jugo.unnamed
-                    else ""
-                )
+                # Las dos colas por separado: una fila sin etiqueta no es
+                # una etiqueta desconocida, es un brazo que no la puntuó.
+                falta = ""
+                if jugo.unnamed:
+                    falta += f" · {jugo.unnamed} sin etiqueta que esta línea sepa nombrar"
+                if jugo.unscored:
+                    falta += f" · {jugo.unscored} que este brazo no puntuó"
                 lines.append(
                     f"    pregunta · conversación ({jugo.cases}): "
                     + " · ".join(f"{v} {n}" for v, n in jugo.asked.items())

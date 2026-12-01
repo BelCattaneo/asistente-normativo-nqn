@@ -551,11 +551,23 @@ class Turns:
     esté en esa tupla **desaparecería del reporte sin dejar rastro**.
     Contarla acá es lo que la vuelve visible, y vivía como una resta
     dentro de `scripts/sweep.py`.
+
+    `[!]` **Y cuenta dos cosas, no una.** La resta heredada era
+    `len(rows) - sum(conocidas)`, así que una fila **sin** campo `asking`
+    —una que el brazo no puntuó— salía reportada como «etiqueta que esta
+    línea no sabe nombrar», que es otra cosa. Hoy no se nota: medido
+    sobre la corrida del brazo D, las 21 filas de conversación traen la
+    etiqueta y `unnamed` da 0. Se separan igual, porque el día que una
+    falte las dos causas piden acciones distintas — una es un nombre que
+    agregar a `ASK_VERDICTS` y la otra es un brazo que dejó de puntuar.
     """
 
     cases: int
     asked: dict[str, int]
+    #: Etiquetas que `ASK_VERDICTS` no sabe nombrar.
     unnamed: int
+    #: Filas que no traen etiqueta: el brazo no las puntuó.
+    unscored: int
     played: int
     emitted: int
     right: int
@@ -590,7 +602,8 @@ def turns(rows: list[dict]) -> Turns:
     return Turns(
         cases=len(rows),
         asked={v: asked[v] for v in ASK_VERDICTS if asked[v]},
-        unnamed=len(rows) - sum(asked[v] for v in ASK_VERDICTS) if asked else 0,
+        unnamed=sum(n for label, n in asked.items() if label not in ASK_VERDICTS),
+        unscored=sum(1 for row in rows if not row.get("asking")),
         played=len(played),
         emitted=len(emitted),
         right=sum(1 for a in emitted if a["ficha"] == HIT),

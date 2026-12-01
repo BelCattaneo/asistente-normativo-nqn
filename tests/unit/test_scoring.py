@@ -670,6 +670,27 @@ def test_a_label_the_report_cannot_name_is_counted_and_not_lost():
     got = turns([_charla(asking=ASK_VERDICTS[0]), _charla(asking="una etiqueta nueva")])
     assert got.asked == {ASK_VERDICTS[0]: 1}
     assert got.unnamed == 1, "la etiqueta que la línea no sabe nombrar tiene que contarse"
+    assert got.unscored == 0, "las dos traen etiqueta: ninguna quedó sin puntuar"
+
+
+def test_a_row_the_arm_did_not_score_is_not_an_unnameable_label():
+    """`[!]` **La resta heredada contaba las dos cosas juntas.** Era
+    `len(rows) - sum(conocidas)`, así que una fila sin campo `asking`
+    —que el brazo no puntuó— salía reportada como «etiqueta que esta
+    línea no sabe nombrar». Son dos causas y piden acciones distintas:
+    una es un nombre que agregar a `ASK_VERDICTS`, la otra es un brazo
+    que dejó de puntuar.
+    """
+    from evaluation.scoring import ASK_VERDICTS, turns
+
+    got = turns([
+        _charla(asking=ASK_VERDICTS[0]),
+        _charla(asking="una etiqueta nueva"),
+        _charla(),  # sin `asking`: el brazo no la puntuó
+    ])
+    assert got.asked == {ASK_VERDICTS[0]: 1}
+    assert got.unnamed == 1, "la etiqueta que la línea no sabe nombrar"
+    assert got.unscored == 1, "la fila que el brazo no puntuó, aparte"
 
 
 def test_an_arm_that_does_not_play_the_turns_says_so_instead_of_printing_zeros():
@@ -679,7 +700,7 @@ def test_an_arm_that_does_not_play_the_turns_says_so_instead_of_printing_zeros()
 
     callado = turns([_charla(), _charla()])
     assert not callado.plays
-    assert (callado.asked, callado.unnamed) == ({}, 0)
+    assert (callado.asked, callado.unnamed, callado.unscored) == ({}, 0, 2)
 
 
 def test_emitting_nothing_is_not_zero_percent_precision():
