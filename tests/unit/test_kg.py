@@ -1198,3 +1198,105 @@ def test_the_epcapp_pass_guards_against_a_record_its_parser_does_not_yet_produce
         nodes,
     )
     assert sorted(nodes) == ["provision:EPCAPP:53:-"]
+
+
+# ----- la única afirmación de autor del build ---------------------------
+
+
+def _con_puntas(sheet: str, provision: str) -> dict[str, dict]:
+    """Un grafo mínimo con las dos puntas que `SUPERSEDED` necesita."""
+    return {sheet: {"kind": "sheet"}, provision: {"kind": "provision"}}
+
+
+def test_a_superseded_sheet_is_grounded_in_the_norm_that_replaced_it():
+    """`[!]` **Es lo que hace contestable la licencia más preguntada del
+    dominio.** La hoja docente de maternidad descansa en `Ley 1492`,
+    derogada en 2008 por el `Art. 8°` de la `Ley 2622`, y sin esta arista
+    no tiene `grounded_in` ninguna: la clausura no la alcanza y la
+    consulta se va caminando a `FRANQUICIA POR CAMBIO DE FUNCIONES`.
+    """
+    from kg.build import SUPERSEDED, _superseded
+
+    hoja, (provision, _) = next(iter(SUPERSEDED.items()))
+    edges, notes = _superseded(_con_puntas(hoja, provision))
+    assert [(e.kind, e.start, e.end) for e in edges] == [("grounded_in", hoja, provision)]
+    assert notes and "by declaration" in notes[0]
+
+
+def test_the_edge_says_it_was_declared_and_not_read_from_the_corpus():
+    """`source` nombra de dónde sale la arista, y de un archivo del corpus
+    no sale: la declara una persona. Poner `licencias.json` ahí la haría
+    indistinguible de las 48 que el Manual sí funda."""
+    from kg.build import SUPERSEDED, _superseded
+
+    hoja, (provision, _) = next(iter(SUPERSEDED.items()))
+    edges, _notas = _superseded(_con_puntas(hoja, provision))
+    assert edges[0].source == "kg/build.py:SUPERSEDED"
+
+
+def test_the_reason_travels_to_the_build_output_on_every_run():
+    """Una razón que nadie imprime se puede vaciar y el grafo sale igual
+    (regla 2). Ésta sale por `notes` en toda corrida, no sólo al fallar,
+    porque es lo único que el build afirma sin respaldo en el corpus."""
+    from kg.build import SUPERSEDED, _superseded
+
+    hoja, (provision, why) = next(iter(SUPERSEDED.items()))
+    _edges, notes = _superseded(_con_puntas(hoja, provision))
+    assert why in notes[0], notes
+
+
+def test_an_endpoint_the_graph_does_not_hold_is_reported_and_not_built():
+    """Regla 3 y regla 10. Una arista a un nodo inexistente es una
+    clausura que no camina y nada avisa — y pasaría de verdad si alguien
+    renombra la provisión o saca la norma de `ARTICULATED`, que es cuando
+    sus nodos dejan de construirse."""
+    from kg.build import SUPERSEDED, _superseded
+
+    hoja, (provision, _) = next(iter(SUPERSEDED.items()))
+    for faltante, presentes in ((provision, {hoja: {"kind": "sheet"}}),
+                                (hoja, {provision: {"kind": "provision"}})):
+        edges, notes = _superseded(presentes)
+        assert edges == [], f"armó la arista sin {faltante}"
+        assert len(notes) == 1 and faltante in notes[0], notes
+
+
+def test_every_declared_regrounding_says_why_and_names_a_shaped_pair():
+    """La forma de los nombres se afirma acá y no se confía: un `doc_id`
+    mal escrito sale por `notes` en vez de romper, así que sin esto una
+    entrada tipeada al revés —la provisión en el lugar de la hoja— se
+    vería como un nodo que falta."""
+    from kg.build import SUPERSEDED
+
+    assert SUPERSEDED, "sin entradas esto no afirma nada"
+    for hoja, (provision, why) in SUPERSEDED.items():
+        assert hoja.startswith("sheet:"), hoja
+        assert provision.startswith("provision:"), provision
+        assert len(why) > 40, f"{hoja} entró sin razón escrita: {why!r}"
+
+
+def test_the_build_builds_the_declared_grounding(tmp_path):
+    """Por `build` y no a mano, que es lo que cazó el mutante de la pasada
+    articulada: los tests de arriba la llaman directo, así que comentar su
+    llamada los deja todos verdes."""
+    import json
+
+    from kg.build import build
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 64, "row": 0, "title": "LICENCIA POR MATERNIDAD", "code": "244d1",
+        "paid": "sueldo", "days": "90", "regulation": "Ley 1492 Dto. 2907/83",
+        "supported_by": "", "citation": "p64",
+    }]))
+    (tmp_path / "indice.json").write_text(json.dumps([]))
+    (tmp_path / "articuladas.json").write_text(
+        json.dumps([articulated(2, text="ciento veinte (120) días")])
+    )
+    graph, missing = build(tmp_path)
+    declarada = [
+        e for e in graph.edges
+        if e.kind == "grounded_in" and e.end == "provision:Ley_2622:2:-"
+    ]
+    assert [e.start for e in declarada] == ["sheet:Manual_de_procedimientos:64:0"]
+    assert [m for m in missing if m.startswith("authored — grounded_in")], missing

@@ -217,6 +217,10 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     # Régimen ni del EPCAPP, que se nombran por su anexo y por `EPCAPP`.
     articulated = _load("articuladas", corpus)
     _articulated_provisions(articulated, nodes)
+    # Después de las hojas y de las provisiones articuladas, porque busca
+    # las dos puntas entre los nodos ya construidos y no las fabrica.
+    regrounded, authored = _superseded(nodes)
+    edges += regrounded
     edges += _norms(licences, _load("cosechadas", corpus), nodes)
 
     graph = Graph(nodes, tuple(edges))
@@ -234,6 +238,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             "escalafón general rest on no norm at all"
         )
     missing += [f"suspect — grounded_in: {note}" for note in (*ungrounded, *outside)]
+    missing += [f"authored — grounded_in: {note}" for note in authored]
     if ciegas := [
         name
         for name, attrs in graph.nodes.items()
@@ -1100,6 +1105,81 @@ def _articulated_provisions(articulated: list[dict], nodes: dict[str, dict]) -> 
             nodes.setdefault(
                 provision_id(record), _passage(record, record["article"], record.get("inciso"))
             )
+
+
+#: Hojas cuya norma fue **derogada**, con la provisión de la norma que las
+#: rige hoy. Una por línea, con su razón, y es **una afirmación de autor**:
+#: la hoja no la cita.
+#:
+#: `[!]` **Por qué no sale del corpus.** La hoja docente de maternidad
+#: tabula «PIAR Noventa (90) días» y su columna de reglamentación dice
+#: `Ley 1492 Dto. 2907/83`, de 1983. El `Artículo 8°` de la `Ley 2622`
+#: —6 de noviembre de 2008— dice «Derógase la Ley 1492», y su `Artículo
+#: 2°` concede **ciento veinte (120) días**. Las dos cosas están en el
+#: corpus; lo que no está en ninguna parte es la oración «entonces la
+#: hoja se rige por la 2622». El vocabulario de aristas está cerrado y
+#: **no tiene una arista de derogación** (`vocabulary.py:40-49`), así que
+#: la única forma de decirlo es `grounded_in`, que afirma que la hoja se
+#: funda en esa provisión. Eso lo firma una persona, no una pasada de
+#: build, y por eso está acá arriba y no escondido en un `if`.
+#:
+#: `[!]` **Y no es lo mismo que leer la columna `ARTICULO`.** Esa hoja
+#: dice `4° d` ahí, que es el `Art. 4° inciso d)` del Régimen —
+#: «Maternidad: conforme a las leyes vigentes»—, y fundarla ahí sería
+#: leer un campo que el corpus ya trae en vez de afirmar nada. Pero ese
+#: artículo es un **puntero de seis palabras**: alcanza para llegar a la
+#: hoja y entonces el sistema contesta los noventa días del Manual, que
+#: son los superados. Las dos rutas son distintas y **esta elige citar la
+#: ley en vigor**. La otra está medida en §M71 y cuesta 100 → 106 casos
+#: del set derivado contra los 103 de ésta.
+#: El `source` con que viajan estas aristas. Nombrado acá y leído por
+#: `evaluation.cases` para distinguirlas de las 48 que el Manual funda:
+#: definirlo dos veces es el `derived()` de nuevo.
+BY_DECLARATION = "kg/build.py:SUPERSEDED"
+
+SUPERSEDED: dict[str, tuple[str, str]] = {
+    "sheet:Manual_de_procedimientos:64:0": (
+        "provision:Ley_2622:2:-",
+        "la Ley 1492 en que se funda fue derogada por el Art. 8° de la Ley 2622, "
+        "cuyo Art. 2° concede 120 días contra los 90 que tabula el Manual",
+    ),
+}
+
+
+def _superseded(nodes: dict[str, dict]) -> tuple[list[Edge], list[str]]:
+    """Las hojas que `SUPERSEDED` vuelve a fundar, y lo que no pudo.
+
+    Pasada aparte y no dentro de `_articulated_provisions`, que no
+    construye ninguna arista a propósito: mezclarlas haría imposible
+    testear esa propiedad y escondería la única afirmación de autor del
+    build entre nodos derivados del corpus.
+
+    **Los dos extremos se buscan en el grafo y no se construyen** (regla
+    3): una arista a un nodo que no existe es una clausura que no camina
+    y nada avisa. Lo que falta se reporta — es cómo se vería que alguien
+    renombró una provisión o que la norma salió de
+    `harvested.ARTICULATED` y sus nodos ya no se construyen.
+
+    **Y la razón de cada una sale por `notes` en toda corrida**, no
+    sólo cuando algo falla. Es la única afirmación que el build hace sin
+    respaldo en el corpus, así que se anuncia: una razón que nadie
+    imprime se puede vaciar y el grafo sigue saliendo igual (regla 2). El
+    `source` de la arista dice dónde está declarada y no un archivo del
+    corpus, porque de ahí no salió.
+    """
+    edges: list[Edge] = []
+    notes: list[str] = []
+    for sheet, (provision, why) in sorted(SUPERSEDED.items()):
+        faltan = [name for name in (sheet, provision) if name not in nodes]
+        if faltan:
+            notes.append(
+                f"declared in SUPERSEDED and the graph holds no {', '.join(faltan)} — "
+                f"{sheet} stays grounded in nothing"
+            )
+            continue
+        edges.append(Edge("grounded_in", sheet, provision, BY_DECLARATION))
+        notes.append(f"{sheet} grounded in {provision} by declaration: {why}")
+    return edges, notes
 
 
 def _items_of(
