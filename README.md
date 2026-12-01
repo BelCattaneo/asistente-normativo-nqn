@@ -23,13 +23,13 @@ el resultado principal del proyecto** (§M50):
 
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
-| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **40/60 · 67%** [54-77%] | **86%** |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **39/60 · 65%** [52-76%] | **86%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
-`[!]` **De esos 40, diez son preguntas fuera de alcance que el sistema no contesta**, y cuentan
+`[!]` **De esos 39, diez son preguntas fuera de alcance que el sistema no contesta**, y cuentan
 porque no contestarlas **es** la respuesta correcta —sueldos, jubilación, concursos: el Manual no
 los trata—. De las diez, **3 son un rechazo y 7 son una repregunta** (§M64). Si sólo contara el
-rechazo, el titular sería **33 de 60 · 55%**. Va acá y no sólo en la fila de la rúbrica porque es el
+rechazo, el titular sería **32 de 60 · 53%**. Va acá y no sólo en la fila de la rúbrica porque es el
 número que se lee primero.
 
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
@@ -636,6 +636,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M66 | **preguntaba «¿docente o general?» a quien escribió «una maestra»** — el mapa de roles estaba del lado que mide; y el arreglo obvio, que además filtra, da una licencia equivocada afirmada |
 | §M67 | **una revisión externa, tres defectos reales**: la caché guardaba las consultas en git, un JSON truncado tiraba toda consulta, y la copia de LangGraph no terminaba ni recorría lo mismo |
 | §M68 | **la regla de decisión rechazaba los dos puntos de operación del propio proyecto** — la tasa de canje estaba medida cuatro veces y una sola desigualdad las reproduce |
+| §M69 | **el titular baja a 39 porque uno de los 40 contestaba de la mitad equivocada** — los días coincidían y la antigüedad no, y el arnés lo premiaba |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es

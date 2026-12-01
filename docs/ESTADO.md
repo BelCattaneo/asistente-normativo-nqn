@@ -4640,6 +4640,61 @@ declarada como rol General. **Las 60 no lo veían**: cero preguntas del set camb
 porque ninguna dice «maestranza» ni «profesorado». Cuarta vez en el día que el arnés no puede ver un
 defecto del producto.
 
+### M69 — El titular bajó a 39 porque uno de los 40 contestaba de la mitad equivocada
+
+**Pregunta**: §M66 hizo que el sistema dejara de pedir el escalafón cuando la consulta nombra el
+rol. Corriendo la pantalla contra el arreglo, «una maestra tuvo un bebé» contestaba:
+
+> *«La licencia por maternidad, **para el escalafón general** y con una antigüedad de diez (10)
+> meses continuos, es de noventa (90) días corridos…»*
+
+La consulta dice **maestra** —Docente— y la respuesta sale del **General**, afirmada y sin
+repreguntar. Antes de §M66 preguntaba: molesto, pero honesto.
+
+`[!]` **El defecto es mío y es el segundo intento fallido del mismo cambio.** Una revisión externa
+ya lo había señalado —que el valor inferido no se guarda en ninguna parte, así que el validador de
+`Ficha` no puede verificarlo: compara contra `case.escalafon`, que sigue siendo `None`, y su guarda
+`if asked and …` corta antes—. Lo descarté como «foto vieja» porque la mitad que **filtraba** ya
+estaba revertida. La otra mitad valía igual.
+
+**El arreglo: la inferencia chequea en vez de sólo callar.** El escalafón que la consulta nombra
+cuenta como dicho **sólo si las hojas que se armaron son de ése**; si son del otro, el dato no está
+dicho sino **contradicho**, y lo que corresponde es preguntar.
+
+```
+antes  60 casos · emite 29 · C1 4 · O1 40 · O2 5 de 6
+ahora  60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6
+
+RECHAZA: C1 no empeora (4 → 4) y O1 va 40 → 39 (-1)
+```
+
+`[v]` **Y la regla rechaza con razón dado lo que mide — el problema es lo que mide.** El único caso
+que se mueve es «cuántos días de licencia corresponden por maternidad para una **maestra**», que
+pasaba citando `LICENCIA POR MATERNIDAD`. De qué mitad:
+
+```
+Docente  días='PIAR Noventa (90) días…'  antigüedad='Sin requisito'
+General  días='Noventa (90) dias'        antigüedad='Diez (10) meses continuos'
+
+lo que citaba: sheet:…parte_II:58:0  →  escalafón General
+```
+
+**Los días coinciden y la antigüedad no.** `check` compara la licencia y los días, así que el caso
+puntuaba `pasa` mientras le decía a una maestra que necesita **diez meses continuos** cuando como
+docente no necesita **ninguno**. Es exactamente lo que el validador de `Ficha` tiene escrito que
+pasa —«the days and the seniority differ… an answer from the wrong half is not approximately
+right»— y el arnés lo estaba **premiando**.
+
+**Así que el titular baja a 39 de 60 y eso es una corrección, no una regresión**: el 40 incluía una
+respuesta de la mitad equivocada.
+
+`[!]` **Lo que esto deja abierto es el instrumento, y es la decisión de quien entrega.** `check`
+puede mirar el escalafón —el artefacto ya guarda el nodo de la hoja, así que la etiqueta está a
+mano— y entonces las 60 podrían ver esta clase de error en vez de premiarla. No se hizo acá porque
+cambiar el scorer la víspera mueve **todos** los números del informe, y esa no es una decisión que
+se tome con el reloj en contra. Queda medida: hoy el arnés no distingue «la licencia correcta» de
+«la licencia correcta de la mitad equivocada».
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
