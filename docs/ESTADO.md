@@ -2312,6 +2312,31 @@ respuesta primero, eco después  -> (True,  'corresponde')   <- gana el eco
 6  límite de frecuencia en proceso                               ~30 min
 ```
 
+`[!]` **Tres de los cinco riesgos están cerrados, y los dos que quedan son el ítem declarado del
+README.** La revisión no se reescribe —el hallazgo es el hallazgo— pero decir qué sigue abierto es
+la mitad que sirve:
+
+| | estado | dónde |
+|---|---|---|
+| ① dato de salud en texto plano | **cerrado** | `reference()` nombra la consulta con ocho caracteres de digest (`interfaces/derivation.py:114`) y el campo textual **no existe** en el `Derivation` que se serializa (`derivation.py:165`). Y el docstring declara el límite en vez de prometer de más: *correlaciona, no anonimiza* |
+| ② `urlopen` acepta `file://` | **cerrado** | `crosses()` es la lista blanca de esquema: sólo `https`, con `http` admitido nada más que contra loopback (`derivation.py:265`) |
+| ⑤ lo que sale, sale entero | **cerrado por ①** | el aviso dice `Consulta: no se transmite · referencia …` (`derivation.py:179`) |
+| ③ cero autenticación | **abierto** | sigue en **0** referencias a `Depends`, `api_key` o `Authorization` en `interfaces/api.py`, y el bindeo a `127.0.0.1` sigue viviendo en `Makefile:148` y no en el código. Ticket `#50` |
+| ④ sin límite de frecuencia | **abierto** | nada nuevo |
+
+Y el refuerzo **3** —redactar números de documento— sigue sin correr por la razón de abajo, que no
+cambió. Los dos abiertos van declarados en [Seguridad](../README.md#seguridad), que además mapea
+todo esto contra el OWASP Top 10 LLM y el NIST AI RMF de la Clase 2 —el marco con el que la cátedra
+encuadra el ítem, y que este documento no nombraba.
+
+`[v]` **Y el ítem de privilegios mínimos pasó de medición a guarda.** §M30 verificó por AST que
+`src/tools/` no tiene superficie peligrosa, y se quedó ahí. Ahora lo sostiene
+`tests/unit/test_tools_surface.py`, que mira el árbol sintáctico en cada corrida —no el texto, para
+no dar falsos positivos en estos docstrings— y falla si una tool importa, llama o alcanza por
+atributo cualquiera de los 19 nombres de disco, red y proceso. Verificado matando el mutante:
+importar `urllib` en `deadlines.py` lo rompe. Es la regla 2 aplicada al ítem de seguridad — una
+medición dice cómo estaba el código ese día, una guarda dice cómo tiene que estar cada vez.
+
 `[!]` **El 3 no se puede hacer sin medirlo primero.** DNI y CUIL son patrones regulares, pero el texto legal está lleno de números —decretos `1429/73`, resoluciones `0411/26`, artículos, conteos de días— y un patrón que los pise borra la respuesta. La regla 6bis ya cobró esto una vez: el heurístico de auditoría dio **32 falsos positivos de 35**. La medición que corresponde —aplicar cada patrón candidato a los 1.667 pasajes y contar— **quedó sin correr**. Y nombres no se intentan: ahí un heurístico es peor que nada.
 
 `[i]` **Dos cosas que esta revisión no mira**, y conviene que no se lean como «revisadas»: vulnerabilidades en las dependencias (no se corrió ningún escaneo) y la exposición de `ollama`, que no se revisó.
