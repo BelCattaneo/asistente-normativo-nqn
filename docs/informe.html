@@ -188,7 +188,7 @@ materia de la que sale cada pieza, indicadas sólo donde el proyecto cita el mat
 sostiene.</p>
 
 <figure>
-<svg viewBox="0 0 620 604" xmlns="http://www.w3.org/2000/svg" role="img"
+<svg viewBox="0 0 620 712" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
      style="width:100%;max-width:620px">
   <defs>
@@ -308,17 +308,17 @@ sostiene.</p>
   <text class="s" x="262" y="474">se consulta al final, y no despacha</text>
 
   <!-- cada flecha nace en el agente que consulta ese componente -->
-  <path class="l" d="M202,326 H222 V269 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,352 H230 V331 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,340 H238 V393 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,404 H238" marker-start="url(#fi)"/>
+  <path class="l" d="M202,322 H220 V269 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M202,344 H228 V331 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M202,358 H236 V393 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M202,400 H236" marker-start="url(#fi)"/>
   <!-- la política no la consulta un agente: se consulta después de los dos -->
-  <path class="l" d="M112,450 H238 V455 H250" marker-end="url(#fl)"/>
+  <path class="l" d="M112,450 H244 V455 H250" marker-end="url(#fl)"/>
 
   <path class="d" d="M500,154 V244" marker-end="url(#fl)"/>
 
   <!-- ========== FUERA DE ALCANCE ========== -->
-  <text class="z" x="10" y="520">DECLARADO Y FUERA DE ALCANCE</text>
+  <text class="z" x="10" y="520">NUNCA SE CONSTRUYÓ, Y POR QUÉ</text>
   <rect x="12" y="530" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
         stroke-width="1.1" stroke-dasharray="4 3"/>
   <text class="t" x="24" y="548" fill="#9b958c">Supervisor</text>
@@ -339,6 +339,29 @@ sostiene.</p>
   <text class="s" x="428" y="562">autorización durante la</text>
   <text class="s" x="428" y="573">recuperación y no solo en</text>
   <text class="s" x="428" y="584">el borde</text>
+
+  <text class="z" x="10" y="618">CONSTRUIDO, MEDIDO Y APAGADO POR LA REGLA</text>
+
+  <rect x="12" y="628" width="190" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="24" y="646" fill="#9b958c">Ruta por título</text>
+  <text class="s" x="24" y="660">buscar la hoja por su nombre</text>
+  <text class="s" x="24" y="671">en vez de por sus pasajes</text>
+  <text class="m" x="24" y="683">TITLES · C1 de 4 a 5 sobre los 60</text>
+
+  <rect x="214" y="628" width="190" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="226" y="646" fill="#9b958c">Capa de articulado</text>
+  <text class="s" x="226" y="660">las normas cosechadas,</text>
+  <text class="s" x="226" y="671">parseadas a artículo</text>
+  <text class="m" x="226" y="683">ARTICULATED_LAYER · gana 2, pierde 4</text>
+
+  <rect x="416" y="628" width="192" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="428" y="646" fill="#9b958c">HyDE</text>
+  <text class="s" x="428" y="660">concatenar el término en vez</text>
+  <text class="s" x="428" y="671">de fundirlo, una consulta</text>
+  <text class="m" x="428" y="683">IMAGINED · 2/4 a 4/4, cuesta 1 de 24</text>
 </svg>
 <figcaption>Figura 1. Arquitectura del sistema.</figcaption>
 </figure>
@@ -397,15 +420,16 @@ ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa e
         stroke-width="1.4" stroke-dasharray="6 4"/>
   <text class="mark" x="12" y="152">ETAPA 1 DEL BLOQUE NORMATIVO</text>
 
-  <rect x="190" y="162" width="240" height="38" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
-  <text class="e" x="310" y="180" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
-  <text class="g" x="310" y="194">una generación, cacheada</text>
+  <rect x="190" y="156" width="240" height="52" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="174" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
+  <text class="g" x="310" y="189">una generación, cacheada</text>
+  <text class="g" x="310" y="202">el término se funde, no se concatena</text>
 
-  <path class="c" d="M310,200 V214 H80"/>
-  <path class="c" d="M310,200 V214 H540"/>
-  <path class="c" d="M80,214 V228" marker-end="url(#f2)"/>
-  <path class="c" d="M310,214 V228" marker-end="url(#f2)"/>
-  <path class="c" d="M540,214 V228" marker-end="url(#f2)"/>
+  <path class="c" d="M310,208 V216 H80"/>
+  <path class="c" d="M310,208 V216 H540"/>
+  <path class="c" d="M80,216 V228" marker-end="url(#f2)"/>
+  <path class="c" d="M310,216 V228" marker-end="url(#f2)"/>
+  <path class="c" d="M540,216 V228" marker-end="url(#f2)"/>
 
   <rect x="14" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
   <text class="e" x="94" y="246" fill="#4a7c4e">la pregunta</text>
