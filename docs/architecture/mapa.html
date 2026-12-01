@@ -432,14 +432,50 @@ make check-all           # lint + los 1.056 tests</code></pre>
 └── pyproject.toml</code></pre>
 
 <div class="why">
-<p><b>Y hay 23 carpetas vacías que no son basura: son el plan.</b> El andamio del proyecto las creó de entrada y cada una espera una épica. Verlas vacías es ver qué falta:</p>
+<p><b>Y ya no hay carpetas vacías: eran 36 y se borraron.</b> El andamio del proyecto las
+creó de entrada, una por épica, y esta sección decía que verlas vacías era ver qué faltaba. Dejó de
+ser cierto por los dos lados: las épicas que importaban <b>se hicieron en otro lugar</b>
+—<code>src/agents/</code>, <code>src/graphs/</code>, <code>src/policies/</code> y
+<code>src/tools/</code> tienen código, y no es el que la carpeta vacía anunciaba— y las que no, no
+se van a hacer. Qué pasó con cada grupo:</p>
 <ul>
-<li><code>src/agents/</code> · <code>src/graphs/</code> · <code>src/policies/</code> · <code>src/mcp/</code> · <code>src/tools/</code> — <b>épica ④</b>: los dos agentes, el motor de política y las tools deterministas</li>
-<li><code>src/interfaces/fastapi_app/</code> · <code>src/security/</code> · <code>src/audit/</code> — <b>épica ⑥</b>: el borde que un directivo usa, y el ítem de seguridad de la consigna</li>
-<li><code>src/vectorstore/chroma/</code> — hoy los vectores viven en un <code>.npy</code> cacheado; la base vectorial entra cuando el corpus crezca</li>
-<li><code>infra/</code> · <code>configs/</code> · <code>.github/</code> — despliegue y CI, que §11 de la arquitectura ya tiene decidido y nadie escribió</li>
-<li><code>notebooks/</code> · <code>tests/e2e/</code> · <code>docs/decisions/</code> — nunca se usaron, y conviene decirlo en vez de dejarlas sugiriendo que hay algo</li>
+<li><code>src/security/</code> · <code>src/audit/</code> — tenían <b>los nombres exactos del ítem 4
+  de la consigna</b> y cero código, que para quien corrige es peor que no tenerlas: prometen donde
+  no hay nada. La seguridad vive repartida y medida —<code>verifier.smuggles</code>,
+  <code>policies/gate.py</code>, los validadores de <code>kg/ficha.py</code>, el escapado de
+  <code>index.html</code>, el digest de <code>derivation.py</code>— y el README la mapea entera en
+  <a href="../../README.md#seguridad">Seguridad</a>, contra el OWASP LLM y el NIST AI RMF.</li>
+<li><code>src/mcp/</code> · <code>src/vectorstore/chroma/</code> — <b>son decisiones y están
+  medidas</b>, así que la carpeta vacía contradecía la decisión en vez de recordarla. MCP defendería
+  un ataque que acá no es posible (§M30, y ahora con guarda por AST en
+  <code>tests/unit/test_tools_surface.py</code>); la base vectorial no compra nada con 1.667 pasajes
+  que entran en memoria, y <code>chromadb</code> salió de las dependencias.</li>
+<li><code>src/rag/prompts/</code> — los tres prompts <b>no van en una carpeta aparte</b>: viven
+  pegados a la función que parsea lo que contestan, porque el prompt y su parser se rompen juntos
+  (<code>verifier.PROMPT</code> ↔ <code>read()</code>, <code>verifier.CHOICE</code> ↔
+  <code>chosen()</code>, <code>imagined.TERSE</code>).</li>
+<li><code>src/runtime/</code> · <code>src/toolkits/</code> · <code>src/common/{io,utils}</code> ·
+  <code>src/agents/{cores,skills,orchestration}</code> · <code>src/graphs/{nodes,workflows}</code> ·
+  <code>src/interfaces/fastapi_app/</code> · <code>src/tools/{builtin,external}</code> ·
+  <code>src/rag/evaluators/</code> — subdivisiones que el código nunca necesitó: alcanzaron
+  los nueve paquetes planos que quedan. <code>src/common/telemetry/</code> además <b>era un peligro</b>: un
+  <code>__init__.py</code> ahí adentro y <code>common.telemetry.record</code> desaparece, porque el
+  paquete tapa a <code>telemetry.py</code>. Verificado aparte, no supuesto.</li>
+<li><code>infra/</code> · <code>configs/</code> — el despliegue que §11 de la arquitectura tiene
+  decidido y nadie escribió. <code>.github/</code> <b>sí existe</b> ahora: tiene el workflow que
+  corre <code>make check-all</code> en cada push.</li>
+<li><code>notebooks/</code> · <code>tests/e2e/</code> · <code>docs/api/</code> ·
+  <code>docs/decisions/</code> · <code>tmp/</code> — nunca se usaron. Las ocho decisiones
+  <b>están</b> documentadas en <code>ESTADO.md</code> §M con su medición, que es más fuerte que una
+  plantilla ADR vacía.</li>
 </ul>
+<p><b>Y tampoco queda ningún <code>.gitkeep</code>, que eran 49.</b> Medido: todo escritor crea su
+propio directorio —<code>cli.py:144</code>, <code>hybrid.py:723</code>,
+<code>imagined.py:244</code>, <code>derivation.py:237</code>, <code>fetch_corpus.sh:5</code>,
+<code>reocr_manual.sh:20</code>—, así que ninguno era necesario; en los directorios que ya tienen
+archivos sólo decía que alguna vez estuvieron vacíos. Verificado sobre un clon limpio sin
+<code>data/raw/</code>, <code>data/processed/</code> ni <code>logs/</code>: <b>1.169 pasan, 64 se
+saltean, 0 errores</b>.</p>
 </div>
 
 <h2><span class="n">§8</span>En qué estado está cada épica</h2>
