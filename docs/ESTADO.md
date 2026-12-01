@@ -4714,8 +4714,33 @@ tiene es la forma del error que §M50 encontró un nivel más arriba.
 ### M70 — La ruta por título: la pregunta que un título contesta, construida y rechazada
 
 **Pregunta**: «una maestra tuvo un bebé» no se podía contestar. No era el ranking: la hoja
-**docente** de maternidad descansa en `Ley 1492 Dto. 2907/83`, que el corpus no tiene parseada, así
-que **no tiene arista `grounded_in` y la clausura no puede alcanzarla**. Y el artículo del Régimen
+**docente** de maternidad descansa en `Ley 1492 Dto. 2907/83` y **no tiene arista `grounded_in`**,
+así que la clausura no puede alcanzarla.
+
+`[!]` **Y el texto de ese decreto está en el corpus — lo que falta es parsearlo.** Hay dos registros
+cosechados de `Decreto 2907/83`, 3.615 caracteres, y dicen exactamente esto: *«reglamentar la Ley
+n° 1492 … relacionada con la aplicación del régimen de licencia por maternidad a personal docente
+dependiente del Consejo Provincial de Educación»*, con su estructura a la vista —«COMPLICACIONES EN
+EL EMBARAZO: Artículo 4°.-a) El cambio de tareas…»—. Son páginas cosechadas con `article: None`, así
+que no hay nodos de provisión donde fundar la hoja. **Es §M58 por tercera vez**: una norma que el
+corpus tiene y el sistema trata como ausente, y por la misma causa —`rules()` prefiere la ley al
+decreto, así que la hoja figura regida por `Ley 1492`, que no está, mientras el decreto que la
+reglamenta sí—.
+
+`[v]` **Y eso cambia el encuadre del techo, medido sobre el grafo entero:**
+
+```
+hojas sin fundamento                                38 de 86
+  que nombran alguna norma que el corpus SÍ tiene    23
+  que no tienen ninguna                              15
+
+Decreto 1853/58  6 hojas · Decreto 2907/83  4 · Decreto 395/88  4 · Ley 1913  2 …
+```
+
+§M59 reportó **13** y miraba la norma que *rige*; contando **todas** las que cada hoja nombra son
+**23**. El techo no es «el corpus que no tenemos» sino **«el corpus que tenemos y no parseamos»**, y
+eso es trabajo acotado y nombrable en vez de una limitación abstracta: parsear `Decreto 2907/83`
+alcanza **cuatro** hojas, no una. Y el artículo del Régimen
 que sí la concede —`Art. 4° inciso d)`— es un puntero de seis palabras: *«Maternidad: conforme a
 las leyes vigentes»*, que la recuperación de pasajes no sube por encima de otros veintinueve.
 
