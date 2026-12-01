@@ -304,3 +304,99 @@ def test_the_cuts_decide_how_many_columns_come_back():
     una = means_by_form([_fila("nota", 0.3, 0.7, 0.3)], (5, 20))[0]
     assert len(una.recall) == len(una.ndcg) == 2
     assert una.recall == (0.3, 0.3) and una.ndcg == (0.7, 0.7)
+
+
+# ----- el contexto entregado, que es el titular de §M32 -----------------
+
+
+def _entregada(**extra) -> dict:
+    """Una fila del barrido con lo mínimo que estas cuentas leen."""
+    return {"form": "titulo", **extra}
+
+
+def test_the_delivered_context_is_the_mean_per_query():
+    """`[!]` **Es la cuenta de «la mitad del contexto a igual recall»** y
+    se hacía con un `statistics.mean` dentro de `scripts/sweep.py`, el
+    archivo que arma los titulares y que no tenía un solo test."""
+    from evaluation.metrics import context_delivered
+
+    got = context_delivered(
+        [_entregada(**{"chars@10": 1000, "chars@20": 3000}),
+         _entregada(**{"chars@10": 2000, "chars@20": 5000})],
+        (10, 20),
+    )
+    assert got is not None
+    assert got.chars == (1500.0, 4000.0)
+
+
+def test_an_arm_that_did_not_instrument_the_context_gives_none_and_not_zeros():
+    """`None` y no ceros: un brazo sin `chars@k` no entregó cero
+    caracteres, no se sabe cuántos entregó. Una tupla de ceros se lee
+    como «entrega nada», que es un resultado, y es una ausencia."""
+    from evaluation.metrics import context_delivered
+
+    assert context_delivered([_entregada(), _entregada()], (10, 20)) is None
+    assert context_delivered([], (10, 20)) is None
+
+
+def test_half_a_measurement_raises_instead_of_moving_the_denominator():
+    """El modo de falla que §M32 no podría ver: promediar sobre las filas
+    que tienen el corte cambia el denominador y el número sigue
+    pareciendo un promedio legítimo."""
+    from evaluation.metrics import context_delivered
+
+    with pytest.raises(ValueError, match="de 2 filas"):
+        context_delivered([_entregada(**{"chars@10": 1000}), _entregada()], (10,))
+
+
+def test_graph_nodes_are_counted_apart_from_characters():
+    """Un nodo del grafo no es un pasaje del corpus y su contenido no son
+    caracteres: sumarlos compararía cosas distintas a igual `k`."""
+    from evaluation.metrics import context_delivered
+
+    got = context_delivered(
+        [_entregada(**{"chars@20": 1000, "nodes@20": 3}),
+         _entregada(**{"chars@20": 1000, "nodes@20": 2})],
+        (20,),
+    )
+    assert got is not None
+    assert (got.chars, got.nodes) == ((1000.0,), 5)
+
+
+# ----- las columnas exactas, por población ------------------------------
+
+
+def _columnas(**extra) -> dict:
+    base = {"exact": 0, "expected": 0, "answered": 0, "differs": 0, "missing": 0}
+    return _entregada(columns={**base, **extra})
+
+
+def test_the_columns_are_summed_over_the_rows_that_carry_them():
+    from evaluation.metrics import exactness
+
+    got = exactness([
+        _columnas(exact=10, expected=12, answered=11, differs=1, missing=1),
+        _columnas(exact=4, expected=12, answered=4, differs=0, missing=8),
+        _entregada(),  # una fila sin columnas no entra ni como cero
+    ])
+    assert (got.cases, got.exact, got.expected) == (2, 14, 24)
+    assert (got.answered, got.differs, got.missing) == (15, 1, 9)
+    assert got.rate == pytest.approx(14 / 24)
+
+
+def test_a_ficha_with_no_answered_column_counts_as_blank():
+    """Son las fichas que el contrato dejó pasar vacías, y el informe las
+    reporta aparte del porcentaje."""
+    from evaluation.metrics import exactness
+
+    vacia, llena = _columnas(expected=12), _columnas(exact=1, expected=1, answered=1)
+    assert exactness([vacia, llena]).blank == 1
+
+
+def test_nothing_expected_is_not_zero_percent_right():
+    """`[!]` **El script imprimía 0% ahí** —`if esperado else 0`— y cero
+    sobre cero no es un fracaso: es que no hubo nada que acertar."""
+    from evaluation.metrics import exactness
+
+    assert exactness([_columnas()]).rate is None
+    assert exactness([]).rate is None

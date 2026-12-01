@@ -214,3 +214,106 @@ def means_by_form(rows: list[dict], cuts: Sequence[int]) -> list[Means]:
             )
         )
     return salida
+
+
+@dataclass(frozen=True)
+class Context:
+    """Cuánto contexto entrega un brazo por consulta, y en qué unidades.
+
+    `[!]` **Esta es la cuenta del titular de §M32** —«la mitad del
+    contexto a igual recall»— y se calculaba con un `statistics.mean`
+    dentro de `scripts/sweep.py`, el archivo sin un solo test. Es
+    exactamente la regla 9 al revés: lo que decide vive en `src/` y lleva
+    tests.
+
+    **Y no se llama `delivered`**, aunque es lo que hace: ese nombre ya
+    es de `evaluation.ranking.delivered`, que mapea pasaje → caracteres y
+    es *la fuente* de esta cuenta. Dos cosas distintas con un nombre es el
+    `derived()` duplicado, y acá se habría visto como un import que
+    sombrea al otro en `scripts/sweep.py`, que importa los dos.
+
+    `nodes` va aparte de `chars` y no sumado: un nodo del grafo no es un
+    pasaje del corpus y su contenido no son caracteres, así que meterlo
+    en la misma cuenta compararía cosas distintas a igual `k`. El script
+    lo imprimía en dos líneas por esa razón y la distinción se conserva
+    acá, donde se puede testear.
+    """
+
+    chars: tuple[float, ...]
+    nodes: int
+
+
+def context_delivered(rows: list[dict], cuts: Sequence[int]) -> Context | None:
+    """El contexto medio por consulta a cada corte, o `None` si no se midió.
+
+    `None` y no ceros: un brazo que no instrumentó `chars@k` no entregó
+    cero caracteres, no se sabe cuántos entregó. Una tupla de ceros se
+    lee como «entrega nada», que es un resultado, y es una ausencia —
+    el mismo criterio con que `means_by_form` omite la forma sin casos.
+
+    Las filas a las que les falta el corte **no promedian con cero**: se
+    promedia sobre las que lo tienen y eso cambia el denominador, así que
+    se exige que el corte esté en todas o en ninguna. Media medición es
+    el modo de falla que §M32 no podría ver.
+    """
+    if not rows or not any(f"chars@{k}" in row for k in cuts for row in rows):
+        return None
+    chars: list[float] = []
+    for k in cuts:
+        tienen = [row for row in rows if f"chars@{k}" in row]
+        if not tienen:
+            return None
+        if len(tienen) != len(rows):
+            raise ValueError(
+                f"chars@{k} está en {len(tienen)} de {len(rows)} filas: "
+                "promediar sobre las que lo tienen mide otro denominador"
+            )
+        chars.append(statistics.mean(row[f"chars@{k}"] for row in tienen))
+    return Context(
+        chars=tuple(chars),
+        nodes=sum(row.get(f"nodes@{max(cuts)}", 0) for row in rows),
+    )
+
+
+@dataclass(frozen=True)
+class Exactness:
+    """Las columnas de una ficha contra la hoja patrón, sobre una población.
+
+    `rate` es `None` y no cero cuando no se esperaba ninguna columna:
+    cero sobre cero no es 0% de acierto, es que no hubo nada que acertar.
+    Imprimir 0% ahí fue lo que el script hacía —`if esperado else 0`— y
+    se lee como un fracaso que no ocurrió.
+    """
+
+    cases: int
+    exact: int
+    expected: int
+    answered: int
+    differs: int
+    missing: int
+    blank: int
+
+    @property
+    def rate(self) -> float | None:
+        return self.exact / self.expected if self.expected else None
+
+
+def exactness(rows: list[dict]) -> Exactness:
+    """Las columnas sumadas sobre las filas que las traen.
+
+    Se llama una vez por población —las que aciertan y todas—, y el
+    condicionamiento lo decide quien llama: una ficha de la licencia
+    equivocada puede tener doce columnas exactas **de otra licencia**,
+    así que el promedio sobre todas no significa lo mismo que sobre las
+    que aciertan. Las dos se reportan y ninguna reemplaza a la otra.
+    """
+    cols = [row["columns"] for row in rows if "columns" in row]
+    return Exactness(
+        cases=len(cols),
+        exact=sum(c["exact"] for c in cols),
+        expected=sum(c["expected"] for c in cols),
+        answered=sum(c["answered"] for c in cols),
+        differs=sum(c["differs"] for c in cols),
+        missing=sum(c["missing"] for c in cols),
+        blank=sum(1 for c in cols if c["answered"] == 0),
+    )
