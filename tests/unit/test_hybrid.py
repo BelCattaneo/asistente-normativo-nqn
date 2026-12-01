@@ -953,6 +953,39 @@ ARTICULO = {"corpus": "articuladas", "norm": "Ley 2622", "article": 8,
             "source": {"document": "Ley_2622_maternidad.pdf"}}
 
 
+@pytest.mark.parametrize(
+    ("valor", "prendida"),
+    [(None, False), ("0", False), ("", False), ("true", False), ("si", False), ("1", True)],
+)
+def test_only_the_exact_one_turns_the_layer_on(monkeypatch, valor, prendida):
+    """`[!]` **Este interruptor no tenía test propio y su hermano sí.**
+    `by_title_on` fija las tres formas en `test_sheets.py:67-71`; éste se
+    ejercitaba sólo de refilón, por `once()`. Lo que fija es que **sólo
+    `"1"` prende**: con `== "1"` un `ARTICULATED_LAYER=true` deja la capa
+    apagada, y alguien que lo escriba así va a creer que la midió
+    prendida.
+    """
+    from rag.retrievers.hybrid import articulated_on
+
+    if valor is None:
+        monkeypatch.delenv("ARTICULATED_LAYER", raising=False)
+    else:
+        monkeypatch.setenv("ARTICULATED_LAYER", valor)
+    assert articulated_on() is prendida
+
+
+def test_the_two_switches_agree_on_what_counts_as_on(monkeypatch):
+    """Dos interruptores con dos convenciones es cómo se mide una corrida
+    creyendo que se midió la otra."""
+    from rag.retrievers.hybrid import articulated_on
+    from rag.retrievers.sheets import by_title_on
+
+    for valor, esperado in (("1", True), ("0", False), ("true", False)):
+        monkeypatch.setenv("ARTICULATED_LAYER", valor)
+        monkeypatch.setenv("TITLES", valor)
+        assert articulated_on() is esperado and by_title_on() is esperado
+
+
 def test_with_the_layer_off_nothing_changes_for_anybody(monkeypatch):
     """`[!]` **Apagada por omisión porque la regla de §M52 la rechazó**:
     39/60 contra 37/60, cero ganados y dos perdidos por desplazamiento de
