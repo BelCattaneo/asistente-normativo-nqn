@@ -37,28 +37,40 @@ def harvested() -> list[dict]:
 
 
 def page(number: int, text: str, **extra) -> dict:
-    """Un registro cosechado a mano, con la forma que `cli` deja."""
+    """Un registro cosechado a mano, con la forma que `cli` deja en disco."""
     return {
-        "source": {"norm": "Ley 9999", "document": "x.pdf"},
+        "source": {
+            "norm": "Ley 9999",
+            "document": "x.pdf",
+            "url": "https://x.gov.ar/x.pdf",
+            "harvested_on": "2026-11-15",
+        },
         "pdf_page": number,
         "norm": "Ley 9999",
+        "norm_declared": True,
         "text": text,
-        "link": f"https://x/x.pdf#page={number}",
         "topic": "MATERNIDAD",
         "escalafon": None,
-        "printed_page": None,
+        "article": None,
+        "inciso": None,
+        "nature": "norma",
+        "regulation_status": "unpaired",
         **extra,
     }
+
+
+def read(records: list[dict]) -> list[tuple]:
+    """Lo que `provisions_of` saca, en la forma que los tests comparan."""
+    return [(r.article, r.inciso, r.text) for r in provisions_of(records)]
 
 
 # ----- partir en artículos ---------------------------------------------
 
 
 def test_an_article_becomes_one_provision():
-    out = provisions_of([page(1, "Artículo 1° Lo primero. Artículo 2° Lo segundo.")])
-    assert [(p["article"], p["text"]) for p in out] == [
-        (1, "Lo primero."),
-        (2, "Lo segundo."),
+    assert read([page(1, "Artículo 1° Lo primero. Artículo 2° Lo segundo.")]) == [
+        (1, None, "Lo primero."),
+        (2, None, "Lo segundo."),
     ]
 
 
@@ -78,17 +90,18 @@ def test_every_spelling_the_scan_returns_opens_an_article(spelling):
     """El grado vuelve del escaneo como `°`, `º`, `%`, `*` o nada, y la
     tilde se pierde. Fijar una sola forma pierde artículos en silencio:
     es el mismo error que el Régimen ya pagó."""
-    out = provisions_of([page(1, f"{spelling} Derógase la Ley 1492.")])
-    assert [(p["article"], p["text"]) for p in out] == [(8, "Derógase la Ley 1492.")]
+    assert read([page(1, f"{spelling} Derógase la Ley 1492.")]) == [
+        (8, None, "Derógase la Ley 1492.")
+    ]
 
 
 def test_the_word_inside_a_sentence_does_not_open_an_article():
     """`\\b` adelante y por qué: «subartículo» y «el artículo 5 de la ley»
     aparecen en el cuerpo de los decretos reglamentarios, y cortar ahí
     parte un artículo en dos provisiones con la mitad del texto cada una."""
-    out = provisions_of([page(1, "Artículo 1° Lo que el subartículo 3 dispone sigue igual.")])
-    assert len(out) == 1
-    assert out[0]["text"] == "Lo que el subartículo 3 dispone sigue igual."
+    assert read([page(1, "Artículo 1° Lo que el subartículo 3 dispone sigue igual.")]) == [
+        (1, None, "Lo que el subartículo 3 dispone sigue igual.")
+    ]
 
 
 def test_a_repeated_article_keeps_the_first():
@@ -96,8 +109,20 @@ def test_a_repeated_article_keeps_the_first():
     veces —una como artículo propio y otra como reglamentación del
     artículo 1 de la ley— y quedarse con el último deja la provisión con
     el texto equivocado sin que nada avise."""
-    out = provisions_of([page(1, "Artículo 1° El propio. Artículo 1° La reglamentación.")])
-    assert [(p["article"], p["text"]) for p in out] == [(1, "El propio.")]
+    assert read([page(1, "Artículo 1° El propio. Artículo 1° La reglamentación.")]) == [
+        (1, None, "El propio.")
+    ]
+
+
+def test_an_article_with_an_empty_body_becomes_no_provision():
+    """Un nodo con texto vacío es un nodo en el que se puede aterrizar sin
+    nada que decir. Pasa de dos formas: dos marcas de artículo pegadas
+    —el escaneo repite el encabezado— y un artículo cuyo cuerpo entero
+    era el pie del Diario de Sesiones."""
+    assert read([page(1, "Artículo 1° Artículo 2° El único con texto.")]) == [
+        (2, None, "El único con texto.")
+    ]
+    assert provisions_of([page(1, "Artículo 9° Editado en Dirección de Diario de Sesiones")]) == []
 
 
 # ----- incisos ---------------------------------------------------------
@@ -108,58 +133,43 @@ def test_the_head_before_the_first_inciso_travels_with_it():
     decir de qué ni quién: son los incisos del `Artículo 6°` de la Ley
     2622 y lo que los vuelve legibles es «Toda madre de lactante tendrá
     derecho a optar por»."""
-    out = provisions_of([page(1, "Artículo 6° Podrá optar por: a) Lo uno. b) Lo otro.")])
-    assert [(p["inciso"], p["text"]) for p in out] == [
-        ("a", "Podrá optar por: a) Lo uno."),
-        ("b", "b) Lo otro."),
+    assert read([page(1, "Artículo 6° Podrá optar por: a) Lo uno. b) Lo otro.")]) == [
+        (6, "a", "Podrá optar por: a) Lo uno."),
+        (6, "b", "b) Lo otro."),
     ]
 
 
 def test_a_single_letter_in_the_body_is_not_an_inciso():
     """Pide **dos** marcas. Una sola es una letra del texto —«el inciso
     d) del Régimen»— y partir ahí deja el artículo sin su primera mitad."""
-    out = provisions_of([page(1, "Artículo 4° Conforme al inciso d) del Régimen.")])
-    assert [(p["inciso"], p["text"]) for p in out] == [
-        (None, "Conforme al inciso d) del Régimen.")
+    assert read([page(1, "Artículo 4° Conforme al inciso d) del Régimen.")]) == [
+        (4, None, "Conforme al inciso d) del Régimen.")
     ]
 
 
 def test_a_numeric_enumeration_is_not_an_inciso():
     """«dos (2) descansos de media (1/2) hora» está en el `Artículo 6°` de
     la Ley 2622, y cortar en `2)` lo parte en dos provisiones."""
-    out = provisions_of([page(1, "Artículo 6° Dos (2) descansos de media (1/2) hora cada uno.")])
-    assert [(p["inciso"], p["text"]) for p in out] == [
-        (None, "Dos (2) descansos de media (1/2) hora cada uno.")
+    assert read([page(1, "Artículo 6° Dos (2) descansos de media (1/2) hora cada uno.")]) == [
+        (6, None, "Dos (2) descansos de media (1/2) hora cada uno.")
     ]
 
 
 def test_the_double_letter_is_an_inciso_of_its_own():
-    """`ll)` da `ll` y no `l`, y conviven con un `l)` propio.
+    """`ll)` da `ll` y no `l`, y convive con un `l)` propio.
 
     `[!]` **Y no es el orden de la alternativa el que lo logra, aunque
     esto lo decía.** Una mutación que la invierte a `([a-z]|ll)` no mata
-    ningún test: `[a-z]` casa la primera `l`, el `\)` no encuentra su
+    ningún test: `[a-z]` casa la primera `l`, el `\\)` no encuentra su
     paréntesis y el motor retrocede a `ll`. Lo que desambigua es el
     paréntesis. El test se queda porque la propiedad —`ll` entero— es la
     que importa; la razón escrita era falsa.
     """
-    out = provisions_of([page(1, "Artículo 3° Casos: k) Uno. ll) Otro. l) Tres.")])
-    assert [(p["inciso"], p["text"]) for p in out] == [
-        ("k", "Casos: k) Uno."),
-        ("ll", "ll) Otro."),
-        ("l", "l) Tres."),
+    assert read([page(1, "Artículo 3° Casos: k) Uno. ll) Otro. l) Tres.")]) == [
+        (3, "k", "Casos: k) Uno."),
+        (3, "ll", "ll) Otro."),
+        (3, "l", "l) Tres."),
     ]
-
-
-def test_an_article_with_an_empty_body_becomes_no_provision():
-    """Un nodo con texto vacío es un nodo en el que se puede aterrizar sin
-    nada que decir. Pasa de dos formas en el corpus: dos marcas de
-    artículo pegadas —el escaneo repite el encabezado— y un artículo cuyo
-    cuerpo entero era el pie del Diario de Sesiones."""
-    assert provisions_of([page(1, "Artículo 1° Artículo 2° El único con texto.")]) == [
-        {**provisions_of([page(1, "Artículo 2° El único con texto.")])[0], "article": 2}
-    ]
-    assert provisions_of([page(1, "Artículo 9° Editado en Dirección de Diario de Sesiones")]) == []
 
 
 # ----- la página, que es la cita ---------------------------------------
@@ -178,9 +188,9 @@ def test_an_article_is_stamped_with_the_page_it_opens_on():
     la 2. Un `link` a la página equivocada es una cita falsa que nada
     chequea, porque el PDF existe y la página también."""
     out = provisions_of([page(1, "Artículo 1° Lo primero."), page(2, "Artículo 8° Derógase.")])
-    assert [(p["article"], p["pdf_page"], p["link"]) for p in out] == [
-        (1, 1, "https://x/x.pdf#page=1"),
-        (8, 2, "https://x/x.pdf#page=2"),
+    assert [(r.article, r.pdf_page, r.link) for r in out] == [
+        (1, 1, "https://x.gov.ar/x.pdf#page=1"),
+        (8, 2, "https://x.gov.ar/x.pdf#page=2"),
     ]
 
 
@@ -188,8 +198,9 @@ def test_an_article_that_crosses_pages_is_cited_where_it_opens():
     """Donde el lector lo va a encontrar al abrir el link, y además es lo
     único verificable: la mitad de abajo no tiene marca propia."""
     out = provisions_of([page(1, "Artículo 6° Empieza acá"), page(2, "y termina en la otra.")])
-    assert [(p["article"], p["pdf_page"]) for p in out] == [(6, 1)]
-    assert out[0]["text"] == "Empieza acá y termina en la otra."
+    assert [(r.article, r.pdf_page, r.text) for r in out] == [
+        (6, 1, "Empieza acá y termina en la otra.")
+    ]
 
 
 def test_the_offsets_point_into_the_text_they_claim():
@@ -203,6 +214,14 @@ def test_the_offsets_point_into_the_text_they_claim():
     assert page_at(len(whole) - 1, marks)["pdf_page"] == 3
 
 
+def test_a_page_the_scan_left_empty_takes_no_mark():
+    """Si tomara marca, el artículo siguiente se citaría con la página en
+    blanco y el link abriría una hoja vacía."""
+    whole, marks = stitched([page(1, "Primera."), page(2, "   "), page(3, "Tercera.")])
+    assert whole == "Primera. Tercera."
+    assert [record["pdf_page"] for _, record in marks] == [1, 3]
+
+
 def test_the_footer_of_the_session_diary_is_not_part_of_an_article():
     """Queda pegado al último artículo de cada página, y si entra al texto
     la cita del `Artículo 10°` sale con un mail adentro."""
@@ -210,7 +229,36 @@ def test_the_footer_of_the_session_diary_is_not_part_of_an_article():
         [page(1, "Artículo 10° Comuníquese al Poder Ejecutivo. "
                  "Editado en Dirección de Diario de Sesiones diario@legislaturaneuquen.gov.ar")]
     )
-    assert out[0]["text"] == "Comuníquese al Poder Ejecutivo."
+    assert [r.text for r in out] == ["Comuníquese al Poder Ejecutivo."]
+
+
+# ----- el modelo deriva la cita ----------------------------------------
+
+
+def test_the_citation_and_the_link_come_from_the_model():
+    """No se arman acá: `Record.citation` es la única definición y ya se
+    desincronizó una vez cuando hubo cuatro copias.
+
+    Y la página impresa entra sola cuando la fuente la sabe —acá el
+    `printed_page_offset` por omisión es 0, así que la 2 del PDF es la 2
+    impresa—. Sobre el corpus real la `Ley 2622` no declara ninguna y la
+    cita sale sin página, que es lo que afirma
+    `test_the_pilot_norm_parses_to_what_was_measured`. Las dos formas
+    salen del modelo y ninguna de las dos se escribe acá.
+    """
+    out = provisions_of([page(2, "Artículo 6° Podrá optar por: a) Lo uno. b) Lo otro.")])
+    assert [r.citation for r in out] == [
+        "Ley 9999 · Art. 6° inciso a), pág. 2",
+        "Ley 9999 · Art. 6° inciso b), pág. 2",
+    ]
+    assert all(r.link.endswith("#page=2") for r in out)
+
+
+def test_the_topic_and_the_escalafon_travel_from_the_harvested_page():
+    """El recuperador filtra por escalafón y la evaluación muestrea por
+    topic: una provisión que los pierde queda fuera de los dos."""
+    out = provisions_of([page(1, "Artículo 1° Algo.", topic="MATERNIDAD", escalafon="Docente")])
+    assert [(r.topic, r.escalafon) for r in out] == [("MATERNIDAD", "Docente")]
 
 
 # ----- la lista declarada ----------------------------------------------
@@ -224,7 +272,7 @@ def test_only_the_declared_norms_are_parsed():
         page(1, "Artículo 1° De una norma que nadie declaró.", norm="Ley 9999"),
         page(1, "Artículo 1° De la que sí.", norm="Ley 2622"),
     ])
-    assert [(p["norm"], p["text"]) for p in out] == [("Ley 2622", "De la que sí.")]
+    assert [(r.norm, r.text) for r in out] == [("Ley 2622", "De la que sí.")]
 
 
 def test_every_declared_norm_says_why_it_is_there():
@@ -252,14 +300,15 @@ def test_the_declared_norms_are_in_the_harvest():
 def test_the_pilot_norm_parses_to_what_was_measured():
     """§M71: 12 provisiones de la Ley 2622 —artículos 1° a 10°, con los
     incisos a/b/c del 6°—, y el `Artículo 8°` en la página 2."""
-    out = [p for p in parse_harvested(harvested()) if p["norm"] == "Ley 2622"]
+    out = [r for r in parse_harvested(harvested()) if r.norm == "Ley 2622"]
     assert len(out) == 12
-    assert [p["article"] for p in out] == [1, 2, 3, 4, 5, 6, 6, 6, 7, 8, 9, 10]
-    assert [p["inciso"] for p in out if p["article"] == 6] == ["a", "b", "c"]
-    ocho = [p for p in out if p["article"] == 8]
-    assert ocho[0]["text"] == "Derógase la Ley 1492."
-    assert ocho[0]["pdf_page"] == 2
-    assert ocho[0]["link"].endswith("#page=2")
+    assert [r.article for r in out] == [1, 2, 3, 4, 5, 6, 6, 6, 7, 8, 9, 10]
+    assert [r.inciso for r in out if r.article == 6] == ["a", "b", "c"]
+    ocho = [r for r in out if r.article == 8][0]
+    assert ocho.text == "Derógase la Ley 1492."
+    assert ocho.pdf_page == 2
+    assert ocho.citation == "Ley 2622 · Art. 8°"
+    assert ocho.link.endswith("#page=2")
 
 
 def test_the_article_that_grants_the_days_says_a_hundred_and_twenty():
@@ -268,17 +317,16 @@ def test_the_article_that_grants_the_days_says_a_hundred_and_twenty():
     de 1983; el `Artículo 2°` de la que la derogó concede **ciento veinte
     (120)**. Si alguna vez el parser deja de traer este texto, lo que se
     cae es la conclusión y no sólo un nodo."""
-    out = {p["article"]: p["text"] for p in parse_harvested(harvested())
-           if p["norm"] == "Ley 2622"}
+    out = {r.article: r.text for r in parse_harvested(harvested()) if r.norm == "Ley 2622"}
     assert "ciento veinte (120) días" in out[2]
     assert "Derógase la Ley 1492" in out[8]
 
 
 def test_no_provision_carries_the_footer_or_an_empty_text():
-    for p in parse_harvested(harvested()):
-        assert p["text"].strip(), f"{p['citation']} quedó sin texto"
-        assert "Diario de Sesiones" not in p["text"], f"{p['citation']} trae el pie"
-        assert "@" not in p["text"], f"{p['citation']} trae un mail"
+    for r in parse_harvested(harvested()):
+        assert r.text.strip(), f"{r.citation} quedó sin texto"
+        assert "Diario de Sesiones" not in r.text, f"{r.citation} trae el pie"
+        assert "@" not in r.text, f"{r.citation} trae un mail"
 
 
 def test_the_detector_sees_the_articles_the_corpus_really_has():

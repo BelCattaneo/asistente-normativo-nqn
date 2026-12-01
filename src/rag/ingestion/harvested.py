@@ -35,7 +35,8 @@ aceptó todo lo demás.
 from __future__ import annotations
 
 import re
-from typing import Any
+
+from rag.ingestion.record import Record
 
 #: Las normas cosechadas que se vuelven provisiones, y por qué cada una.
 #: Crece de a una y con su medición — no es una lista de deseos.
@@ -144,8 +145,15 @@ def _incisos(body: str) -> list[tuple[str | None, str]]:
     return pieces
 
 
-def provisions_of(records: list[dict]) -> list[dict[str, Any]]:
+def provisions_of(records: list[dict]) -> list[Record]:
     """Las provisiones de una norma cosechada, una por artículo o inciso.
+
+    Devuelve `Record` y no diccionarios, que es lo que hacen los otros
+    tres parsers (`regimen.to_records`, `epcapp`, `estatuto`): el modelo
+    **deriva** la cita, el link y la página impresa de la fuente y el
+    número de página, así que armarlos a mano acá sería una cuarta copia
+    de dos líneas que ya se desincronizaron una vez. Y valida: un texto
+    en blanco o un artículo cero no llegan al disco.
 
     Devuelve `[]` cuando el texto no tiene artículos reconocibles, que es
     un resultado y no un error: la mayoría de lo cosechado son páginas de
@@ -166,7 +174,7 @@ def provisions_of(records: list[dict]) -> list[dict[str, Any]]:
     if not cuts or not marks:
         return []
 
-    out: list[dict[str, Any]] = []
+    out: list[Record] = []
     seen: set[tuple[int, str | None]] = set()
     for i, cut in enumerate(cuts):
         ends = cuts[i + 1].start() if i + 1 < len(cuts) else len(whole)
@@ -180,34 +188,23 @@ def provisions_of(records: list[dict]) -> list[dict[str, Any]]:
                 continue
             seen.add((article, inciso))
             out.append(
-                {
-                    "source": source,
-                    "pdf_page": page.get("pdf_page"),
-                    "norm": norm,
-                    "norm_declared": True,
-                    "annex": None,
-                    "titulo": None,
-                    "capitulo": None,
-                    "topic": page.get("topic"),
-                    "escalafon": page.get("escalafon"),
-                    "article": article,
-                    "inciso": inciso,
-                    "nature": "norma",
-                    "text": text,
-                    "regulation_status": "unpaired",
-                    "conflict": None,
-                    "citation": (
-                        f"{norm} · Art. {article}°"
-                        + (f" inciso {inciso})" if inciso else "")
-                    ),
-                    "link": page.get("link"),
-                    "printed_page": page.get("printed_page"),
-                }
+                Record(
+                    source=source,
+                    pdf_page=page["pdf_page"],
+                    norm=norm,
+                    topic=page.get("topic"),
+                    escalafon=page.get("escalafon"),
+                    article=article,
+                    inciso=inciso,
+                    nature="norma",
+                    text=text,
+                    regulation_status="unpaired",
+                )
             )
     return out
 
 
-def parse_harvested(harvested: list[dict]) -> list[dict[str, Any]]:
+def parse_harvested(harvested: list[dict]) -> list[Record]:
     """Las provisiones de las normas que `PARSED` declara, y nada más.
 
     Agrupa por norma y no por documento: una ley puede venir en varias

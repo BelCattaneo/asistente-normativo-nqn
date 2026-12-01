@@ -226,3 +226,61 @@ def test_an_entry_that_landed_nowhere_files_no_sheet():
         source=MANUAL, name="Amonestación", escalafon="Ambos", topic="RÉGIMEN DISCIPLINARIO"
     )
     assert _topics([homeless]) == {}
+
+
+# ----- el articulado cosechado que se promueve a provisiones ------------
+
+
+def _harvested_page(norm: str, text: str) -> dict:
+    """Una página cosechada como queda en `cosechadas.json`."""
+    return {
+        "source": {
+            "norm": norm,
+            "document": "x.pdf",
+            "url": "https://example.org/x.pdf",
+            "harvested_on": "2026-11-15",
+        },
+        "pdf_page": 1,
+        "norm": norm,
+        "norm_declared": True,
+        "text": text,
+        "nature": "norma",
+        "regulation_status": "unpaired",
+    }
+
+
+def test_the_articulated_file_is_written_even_when_it_comes_back_empty(tmp_path):
+    """`load_corpus` **levanta** una excepción cuando falta el archivo de
+    una capa, así que un corpus parseado antes de cosechar dejaría al
+    recuperador sin poder arrancar en vez de simplemente sin esos
+    pasajes. El archivo vacío es la diferencia entre las dos cosas."""
+    from rag.ingestion.cli import build_articulated
+
+    build_articulated(tmp_path, [])
+    assert json.loads((tmp_path / "articuladas.json").read_text(encoding="utf-8")) == []
+
+
+def test_a_declared_norm_the_harvest_does_not_hold_is_reported(tmp_path):
+    """Regla 10: lo que no se puede ubicar se devuelve y se informa. Es el
+    único fallo que el parser no puede ver solo — devolver `[]` para una
+    norma que nadie cosechó se ve igual que una sin artículos."""
+    from rag.ingestion.cli import build_articulated
+
+    lines = build_articulated(tmp_path, [_harvested_page("Ley 404", "Artículo 1° Algo.")])
+    assert any("Ley 2622 is declared and the harvest holds no page of it" in line
+               for line in lines), lines
+
+
+def test_what_it_writes_round_trips_back_into_the_model(tmp_path):
+    """El archivo se vuelve a leer como `Record` en `kg.build` y en el
+    recuperador: un volcado que no revalida es una copia de los datos con
+    el contrato arrancado."""
+    from rag.ingestion.cli import build_articulated
+    from rag.ingestion.record import Record
+
+    build_articulated(tmp_path, [_harvested_page("Ley 2622", "Artículo 8° Derógase la Ley 1492.")])
+    written = json.loads((tmp_path / "articuladas.json").read_text(encoding="utf-8"))
+    again = [Record.model_validate(record) for record in written]
+    assert [(r.article, r.text, r.citation) for r in again] == [
+        (8, "Derógase la Ley 1492.", "Ley 2622 · Art. 8°, pág. 1")
+    ]

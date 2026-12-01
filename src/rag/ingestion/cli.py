@@ -26,6 +26,7 @@ from rag.ingestion import sources
 from rag.ingestion.columns import PageColumns, split_document, split_page
 from rag.ingestion.epcapp import parse_epcapp
 from rag.ingestion.estatuto import parse_estatuto
+from rag.ingestion.harvested import PARSED, parse_harvested
 from rag.ingestion.index_tematico import (
     Entry,
     contrast,
@@ -337,11 +338,23 @@ def build_graph() -> str:
 
 
 def build_harvested(out_dir: Path) -> list[str]:
-    """The hundred harvested norms, as one passage per page.
+    """The hundred harvested norms, as one passage per page — and the few
+    that `PARSED` declares, a second time, parsed to the article.
 
-    Flat rather than parsed to the article: the four that govern the
-    POC's licences are worth reading closely, the other ninety-six are
-    worth being findable.
+    Flat **by default**, and that was the whole story until `#126`: the
+    four documents that govern the POC's licences are worth reading
+    closely, the other ninety-six are worth being findable. The measured
+    cost of stopping there is that a flat page carries no article, so
+    `node_of` gives it no node, the closure cannot start from it and the
+    walk discards it. Measured with «una maestra tuvo un bebé», the four
+    top passages of the window were harvested pages — `Ley 2622` first,
+    which is exactly the right norm — and all four were dropped.
+
+    So a declared few are parsed, and `articuladas.json` is the second
+    file. Not in place of `cosechadas.json`: §M32's control arm **is**
+    the flat representation, and `scripts/sweep.py` reads it with its own
+    `keep`. Two representations of the same text is the condition `once`
+    exists to handle, and it handles this one too.
     """
     manifest = HARVEST_DIR / "manifest.json"
     if not manifest.exists():
@@ -354,6 +367,39 @@ def build_harvested(out_dir: Path) -> list[str]:
         f"  {named} of {len(passages)} passages under a named norm",
     ]
     lines += [f"  /!\\ {reason}" for reason in skipped]
+    lines += build_articulated(out_dir, [p.model_dump(mode="json") for p in passages])
+    return lines
+
+
+def build_articulated(out_dir: Path, passages: list[dict]) -> list[str]:
+    """The declared harvested norms, parsed to the article.
+
+    Writes the file even when it comes back empty, because `load_corpus`
+    **raises** on a layer whose file is absent: a corpus parsed before
+    the harvest ran would otherwise leave the retriever unable to start
+    rather than simply without those passages.
+
+    And a declared norm the harvest does not hold is reported and not
+    passed over. It is the one failure this cannot see by itself — the
+    parser returning `[]` for a norm nobody cosechó looks exactly like a
+    norm with no recognisable articles.
+
+    Takes the passages as dicts, which is the shape they have on disk,
+    so that a re-parse of `cosechadas.json` and this pass read the same
+    thing.
+    """
+    provisions = parse_harvested(passages)
+    found = {p.norm for p in provisions}
+    lines = [write_json(out_dir / "articuladas.json", provisions)]
+    if provisions:
+        lines.append(
+            f"  {len(provisions)} provisions from {len(found)} of the "
+            f"{len(PARSED)} declared norms"
+        )
+    lines += [
+        f"  /!\\ {norm} is declared and the harvest holds no page of it"
+        for norm in sorted(set(PARSED) - found)
+    ]
     return lines
 
 
