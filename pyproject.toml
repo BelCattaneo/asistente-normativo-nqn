@@ -71,4 +71,10 @@ ignore = ["ANN401"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
-markers = ["corpus: needs the PDFs in data/raw (run scripts/fetch_corpus.sh)"]
+# `corpus` no son sólo los PDF, y decirlo así dejaba afuera a la mitad de
+# lo marcado: `test_tables_corpus.py` pide la pasada de OCR de
+# `data/interim`, `test_kg_corpus.py` el corpus parseado de
+# `data/processed`, y `test_cases_corpus.py` una corrida de `make sweep`.
+# Lo que tienen en común es que necesitan algo que el clon no trae, y cada
+# test dice cuál en el mensaje de su `skip`.
+markers = ["corpus: needs what the clone does not carry — the PDFs, the OCR pass, the parsed corpus or a run (each test's skip says which)"]
