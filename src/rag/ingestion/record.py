@@ -290,6 +290,27 @@ class Licence(Cited):
     paid: str | None = Field(default=None, description="CON O SIN SUELDO")
     notes: str | None = Field(default=None, description="OBSERVACIONES")
 
+    @field_validator("title")
+    @classmethod
+    def _title_is_not_blank(cls, value: str) -> str:
+        """Espacios no son un título.
+
+        `[!]` **Es la misma guarda que `Record.text` ya tiene, en el campo
+        hermano, y acá faltaba.** `min_length` cuenta espacios, así que una
+        hoja con el título en blanco valida — y después es un nodo del
+        grafo sin nombre, una fila de `as_findable` cuyo texto no se puede
+        buscar, y un `licence_of` que devuelve la cadena vacía. Ninguno de
+        los tres levanta.
+
+        Medido al ponerla: **0 de las 86 hojas** tiene el título en
+        blanco, así que esto no arregla un dato de hoy — cierra la puerta
+        por la que el OCR del 95 ya metió celdas vacías en otras columnas.
+        """
+        stripped = value.strip()
+        if not stripped:
+            raise ValueError("a licence needs a title, not whitespace")
+        return value
+
     @property
     def citation(self) -> str:
         """Dónde está la hoja, con el detalle que la identifica.
