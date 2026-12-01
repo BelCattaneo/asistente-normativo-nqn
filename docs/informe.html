@@ -181,7 +181,7 @@ determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos q
 integridad.</p>
 
 <figure>
-<svg viewBox="0 0 620 656" xmlns="http://www.w3.org/2000/svg" role="img"
+<svg viewBox="0 0 620 604" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
      style="width:100%;max-width:620px">
   <defs>
@@ -217,12 +217,12 @@ integridad.</p>
   <!-- ========== ZONA A ========== -->
   <rect x="0" y="34" width="620" height="120" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
   <rect x="0" y="162" width="226" height="354" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
-  <rect x="240" y="216" width="380" height="202" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <rect x="240" y="216" width="380" height="258" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
   <text class="z" x="10" y="50">CORRE UNA VEZ · TODO QUEDA EN DISCO</text>
 
   <rect x="12" y="58" width="180" height="76" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
   <text class="t" x="24" y="76" fill="#4a7c4e">1 · INGESTA</text>
-  <text class="tag" x="180" y="76" fill="#86ba65">T1</text>
+  
   <text class="m" x="24" y="92">pdfplumber · tesseract TSV</text>
   <text class="m" x="24" y="105">columnas · tablas · pydantic</text>
   <text class="s" x="24" y="122">104 PDF a 1.713 pasajes citables</text>
@@ -250,13 +250,13 @@ integridad.</p>
 
   <rect x="12" y="234" width="200" height="40" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
   <text class="t" x="24" y="251" fill="#4a7c4e">7 · FastAPI + uvicorn</text>
-  <text class="tag" x="200" y="251" fill="#86ba65">T5</text>
+  
   <text class="s" x="24" y="263">borde del sistema, entrada y salida</text>
   <path class="l" d="M112,274 V284" marker-end="url(#fl)"/>
 
   <rect x="12" y="284" width="200" height="154" rx="7" fill="#f6f2f8" stroke="#6b4a7c" stroke-width="1.4"/>
   <text class="t" x="24" y="302" fill="#6b4a7c">4 · LOS DOS AGENTES</text>
-  <text class="tag" x="200" y="302" fill="#6b4a7c">T3 · T5</text>
+  <text class="tag" x="200" y="302" fill="#6b4a7c">T3</text>
 
   <rect x="22" y="310" width="180" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
   <text class="t" x="32" y="326" fill="#6b4a7c">Normativo</text>
@@ -283,13 +283,11 @@ integridad.</p>
   <text class="m" x="262" y="273">multi-query → BM25 y denso → RRF → tejido → reordenador</text>
   <text class="s" x="262" y="286">de 1.713 pasajes a una ventana de 30 · detalle en la Figura 2</text>
 
-  <rect x="240" y="440" width="380" height="104" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
-  <text class="z" x="250" y="458">AL COMPONER LA RESPUESTA</text>
-  <rect x="250" y="470" width="358" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="262" y="490" fill="#4a7c4e">5 · TOOLS DETERMINISTAS</text>
-  <text class="tag" x="596" y="490" fill="#86ba65">T2 · T3</text>
-  <text class="m" x="262" y="506">resolver_formulario(), contra la arista supported_by</text>
-  <text class="s" x="262" y="518">la llama el borde al componer la respuesta, no un agente</text>
+  <rect x="250" y="408" width="358" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="262" y="428" fill="#4a7c4e">5 · TOOLS DETERMINISTAS</text>
+  <text class="tag" x="596" y="428" fill="#86ba65">T3</text>
+  <text class="m" x="262" y="444">seniority_table() al llenar · resolver_formulario() al componer</text>
+  <text class="s" x="262" y="456">los días que la hoja no trae, calculados contra la norma</text>
 
   <rect x="250" y="300" width="358" height="54" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
   <text class="t" x="262" y="318" fill="#6b4a7c">LLM gemma2:9b, local por ollama</text>
@@ -298,44 +296,46 @@ integridad.</p>
 
   <rect x="250" y="354" width="358" height="54" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
   <text class="t" x="262" y="372" fill="#4a7c4e">6 · POLICY-AS-CODE</text>
-  <text class="tag" x="596" y="372" fill="#86ba65">T5</text>
+  <text class="tag" x="596" y="372" fill="#86ba65">T2</text>
   <text class="m" x="262" y="387">11 reglas en orden · emitir · pedir dato · abstener</text>
   <text class="s" x="262" y="397">se consulta al final, y no despacha</text>
 
   <path class="l" d="M212,292 H230 V266 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
   <path class="l" d="M212,323 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
   <path class="l" d="M212,377 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M212,490 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M212,420 H230 V437 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
 
   <path class="d" d="M500,154 V240" marker-end="url(#fl)"/>
 
   <!-- ========== FUERA DE ALCANCE ========== -->
-  <text class="z" x="10" y="568">DECLARADO Y FUERA DE ALCANCE</text>
-  <rect x="12" y="578" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+  <text class="z" x="10" y="520">DECLARADO Y FUERA DE ALCANCE</text>
+  <rect x="12" y="530" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
         stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="24" y="596" fill="#9b958c">Supervisor</text>
-  <text class="s" x="24" y="610">un coordinador sobre dos nodos</text>
-  <text class="s" x="24" y="621">fijos es un bucle que puede</text>
-  <text class="s" x="24" y="632">equivocarse</text>
+  <text class="t" x="24" y="548" fill="#9b958c">Supervisor</text>
+  <text class="s" x="24" y="562">un coordinador sobre dos nodos</text>
+  <text class="s" x="24" y="573">fijos es un bucle que puede</text>
+  <text class="s" x="24" y="584">equivocarse</text>
 
-  <rect x="214" y="578" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+  <rect x="214" y="530" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
         stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="226" y="596" fill="#9b958c">Tramitador</text>
-  <text class="s" x="226" y="610">tercer agente que entrevista</text>
-  <text class="s" x="226" y="621">y redacta, declarado como</text>
-  <text class="s" x="226" y="632">mejora futura</text>
+  <text class="t" x="226" y="548" fill="#9b958c">Tramitador</text>
+  <text class="s" x="226" y="562">tercer agente que entrevista</text>
+  <text class="s" x="226" y="573">y redacta, declarado como</text>
+  <text class="s" x="226" y="584">mejora futura</text>
 
-  <rect x="416" y="578" width="192" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+  <rect x="416" y="530" width="192" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
         stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="428" y="596" fill="#9b958c">Control de acceso</text>
-  <text class="s" x="428" y="610">autorización durante la</text>
-  <text class="s" x="428" y="621">recuperación y no solo en</text>
-  <text class="s" x="428" y="632">el borde</text>
+  <text class="t" x="428" y="548" fill="#9b958c">Control de acceso</text>
+  <text class="s" x="428" y="562">autorización durante la</text>
+  <text class="s" x="428" y="573">recuperación y no solo en</text>
+  <text class="s" x="428" y="584">el borde</text>
 </svg>
-<figcaption>Figura 1. Arquitectura del sistema. La zona superior corre una sola vez y deja
+<figcaption>Figura 1. Arquitectura del sistema. Las etiquetas T1, T2, T3 y T6 remiten a la
+clase de la materia de la que sale cada pieza, y sólo se indican donde el proyecto cita el material
+que lo sostiene. La zona superior corre una sola vez y deja
 sus productos en disco. A la izquierda, el recorrido de una consulta. A la derecha, los componentes
-que los dos agentes consultan, y debajo la única herramienta que el sistema invoca, que no la llama
-un agente sino el borde al componer la respuesta. La última banda enumera lo que el plan preveía y
+que los dos agentes consultan, entre ellos la herramienta determinista que calcula los días que
+ninguna hoja tabula. La última banda enumera lo que el plan preveía y
 la evaluación descartó, con la razón de cada descarte. El sistema tiene dos agentes y ningún
 coordinador: las transiciones son aristas declaradas con reintento acotado.</figcaption>
 </figure>
