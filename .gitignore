@@ -19,13 +19,15 @@ data/interim/*
 data/processed/*
 !**/.gitkeep
 
+# `logs/` es el único de los tres que el código escribe por su cuenta:
+# `derivation.py` anota ahí cada aviso. El `.gitkeep` no es decoración —
+# hace que el directorio exista en un clon limpio, así que `ToLedger` no
+# tiene que crearlo antes de poder anotar.
 logs/*
-tmp/*
 !logs/.gitkeep
-!tmp/.gitkeep
 
-# artefactos de modelos y vectorstore
-src/vectorstore/chroma/*.sqlite3
+# artefactos de modelos. `src/vectorstore/` ya no existe: los vectores
+# viven en un `.npy` cacheado y `chromadb` salió de las dependencias.
 *.bin
 *.onnx
 
