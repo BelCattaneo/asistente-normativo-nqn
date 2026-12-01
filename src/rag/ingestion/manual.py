@@ -244,7 +244,14 @@ def as_findable(licences: list[Licence]) -> list[Findable]:
     **Se sigue escribiendo igual, y por la misma razón que la
     configuración alternativa del reordenador sigue implementada**: es el
     mecanismo detrás de una medición que el informe lleva, y borrarlo
-    borraría cómo se obtuvo. Hoy **nada lo lee** (`#111`, `#106`).
+    borraría cómo se obtuvo.
+
+    `[!]` **Y ya no es cierto que nada lo lea, aunque esto lo decía.**
+    `rag/retrievers/sheets.py:73` lee `hojas.json` para la ruta por
+    título que §M70 construyó y midió — apagada por omisión (`TITLES`),
+    porque la regla la rechazó, pero construida y leída. La frase era
+    verdadera cuando se escribió y dejó de serlo sin que nada avisara,
+    que es exactamente el modo de falla que la regla 2 nombra.
 
     El texto es **el título y nada más**, que es lo que se midió. Agregarle
     el tema o la norma sería ensanchar la consulta sin número que lo

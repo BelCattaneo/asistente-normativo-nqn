@@ -580,9 +580,12 @@ VECTORS = Path("data/interim/vectors")
 #: que esta constante decide.
 #:
 #: `[!]` **Y acá decía además «las hojas se buscan aparte y las juzga el
-#: Verificador», que era falso.** Nada las busca: `hojas.json` se escribe
-#: y **ningún módulo lo lee** (`grep -rn "hojas.json" src scripts tests`
-#: devuelve sólo esta línea y el `write_json` que lo produce). Lo que el
+#: Verificador», que era falso.** Nada las buscaba: `hojas.json` se
+#: escribía y ningún módulo lo leía.
+#:
+#: `[!]` **Eso cambió y este comentario lo decía en presente.** Desde
+#: §M70 lo lee `rag/retrievers/sheets.py:73`, que construye la ruta por
+#: título — apagada por omisión (`TITLES`), porque la regla la rechazó. Lo que el
 #: Verificador juzga son los títulos que la recuperación **de pasajes**
 #: ya alcanzó —`judges(question, titles)` sobre `ficha.supports`— que es
 #: otra cosa: juzga lo que se encontró, no busca entre los 86.
