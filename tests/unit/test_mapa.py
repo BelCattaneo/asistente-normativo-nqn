@@ -35,6 +35,18 @@ BLOQUE = re.compile(
 #: `<code>src/answer.py</code><br>N líneas` — un archivo suelto.
 SUELTO = re.compile(r"<code>(src/[a-z_]+\.py)</code><br>([\d.]+) líneas")
 
+#: `<tr><td><code>src/x/y.py</code></td><td>N</td>` — una fila de las
+#: tablas por archivo, cuya segunda columna se titula «líneas».
+#:
+#: `[!]` **Esta forma no estaba cubierta y 16 de sus 17 filas habían
+#: derivado**, algunas al doble: `api.py` declaraba 352 líneas y tenía
+#: 672, `hybrid.py` 558 contra 948, `metrics.py` 68 contra 319. `SUELTO`
+#: no las veía porque busca la forma `<br>` y porque su `[a-z_]+` no
+#: admite la barra de un subpaquete. Es la misma lección que el total de
+#: pasajes: la guarda cubría una forma de escribir el número y el número
+#: se escribía de dos.
+FILA = re.compile(r"<tr><td><code>(src/[\w/.]+\.py)</code></td><td>([\d.]+)</td>")
+
 
 def _lineas(paths: list[Path]) -> int:
     return sum(len(p.read_text(encoding="utf-8").splitlines()) for p in paths)
@@ -65,6 +77,23 @@ def test_every_single_file_declares_its_own_size():
     sueltos = SUELTO.findall(page)
     assert sueltos, "ningún archivo suelto: el patrón dejó de matchear"
     for nombre, dichas in sueltos:
+        tiene = _lineas([Path(nombre)])
+        assert tiene == int(dichas.replace(".", "")), (
+            f"{nombre} declara {dichas} líneas y tiene {tiene}"
+        )
+
+
+def test_every_row_of_the_per_file_tables_declares_its_own_size():
+    """Lo mismo que arriba para la otra forma de escribir el mismo número.
+
+    Las dos tablas por archivo de `mapa.html` ponen las líneas en una
+    celda y no después de un `<br>`, así que `SUELTO` no las alcanzaba.
+    Van por página entera y no por tabla: lo que importa es que ninguna
+    celda titulada «líneas» mienta, no en qué tabla está.
+    """
+    filas = FILA.findall(MAPA.read_text(encoding="utf-8") + RECORRIDO.read_text(encoding="utf-8"))
+    assert len(filas) >= 15, f"se leyeron {len(filas)} filas: el patrón dejó de matchear"
+    for nombre, dichas in filas:
         tiene = _lineas([Path(nombre)])
         assert tiene == int(dichas.replace(".", "")), (
             f"{nombre} declara {dichas} líneas y tiene {tiene}"
