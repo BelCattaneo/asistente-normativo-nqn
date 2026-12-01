@@ -1,0 +1,45 @@
+# Corre el mismo portón que el método declara antes de cada commit:
+# `make check-all`, que es `ruff` y la suite. **La receta no se copia acá**
+# —se la llama— porque dos lugares con la misma lista de comandos se
+# separan en silencio, que es la lección de `derived()` implementado dos
+# veces: el día que el `Makefile` agregue un paso, el CI lo corre sin que
+# nadie se acuerde.
+#
+# Lo que esto puede correr, y lo que no: el repositorio **no versiona el
+# corpus** —104 PDF escaneados son 56 MB y se bajan de la fuente— así que
+# los tests que lo necesitan se saltean. Medido sobre un clon limpio:
+# **1.086 corren y 64 se saltean**, y el salteo es un salteo y no un
+# error desde que la guarda de esos archivos pasó a ser de módulo.
+#
+# `ubuntu-latest` trae `node`, así que los 32 tests que ejercitan el
+# JavaScript de la página —el guardia de XSS entre ellos— **sí corren
+# acá**, que es más de lo que corre en una máquina sin node.
+name: check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v5
+        with:
+          enable-cache: true
+
+      # La misma versión con la que se desarrolla. `requires-python` dice
+      # `>=3.12`, y eso es un piso **declarado y no verificado**: fijar
+      # acá el 3.12 pondría en rojo el CI por un borde del intérprete en
+      # vez de por el proyecto, y fijar lo que se usa es lo que se puede
+      # afirmar.
+      - run: uv python install 3.14
+
+      # `--frozen` y no `sync` a secas: que el lock decida. Si alguien
+      # toca `pyproject` sin relockear, esto falla acá en vez de resolver
+      # otra cosa y medir otro árbol de dependencias.
+      - run: uv sync --frozen
+
+      - run: make check-all
