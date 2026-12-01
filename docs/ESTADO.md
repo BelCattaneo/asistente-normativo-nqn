@@ -1992,7 +1992,7 @@ level                    24      0  el único dígito es «Adultos Ley 1429»
 notes                     8      2  OBSERVACIONES — instrucciones operativas
 ```
 
-`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando esas dos columnas mismas** (`kg/build.py:979-1117`), así que el número del artículo citado sale de la misma cadena que se querría verificar. `[!]` Y desde §M60 el argumento vale **más** y no menos: la arista lee primero `article` —la columna `ARTICULO`— y usa `regulation` de respaldo, así que las dos están del lado del constructor y chequear cualquiera de las dos es circular. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
+`[!]` **`article` y `regulation` no se excluyen por conveniencia: chequearlas sería medir una cosa contra sí misma.** La arista `grounded_in` **se construye parseando esas dos columnas mismas** (`kg/build.py:904-1117`), así que el número del artículo citado sale de la misma cadena que se querría verificar. `[!]` Y desde §M60 el argumento vale **más** y no menos: la arista lee primero `article` —la columna `ARTICULO`— y usa `regulation` de respaldo, así que las dos están del lado del constructor y chequear cualquiera de las dos es circular. Es el confound de §M28 otra vez, y esta vez apareció antes de publicar el número.
 
 Con el corte, **Citación correcta = 67% (28 de 42)**, y §M23 —que la midió a mano antes de que fuera una métrica— dio 71%: el piso mecánico queda por debajo de la lectura humana, que es donde tiene que quedar.
 
@@ -2118,7 +2118,7 @@ contexto entregado   B-crudas   C3-parseadas
 
 `[!]` **La ventaja era +0,21 y bajó a +0,13–0,17 al regenerar el set** (§M33). El caso agregado no explica el cambio: lo explica que **diez preguntas de la forma `documento` cambiaron de texto** cuando la tool de formularios aprendió a sacarles el `Form. N* 003` del principio, y eso le dio al brazo crudo +8 puntos de R@20 en esa forma —0,29 a 0,37— sin mover al parseado. El número de formulario era un token del Manual que el corpus crudo no contiene, así que era ruido que arrastraba a BM25; sacarlo deja las palabras de contenido. **La conclusión no cambia de signo, y el margen es más chico de lo que decía.**
 
-`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:793`), que es la lección de §M18.
+`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:836`), que es la lección de §M18.
 
 `[m]` **Y el brazo del grafo entrega 3,4 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,61` entregando **3,4 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,2 KB**. De sus 20 lugares, la mayoría son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
 
@@ -4972,6 +4972,59 @@ el interruptor prendido el sistema contesta la licencia más preguntada del domi
 vigente, se equivoca una vez menos y acierta dos veces menos. Si lo que se defiende el miércoles es
 una demo, eso es mejor producto; si lo que se publica es el titular, manda la regla. Las dos
 lecturas están acá con su número y la elección es de quien entrega.
+
+### M73 — Cien casos más dieron menos evidencia, y la razón es el hallazgo
+
+**Pregunta**: §M72 rechazó la capa articulada con **6 pares discordantes** sobre 60 casos —2 a favor, 4
+en contra, p = 0,688—. Eso no distingue nada: McNemar exacto necesita **6 discordantes todos del mismo
+lado** para bajar de 0,05, y los nuestros estaban repartidos. ¿Alcanza con medir sobre más casos?
+
+`[!]` **No, y el motivo invierte la objeción.** Corridos los 100 del set derivado, pareados, mismo
+arnés, brazo `D-estructura+grafo`:
+
+```
+apagada   63/100 = 63%  [53%–72%]
+prendida  60/100 = 60%  [50%–69%]
+
+gana 0 · pierde 3 · McNemar p = 0,250 · no significativa
+```
+
+**Cien casos dieron tres pares discordantes contra los seis de sesenta.** Más muestra no es más
+evidencia cuando la muestra no ejercita el cambio: los 100 derivados salen de las aristas
+`grounded_in` y su texto comparte palabras con la provisión esperada, así que la capa articulada —12
+pasajes de una ley de maternidad docente— casi no los toca. Los tres que mueve son dos de forma
+`documento` y uno de `nota`, los tres `acierta → FICHA EQUIVOCADA` y los tres del escalafón general.
+
+Es la misma lección que el set de 42 casos ya había cobrado, en una forma nueva: **el set se eligió
+por su tamaño y no por si podía ver lo que se quería medir**, y eso se podía saber antes de correrlo.
+
+**Lo combinado, 160 casos pareados de dos sets construidos de maneras distintas:**
+
+```
+gana 2 · pierde 7 · McNemar p = 0,180 · sigue sin ser significativa
+```
+
+`[v]` **Y eso deja la decisión mejor sostenida que antes, no peor.** No alcanza para afirmar una
+diferencia, pero la dirección es **consistente en dos muestras independientes** —4 contra 2 en las a
+mano, 3 contra 0 en las derivadas—, así que ya no es moneda al aire. La frase defendible es: *la
+evidencia no alcanza para afirmar una diferencia (p = 0,18) y la dirección es consistentemente
+negativa, 2 ganados contra 7 perdidos; la regla rechaza y la medición no la contradice.*
+
+`[!]` **Y lo que apareció al correrlo es más grave que el resultado: la corrida D publicada no se
+reproduce.** El archivo versionado daba **64/100** y el código de hoy da **63/100**, con **15 de 100
+veredictos distintos**. No es un defecto introducido acá: ese archivo es del commit `b7399bb` del 29
+de noviembre y desde entonces hay **144 commits** —§M67 a §M72, el escalafón, `chooses`, el cambio de
+REFER a ASK—. El sistema cambió y la corrida se quedó.
+
+Lo que lo deja pasar es una asimetría: `test_the_committed_set_is_what_the_graph_yields_today` exige
+que el **set de casos** sea el que el grafo da hoy, y **ninguna guarda equivalente existe para las
+corridas**. Una corrida no se puede regenerar en un test unitario —pide ollama y minutos—, así que la
+guarda tendría que ser otra cosa: sellar cada corrida con el commit que la produjo y poner en rojo
+cuando el archivo que la cita es más viejo que el código. Queda declarado y sin construir.
+
+El archivo versionado pasa a ser la corrida de hoy, 63/100, con la capa apagada —que es lo que el
+producto hace—. Los §M que citan números del brazo D están sobre la corrida del 29 y la diferencia
+medida es de un caso en el titular y quince en el detalle.
 
 ## Las épicas ①–⑤ quedan cerradas
 

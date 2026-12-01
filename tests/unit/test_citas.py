@@ -68,7 +68,17 @@ EXTERNAL = ("raglib/", "Teoria", "arquitectura.html", "agent.py")
 #: El grupo es **opcional** para que la línea vacía entre: sin el `?` el
 #: patrón exige al menos un cierre y `""` no matchea, que es como el
 #: primer intento de esto dejó pasar la forma más común de los cinco.
-HOLLOW = re.compile(r"^\s*(\)|\]|\}|\"\"\"|'''|#:?)?\s*$")
+#:
+#: `[!]` **Y una línea que *empieza* con un cierre tampoco sirve, aunque
+#: siga con algo.** El patrón pedía que el cierre fuera **todo** lo que la
+#: línea tiene, así que `) -> list[int]:` pasaba: tiene contenido y no
+#: afirma nada. Pasó de verdad — al mover código, una cita de §M32 se
+#: reapuntó ahí y este test la dio por buena. El ancla de una cita es una
+#: línea que dice algo, y la cola de una firma no dice.
+HOLLOW = re.compile(
+    r"^\s*(\)|\]|\}|\"\"\"|'''|#:?)?\s*$"  # la línea entera es un cierre
+    r"|^\s*[)\]}]"                          # o empieza con uno
+)
 
 
 def located(name: str) -> Path | None:
