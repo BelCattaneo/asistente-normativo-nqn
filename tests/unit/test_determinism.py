@@ -13,6 +13,9 @@ difiere los JSONL. Acá van las tres propiedades de las que depende.
 
 import ast
 import json
+import os
+import subprocess
+import sys
 from pathlib import Path
 
 from agents import draft
@@ -177,15 +180,84 @@ def test_the_same_query_twice_gives_the_same_ranking():
 
 
 def test_two_retrievers_over_the_same_corpus_agree():
-    """Es la propiedad que el barrido necesita: dos corridas, dos procesos,
-    el mismo número."""
+    """Dos índices construidos por separado sobre el mismo corpus dan el
+    mismo ranking: lo que fija es que el índice no dependa de nada que se
+    acumule entre una construcción y la otra.
+
+    `[!]` **Y no son «dos procesos», aunque el docstring lo decía.** Los
+    dos se construyen acá. La propiedad entre procesos la verifican
+    `test_the_names_survive_another_hash_seed` para los nombres y
+    `make verify-determinism` para la corrida entera.
+    """
     uno = indexed(*TEXTOS).lexically("licencia por estudios", top=3, allowed=None)
     otro = indexed(*TEXTOS).lexically("licencia por estudios", top=3, allowed=None)
     assert uno == otro
 
 
 def test_the_names_the_metrics_are_counted_on_are_stable():
-    """`passage_ids` es el denominador de Recall@k. Si cambiara entre
-    corridas, dos brazos nombrarían lo mismo distinto."""
+    """`passage_ids` es el denominador de Recall@k, y esto fija que sea
+    **pura dentro de un proceso**: llamarla dos veces no puede devolver
+    otra cosa, que es lo que cazaría una versión que mutara su entrada.
+
+    `[!]` **No es la propiedad entre corridas, aunque el docstring lo
+    decía.** Dos llamadas en el mismo proceso coinciden **también** para
+    una función que varía entre procesos —el orden de iteración de un
+    conjunto es fijo dentro de uno—, así que esta forma no puede fallar
+    por la razón que la justificaba. Ésa la verifica el test de abajo.
+    """
     records = [{"text": t, "corpus": "a"} for t in TEXTOS]
     assert passage_ids(records) == passage_ids(records)
+
+
+#: Pasajes que **sí** tienen nombre de nodo, que es la condición de la que
+#: depende el test de abajo. Con los `TEXTOS` de arriba `node_of` devuelve
+#: `None` en los cuatro, así que el conjunto `once` de `passage_ids` queda
+#: vacío y no hay orden de iteración que pueda moverse: el test habría
+#: pasado sin poder fallar. Cuatro nombres distintos y ninguno repetido,
+#: para que los cuatro entren al conjunto.
+CON_NODO = [
+    {"text": "x", "corpus": "regimen", "annex": "ANEXO II", "article": a, "inciso": i,
+     "nature": "norma"}
+    for a, i in ((6, "g"), (7, "g"), (3, None), (4, "a"))
+]
+
+
+def _named_under(seed: str) -> str:
+    """`passage_ids` sobre el mismo corpus, en un proceso con esa semilla.
+
+    En otro proceso y no con `monkeypatch`: `PYTHONHASHSEED` se lee **al
+    arrancar** el intérprete, así que tocarla acá no mueve nada y el test
+    quedaría verde sin haber cambiado la condición que dice variar.
+    """
+    program = (
+        "import sys; sys.path.insert(0, 'src');"
+        "from evaluation.ranking import passage_ids;"
+        f"print(passage_ids({CON_NODO!r}))"
+    )
+    ran = subprocess.run(
+        [sys.executable, "-c", program],
+        capture_output=True, text=True, check=True,
+        env={**os.environ, "PYTHONHASHSEED": seed},
+    )
+    return ran.stdout.strip()
+
+
+def test_the_names_survive_another_hash_seed():
+    """Los nombres son los mismos con dos semillas de hash distintas.
+
+    Es la propiedad que el barrido necesita de verdad: `passage_ids`
+    construye un conjunto (`once`) y lo que un conjunto puede mover entre
+    **procesos** es su orden de iteración. Si los nombres se movieran,
+    dos corridas nombrarían lo mismo distinto y §M32 compararía recalls
+    que no hablan del mismo denominador.
+
+    Y antes del resultado, las dos señales de instrumento roto: que el
+    subproceso no haya impreso nada —ahí los dos lados son vacíos y la
+    igualdad se cumple sin haber medido— y que lo que imprimió no traiga
+    nombres de nodo, que es la condición que vuelve observable el orden
+    del conjunto.
+    """
+    uno, otro = (_named_under(seed) for seed in ("1", "2"))
+    assert uno, "el subproceso no imprimió nada: eso es el instrumento, no la propiedad"
+    assert "provision:" in uno, f"sin nombres de nodo el conjunto queda vacío: {uno}"
+    assert uno == otro, f"los nombres cambian con la semilla: {uno} contra {otro}"
