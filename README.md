@@ -527,135 +527,31 @@ Los de `tests/integration/` necesitan el corpus bajado y se saltean solos si fal
 
 ## Convenciones
 
-**Idioma.** **Identificadores en inglés, en todas las capas** —Python y el JavaScript de la página—, y los términos del dominio conservan su nombre español: `inciso`, `anexo`, `escalafon`, `ficha`. **La prosa va donde ya está, y eso es una decisión y no un descuido**: medido por marcadores, `kg` y `rag` tienen sus docstrings en inglés (881 y 2.109 contra 88 y 80) y `policies`, `agents` e `interfaces` en castellano (537 contra 20 en `interfaces`). Unificarla es un diff de miles de líneas sobre el razonamiento medido del proyecto, con riesgo de perder matices y cero efecto en lo que el sistema hace. Si alguna vez se unifica, el destino es **inglés** —es el lado chico— y es trabajo de después de la entrega.
-usuario y la documentación del proyecto, en español.
+**Idioma.** **Identificadores en inglés, en todas las capas** —Python y el JavaScript de la página—, y los términos del dominio conservan su nombre español: `inciso`, `anexo`, `escalafon`, `ficha`. **La prosa va donde ya está, y eso es una decisión y no un descuido**: medido por marcadores, `kg` y `rag` tienen sus docstrings en inglés (881 y 2.109 contra 88 y 80) y `policies`, `agents` e `interfaces` en castellano (537 contra 20 en `interfaces`). Unificarla es un diff de miles de líneas sobre el razonamiento medido del proyecto, con riesgo de perder matices y cero efecto en lo que el sistema hace. Si alguna vez se unifica, el destino es **inglés** —es el lado chico— y es trabajo de después de la entrega. **La interfaz de usuario y la documentación del proyecto, en español.**
 
 ## Mediciones
 
-`scripts/measurements/` contiene los scripts que sustentan los números del documento de estado:
-degradación OCR por documento y por página, comportamiento del cross-encoder en español, y el
-embedder — que en español no degrada sino que **invierte**, poniendo el pasaje irrelevante por
-encima del relevante.
+**Los números no viven acá.** `docs/ESTADO.md` es la foto del presente —§M1 a §M73, cada una con su
+protocolo, sus amenazas a la validez y sus correcciones marcadas `[!]`— y los atajos para volver a
+correrlas están arriba, en [Medir](#medir).
 
-`M10` compara cinco embedders sobre dos muestras: cuatro preguntas escritas a mano, difíciles a
-propósito, y veinticuatro **derivadas del grafo** sin intervención. Su protocolo y sus amenazas a
-la validez —el tokenizador que lisiaba a BM25, las dos oportunidades por pasaje, y que un título
-no es una pregunta— están auditadas una por una en `docs/ESTADO.md` §M10.
+`[!]` **Este archivo tenía además un índice de las 73 y una reseña de las primeras diecisiete, y
+las dos eran una segunda copia que se separó en silencio del original.** El índice llegó a
+documentar **61 de 73** —le faltaban §M1 a §M8, §M13 y las tres últimas— y decía «el set de 100
+casos» donde §M18 dice **99** (`docs/ESTADO.md:1220`). Es `derived()` implementado dos veces
+(regla 9 del método) aplicado a la documentación, y se resolvió igual: queda una sola copia, la que
+los comandos producen. Las cabeceras de `docs/ESTADO.md` ya traen la misma línea editorial que
+tenía el índice, así que no se perdió redacción.
 
-`M11` mide qué aporta cada etapa del pipeline híbrido sobre esas mismas dos muestras, y es el
-`Weighted/RRF gain` que pide la rúbrica de Teoría 1: fusionar los dos brazos suma **+2 casos sobre
-BM25 y +5 sobre el denso**, de 24. Deja tres resultados incómodos anotados en `docs/ESTADO.md`
-§M11 — el reordenador **no gana un caso en tres corridas** y quedó apagado por omisión; el
-lematizado español **costaba** un caso por dilución de IDF y se retiró; y la *diversidad por
-documento* que prescribe la rúbrica, implementada como tope, es la peor de las tres variantes en
-este corpus. A diferencia de M10, llama al módulo que se entrega y no a una copia: una medición de
-una reimplementación mide la reimplementación.
+`scripts/measurements/` **tabula y no decide**: lo que una medición usa para elegir —`derived()`,
+`targets()`, el scoring— vive en `src/evaluation/` y lleva tests, porque todos los errores de
+medición del proyecto habían vivido del otro lado.
 
-`M14` es la única que ejercita **las dos mitades**: compone el índice con el grafo y mide el criterio
-que la arquitectura declara — *«el índice solo tiene que caer cerca»*. **Esa propiedad no está**:
-pasar del criterio exacto al de vecindario gana **un caso**, porque la mitad de lo que el recuperador
-devuelve no está en el grafo y porque los incisos hermanos de un artículo no están conectados. Lo
-que el grafo sí compra es **completitud** —3 de 4 casos no seleccionados dan una clausura que llega
-a la hoja, el formulario y los carriles—, así que la precisión del recuperador importa **más** de lo
-que la arquitectura decía, no menos.
-
-`M17` es la única que mide **lo que el directivo recibiría**: de la pregunta a la ficha, con el
-criterio de si la ficha sale sobre la licencia correcta. **33 de 42**, con **3 fichas
-confiadamente equivocadas** y 6 que dicen que no pueden. La decisión que más pesa no es ninguna
-del recuperador sino **por qué nodo entrar a la clausura**: entrar por el primer pasaje que resulta
-ser un nodo contesta desde la hoja equivocada 11 veces de 38, y entrar por el primero cuya clausura
-alcanza una hoja lo hace 3. Es la primera etapa que falla **llena** en vez de ruidosamente.
-
-`M15` sale de ahí: midiendo la composición apareció que **el escalafón general no tenía norma** —0 de
-24 hojas fundadas, 0 pasajes recuperables, y un filtro por escalafón que vaciaba el corpus—. Su
-estatuto, el **EPCAPP**, estaba en `data/raw/rrhh/` desde la cosecha de las cien normas mientras
-`sources.py` seguía diciendo que el corpus no lo tenía. Leído: **17 de 24 hojas fundadas, 160
-pasajes recuperables**, y la lección de que ampliar el grafo **compra recuperación y no clausura** —
-152 de sus 160 provisiones quedaron sin arista.
-
-La sección de M12 se reescribió una vez: la primera versión definía el objetivo de cada caso por
-`(artículo, inciso)` sobre todo el corpus, y el Estatuto tiene sus propios artículos — hasta 17
-pasajes ajenos contaban como acierto. Sobreestimaba todas las variantes. La corrección y lo que
-movió están en la tabla de amenazas de §M11.
-
-`M12` mide **HyDE**, la técnica que la materia propone (lámina 28) para el agujero que §M11 dejó a
-la vista. **Funciona** — las 4 preguntas en registro coloquial pasan de 2/4 a **4/4**, y el brazo
-denso solo llega a 4/4 con mediana 1 — pero lo decide **una capacidad del generador que aparece
-entre 4B y 9B**: con `gemma2:9b` acierta el término formal (`licencia por matrimonio`), con
-`gemma3:4b` contesta `maternidad` y con `qwen2.5:3b` contesta `Vacaciones`. Por debajo del umbral
-la etapa **daña**, porque un término adyacente equivocado es peor que ruido.
-
-La sección se escribió dos veces: la primera concluyó lo contrario midiendo con un solo generador
-de 3B. El error no fue de cálculo — fue medir una técnica con el componente del que depende puesto
-en su peor valor, y la corrección es el hallazgo. Las 168 generaciones de los tres modelos están
-versionadas en `data/interim/hyde/`, así que `make measure-hyde` corre sin ollama.
-
-### De §M18 en adelante: el entregable, no el recuperador
-
-Las de arriba miden **etapas**. De §M18 en adelante lo que se mide es **lo que el directivo recibe**,
-y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle en `docs/ESTADO.md`:
-
-| | |
-|---|---|
-| §M18 | el set de 100 casos, y lo que el andamio de 42 estaba tapando: **38 de sus 42 preguntas eran de la forma más fácil** |
-| §M19 | el punto de operación —reordenador, 5 pasajes, `e5-base`— y tres decisiones que el criterio viejo había torcido |
-| §M20 | **el puntaje mismo, que era lo único sin tests.** Aceptaba la hoja del otro escalafón como acierto |
-| §M21 | una revisión externa, y qué sobrevivió a verificarla: una de sus críticas **falsificó un número nuestro** |
-| §M22 | el entregable medido por primera vez, y una abstención que es una decisión y no una falla |
-| §M23 | por qué la ficha salía a medias, y que **no era el recuperador** |
-| §M24 | las 42 abstenciones, una por una. **«Sin hoja» nunca significó que el Manual no documente la licencia** |
-| §M25 | 108 casos para el 81% del grafo, y **cuánto copia la pregunta medido como variable**: del 33% sin copiar nada al 89% copiando la mitad |
-| §M26 | `resolver_circuito()` **no se construye**, y por qué eso vale más que construirla |
-| §M27 | la política gobierna, y lo primero que midió fue **contra sí misma** |
-| §M28 | el Verificador, y el único lugar donde un LLM gana algo. **Seis cosas que el plan pedía no sobrevivieron** |
-| §M29 | el orden de las 11 reglas, y dos señales que **a propósito** no se alimentan |
-| §M30 | MCP queda afuera: el ataque del que defiende ya es imposible acá, verificado por AST |
-| §M31 | las cuatro métricas de la rúbrica que estaban computadas y **sin nombre** |
-| §M32 | **la tesis, medida**: recuperar la estructura vale la mitad del contexto a igual recall |
-| §M33 | el set de evaluación estaba viejo, y **la guarda que lo encontró es la de `#44`** |
-| §M34 | el guardia de inyección: **el canal era el protocolo, no el corpus** |
-| §M35 | el reordenador **pisaba** el orden tejido, y la configuración que teníamos era la peor de las tres |
-| §M36 | revisión de seguridad: cinco riesgos, **y el primero ya estaba advertido en §F** |
-| §M37 | la decisión del reordenador, y la tabla que faltaba: **precisión sobre cobertura, 87% contra 79%** |
-| §M38 | los reparos no salían del sistema, y la señal más filosa medía el eje equivocado |
-| §M39 | el Verificador caza lo que §M38 dejó pasar, **y se prende** |
-| §M40 | buscar por título de hoja no sirve, y **el 53% que parecía bueno era circular** |
-| §M41 | el EPCAPP se leía por artículo y **seis licencias compartían un nodo** |
-| §M42 | dieciséis fichas correctas que el directivo no veía, y la regla que las frenaba |
-| §M43 | «no saber el escalafón cambia la respuesta» **no estaba implementado** |
-| §M44 | el sexo del agente **no es un dato preguntable**, y el corpus lo demuestra |
-| §M45 | nombrar la norma volvió el reparo verificable, **y era falso en la mitad** |
-| §M46 | un espacio del lado equivocado del punto **borraba una norma sin dejar rastro** |
-| §M47 | el titular del informe **no salía de nada que viva en el repo** |
-| §M48 | el titular es reproducible —86%— y **toda la diferencia es una regla**: el Verificador |
-| §M49 | el 20% del índice no podía ser entrada, y el embudo por **resultado**: entrar en el top 5 da ficha correcta el 100% de las veces |
-| §M50 | **el set no medía la tarea**: las 100 «preguntas» son texto de la hoja que es la respuesta, y por eso dos días de arreglos no movían nada |
-| §M51 | desambiguar no es preguntar sí o no por cada hermana: **elegir entre todas**, y por número porque una tilde del escaneo rompía la igualdad |
-| §M52 | **la regla de decisión**: una restricción dura y dos niveles en orden, escritos antes de medir. Y la restricción era 5 y no 3 |
-| §M53 | «Abstención correcta» tenía denominador **1**, y mide **7 de 10** — pero el mecanismo no es un chequeo de alcance |
-| §M54 | **doce hojas citaban igual que otra**, y las que comparten cita son una fila por situación de revista |
-| §M55 | las cuatro de la lámina 44 sobre el set que mide la tarea, y **la ficha a medias era esa ambigüedad**: 21 de 21 |
-| §M56 | la situación de revista y **multi-query**: O1 31 → 36 y C1 7 → 4, con el mismo cambio bajando el set derivado |
-| §M57 | veinte preguntas **apartadas**, medidas una vez: 0 de 14, y la causa son las hojas sin provisión y no el sobreajuste |
-| §M58 | **el decreto que el corpus tenía sin saberlo** —1853/58 es el EPCAPP— y por qué la salvedad no se movió: la precedencia elige una ley de procedimiento |
-| §M59 | **el modelo en el recorrido vale 14 a 0** —`p < 0,001`, el único efecto significativo del proyecto— y mi predicción estaba al revés |
-| §M60 | **los días estaban bien y la cita mandaba a otro artículo**: el Manual trae dos columnas y se leía la que reglamenta, no la que concede — 21 → 24 de 34, O1 36 → 38 |
-| §M61 | **mi propio arreglo colgó una hoja de un texto de maternidad** —existir en el grafo no es ser correcto— y las 60 no lo vieron porque todas sus preguntas nombran la licencia |
-| §M62 | **latencia y tokens: el sistema los tenía y los tiraba** — 131 llamadas, 18.727+1.223 tokens, mediana 1,19 s; y el portón de dominio rechaza una pregunta buena por seis milésimas |
-| §M63 | **el brazo léxico no aporta un caso propio y bajarle el peso cuesta cuatro**: el denso encuentra el barrio, el léxico elige la palabra |
-| §M64 | **preguntar en vez de derivar vale un caso, no diecinueve** — y deja dos límites escritos de la regla de decisión, más una métrica que cambió de significado |
-| §M65 | **elegir la entrada con el término formal**: cuatro veredictos se mueven y se cancelan — revertido, con sus dos modos de falla medidos |
-| §M66 | **preguntaba «¿docente o general?» a quien escribió «una maestra»** — el mapa de roles estaba del lado que mide; y el arreglo obvio, que además filtra, da una licencia equivocada afirmada |
-| §M67 | **una revisión externa, tres defectos reales**: la caché guardaba las consultas en git, un JSON truncado tiraba toda consulta, y la copia de LangGraph no terminaba ni recorría lo mismo |
-| §M68 | **la regla de decisión rechazaba los dos puntos de operación del propio proyecto** — la tasa de canje estaba medida cuatro veces y una sola desigualdad las reproduce |
-| §M69 | **el titular baja a 39 porque uno de los 40 contestaba de la mitad equivocada** — los días coincidían y la antigüedad no, y el arnés lo premiaba |
-| §M70 | **la ruta por título de hoja, construida y rechazada**: arregla la licencia más preguntada del dominio y cuesta una equivocada de más |
-
-**Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
-—la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es
-el resultado metodológico que el informe lleva adelante. Y la numeración misma se corrigió una vez:
-lo que se había celebrado como *«séptima vez, y la primera a favor»* era **la octava, y en contra**
-(`docs/ESTADO.md:1855`).
+**Once veces una métrica decidió la conclusión en este proyecto**, numeradas una por una en
+`docs/ESTADO.md` —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No
+es una anécdota: es el resultado metodológico que el informe lleva adelante. Y la numeración misma
+se corrigió una vez: lo que se había celebrado como *«séptima vez, y la primera a favor»* era **la
+octava, y en contra** (`docs/ESTADO.md:1855`).
 
 `[!]` **Y un número de este README puede quedar viejo igual.** Los titulares de §M31 estuvieron cuatro
 días desactualizados sin que nada los contradijera a la vista: lo que los delató fue **volver a correr
