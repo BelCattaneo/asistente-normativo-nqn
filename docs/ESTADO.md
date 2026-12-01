@@ -5057,6 +5057,81 @@ El archivo versionado pasa a ser la corrida de hoy, 63/100, con la capa apagada 
 producto hace—. Los §M que citan números del brazo D están sobre la corrida del 29 y la diferencia
 medida es de un caso en el titular y quince en el detalle.
 
+### M74 — La primera tool que llama un agente, y lo que la medición corrigió del diagnóstico
+
+**Pregunta**: de las 86 hojas del Manual, dos no contestan la columna de días. Las de licencia
+ordinaria dicen «Los que correspondan de acuerdo ala antiguedad», que es un puntero a una tabla que
+el Manual no trae. ¿Puede el sistema contestar lo que la hoja no dice?
+
+`[v]` **Sí, y la tabla ya estaba escrita y sin llamar.** `tools/licences.py` tiene los tramos de los
+dos escalafones con su artículo: Docente por `Art. 3° inc. a)` del Anexo II, 20 días corridos hasta
+los cinco años y 35 pasados los quince; General por `EPCAPP Art. 53°`, 10 días laborales hasta los
+cinco y 30 pasados los veinte. `kg.ficha.fill` ahora la llama cuando la celda remite a la
+antigüedad, y el soporte del campo pasa de la hoja, que no dice los tramos, a la provisión que los
+fija.
+
+Es **la primera tool que invoca un agente.** Lo que había era `resolver_formulario` llamada desde
+`interfaces/api.py`, o sea desde el borde al componer la respuesta. El ítem 2 de la consigna no pide
+tools, pero la diferencia entre una herramienta que existe y una que un agente llama es la que el
+propio `api.py:329` había dejado escrita como deuda.
+
+**El disparo es angosto y está testeado como tal.** Sólo la columna `days`, sólo cuando la celda
+remite, sólo con escalafón conocido. Una mutación que saca el chequeo de columna muere: sin él, una
+hoja que mencione la antigüedad en sus observaciones vería esa columna reemplazada por la tabla de
+vacaciones. Medido sobre seis redacciones, dispara en cuatro.
+
+```
+antes   60 casos · emite 28 · C1 4 · O1 39 · precisión 86%
+ahora   60 casos · emite 28 · C1 4 · O1 39 · precisión 86%
+gana 0 · pierde 0 — McNemar p = 1,000 · sin efecto medible
+```
+
+`[!]` **Predije +2 y dio 0, y el error fue de diagnóstico, no de implementación.** Los dos casos de
+los 60 que preguntan por licencia ordinaria fallaban, y leí en el registro de la corrida que llegaban
+a la hoja correcta: el campo `licencia` decía `LICENCIA ORDINARIA PARA DESCANSO ANUAL`. Ese campo sale
+por otro camino. Rastreando el recorrido entero, las hojas en `supports` son **cero**:
+
+```
+«cuántos días de vacaciones le tocan a una docente»
+    entra por provision:ANEXO_II:8:d, que es una justificación
+    3 hojas discrepan en las 12 columnas, así que fill no contesta ninguna
+
+«cuántos días de descanso al año tiene un portero»
+    entra por provision:EPCAPP:78:e
+    llega a una hoja que dice «Dos (2) días», otra licencia
+```
+
+Los dos fallan en la **selección de entrada** y la tool nunca corre. El upside se estimó sobre casos
+que el cambio alcanzaba y no sobre casos cuyo desenlace cambiaba, que es el error que este proyecto
+ya tenía escrito y volvió a cometer.
+
+`[v]` **Y la recuperación no es el problema, medido.** Para «vacaciones de un portero» los pasajes
+correctos **están en la ventana**: el `Art. 53° inc. a)` —«De diez (10) días laborales, cuando la
+antigüedad…»— sale **segundo**, y el `Art. 52°` —«La licencia por vacaciones se concederá»— octavo.
+Lo que gana es el puesto 1, `Art. 78° inc. a)`, porque la entrada se elige por el primer pasaje cuya
+clausura alcanza una hoja, y el `53:a` no funda ninguna. El sistema **encuentra la respuesta y la
+descarta**, que es §M24 con nombre y apellido.
+
+`[!]` **Y lo que parecía un error C1 no lo era.** La primera corrida de esa consulta dio `emitir` con
+la hoja de matrimonio, y lo reporté como una respuesta equivocada afirmada con confianza. Esa corrida
+tenía el Verificador apagado. Con el producto como se entrega, el Verificador la caza y devuelve la
+razón en castellano:
+
+```
+answers: False
+because: «No menciona vacaciones ni porteros.»
+veredicto final: pedir_dato · no_contesta_lo_preguntado
+```
+
+Es el mejor ejemplo que el proyecto tiene de para qué está el segundo agente: la entrada se eligió
+mal, la ficha salió de otra licencia, y lo que impidió afirmarla no fue la recuperación ni la
+política sino el juez. §M48 lo había medido en agregado —34 fichas equivocadas frenadas contra 2
+correctas— y esto es una de las 34, con su frase.
+
+**Estado: la tool queda.** La regla dice «sin efecto medible», que no es rechazo, y el costo medido
+es cero: 0 pares discordantes sobre los 60. Contesta algo que el Manual no puede contestar, con la
+cita del artículo que lo fija, y dispara en cuatro de seis redacciones probadas.
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
