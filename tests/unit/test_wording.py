@@ -27,17 +27,41 @@ def ficha(**campos) -> Ficha:
 
 
 def test_a_full_answer_carries_the_number_with_its_unit_and_its_pay():
-    """«Diez días» solo es ambiguo: ni hábiles ni corridos, ni con ni sin sueldo."""
+    """«Diez días» solo es ambiguo: ni hábiles ni corridos, ni con ni sin sueldo.
+
+    `[!]` **Y ya no nombra el escalafón, porque en esta licencia no
+    decide.** `LICENCIA POR MATRIMONIO DEL AGENTE` existe en las dos
+    mitades y da diez días en las dos —por eso `ambiguous_titles` no la
+    marca y la política no pregunta el dato—. La oración lo decía igual,
+    y medido sobre cinco consultas que nombran un rol docente **tres**
+    contestaban «para el escalafón general»: el número bien y la cláusula
+    afirmando la mitad que no era.
+    """
     dicho = wording(
         ficha(days="Diez (10) días", day_kind="Hábiles", paid="Con sueldo",
               seniority="Sin requisito"),
         Outcome.EMIT, "cada campo lleva su artículo",
         licence="LICENCIA POR MATRIMONIO DEL AGENTE (Con goce de haberes)",
     )
-    assert dicho.says == ("La licencia por matrimonio del agente, para el escalafón docente y "
-                          "sin requisito de antigüedad, es de diez (10) días hábiles con sueldo.")
+    assert dicho.says == ("La licencia por matrimonio del agente, sin requisito de antigüedad, "
+                          "es de diez (10) días hábiles con sueldo.")
     assert dicho.caveats == ()
     assert dicho.next == ""
+
+
+def test_the_escalafon_is_named_when_it_changes_the_answer():
+    """Y cuando sí decide, se dice: `LICENCIA POR ADOPCION` son 45 días
+    para el escalafón docente y 60 para el general, así que de qué mitad
+    sale la respuesta **es** parte de la respuesta. Es el mismo criterio
+    que decide si vale preguntarlo —`ambiguous_titles`— leído desde la
+    redacción en vez de desde la política."""
+    dicho = wording(
+        ficha(days="Cuarenta y cinco (45) días", paid="Con sueldo",
+              seniority="Sin requisito"),
+        Outcome.EMIT, "cada campo lleva su artículo",
+        licence="LICENCIA POR ADOPCION", escalafon_decide=True,
+    )
+    assert "para el escalafón docente" in dicho.says
 
 
 def test_the_sentence_stays_under_thirty_words():

@@ -1695,3 +1695,78 @@ def test_no_class_the_body_carries_styles_its_whole_subtree_as_empty(client):
         f"el <body> lleva {sorted(clases & sueltas)}, que también estila contenido: "
         "toda la página hereda lo que esa clase diga"
     )
+
+
+# ----- el escalafón se nombra sólo cuando decide -----------------------
+
+
+#: Las dos fixturas de abajo llevan **norma**, y eso no es decorado: sin
+#: `ruled_by` la política corta por `sin_norma` y la oración nunca llega
+#: a nombrar una licencia. Con eso, un test sobre la cláusula del
+#: escalafón pasaría sin haber mirado una respuesta — lo cazó escribirlo
+#: mal la primera vez.
+NORMA = {"kind": "norm", "held": True, "citation": "Ley 1878"}
+CON_NORMA = Graph(
+    {**NODES, "sheet:M:63:0": {**NODES["sheet:M:63:0"], "ruled_by": "norm:ley:1878:-"},
+     "norm:ley:1878:-": NORMA},
+    GRAPH.edges,
+)
+
+#: La misma licencia en las dos mitades y **con días distintos**, que es
+#: lo que `ambiguous_titles` exige: existe en los dos escalafones y algo
+#: difiere. Con una sola hoja —como el `GRAPH` de arriba— no es ambigua.
+DOS_MITADES = Graph(
+    {
+        "provision:ANEXO_II:6:g": {"kind": "provision"},
+        "provision:EPCAPP:78:a": {"kind": "provision"},
+        "norm:ley:1878:-": NORMA,
+        "sheet:M:63:0": {
+            "kind": "sheet", "title": "LICENCIA POR ADOPCION", "escalafon": "Docente",
+            "days": "Cuarenta y cinco (45) días", "paid": "Con sueldo", "code": "21405",
+            "ruled_by": "norm:ley:1878:-",
+        },
+        "sheet:M:64:0": {
+            "kind": "sheet", "title": "LICENCIA POR ADOPCION", "escalafon": "General",
+            "days": "Sesenta (60) dias", "paid": "Con sueldo", "code": "21406",
+            "ruled_by": "norm:ley:1878:-",
+        },
+    },
+    (
+        Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+        Edge("grounded_in", "sheet:M:64:0", "provision:EPCAPP:78:a", "l.json"),
+    ),
+)
+
+
+def _dice(graph, escalafon=None):
+    """La oración que el borde arma para esa consulta, contra ese grafo."""
+    hybrid = Returning(records=[passage(6, "g")])
+    cliente = TestClient(create_app(Service(graph=graph, hybrid=hybrid, verifier=False)))
+    cuerpo = {"asked": "x"} | ({"escalafon": escalafon} if escalafon else {})
+    return (cliente.post("/ask", json=cuerpo).json().get("says") or {}).get("says", "")
+
+
+def test_the_sentence_does_not_name_the_escalafon_when_it_changes_nothing():
+    """`[!]` **La oración afirmaba de qué mitad salió un valor que las dos
+    comparten, y a veces nombraba la que no era.**
+
+    Medido contra el sistema corriendo, sobre cinco consultas que dicen
+    «docente» o «maestra»: **tres** contestaban *«para el escalafón
+    general»*. No es §M69 —ahí las mitades difieren y la ficha sale de la
+    equivocada—: acá la licencia dice lo mismo en las dos, que es por lo
+    que `ambiguous_titles` con razón no pregunta el dato. Si no cambia la
+    respuesta, no es parte de la respuesta.
+    """
+    dicho = _dice(CON_NORMA)
+    assert "licencia por matrimonio del agente" in dicho.lower(), (
+        f"la política no emitió, así que esto no miró una respuesta: {dicho}"
+    )
+    assert "escalafón" not in dicho
+
+
+def test_the_sentence_names_the_escalafon_when_it_decides():
+    """Y cuando decide se dice: `LICENCIA POR ADOPCION` son 45 días para
+    el docente y 60 para el general, así que de qué mitad sale la
+    respuesta **es** la respuesta. Un solo criterio —`ambiguous_titles`—
+    lo lee la repregunta y lo lee la redacción."""
+    assert "para el escalafón docente" in _dice(DOS_MITADES, escalafon="Docente")

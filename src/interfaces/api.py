@@ -376,6 +376,16 @@ def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow
         caveat=verdict.caveat,
         gaps=verdict.evidence.decisive_gaps,
         form=_form_of(graph, state),
+        # **Decide el mismo criterio que decide si vale preguntarlo.**
+        # `ambiguous_titles` son las licencias que existen en los dos
+        # escalafones **y en las que algo difiere**; fuera de ésas el dato
+        # no cambia la respuesta —por eso la política no lo pide— y
+        # entonces tampoco es parte de la respuesta. Un solo lugar define
+        # «el escalafón decide acá», y lo lee tanto la repregunta como la
+        # redacción.
+        escalafon_decide=bool(
+            (titulo := _licence_of(graph, state)) and titulo in ambiguous_titles(graph)
+        ),
     )
 
 

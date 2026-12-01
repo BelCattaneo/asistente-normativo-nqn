@@ -158,6 +158,7 @@ def wording(
     caveat: bool = False,
     gaps: tuple[str, ...] = (),
     form: str = "",
+    escalafon_decide: bool = False,
 ) -> Wording:
     """Las cuatro ranuras para lo que el sistema haya podido resolver."""
     fields = {name: clean(ficha.fields[name].value)
@@ -206,7 +207,24 @@ def wording(
 
     sujeto = f"La {_phrase(licence)}" if licence else "Lo que corresponde"
     bajo = []
-    if ficha and ficha.answered_for:
+    # `[!]` **El escalafón se nombra sólo cuando decide, y antes se
+    # nombraba siempre.** `answered_for` dice de qué mitad salieron las
+    # columnas, y la oración lo imprimía **como un hecho**: a «se le
+    # murió el marido a una maestra» contestaba *«para el escalafón
+    # general»*. Medido sobre cinco consultas que nombran un rol docente,
+    # **tres** decían «general».
+    #
+    # Y no es el error de §M69 —ahí las dos mitades difieren y la ficha
+    # sale de la equivocada—: en éstas la licencia **dice lo mismo en las
+    # dos**, que es justo por lo que `ambiguous_titles` con razón no
+    # repregunta el dato. O sea que el número está bien y la cláusula
+    # está de más: afirma de qué mitad salió un valor que las dos
+    # comparten, y puede nombrar la que no es.
+    #
+    # La regla es la que el proyecto ya tiene escrita para decidir si
+    # vale preguntarlo: se dice cuando **cambia la respuesta**. Si no la
+    # cambia, no es parte de la respuesta.
+    if ficha and ficha.answered_for and escalafon_decide:
         bajo.append(f"para el escalafón {ficha.answered_for.lower()}")
     if seniority := fields.get("seniority"):
         bajo.append("sin requisito de antigüedad" if "sin requisito" in seniority.lower()
