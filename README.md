@@ -201,6 +201,7 @@ Dos variables de entorno, y **no están las dos apagadas**:
 | variable | qué hace | por omisión |
 |---|---|---|
 | `MULTIQUERY=0` | **apaga** la búsqueda en varias formas a la vez: la pregunta, la pregunta más el término reescrito, y el término solo, fundiendo los rankings | **prendido** — y lo decidió la regla de §M52: sobre las 60, O1 **31 → 36** y las respuestas emitidas y mal **7 → 4**. Es la cuarta técnica de la lámina 28 y cuesta una generación por consulta, cacheada |
+| `TITLES=1` | **prende la ruta por título de hoja**: cuando la recuperación de pasajes no llega a ninguna hoja o llega a la del escalafón contrario, busca entre los 86 títulos y deja que `chooses` elija | **apagado** — y lo decidió la regla de §M70: arregla «una maestra tuvo un bebé» —hoy imposible, porque esa hoja no la funda ninguna norma del corpus— y sube C1 de **4 a 5**. Con la condición de «entrada sustituida» además, C1 va a **9** |
 | `LEXICAL=0.25` | **baja el peso del brazo BM25** en la fusión entre brazos; `1.0` es el RRF de la cátedra | **en 1,0** — y lo decidió la regla de §M63 midiendo: el aporte **único** del brazo léxico es **cero** de 33 casos, y bajarlo igual cuesta **O1 38 → 34** y sube C1 de 4 a 5. El denso encuentra el barrio, el léxico elige la palabra |
 | `IMAGINED=1` | **prende** la reescritura concatenada a la pregunta —una sola consulta— que es otra cosa que `MULTIQUERY` | **apagado** — medido neutro en aciertos y +2 licencias equivocadas (§M50) |
 | `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — y §M48 lo midió sobre los 100 casos: frena **34 fichas equivocadas y 2 correctas**, 17 a 1. Dispara donde las preguntas son difíciles: 14 de los 18 casos `nota` y sólo 5 de los 48 que copian el título |
@@ -637,6 +638,7 @@ y ahí casi todos los hallazgos son incómodos. Una línea cada una, el detalle 
 | §M67 | **una revisión externa, tres defectos reales**: la caché guardaba las consultas en git, un JSON truncado tiraba toda consulta, y la copia de LangGraph no terminaba ni recorría lo mismo |
 | §M68 | **la regla de decisión rechazaba los dos puntos de operación del propio proyecto** — la tasa de canje estaba medida cuatro veces y una sola desigualdad las reproduce |
 | §M69 | **el titular baja a 39 porque uno de los 40 contestaba de la mitad equivocada** — los días coincidían y la antigüedad no, y el arnés lo premiaba |
+| §M70 | **la ruta por título de hoja, construida y rechazada**: arregla la licencia más preguntada del dominio y cuesta una equivocada de más |
 
 **Once veces una métrica decidió una conclusión en este proyecto**, y están numeradas una por una
 —la sexta en §M27, la octava en §M28, la novena en §M31, la undécima en §M35—. No es una anécdota: es

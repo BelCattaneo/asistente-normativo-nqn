@@ -2831,7 +2831,7 @@ en un conjunto de uno. La pregunta abierta que el ticket se dejó anotada —«n
 más datos o desambiguar entre licencias parecidas»— se resuelve del segundo lado.
 
 Y el conjunto preguntable, medido entero: `ambiguous_titles` da **6 títulos / 5 licencias** (§M43),
-todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:436-440`,
+todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:609`,
 fijo en `("escalafon",)`—. O sea que el corpus sostiene **un** dato preguntable, no varios.
 
 **Por eso `OPTIONS` no se mueve al grafo.** El ticket pedía que el conjunto saliera del grafo y no
@@ -4710,6 +4710,68 @@ que los argumentos no llegaron: para «una docente titular se casa» da `pedido=
 `[m]` **El arnés puntúa ahora con el mismo criterio que el producto** (`asked_half` usa
 `kg.ficha.escalafon_of`) y no con uno propio — medir con una idea distinta de la que el sistema
 tiene es la forma del error que §M50 encontró un nivel más arriba.
+
+### M70 — La ruta por título: la pregunta que un título contesta, construida y rechazada
+
+**Pregunta**: «una maestra tuvo un bebé» no se podía contestar. No era el ranking: la hoja
+**docente** de maternidad descansa en `Ley 1492 Dto. 2907/83`, que el corpus no tiene parseada, así
+que **no tiene arista `grounded_in` y la clausura no puede alcanzarla**. Y el artículo del Régimen
+que sí la concede —`Art. 4° inciso d)`— es un puntero de seis palabras: *«Maternidad: conforme a
+las leyes vigentes»*, que la recuperación de pasajes no sube por encima de otros veintinueve.
+
+`[v]` **La señal existe y es fuerte.** Brazo denso solo, sobre los 86 títulos de `hojas.json` —el
+archivo que `cli.as_findable` escribe y que **no leía nadie**:
+
+```
+«una maestra tuvo un bebe»   1. LICENCIA POR MATERNIDAD [Docente]   ← la docente, por encima de la general
+«se le murió el marido»      1. JUSTIFICACIÓN POR FALLECIMIENTO [Docente]
+«un portero se casa»         1. MATRIMONIO DE HIJOS · 2. MATRIMONIO DEL AGENTE
+```
+
+Es la pregunta que `hybrid.RETRIEVABLE` ya tenía escrita como «otra pregunta y otra escala», con la
+ruta separada declarada y **sin construir**. Y entra por la **hoja** y no por una provisión, que es
+lo único que permite contestar desde una hoja que ninguna norma del corpus funda (`fill` ya lo
+soporta, `ficha.py:314-318`).
+
+`[!]` **Un piso de afinidad no la protege, y era lo primero que había que descartar.** Sobre estos
+86 títulos las preguntas del dominio dan **0,799 a 0,849** y las que están fuera de alcance **0,800
+a 0,831**: solapan del todo. Lo mismo que la afinidad de pasajes. Así que lo que impide contestarle
+a «¿cuánto cobra un maestro?» con una licencia cualquiera no es un umbral sino `chooses`, que puede
+contestar **NINGUNO**.
+
+**Dos versiones medidas, y la regla rechaza las dos.**
+
+```
+respaldo amplio (sin hoja · escalafón contradicho · entrada sustituida)
+    antes  emite 28 · C1 4 · O1 39 · precisión 86%
+    ahora  emite 33 · C1 9 · O1 37 · precisión 73%
+    RECHAZA: la restricción dura empeora, 4 → 9
+
+respaldo acotado (sin hoja · escalafón contradicho)
+    ahora  emite 30 · C1 5 · O1 39 · precisión 83%
+    RECHAZA: la restricción dura empeora, 4 → 5
+```
+
+`[!]` **La condición que lo arruina es la sustitución, y era la más prometedora.** §M17 mide que 3
+de 4 preguntas escritas como las escribe un directivo caen en una provisión que ninguna hoja funda,
+así que incluirla hace que el respaldo corra en casi todas: **C1 se duplica**. Donde el sistema hoy
+sustituye en silencio —que ya es un error— el respaldo traía otra hoja y la afirmaba. `chooses` no
+alcanza a frenarlo: §M39 lo midió 4 de 4 con **dos** candidatos, no con tres sobre cualquier
+pregunta. Predije «C1 entre 4 y 6» y dio 9.
+
+**Y acotado cuesta una.** O1 no se mueve, C1 sube de 4 a 5: el respaldo gana el caso de maternidad
+y pierde otro. Para la regla es rechazo, porque C1 es restricción y no un objetivo que se compensa.
+
+`[v]` **Queda construida, apagada y medida** (`TITLES=1`), que es lo que este proyecto hace con lo
+que midió y rechazó —HyDE, `soonest`, el peso del brazo léxico—. Y es el candidato con el mejor
+argumento para después de la entrega, porque **lo que arregla no es un caso sino una clase**: las
+hojas que ninguna norma del corpus funda son 38 (§M57), y hoy son inalcanzables por construcción.
+
+`[m]` **La decisión de producto que la regla no puede tomar.** El caso que el respaldo arregla es la
+licencia más preguntada del dominio, y el que rompe es uno de sesenta. Si lo que se defiende es una
+demo, contestar «una maestra tuvo un bebé» vale más que una equivocada de más; si lo que se publica
+es el titular, la regla manda. Las dos lecturas están acá con su número, y la elección es de quien
+entrega y no del arnés.
 
 ## Las épicas ①–⑤ quedan cerradas
 
