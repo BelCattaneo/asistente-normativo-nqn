@@ -67,7 +67,6 @@ def by_title_on() -> bool:
     return os.environ.get("TITLES") == "1"
 
 
-@lru_cache(maxsize=1)
 def by_title(path: Path = SHEETS) -> Hybrid | None:
     """El índice de títulos, o `None` si el archivo no está.
 
@@ -79,15 +78,32 @@ def by_title(path: Path = SHEETS) -> Hybrid | None:
     no se decidió prender. Son 86 títulos: construirlo cuesta menos que
     una consulta.
 
-    Los tests que necesiten otro archivo pasan `path`; el `lru_cache`
-    distingue por argumento.
-
     `None` y no una excepción: es una ruta de respaldo, y un respaldo que
     impide arrancar es peor que no tenerlo. Quien lo llama ya sabe seguir
     sin él, que es exactamente lo que el sistema hace hoy.
+
+    `[!]` **El `lru_cache` estaba acá y cacheaba también el `None`.**
+    Verificado: con el archivo ausente devolvía `None` y **seguía
+    devolviéndolo después de que el archivo aparecía**, porque el caché
+    guarda el resultado y no la pregunta. Una API levantada antes de
+    `make parse-corpus` dejaba la ruta muerta para toda la vida del
+    proceso — el mismo modo de falla que un servidor viejo sirviendo
+    código de hace cuatro días, en chico. Ahora el disco se mira en cada
+    llamada —un `exists()` no cuesta nada— y lo cacheado es sólo la
+    construcción, que es lo caro.
     """
     if not path.exists():
         return None
+    return _built(path)
+
+
+@lru_cache(maxsize=1)
+def _built(path: Path) -> Hybrid:
+    """El índice ya construido, una vez por archivo.
+
+    Los tests que necesiten otro archivo pasan `path`; el `lru_cache`
+    distingue por argumento.
+    """
     return Hybrid(records=json.loads(path.read_text(encoding="utf-8")), cache=None)
 
 
