@@ -36,12 +36,14 @@ from dataclasses import dataclass
 
 from pydantic import ValidationError
 
+from agents.verifier import chooses
 from kg.build import Graph, ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
 from rag.retrievers.imagined import imagined, imagining_on, multiquery_on
+from rag.retrievers.sheets import by_title, by_title_on, closest
 
 #: How many passages the closure is tried from. **Measured**, in §M19, and
 #: it was 10 for no reason — the first version of this line said «the same
@@ -116,6 +118,14 @@ NO_ENTRY = (
 #: y `DISAGREE` en `kg/ficha.py`: el borde los reconoce para decirlos en
 #: castellano sin parsear inglés, y `#87` existe porque hasta ahora no
 #: llegaban al borde en absoluto.
+#: Que la respuesta salió de la ruta por título y no de los pasajes. Va
+#: como reparo y no en silencio: es un camino distinto, con otra
+#: evidencia, y el directivo tiene derecho a saber por dónde se llegó.
+BY_TITLE = (
+    "la ficha salió de buscar por el título de la hoja ({entry}) y no por "
+    "los pasajes de la norma: ninguna provisión del corpus la funda"
+)
+
 NO_SHEET_REACHED = (
     "no closure from the retrieved passages reaches a sheet of the Manual, "
     "so the ficha says what the law says and nothing about the procedure"
@@ -218,6 +228,11 @@ class Answer:
 
 def resolve(
     case: Case, graph: Graph, hybrid: Hybrid, top: int = CONSIDERED,
+    # `title_index` y no `titles`: `_evidence` ya tiene un local con ese
+    # nombre para el **conjunto de títulos** de las hojas, que es otra
+    # cosa. Dos sentidos del mismo nombre en un módulo es lo que muerde
+    # tres meses después.
+    title_index: Hybrid | None = None,
     window: int = WINDOW,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
@@ -341,6 +356,45 @@ def resolve(
     found = considered[0]
     entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
     notes: list[str] = []
+    # `[!]` **La ruta por título, como respaldo y no como reemplazo.**
+    #
+    # Se consulta sólo en los dos casos donde la de pasajes falló de una
+    # forma que se puede nombrar: no llegó a ninguna hoja, o llegó a hojas
+    # del escalafón **contrario** al que la consulta nombra. Fuera de esos
+    # dos, lo que hoy funciona queda intacto — que es lo que acota el
+    # riesgo de agregar un camino la víspera.
+    #
+    # El caso que la pidió: «una maestra tuvo un bebé» llegaba a la hoja
+    # **general** de maternidad —que exige diez meses de antigüedad donde
+    # la docente no exige ninguna— y con el escalafón docente declarado
+    # caía en `FRANQUICIA POR CAMBIO DE FUNCIONES`, afirmada. La hoja
+    # docente existe y es **inalcanzable**: descansa en `Ley 1492`, que el
+    # corpus no tiene, así que no tiene `grounded_in`.
+    #
+    # Entra por la **hoja** y no por una provisión, y `fill` ya sabe
+    # hacerlo (`ficha.py:314-318`): preguntado por una hoja, la respuesta
+    # es esa hoja. Es lo único que permite contestar desde una hoja que
+    # ninguna norma del corpus funda.
+    if by_title_on():
+        index = title_index if title_index is not None else by_title()
+        alcanzadas = list(closure(graph, entry).of("sheet")) if entry else []
+        nombrado = escalafon_of(case.asked)
+        contradice = bool(nombrado) and not _consistent(graph, nombrado, alcanzadas)
+        # `[!]` **Y la sustitución NO dispara, aunque parecía la condición
+        # más prometedora.** §M17 mide que 3 de 4 preguntas escritas como
+        # las escribe un directivo caen en una provisión que ninguna hoja
+        # funda, así que agregarla hacía que el respaldo corriera en casi
+        # todas — y medido sobre las 60: **C1 de 4 a 9** y la precisión de
+        # 86% a 73%. La regla la rechaza, y con razón: donde el sistema
+        # hoy sustituye en silencio —que ya es un error— el respaldo traía
+        # otra hoja y la afirmaba. `chooses` no alcanza a frenarlo: §M39
+        # lo midió 4/4 con **dos** candidatos, no con tres sobre cualquier
+        # pregunta.
+        if index is not None and (not entry or contradice):
+            elegida = _by_title(index, graph, case, keep)
+            if elegida:
+                notes.append(BY_TITLE.format(entry=elegida))
+                entry, found = elegida, elegida
     if entry is None:
         # Answer from the law alone rather than not at all. The ficha
         # comes back with every column saying no sheet documents this,
@@ -393,6 +447,38 @@ def resolve(
         verdict=decide(
             _evidence(graph, case, ficha, entry, close, by_elimination=entry != found)
         ),
+    )
+
+
+def _by_title(index: Hybrid, graph: Graph, case: Case, keep) -> str | None:  # noqa: ANN001
+    """La hoja que el Verificador elige entre las que más se parecen al título.
+
+    **El que decide es `chooses` y no el coseno**, y eso no es ceremonia:
+    medido sobre estos 86 títulos, las preguntas del dominio dan una
+    afinidad de 0,799 a 0,849 y las que están **fuera de alcance** de
+    0,800 a 0,831 — solapan del todo, así que un umbral no protege de
+    contestarle a «¿cuánto cobra un maestro?» con una licencia cualquiera.
+    Lo que protege es que `chooses` pueda contestar **NINGUNO**, que es
+    una negativa y no un puntaje (§M39 lo midió 4 de 4).
+
+    Sin modelo devuelve `None` y el sistema sigue como antes, por la misma
+    razón que `judges`: una etapa caída no puede tirar la consulta.
+    """
+    permitidas = (
+        {i for i, r in enumerate(index.records) if keep(r)} if keep else None
+    )
+    candidatas = closest(index, case.asked, permitidas)
+    if not candidatas:
+        return None
+    titulos = [graph.nodes[n].get("title", "") for n in candidatas if n in graph.nodes]
+    if not titulos:
+        return None
+    elegido = chooses(case.asked, titulos)
+    if not elegido:
+        return None
+    return next(
+        (n for n in candidatas if n in graph.nodes and graph.nodes[n].get("title") == elegido),
+        None,
     )
 
 
