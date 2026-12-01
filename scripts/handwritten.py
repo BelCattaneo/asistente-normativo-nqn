@@ -32,6 +32,7 @@ from evaluation.rubric import corpus_texts, parts_of, rubric
 from evaluation.scoring import conflicts, sheets_of
 from graphs.flow import run
 from interfaces.api import verifier_on
+from kg.build import differs_between
 from kg.build import load as load_graph
 from kg.ficha import Case
 
@@ -220,7 +221,21 @@ def main() -> int:
         telemetry.reset()
         salio = ran(case, graph, hybrid)
         gastadas += telemetry.calls()
-        resultado = check(case, salio.outcome, salio.licences, salio.days)
+        # De qué mitad salió la ficha, y si las dos mitades dicen lo
+        # mismo. Las dos vienen del grafo —que este arnés tiene y `check`
+        # a propósito no— y la decisión la toma `check`, que es donde
+        # lleva tests (regla 9).
+        ficha = salio.state.answer.ficha if salio.state.answer else None
+        difieren = tuple(
+            columna
+            for titulo in salio.licences
+            for columna in differs_between(graph, titulo)
+        )
+        resultado = check(
+            case, salio.outcome, salio.licences, salio.days,
+            answered_for=ficha.answered_for if ficha else None,
+            differs=difieren,
+        )
         roces = conflicts(graph, salio.sheets)
         rows.append(
             row_of(case, resultado, salio, parts_for(graph, case, salio, texts), roces)

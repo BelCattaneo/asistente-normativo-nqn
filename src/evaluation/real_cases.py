@@ -36,7 +36,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from evaluation.scoring import _same_licence
-from kg.ficha import ROLES
+from kg.ficha import ROLES, escalafon_of
 
 #: El archivo del set, **acá y no en el script ni en el test**. Estaba
 #: escrito en los dos —`scripts/handwritten.py` y `tests/unit/
@@ -98,6 +98,27 @@ NO_ABSTIENE = "NO ABSTIENE"
 #: porque las dos hojas discrepan. Merece su propia etiqueta porque se
 #: arregla en otro lado que una licencia errada.
 AMBIGUA = "DOS HOJAS A LA VEZ"
+
+#: La licencia es la pedida pero la ficha salió **de la otra mitad**, y las
+#: dos mitades no dicen lo mismo.
+#:
+#: `[!]` **Sin esto el arnés premiaba una respuesta de la mitad
+#: equivocada.** Medido: «cuántos días por maternidad para una maestra»
+#: puntuaba `pasa` citando `LICENCIA POR MATERNIDAD` **del escalafón
+#: general**, que pide «diez (10) meses continuos» de antigüedad donde la
+#: docente no pide ninguna. `check` comparaba la licencia y los días —y
+#: los días son noventa en las dos— así que no lo veía. Es la falla que
+#: el validador de `Ficha` tiene escrita: *«an answer from the wrong half
+#: is not approximately right»*.
+#:
+#: **Y sólo cuando difieren**, que es la otra mitad del criterio: para
+#: `LICENCIA POR MATRIMONIO DEL AGENTE` las dos hojas dicen lo mismo —diez
+#: días, sin requisito, con sueldo— así que contestar de la otra mitad da
+#: exactamente la respuesta correcta, y hacerla fallar sería castigar una
+#: respuesta buena por su atribución. El que dice si difieren es
+#: `kg.build.differs_between`, que ya existía para justificar la
+#: repregunta.
+OTRO_ESCALAFON = "OTRO ESCALAFON"
 
 
 @dataclass(frozen=True)
@@ -272,7 +293,25 @@ def same_licence(dicho: str, esperado: str) -> bool:
     return _same_licence(dicho.strip().upper(), esperado.strip().upper())
 
 
-def check(case: RealCase, outcome: str, licences: tuple[str, ...], days: str | None) -> str:
+def asked_half(case: RealCase) -> str | None:
+    """El escalafón por el que el caso pregunta: el declarado o el que nombra.
+
+    El mismo criterio que usa el producto (`kg.ficha.escalafon_of`), para
+    que el arnés no puntúe con una idea distinta de la que el sistema
+    tiene — que es la forma del error que §M50 encontró un nivel más
+    arriba.
+    """
+    return case.escalafon or escalafon_of(case.pregunta)
+
+
+def check(
+    case: RealCase,
+    outcome: str,
+    licences: tuple[str, ...],
+    days: str | None,
+    answered_for: str | None = None,
+    differs: tuple[str, ...] = (),
+) -> str:
     """Qué gana este caso, dado lo que el sistema efectivamente hizo.
 
     Toma el desenlace ya extraído y no el estado del recorrido, para que
@@ -297,4 +336,11 @@ def check(case: RealCase, outcome: str, licences: tuple[str, ...], days: str | N
     # que se fija es el número, que es lo que el directivo necesita.
     if case.dias and case.dias not in (days or ""):
         return DIAS_DISTINTOS
+    # Lo último, porque sólo tiene sentido sobre una ficha que ya es de la
+    # licencia pedida: contestar de la otra mitad **de la licencia
+    # correcta** es el error que el Manual separa en dos índices, y sólo
+    # es un error cuando las dos mitades no dicen lo mismo.
+    pedido = asked_half(case)
+    if pedido and answered_for and pedido != answered_for and differs:
+        return OTRO_ESCALAFON
     return PASA

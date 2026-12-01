@@ -21,10 +21,12 @@ from evaluation.real_cases import (
     NO_ABSTIENE,
     NO_PREGUNTA,
     NO_RESPONDE,
+    OTRO_ESCALAFON,
     PASA,
     PREGUNTA,
     RESPONDE,
     RealCase,
+    asked_half,
     check,
     load,
 )
@@ -291,3 +293,53 @@ def test_the_word_the_manual_uses_for_both_is_not_a_contradiction(tmp_path):
         "escalafon": "General", "fuente": "licencias.json",
     }) + "\n", encoding="utf-8")
     assert len(load(archivo)) == 1
+
+
+# --- la licencia correcta de la mitad equivocada ----------------------
+
+
+def _caso(**extra) -> RealCase:
+    return RealCase(
+        pregunta=extra.pop("pregunta", "cuantos dias por maternidad para una maestra"),
+        espera="responde", fuente="a_mano",
+        licencia="LICENCIA POR MATERNIDAD", dias="90", **extra,
+    )
+
+
+def test_answering_from_the_other_half_fails_when_the_halves_disagree():
+    """`[!]` **El arnés premiaba esto.** «Cuántos días por maternidad para
+
+    una maestra» puntuaba `pasa` citando `LICENCIA POR MATERNIDAD` **del
+    escalafón general**, que pide «diez (10) meses continuos» de
+    antigüedad donde la docente no pide ninguna. `check` comparaba la
+    licencia y los días —noventa en las dos— así que no lo veía. Es
+    textualmente lo que el validador de `Ficha` dice que pasa: *«an answer
+    from the wrong half is not approximately right»*.
+    """
+    got = check(
+        _caso(), "emitir", ("LICENCIA POR MATERNIDAD",), "Noventa (90) dias",
+        answered_for="General", differs=("days", "paid", "seniority"),
+    )
+    assert got == OTRO_ESCALAFON
+
+
+def test_answering_from_the_other_half_passes_when_they_say_the_same():
+    """La otra mitad del criterio, y no es cosmética: para `LICENCIA POR
+    MATRIMONIO DEL AGENTE` las dos hojas dicen lo mismo —diez días, sin
+    requisito, con sueldo— así que contestar de la otra mitad da
+    **exactamente** la respuesta correcta. Hacerla fallar sería castigar
+    una respuesta buena por su atribución, que es el error espejado."""
+    got = check(
+        _caso(), "emitir", ("LICENCIA POR MATERNIDAD",), "Noventa (90) dias",
+        answered_for="General", differs=(),
+    )
+    assert got == PASA
+
+
+def test_the_half_asked_for_is_the_one_the_question_names_when_none_is_declared():
+    """El arnés usa el mismo criterio que el producto (`escalafon_of`), y
+    no uno propio: puntuar con una idea distinta de la que el sistema
+    tiene es la forma del error que §M50 encontró un nivel más arriba."""
+    assert asked_half(_caso()) == "Docente"
+    assert asked_half(_caso(escalafon="General")) == "General", "lo declarado manda"
+    assert asked_half(_caso(pregunta="me corresponde licencia por mudanza")) is None
