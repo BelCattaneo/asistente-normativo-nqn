@@ -256,6 +256,13 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     _epcapp_provisions(epcapp, nodes)
     general, outside = _general_grounds(epcapp, licences, nodes)
     edges += general
+    # Las normas cosechadas que `harvested.PARSED` promueve a artículo.
+    # Van **después** del EPCAPP y antes de `_norms` porque `setdefault`
+    # da la prioridad al primero que llega, y lo que estas aportan es
+    # alcanzable y nuevo: ninguna comparte id con una provisión del
+    # Régimen ni del EPCAPP, que se nombran por su anexo y por `EPCAPP`.
+    articulated = _load("articuladas", corpus)
+    _articulated_provisions(articulated, nodes)
     edges += _norms(licences, _load("cosechadas", corpus), nodes)
 
     graph = Graph(nodes, tuple(edges))
@@ -288,7 +295,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             "welded together, and claim no sheet"
         )
     return graph, missing + _unreadable(graph) + _conserved(
-        graph, regimen, licences, index, procedures, epcapp
+        graph, regimen, licences, index, procedures, epcapp, articulated
     )
 
 
@@ -528,6 +535,7 @@ def _conserved(
     index: list[dict],
     procedures: list[dict],
     epcapp: list[dict],
+    articulated: list[dict],
 ) -> list[str]:
     """Every record that should have become a node did.
 
@@ -555,8 +563,11 @@ def _conserved(
         # its job. The EPCAPP contributes only its `norma` records —
         # `epcapp.py` reads no regulation, because the statute's own lives
         # in the decrees appended after its page 24.
+        # Both statutes and the parsed harvest contribute provisions, and
+        # the count has to say so for the three.
         "provision": sum(1 for record in regimen if record["article"])
-        + sum(1 for r in epcapp if r.get("article") and r["nature"] == "norma"),
+        + sum(1 for r in epcapp if r.get("article") and r["nature"] == "norma")
+        + sum(1 for r in articulated if r.get("article") and r["nature"] == "norma"),
     }
     found = [
         f"NOT CONSERVED — {kind}: {kinds[kind]} nodes for {count} records of the corpus"
@@ -1133,6 +1144,38 @@ def _epcapp_provisions(epcapp: list[dict], nodes: dict[str, dict]) -> None:
     can then walk from.
     """
     for record in epcapp:
+        if record.get("article") and record["nature"] == "norma":
+            nodes.setdefault(
+                provision_id(record), _passage(record, record["article"], record.get("inciso"))
+            )
+
+
+def _articulated_provisions(articulated: list[dict], nodes: dict[str, dict]) -> None:
+    """Each article of a parsed harvested norm as a node. No edges of its own.
+
+    The same move as `_epcapp_provisions` and for the same reason: these
+    exist to be **landed on**. The measurement that forced them is in
+    `rag.ingestion.harvested` — asking «una maestra tuvo un bebé» ranks
+    `Ley 2622` **first**, and the walk discarded it because a flat
+    harvested page carries no article, so `node_of` gave it no node and
+    the closure could not start.
+
+    No edges, and that is a scoping decision with a measured
+    consequence. Grounding a sheet in one of these would be an edge of
+    kind `grounded_in`, and `cases_derived.jsonl` is built **from**
+    `grounded_in`: adding one grows the derived control set, which
+    invalidates a published comparison. Widening the gate for two correct
+    edges already cost that once and was reverted. So the pilot adds
+    reachable passages and moves no control.
+
+    `[!]` **And the Manual's own sheet is not corrected by this.** The
+    docente maternity sheet still tabulates ninety days; what this adds
+    is the norm that says a hundred and twenty, retrievable and citable,
+    for the answer to show next to it. Deciding which of the two the
+    system states is `#127` and is a decision for an author, not for a
+    build pass.
+    """
+    for record in articulated:
         if record.get("article") and record["nature"] == "norma":
             nodes.setdefault(
                 provision_id(record), _passage(record, record["article"], record.get("inciso"))

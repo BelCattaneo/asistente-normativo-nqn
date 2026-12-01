@@ -1027,3 +1027,168 @@ def test_the_count_of_ambiguous_titles_the_docstrings_quote_is_the_real_one():
     titulos = ambiguous_titles(graph)
     assert len(titulos) == 6
     assert len({licence_of(t) for t in titulos}) == 5
+
+
+# ----- las normas cosechadas que se promueven a provisiones -------------
+
+
+def articulated(number, letter=None, norm="Ley 2622", text="Algo."):
+    """Una provisión como `articuladas.json` la deja: la norma la nombra
+    su `source`, que es de donde `provision_id` saca el id."""
+    return {
+        "article": number, "inciso": letter, "nature": "norma", "annex": None,
+        "source": {"norm": norm}, "capitulo": None, "text": text,
+        "citation": f"{norm} · Art. {number}°", "regulation_status": "unpaired",
+    }
+
+
+def test_each_parsed_harvested_article_becomes_a_node_the_walk_can_start_from():
+    """`[!]` **Es el cuello que `#126` midió.** «Una maestra tuvo un bebé»
+    rankea la `Ley 2622` **primera** y el recorrido la tiraba, porque una
+    página cosechada plana no trae artículo: `node_of` no le daba nodo y
+    la clausura no podía arrancar. Lo que arregla el nodo es exactamente
+    que `node_of` lo encuentre, y por eso el test afirma las dos mitades.
+    """
+    from kg.build import Graph, _articulated_provisions, node_of
+
+    records = [articulated(8, text="Derógase la Ley 1492."), articulated(6, "a")]
+    nodes = {}
+    _articulated_provisions(records, nodes)
+    assert sorted(nodes) == ["provision:Ley_2622:6:a", "provision:Ley_2622:8:-"]
+    graph = Graph(nodes, ())
+    assert [node_of(r) in graph.nodes for r in records] == [True, True]
+
+
+def test_the_pass_builds_no_edges_and_that_is_the_scoping_decision():
+    """Una arista a una hoja sería de tipo `grounded_in`, y
+    `cases_derived.jsonl` se construye **a partir de** `grounded_in`: una
+    sola hace crecer el set de control y deja inválida una comparación ya
+    publicada. Ensanchar el gate costó eso una vez y se revirtió."""
+    from kg.build import _articulated_provisions
+
+    nodes = {}
+    assert _articulated_provisions([articulated(1)], nodes) is None
+    assert nodes, "sin nodos no hay nada de lo que afirmar que no trae aristas"
+
+
+def test_a_harvested_page_with_no_article_contributes_no_node():
+    """Son 744 registros y son la mayoría del corpus cosechado. Si
+    entraran, el grafo tendría un nodo por página sin nada que lo
+    identifique más que su número."""
+    from kg.build import _articulated_provisions
+
+    nodes = {}
+    _articulated_provisions([{**articulated(1), "article": None}], nodes)
+    assert nodes == {}
+
+
+def test_two_norms_with_the_same_article_number_are_two_nodes():
+    """Es el bug de ids compartidos que este proyecto ya pagó una vez, en
+    `regulates` apuntando un nodo a sí mismo. El `Artículo 1°` existe en
+    casi todas las normas: si el id no llevara la norma, la segunda
+    sobreescribiría a la primera y el grafo quedaría corto en silencio."""
+    from kg.build import _articulated_provisions
+
+    nodes = {}
+    _articulated_provisions(
+        [articulated(1, norm="Ley 2622", text="De una."),
+         articulated(1, norm="Decreto 2907/83", text="De la otra.")],
+        nodes,
+    )
+    assert sorted(nodes) == ["provision:Decreto_2907/83:1:-", "provision:Ley_2622:1:-"]
+
+
+def test_the_conservation_guard_counts_the_articulated_provisions():
+    """Agregar los 160 artículos del EPCAPP sin enseñarle esto a la guarda
+    la hizo disparar, que es la guarda haciendo su trabajo. Esto afirma
+    que ahora cuenta las tres fuentes, y el test de abajo que la guarda
+    todavía puede fallar."""
+    from kg.build import _conserved
+
+    nodes = {}
+    from kg.build import Graph, _articulated_provisions
+
+    _articulated_provisions([articulated(1), articulated(2)], nodes)
+    found = _conserved(Graph(nodes, ()), [], [], [], [], [], [articulated(1), articulated(2)])
+    assert not [line for line in found if "NOT CONSERVED — provision" in line]
+
+
+def test_the_conservation_guard_still_fires_when_a_provision_is_missing():
+    """La señal de instrumento roto (regla 8): una guarda que no puede
+    fallar pasa igual. Dos registros y un nodo tiene que decirlo."""
+    from kg.build import Graph, _articulated_provisions, _conserved
+
+    nodes = {}
+    _articulated_provisions([articulated(1)], nodes)
+    found = _conserved(Graph(nodes, ()), [], [], [], [], [], [articulated(1), articulated(2)])
+    assert [line for line in found if "NOT CONSERVED — provision: 1 nodes for 2 records" in line]
+
+
+def test_the_node_carries_the_inciso_its_name_claims():
+    """`[!]` **Lo cazó una mutación.** El id lo arma `provision_id` leyendo
+    el registro, y el atributo lo pone `_passage` por separado: pasarle
+    `None` deja un nodo llamado `…:6:a` que dice no tener inciso, y
+    `kg/draw.py:53` lo dibuja sin su letra. Dos fuentes para un hecho, y
+    afirmar sólo el id no ve la segunda."""
+    from kg.build import _articulated_provisions
+
+    nodes = {}
+    _articulated_provisions([articulated(6, "a"), articulated(8)], nodes)
+    assert nodes["provision:Ley_2622:6:a"]["inciso"] == "a"
+    assert nodes["provision:Ley_2622:8:-"]["inciso"] is None
+    assert nodes["provision:Ley_2622:6:a"]["article"] == 6
+
+
+def test_the_build_runs_the_articulated_pass(tmp_path):
+    """`[!]` **Lo cazó una mutación.** Los tests de arriba llaman la pasada
+    a mano, así que comentar su llamada en `build()` los dejaba todos
+    verdes: el grafo salía sin los nodos y nada lo decía. Esto entra por
+    `build`, que es como el sistema la usa."""
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "LICENCIA", "code": "1", "paid": "Con sueldo",
+        "days": "1", "regulation": "Art. 6° h", "supported_by": "", "citation": "p43",
+    }]))
+    (tmp_path / "indice.json").write_text(json.dumps([]))
+
+    sin, _ = build(tmp_path)
+    assert not [n for n in sin.nodes if "Ley_2622" in n], "sin el archivo no hay nodos"
+
+    (tmp_path / "articuladas.json").write_text(
+        json.dumps([articulated(8), articulated(6, "a")])
+    )
+    con, missing = build(tmp_path)
+    assert sorted(n for n in con.nodes if "Ley_2622" in n) == [
+        "provision:Ley_2622:6:a", "provision:Ley_2622:8:-",
+    ]
+    assert len(con.nodes) == len(sin.nodes) + 2
+    assert con.edges == sin.edges, "la pasada no construye aristas"
+    assert not [m for m in missing if "NOT CONSERVED" in m], missing
+
+
+def test_the_epcapp_pass_guards_against_a_record_its_parser_does_not_yet_produce():
+    """Medido sobre los 194 registros de `epcapp.json`: **cero** sin
+    artículo y **cero** de naturaleza distinta de `norma`, así que la
+    guarda hoy no se ejercita y una mutación que la saca no mata ningún
+    test — no porque falte cobertura, sino porque no hay nada que matar.
+
+    El test existe para que la guarda sea deliberada y no vestigial
+    (regla 2): si `epcapp.py` algún día lee la reglamentación de los
+    decretos que el estatuto se anexa, o devuelve una página plana, esto
+    dice qué tiene que seguir pasando.
+    """
+    from kg.build import _epcapp_provisions
+
+    nodes = {}
+    _epcapp_provisions(
+        [
+            article(53, "VI"),
+            {**article(53, "VI"), "article": None},
+            {**article(54, "VI"), "nature": "reglamentacion"},
+        ],
+        nodes,
+    )
+    assert sorted(nodes) == ["provision:EPCAPP:53:-"]
