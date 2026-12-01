@@ -8566,6 +8566,12 @@
   },
   {
    "kind": "grounded_in",
+   "start": "sheet:Manual_de_procedimientos:64:0",
+   "end": "provision:Ley_2622:2:-",
+   "source": "kg/build.py:SUPERSEDED"
+  },
+  {
+   "kind": "grounded_in",
    "start": "sheet:Manual_de_procedimientos:65:0",
    "end": "provision:ANEXO_II:4:e",
    "source": "licencias.json"

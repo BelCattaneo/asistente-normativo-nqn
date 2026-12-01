@@ -3263,7 +3263,7 @@ siguieron en 4 de 8 a través de todos. ¿Qué es lo que no estamos viendo?
 
 `[v]` **El instrumento. Las 100 «preguntas» del set derivado son texto de la hoja que es la
 respuesta esperada, las 100, y no por casualidad sino por construcción**: el armador no sabe hacer
-otra cosa que cortar una columna de la fila que va a buscar (`cases.py:138-143`):
+otra cosa que cortar una columna de la fila que va a buscar (`cases.py:156-161`):
 
 ```
 forma       n    de dónde sale el texto                           cómo se corta

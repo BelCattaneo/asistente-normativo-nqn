@@ -33,7 +33,7 @@ rechazo, el titular sería **32 de 60 · 53%**. Va acá y no sólo en la fila de
 número que se lee primero.
 
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
-**construye** a partir de las aristas `grounded_in` (`src/evaluation/cases.py:115`), y §M60 movió
+**construye** a partir de las aristas `grounded_in` (`src/evaluation/cases.py:129`), y §M60 movió
 nueve de las 48, así que regenerarlo cambiaría las **preguntas** y no sólo las respuestas: el 40/100
 de después no sería comparable con el de antes. Es la misma razón por la que `decides` rompe cuando
 las dos corridas no cubren las mismas preguntas. Queda como control fechado.
