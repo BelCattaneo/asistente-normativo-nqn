@@ -560,7 +560,7 @@ de que algo se coló— el juicio se descarta (`verifier.py:420-425`).
 **Validación de salida con Pydantic**, que es la otra mitad que la clase pide. `Ficha` se niega a
 construirse: `frozen` y `extra: "forbid"` (`src/kg/ficha.py:142`) más tres `model_validator`
 —soporte no vacío, el escalafón que se preguntó, y nada fuera de las doce columnas—
-(`ficha.py:213`, `:246`, `:273`). Medido en §M36: **0 de 100** rechazos con el filtro de escalafón
+(`ficha.py:214`, `:247`, `:274`). Medido en §M36: **0 de 100** rechazos con el filtro de escalafón
 puesto, 11 sin él.
 
 **Validar afuera del modelo: el Policy Gateway** que la clase nombra existe como paquete propio,
