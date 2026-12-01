@@ -1300,3 +1300,67 @@ def test_the_build_builds_the_declared_grounding(tmp_path):
     ]
     assert [e.start for e in declarada] == ["sheet:Manual_de_procedimientos:64:0"]
     assert [m for m in missing if m.startswith("authored — grounded_in")], missing
+
+
+# ----- con qué palabras una hoja y una provisión se reconocen ----------
+
+
+def test_the_accents_are_folded_so_the_scan_and_the_manual_meet():
+    """El Manual imprime «cónyuge» y el escaneo del Régimen a veces no, y
+    una comparación con tilde los deja como palabras distintas."""
+    from kg.build import content_words
+
+    assert content_words("cónyuge") == content_words("conyuge") == frozenset({"conyuge"})
+
+
+def test_the_enye_arrives_folded_and_the_class_does_not_pretend_otherwise():
+    """`[!]` **La clase decía `[a-zñ]` y la `ñ` era inalcanzable.** El
+    `NFKD` la descompone en `n` + tilde combinante y la línea siguiente
+    tira la tilde, así que el regex nunca puede ver una. No cambiaba el
+    resultado; afirmaba un cuidado que el código no tenía."""
+    from kg.build import content_words
+
+    assert content_words("acompañando") == frozenset({"acompanando"})
+
+
+def test_the_short_words_fall_out_without_enumerating_them():
+    """Cuatro letras para arriba deja afuera `de`, `por`, `del`, `su` y
+    `las` sin tener que listarlas, que es una lista que se desactualiza."""
+    from kg.build import content_words
+
+    assert content_words("para ausentarse del pais con su conyuge") == frozenset(
+        {"para", "ausentarse", "pais", "conyuge"}
+    )
+
+
+def test_the_words_that_are_in_almost_every_sheet_do_not_corroborate():
+    """`[!]` **Es lo que vuelve útil la corroboración.** «licencia» y
+    «días» están en casi todos los títulos y en casi todas las
+    provisiones, así que compartirlas no dice nada — y es exactamente el
+    solapamiento léxico que la regla 6bis midió como 32 falsos positivos
+    de 35."""
+    from kg.build import EVERYWHERE, content_words
+
+    assert content_words("LICENCIA POR DIAS DE AGENTE") == frozenset()
+    assert "licencia" in EVERYWHERE and "dias" in EVERYWHERE
+
+
+def test_what_it_answers_is_presence_and_never_degree():
+    """No es una medida de parecido y no se puede volver una: lo único que
+    se le pregunta es si comparten alguna. El Régimen **repite el nombre
+    de la licencia** en el inciso que la concede, así que alcanza."""
+    from kg.build import content_words
+
+    titulo = content_words("LICENCIA POR MATRIMONIO DEL AGENTE")
+    concede = content_words("Matrimonio: con goce de haberes, hasta diez dias")
+    otra = content_words("Maternidad: conforme a las leyes vigentes")
+    assert titulo & concede == frozenset({"matrimonio"})
+    assert not (titulo & otra), "no debe corroborar con la provisión de otra licencia"
+
+
+def test_punctuation_and_numbers_are_not_words():
+    """La cita del Manual trae «5% j» y «Art. 6*»: si los símbolos
+    entraran, dos provisiones compartirían basura y eso corroboraría."""
+    from kg.build import content_words
+
+    assert content_words("5% j) Art. 6* — 1429/73") == frozenset()
