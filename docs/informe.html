@@ -422,8 +422,6 @@ abstenerse.</p>
 
 <h4>2.2.3. RAG y tools</h4>
 
-<h5>Recuperación</h5>
-
 <p>La recuperación es lo primero que hace el Normativo y lo que más partes tiene. La Figura 2 la
 expande entera: el recuadro punteado delimita lo que ocurre dentro de ella, y la ventana de treinta
 pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
@@ -531,6 +529,8 @@ pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
 <figcaption>Figura 2. La recuperación del bloque Normativo, por dentro.</figcaption>
 </figure>
 
+<h5>Los dos brazos</h5>
+
 <p>La búsqueda corre por dos caminos a la vez. Uno es léxico y encuentra por coincidencia de
 palabras, el otro es denso y encuentra por cercanía de significado. Que sean dos no es redundancia.
 Sobre las preguntas difíciles escritas a mano el brazo léxico no acierta ninguna y ni siquiera las
@@ -544,16 +544,28 @@ el pasaje irrelevante por encima del relevante. Por eso el brazo usa un modelo m
 sus dos tamaños quedó el chico, que supera al grande en dos tercios de las dimensiones con más
 aciertos y menos errores.</p>
 
-<p>Los dos rankings se combinan por la posición que cada pasaje ocupa y no por el puntaje que
-recibió, que es lo que permite mezclar dos escalas no comparables entre sí.</p>
+<h5>Fusión y tejido</h5>
 
-<p>Después de fusionar hay un paso propio. Las capas del corpus no tienen el mismo tamaño de
-pasaje, y las páginas enteras ganan la fusión por longitud hasta ocupar más de la mitad de la
-ventana. La rúbrica de la materia prescribe para eso un tope por documento, y acá el tope es el
-instrumento equivocado, porque descarta la respuesta cuando la respuesta es la cuarta de su capa.
-En su lugar las capas se turnan, conservando cada una su orden interno. Medido contra las tres
-alternativas, el turno rotativo es el único que deja todas las preguntas difíciles dentro de la
-ventana, y baja la presencia de páginas enteras de más de la mitad a menos de un tercio.</p>
+<p>Los dos rankings se combinan por la posición que cada pasaje ocupa y no por el puntaje que
+recibió. No es una simplificación: el brazo léxico devuelve una suma sin tope y el denso un coseno
+acotado, así que sumarlos obligaría a suponer algo sobre sus distribuciones que nadie verificó,
+mientras que las posiciones no tienen unidades. El único parámetro de esa combinación se tomó en su
+valor estándar y no se barrió, y queda declarado como tal.</p>
+
+<p>Después de fusionar queda una sola lista ordenada, y ahí las páginas enteras sacan
+ventaja. Como son largas coinciden con más palabras de la consulta, ganan posiciones y desplazan a
+las provisiones cortas. Por eso el sistema no toma los treinta primeros de corrido, sino que va
+alternando: el mejor pasaje de cada parte del corpus, después el segundo mejor de cada una, y así.
+Cada parte conserva su propio orden interno y ninguna se queda con la lista.</p>
+
+<p>Se probaron antes otras dos formas. Ponerle un cupo a cada documento pierde respuestas,
+porque si la correcta es el cuarto pasaje de su parte el cupo la descarta. Y normalizar por largo
+dentro del brazo léxico, que es lo que parecería atacar la causa, mejora ese brazo tomado solo y
+empeora el sistema completo: las preguntas difíciles que llegaban a buen término pasan de dos a
+una sobre cuatro. Alternar es la única de las tres que deja todas esas preguntas entre las treinta
+que pasan.</p>
+
+<h5>Reordenador</h5>
 
 <p>El último paso reordena con un cross-encoder, y ahí hay algo que vale más que el componente: se
 midió dos veces con resultados opuestos, y lo que cambió no fue el instrumento sino la pregunta. La
