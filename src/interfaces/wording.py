@@ -79,6 +79,19 @@ class Wording(BaseModel):
     cites: tuple[str, ...] = Field(default=(), description="de dónde, como etiquetas")
     caveats: tuple[str, ...] = Field(default=(), description="bajo qué supuesto, o qué falta")
     needs: tuple[str, ...] = Field(default=(), description="la documentación, si la hay")
+    #: El formulario que la licencia pide, **resuelto contra el grafo**
+    #: por `tools.licences.resolver_formulario` y no leído del texto de
+    #: la fila. Son dos cosas distintas y la diferencia está medida: la
+    #: columna `supported_by` de **una** fila la deja el OCR del 95, y
+    #: mirar todas las filas de la licencia recupera **siete hojas** cuyo
+    #: número se había borrado de la que se consultó. Vacío cuando la
+    #: licencia no pide formulario numerado, que son 19 de las 86 y es
+    #: una respuesta y no una abstención.
+    #:
+    #: Va **al lado** de `needs` y no en su lugar: lo que el directivo ya
+    #: veía no cambia, y esto agrega lo que el grafo sabe y el texto
+    #: había perdido.
+    form: str = Field(default="", description="el formulario, resuelto contra el grafo")
     next: str = Field(default="", description="la acción siguiente, una sola")
 
 
@@ -144,6 +157,7 @@ def wording(
     caveats: tuple[str, ...] = (),
     caveat: bool = False,
     gaps: tuple[str, ...] = (),
+    form: str = "",
 ) -> Wording:
     """Las cuatro ranuras para lo que el sistema haya podido resolver."""
     fields = {name: clean(ficha.fields[name].value)
@@ -220,5 +234,6 @@ def wording(
         caveats=(*desde_la_politica, *caveats, *faltan),
         needs=tuple(x for x in re.split(r"\s+-\s+|^-\s*", fields.get("supported_by", ""))
                     if x.strip()),
+        form=form,
         next="" if not faltan else "Conviene confirmarlo antes de firmar.",
     )

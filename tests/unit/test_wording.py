@@ -213,3 +213,24 @@ def test_a_datum_with_no_phrasing_is_still_named():
     vez de desaparecer de la oración."""
     dicho = wording(None, Outcome.ASK, "x", gaps=("sexo",))
     assert "«sexo»" in dicho.says
+
+
+def test_the_form_the_tool_resolved_reaches_its_own_slot():
+    """**Va al lado de la documentación y no adentro**, y por eso es una
+    ranura propia: `needs` sale del texto de una fila —lo que el escaneo
+    del 95 dejó— y esto lo resuelve una tool contra la arista
+    `supported_by` del grafo, mirando todas las filas de la licencia.
+    Dos procedencias distintas no se mezclan en una lista."""
+    dicho = wording(
+        ficha(days="Diez (10) días", paid="Con sueldo"),
+        Outcome.EMIT, "cada campo lleva su artículo", form="003",
+    )
+    assert dicho.form == "003"
+    assert "003" not in " ".join(dicho.needs), "la lista del texto no lo absorbe"
+
+
+def test_a_licence_with_no_numbered_form_leaves_the_slot_empty():
+    """19 de las 86 hojas piden un certificado o una declaración jurada y
+    no un formulario numerado. Vacío es la respuesta, no una falta."""
+    dicho = wording(ficha(days="Diez (10) días"), Outcome.EMIT, "x")
+    assert dicho.form == ""

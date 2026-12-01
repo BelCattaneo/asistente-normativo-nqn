@@ -387,6 +387,17 @@ function saying(says) {
       `<ul class="papeles">${says.needs.map((x) =>
         `<li>${escaped(x)}</li>`).join("")}</ul>`);
   }
+  //: El formulario va **aparte de la lista** y no adentro: la lista sale
+  //: del texto de una fila —lo que el escaneo del 95 dejó— y esto lo
+  //: resuelve una tool contra la arista `supported_by` del grafo,
+  //: mirando todas las filas de la licencia. Son dos procedencias y el
+  //: directivo tiene derecho a ver cuál es cuál. Vacío cuando la
+  //: licencia no pide formulario numerado: 19 de las 86, y es una
+  //: respuesta.
+  if (says.form) {
+    partes.push(`<p class="papeles-t">Se presenta con el <b>Form. N° ${
+      escaped(says.form)}</b>.</p>`);
+  }
   if (says.next) partes.push(`<p class="regla">${escaped(says.next)}</p>`);
   return partes.join("");
 }

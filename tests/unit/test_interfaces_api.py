@@ -1573,3 +1573,85 @@ def test_a_new_case_carries_only_what_was_typed():
     )
     resolved = [t["resolved"] for t in seen["received"] if "resolved" in t]
     assert resolved == [{"asked": "una portera se casa"}], resolved
+
+
+# ----- la tool que el recorrido llama ---------------------------------
+
+
+#: Una licencia con su formulario puesto **en el grafo** y no en el texto
+#: de la fila, que es la diferencia que la tool existe para cubrir.
+CON_FORM = Graph(
+    {
+        **NODES,
+        "form:003": {"kind": "form", "number": "003"},
+    },
+    (
+        Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+        Edge("supported_by", "sheet:M:63:0", "form:003", "l.json"),
+    ),
+)
+
+
+def _con_ficha(graph, supports):
+    """Un estado con una ficha que se apoya en esas hojas."""
+    from types import SimpleNamespace
+
+    ficha = SimpleNamespace(supports=tuple(supports))
+    return SimpleNamespace(answer=SimpleNamespace(ficha=ficha))
+
+
+def test_the_form_is_resolved_against_the_graph_and_not_read_from_the_row():
+    """`[!]` **Es la única tool que el recorrido llama.**
+
+    `tools/licences.py` y `tools/deadlines.py` estaban escritas y
+    testeadas y ningún agente las invocaba: 1 de sus 15 funciones
+    públicas tenía un llamador fuera de `tools/`, y era el armador del
+    set de evaluación. El ítem 2 de la consigna pide herramientas que el
+    agente **llame**.
+
+    Y resolver contra el grafo no es lo mismo que leer la columna: el
+    número lo borró el OCR del 95 en siete hojas de las 86, y la arista
+    `supported_by` lo tiene igual.
+    """
+    from interfaces.api import _form_of
+
+    assert _form_of(CON_FORM, _con_ficha(CON_FORM, ["sheet:M:63:0"])) == "003"
+
+
+def test_a_ficha_on_more_than_one_sheet_names_no_form():
+    """Con la ficha apoyada en varias hojas no hay **una** licencia cuyo
+    formulario nombrar, que es el mismo criterio que `_licence_of` usa
+    para el título: decir el de la primera sería elegir en silencio."""
+    from interfaces.api import _form_of
+
+    estado = _con_ficha(CON_FORM, ["sheet:M:63:0", "sheet:M:64:0"])
+    assert _form_of(CON_FORM, estado) == ""
+
+
+def test_a_licence_naming_two_forms_leaves_the_edge_silent():
+    """La tool levanta cuando una licencia nombra dos formularios —elegir
+    uno sería elegir el trámite— y el borde no inventa: el directivo ve
+    lo de antes, sin un número que la tool se negó a dar."""
+    from interfaces.api import _form_of
+
+    dos = Graph(
+        {**CON_FORM.nodes, "form:007": {"kind": "form", "number": "007"}},
+        (*CON_FORM.edges, Edge("supported_by", "sheet:M:63:0", "form:007", "l.json")),
+    )
+    assert _form_of(dos, _con_ficha(dos, ["sheet:M:63:0"])) == ""
+
+
+def test_a_licence_with_no_numbered_form_is_an_answer_and_not_a_gap():
+    """19 de las 86 hojas no piden formulario numerado sino un
+    certificado o una declaración jurada. Vacío ahí es la respuesta."""
+    from interfaces.api import _form_of
+
+    assert _form_of(GRAPH, _con_ficha(GRAPH, ["sheet:M:63:0"])) == ""
+
+
+def test_without_a_ficha_there_is_no_form_to_resolve():
+    from types import SimpleNamespace
+
+    from interfaces.api import _form_of
+
+    assert _form_of(CON_FORM, SimpleNamespace(answer=None)) == ""

@@ -49,6 +49,7 @@ from kg.graph import Graph
 from kg.query import closure
 from policies.gate import Outcome
 from rag.retrievers.hybrid import Hybrid, once
+from tools.licences import resolver_formulario
 
 #: La interfaz, al lado del código que la sirve. Un archivo y no una
 #: plantilla: `#46` pide *«HTML servido por FastAPI con los tokens de marca
@@ -321,8 +322,42 @@ def _licence_of(graph: Graph, state) -> str:  # noqa: ANN001 — graphs.flow.Sta
     return titulos.pop() if len(titulos) == 1 else ""
 
 
+def _form_of(graph: Graph, state) -> str:  # noqa: ANN001 — graphs.flow.State
+    """El formulario de la licencia, **resuelto por la tool contra el grafo**.
+
+    `[!]` **Es la única tool que el recorrido llama, y antes no llamaba
+    ninguna.** `tools/licences.py` y `tools/deadlines.py` estaban
+    escritas y testeadas y **ningún agente las invocaba**: 1 de sus 15
+    funciones públicas tenía un llamador fuera de `tools/`, y era el
+    armador del set de evaluación. El ítem 2 de la consigna pide
+    herramientas que el agente llame, no herramientas que existan.
+
+    Resuelve contra la arista `supported_by` que `kg.build` ya verificó,
+    y **mirando todas las filas de la licencia**: la columna del texto la
+    deja el OCR del 95 y eso borró el número en siete hojas de las 86.
+    Levanta si una licencia nombra dos formularios distintos —elegir uno
+    sería elegir el trámite— y eso no puede pasar hoy, medido 0 de 8.
+
+    Vacío cuando no hay **una** hoja: con la ficha apoyada en varias no
+    hay una licencia cuyo formulario nombrar, que es el mismo criterio
+    que `_licence_of` usa para el título.
+    """
+    ficha = state.answer.ficha if state.answer else None
+    if not ficha:
+        return ""
+    hojas = {n for n in ficha.supports if n.startswith("sheet:")}
+    if len(hojas) != 1:
+        return ""
+    try:
+        return resolver_formulario(graph, hojas.pop()).form or ""
+    except ValueError:
+        # Dos formularios para una licencia: la tool se niega a elegir y
+        # el borde no inventa uno. Lo que el directivo ve es lo de antes.
+        return ""
+
+
 def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow.State
-    """Las cuatro ranuras, con las citas del grafo y los reparos traducidos."""
+    """Las ranuras, con las citas del grafo y los reparos traducidos."""
     answer, verdict = state.answer, state.verdict
     ficha = answer.ficha if answer else None
     dias = ficha.fields["days"].support if ficha and "days" in ficha.fields else ()
@@ -340,6 +375,7 @@ def _wording_of(graph: Graph, state) -> Wording:  # noqa: ANN001 — graphs.flow
         caveats=reparos,
         caveat=verdict.caveat,
         gaps=verdict.evidence.decisive_gaps,
+        form=_form_of(graph, state),
     )
 
 
