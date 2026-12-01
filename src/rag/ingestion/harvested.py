@@ -23,13 +23,20 @@ noviembre de 2008, dice en su **Artículo 8°: «Derógase la Ley 1492»**, y
 en el 2° concede **ciento veinte (120) días**. El Manual está superado en
 treinta días, y el corpus tenía la prueba desde que se cosechó.
 
-**Por qué una lista declarada y no las 49 normas que tienen artículos.**
-Medido: de las 81 normas cosechadas, 49 traen tres o más artículos
-reconocibles, y una sola de ellas —`Ley 14473`, el Estatuto del Docente—
-tiene 184 artículos y medio millón de caracteres. Parsearlas todas es
-cientos de nodos nuevos de una vez, sin medir cuál aporta y cuál ensucia.
-La lista crece de a una, con su corrida, que es como este proyecto
-aceptó todo lo demás.
+**Por qué una lista declarada y no las 53 normas que tienen artículos.**
+Medido sobre `cosechadas.json`: de las **81** normas, **53** traen tres o
+más artículos que `ARTICLE_RE` reconoce, y una sola de ellas —`Ley
+14473`, el Estatuto del Docente— da **727 coincidencias** sobre 549.344
+caracteres. Parsearlas todas son cientos de nodos nuevos de una vez, sin
+medir cuál aporta y cuál ensucia. La lista crece de a una, con su
+corrida, que es como este proyecto aceptó todo lo demás.
+
+`[!]` **Dos de esos números decían otra cosa y el párrafo empezaba con
+«Medido».** Decía 49 donde son 53, y «184 artículos» para la `Ley 14473`,
+que es lo que la ley **tiene** y no lo que el detector **encuentra** —son
+727, porque el texto cita artículos además de abrirlos—. Los escribí de
+memoria debajo de una palabra que promete lo contrario. El 727 además
+sostiene mejor el argumento que el 184.
 """
 
 from __future__ import annotations
