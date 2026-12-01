@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Informe · Asistente normativo Neuquén</title>
+<style>
+:root{
+  /* La identidad del campus del CPE, los mismos tokens que
+     `src/interfaces/index.html`. Copiados y no importados: el informe se
+     entrega como PDF y un `<link>` al repo deja la impresión sin estilo
+     en la máquina de quien corrija. */
+  --navy:#2d3f4b;
+  --navy-dark:#1f2d36;
+  --verde:#86ba65;
+  --lima:#cbfb51;
+  --celeste:#6cc5e8;
+  --celeste-pal:#e7f6fb;
+  --crema:#fef7e5;
+  --crema-claro:#fffdf7;
+  --grey:#64788a;
+  --grey-light:#e6eaed;
+  --text:#1a1a1a;
+}
+
+@page{ size:A4; margin:2cm 2.2cm; }
+
+*{box-sizing:border-box;margin:0;padding:0}
+
+body{
+  font-family:"Charter","Georgia","Times New Roman",serif;
+  color:var(--text);
+  line-height:1.55;
+  font-size:11pt;
+  max-width:720px;
+  margin:0 auto;
+  padding:40px 50px;
+  background:white;
+}
+
+h1{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:22pt;
+  color:var(--navy-dark);
+  border-bottom:3px solid var(--lima);
+  padding-bottom:8px;
+  margin-bottom:4px;
+  letter-spacing:-0.3px;
+}
+h1 .subtitle{
+  display:block;
+  font-size:13pt;
+  color:var(--grey);
+  font-weight:400;
+  margin-top:6px;
+  letter-spacing:0;
+}
+h1 + .meta{
+  font-size:10pt;
+  color:var(--grey);
+  margin-bottom:28px;
+  font-family:-apple-system,sans-serif;
+}
+h2{
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  font-size:15pt;
+  color:var(--navy);
+  margin:28px 0 10px;
+  padding-left:12px;
+  border-left:4px solid var(--verde);
+  page-break-after:avoid;
+}
+h3{
+  font-family:-apple-system,sans-serif;
+  font-size:12pt;
+  color:var(--navy-dark);
+  margin:16px 0 6px;
+  font-weight:600;
+  page-break-after:avoid;
+}
+h4{
+  font-family:-apple-system,sans-serif;
+  font-size:10.5pt;
+  color:var(--navy);
+  margin:12px 0 5px;
+  font-weight:600;
+}
+
+p{margin-bottom:10px;text-align:justify}
+ul,ol{margin:6px 0 12px 22px}
+li{margin-bottom:4px;text-align:justify}
+
+code{
+  font-family:"SF Mono",Menlo,Consolas,monospace;
+  background:var(--crema);
+  padding:1px 5px;
+  border-radius:3px;
+  font-size:9.5pt;
+  border:1px solid var(--grey-light);
+}
+th code{ background:rgba(255,255,255,0.15); color:var(--lima); border-color:transparent }
+
+.pullquote{
+  background:var(--crema);
+  border-left:4px solid var(--verde);
+  padding:12px 16px;
+  margin:14px 0;
+  font-size:10.5pt;
+  text-align:justify;
+}
+.pendiente{
+  background:var(--celeste-pal);
+  border-left:4px solid var(--celeste);
+  padding:12px 16px;
+  margin:14px 0;
+  font-size:10pt;
+  font-family:-apple-system,sans-serif;
+  color:var(--navy);
+}
+
+figure{margin:16px 0;text-align:center;page-break-inside:avoid}
+figure img{max-width:100%}
+figcaption{font-size:9pt;color:var(--grey);margin-top:6px;font-style:italic}
+
+table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:10pt;
+      page-break-inside:avoid}
+th{background:var(--navy);color:white;font-weight:500;padding:7px 10px;text-align:left;
+   font-family:-apple-system,sans-serif}
+td{padding:6px 10px;border-bottom:1px solid var(--grey-light);vertical-align:top}
+caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
+        font-style:italic;text-align:center;padding:4px 0}
+
+.page-break{page-break-before:always}
+
+@media print{
+  body{padding:0}
+  .pendiente{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ======================================================== -->
+<!-- PORTADA                                                   -->
+<!-- ======================================================== -->
+<h1>
+  Asistente normativo
+  <span class="subtitle">Consulta de licencias del personal de escuelas de Neuquén sobre normativa provincial digitalizada, con recuperación híbrida, grafo normativo y abstención verificada</span>
+</h1>
+<div class="meta">
+  Trabajo Práctico Final · Procesamiento de Lenguaje Natural III · MIA FIUBA<br>
+  Diciembre 2026 · M. Belén Cattaneo
+</div>
+
+<div class="pullquote" style="margin-top:36px">
+  Resumen. Pendiente.
+</div>
+
+
+<!-- ======================================================== -->
+<!-- 1 · OBJETIVO                                              -->
+<!-- ======================================================== -->
+<h2>1. Objetivo</h2>
+
+
+<!-- ======================================================== -->
+<!-- 2 · ARQUITECTURA GENERAL                                  -->
+<!-- ======================================================== -->
+<h2 class="page-break">2. Arquitectura general</h2>
+
+<h3>2.1. Diagrama de flujo</h3>
+
+<p>El sistema se divide en dos fases. La fase de preparación procesa el corpus documental
+una sola vez y persiste sus productos en disco. La fase de consulta resuelve cada pregunta sobre
+esos productos, sin volver a procesar los documentos de origen. La Figura 1 presenta ambas fases
+y las interfaces entre ellas.</p>
+
+<p>La persistencia intermedia no responde a una restricción de cómputo sino a un requisito de
+auditabilidad. Cada etapa de la fase de preparación escribe un artefacto inspeccionable de forma
+independiente, de modo que una discrepancia en la respuesta final pueda atribuirse a una etapa
+determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
+integridad.</p>
+
+<figure>
+<svg viewBox="0 0 620 656" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
+     style="width:100%;max-width:620px">
+  <defs>
+    <marker id="fl" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64788a"/>
+    </marker>
+    <marker id="fi" viewBox="0 0 10 10" refX="1" refY="5" markerWidth="7" markerHeight="7"
+            markerUnits="userSpaceOnUse" orient="auto">
+      <path d="M10,1 L1,5 L10,9 z" fill="#64788a"/>
+    </marker>
+  </defs>
+  <style>
+    .t{font:700 10.5px -apple-system,sans-serif; text-anchor:start}
+    .s{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:start}
+    .m{font:8px ui-monospace,Menlo,monospace; fill:#7d8c99; text-anchor:start}
+    .tag{font:700 7.5px ui-monospace,Menlo,monospace; text-anchor:end}
+    .z{font:600 8px -apple-system,sans-serif; fill:#9aa8b4; letter-spacing:1.1px; text-anchor:start}
+    .lg{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:start}
+    .l{stroke:#64788a; stroke-width:1.3; fill:none}
+    .d{stroke:#b9c4cd; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
+  </style>
+
+  <rect x="0" y="6" width="9" height="9" rx="2" fill="#2d3f4b"/>
+  <text class="lg" x="14" y="15">entra o sale</text>
+  <rect x="110" y="6" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
+  <text class="lg" x="124" y="15">artefacto en disco</text>
+  <rect x="256" y="6" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
+  <text class="lg" x="270" y="15">código determinista</text>
+  <rect x="410" y="6" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
+  <text class="lg" x="424" y="15">LLM gemma2:9b, local</text>
+
+  <!-- ========== ZONA A ========== -->
+  <rect x="0" y="34" width="620" height="120" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <rect x="0" y="162" width="226" height="354" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <rect x="240" y="216" width="380" height="202" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <text class="z" x="10" y="50">CORRE UNA VEZ · TODO QUEDA EN DISCO</text>
+
+  <rect x="12" y="58" width="180" height="76" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="24" y="76" fill="#4a7c4e">1 · INGESTA</text>
+  <text class="tag" x="180" y="76" fill="#86ba65">T1</text>
+  <text class="m" x="24" y="92">pdfplumber · tesseract TSV</text>
+  <text class="m" x="24" y="105">columnas · tablas · pydantic</text>
+  <text class="s" x="24" y="122">104 PDF a 1.713 pasajes citables</text>
+
+  <path class="l" d="M192,80 H212" marker-end="url(#fl)"/>
+  <path class="l" d="M192,118 H212" marker-end="url(#fl)"/>
+
+  <rect x="212" y="56" width="396" height="40" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.1"/>
+  <text class="t" x="224" y="74">2a · ÍNDICE HÍBRIDO</text>
+  <text class="tag" x="596" y="74" fill="#c9a24e">T1</text>
+  <text class="m" x="356" y="88">rank_bm25 · sentence-transformers e5 · numpy</text>
+
+  <rect x="212" y="102" width="396" height="40" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.1"/>
+  <text class="t" x="224" y="120">2b · GRAFO NORMATIVO</text>
+  <text class="tag" x="596" y="120" fill="#c9a24e">T6</text>
+  <text class="m" x="356" y="134">614 nodos · 439 aristas · 7 tipos de relación</text>
+
+  <!-- ========== ZONA B ========== -->
+  <text class="z" x="10" y="176">POR CONSULTA · DE ARRIBA HACIA ABAJO</text>
+
+  <rect x="12" y="176" width="200" height="46" rx="7" fill="#2d3f4b"/>
+  <text class="t" x="24" y="195" fill="#fff">EQUIPO DIRECTIVO</text>
+  <text class="s" x="24" y="211" fill="#a9bccb">plantea un caso en prosa</text>
+  <path class="l" d="M112,222 V234" marker-end="url(#fl)"/>
+
+  <rect x="12" y="234" width="200" height="40" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="24" y="251" fill="#4a7c4e">7 · FastAPI + uvicorn</text>
+  <text class="tag" x="200" y="251" fill="#86ba65">T5</text>
+  <text class="s" x="24" y="263">borde del sistema, entrada y salida</text>
+  <path class="l" d="M112,274 V284" marker-end="url(#fl)"/>
+
+  <rect x="12" y="284" width="200" height="154" rx="7" fill="#f6f2f8" stroke="#6b4a7c" stroke-width="1.4"/>
+  <text class="t" x="24" y="302" fill="#6b4a7c">4 · LOS DOS AGENTES</text>
+  <text class="tag" x="200" y="302" fill="#6b4a7c">T3 · T5</text>
+
+  <rect x="22" y="310" width="180" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
+  <text class="t" x="32" y="326" fill="#6b4a7c">Normativo</text>
+  <text class="s" x="32" y="340">recupera, reordena y entra</text>
+  <text class="s" x="32" y="353">camina el grafo y llena la ficha</text>
+
+  <rect x="22" y="372" width="180" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
+  <text class="t" x="32" y="388" fill="#6b4a7c">Verificador</text>
+  <text class="s" x="32" y="402">desambigua entre hermanas</text>
+  <text class="s" x="32" y="415">y juzga si la ficha contesta</text>
+
+  <path class="l" d="M112,438 V458" marker-end="url(#fl)"/>
+
+  <rect x="12" y="458" width="200" height="46" rx="7" fill="#2d3f4b"/>
+  <text class="t" x="24" y="476" fill="#fff">UNA DE TRES SALIDAS</text>
+  <text class="s" x="24" y="492" fill="#a9bccb">ficha · pedido de dato · abstención</text>
+
+  <!-- ========== ZONA C ========== -->
+  <text class="z" x="250" y="232">LO QUE LOS AGENTES CONSULTAN</text>
+
+  <rect x="250" y="240" width="358" height="52" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="262" y="258" fill="#4a7c4e">3 · RECUPERACIÓN</text>
+  <text class="tag" x="596" y="258" fill="#86ba65">T1</text>
+  <text class="m" x="262" y="273">multi-query → BM25 y denso → RRF → tejido → reordenador</text>
+  <text class="s" x="262" y="286">de 1.713 pasajes a una ventana de 30 · detalle en la Figura 2</text>
+
+  <rect x="240" y="440" width="380" height="104" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <text class="z" x="250" y="458">AL COMPONER LA RESPUESTA</text>
+  <rect x="250" y="470" width="358" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="262" y="490" fill="#4a7c4e">5 · TOOLS DETERMINISTAS</text>
+  <text class="tag" x="596" y="490" fill="#86ba65">T2 · T3</text>
+  <text class="m" x="262" y="506">resolver_formulario(), contra la arista supported_by</text>
+  <text class="s" x="262" y="518">la llama el borde al componer la respuesta, no un agente</text>
+
+  <rect x="250" y="300" width="358" height="54" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
+  <text class="t" x="262" y="318" fill="#6b4a7c">LLM gemma2:9b, local por ollama</text>
+  <text class="m" x="262" y="333">reescribe la consulta · desambigua · juzga</text>
+  <text class="s" x="262" y="343">no redacta la respuesta y no decide qué se emite</text>
+
+  <rect x="250" y="354" width="358" height="54" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="262" y="372" fill="#4a7c4e">6 · POLICY-AS-CODE</text>
+  <text class="tag" x="596" y="372" fill="#86ba65">T5</text>
+  <text class="m" x="262" y="387">11 reglas en orden · emitir · pedir dato · abstener</text>
+  <text class="s" x="262" y="397">se consulta al final, y no despacha</text>
+
+  <path class="l" d="M212,292 H230 V266 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M212,323 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M212,377 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M212,490 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+
+  <path class="d" d="M500,154 V240" marker-end="url(#fl)"/>
+
+  <!-- ========== FUERA DE ALCANCE ========== -->
+  <text class="z" x="10" y="568">DECLARADO Y FUERA DE ALCANCE</text>
+  <rect x="12" y="578" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="24" y="596" fill="#9b958c">Supervisor</text>
+  <text class="s" x="24" y="610">un coordinador sobre dos nodos</text>
+  <text class="s" x="24" y="621">fijos es un bucle que puede</text>
+  <text class="s" x="24" y="632">equivocarse</text>
+
+  <rect x="214" y="578" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="226" y="596" fill="#9b958c">Tramitador</text>
+  <text class="s" x="226" y="610">tercer agente que entrevista</text>
+  <text class="s" x="226" y="621">y redacta, declarado como</text>
+  <text class="s" x="226" y="632">mejora futura</text>
+
+  <rect x="416" y="578" width="192" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
+        stroke-width="1.1" stroke-dasharray="4 3"/>
+  <text class="t" x="428" y="596" fill="#9b958c">Control de acceso</text>
+  <text class="s" x="428" y="610">autorización durante la</text>
+  <text class="s" x="428" y="621">recuperación y no solo en</text>
+  <text class="s" x="428" y="632">el borde</text>
+</svg>
+<figcaption>Figura 1. Arquitectura del sistema. La zona superior corre una sola vez y deja
+sus productos en disco. A la izquierda, el recorrido de una consulta. A la derecha, los componentes
+que los dos agentes consultan, y debajo la única herramienta que el sistema invoca, que no la llama
+un agente sino el borde al componer la respuesta. La última banda enumera lo que el plan preveía y
+la evaluación descartó, con la razón de cada descarte. El sistema tiene dos agentes y ningún
+coordinador: las transiciones son aristas declaradas con reintento acotado.</figcaption>
+</figure>
+
+<p>La etapa 1 concentra siete transformaciones sucesivas sobre las estructuras construidas en la
+fase de preparación. La Figura 2 las expande sin salir de ese bloque.</p>
+
+<figure>
+<svg viewBox="0 0 620 504" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Detalle de la etapa 1 del bloque Normativo, de la consulta a la ventana de treinta pasajes"
+     style="width:100%;max-width:620px">
+  <defs>
+    <marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64788a"/>
+    </marker>
+  </defs>
+  <style>
+    text{text-anchor:middle}
+    .e{font:700 10.5px -apple-system,sans-serif; text-anchor:middle}
+    .g{font:9px -apple-system,sans-serif; fill:#64788a; text-anchor:middle}
+    .lg{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:start}
+    .mark{font:600 8px -apple-system,sans-serif; fill:#86ba65; letter-spacing:1px; text-anchor:start}
+    .c{stroke:#64788a; stroke-width:1.3; fill:none}
+  </style>
+
+  <g class="leyenda">
+    <rect x="0" y="13" width="9" height="9" rx="2" fill="#2d3f4b"/>
+    <text class="lg" x="14" y="22">entra o sale</text>
+    <rect x="96" y="13" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
+    <text class="lg" x="110" y="22">artefacto en disco</text>
+    <rect x="222" y="13" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
+    <text class="lg" x="236" y="22">código determinista</text>
+    <rect x="360" y="13" width="9" height="9" rx="2" fill="#e7f6fb" stroke="#6cc5e8"/>
+    <text class="lg" x="374" y="22">modelo de recuperación</text>
+    <rect x="520" y="13" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
+    <text class="lg" x="534" y="22">LLM gemma2:9b, local</text>
+  </g>
+  <line x1="0" y1="38" x2="620" y2="38" stroke="#e6eaed" stroke-width="1.3"/>
+
+  <rect x="0" y="56" width="620" height="60" rx="7" fill="#2d3f4b"/>
+  <text class="e" x="310" y="82" fill="#fff">EL CASO</text>
+  <text class="g" x="310" y="99" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
+  <path class="c" d="M310,116 V134" marker-end="url(#f2)"/>
+
+  <rect x="0" y="134" width="620" height="304" rx="9" fill="#fafcf8" stroke="#86ba65"
+        stroke-width="1.4" stroke-dasharray="6 4"/>
+  <text class="mark" x="12" y="152">ETAPA 1 DEL BLOQUE NORMATIVO</text>
+
+  <rect x="190" y="162" width="240" height="38" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="180" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
+  <text class="g" x="310" y="194">una generación, cacheada</text>
+
+  <path class="c" d="M310,200 V214 H80"/>
+  <path class="c" d="M310,200 V214 H540"/>
+  <path class="c" d="M80,214 V228" marker-end="url(#f2)"/>
+  <path class="c" d="M310,214 V228" marker-end="url(#f2)"/>
+  <path class="c" d="M540,214 V228" marker-end="url(#f2)"/>
+
+  <rect x="14" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="94" y="246" fill="#4a7c4e">la pregunta</text>
+  <text class="g" x="94" y="259">tal como se escribió</text>
+
+  <rect x="230" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="246" fill="#4a7c4e">pregunta + término</text>
+  <text class="g" x="310" y="259">multi-query diversificado</text>
+
+  <rect x="446" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="526" y="246" fill="#4a7c4e">el término solo</text>
+  <text class="g" x="526" y="259">sin la pregunta</text>
+
+  <path class="c" d="M94,266 V280 H310"/>
+  <path class="c" d="M526,266 V280 H310"/>
+  <path class="c" d="M310,266 V280"/>
+  <path class="c" d="M310,280 H150 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M310,280 H470 V294" marker-end="url(#f2)"/>
+
+  <rect x="20" y="294" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="150" y="312" fill="#2d6f8c">BM25, brazo léxico</text>
+  <text class="g" x="150" y="325">50 candidatos por forma</text>
+
+  <rect x="340" y="294" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="470" y="312" fill="#2d6f8c">denso e5, brazo semántico</text>
+  <text class="g" x="470" y="325">50 candidatos por forma</text>
+
+  <path class="c" d="M150,332 V344 H310 V356" marker-end="url(#f2)"/>
+  <path class="c" d="M470,332 V344 H310 V356" marker-end="url(#f2)"/>
+
+  <rect x="190" y="356" width="240" height="30" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="375" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
+  <path class="c" d="M310,386 V398" marker-end="url(#f2)"/>
+
+  <rect x="190" y="398" width="240" height="30" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="417" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
+
+  <path class="c" d="M310,444 V462" marker-end="url(#f2)"/>
+  <rect x="190" y="462" width="240" height="34" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.1"/>
+  <text class="e" x="310" y="478">VENTANA DE 30 PASAJES</text>
+  <text class="g" x="310" y="490">sobre ella operan las etapas 2 a 4</text>
+</svg>
+<figcaption>Figura 2. Expansión de la etapa 1 del bloque Normativo de la Figura 1. El recuadro
+punteado delimita lo que ocurre dentro de ese bloque. La salida es una ventana de treinta pasajes
+sobre la que operan las etapas 2 a 4.</figcaption>
+</figure>
+
+<h3>2.2. Descripción de componentes</h3>
+
+
+<!-- ======================================================== -->
+<!-- 3 · IMPLEMENTACIÓN TÉCNICA                                -->
+<!-- ======================================================== -->
+<h2 class="page-break">3. Implementación técnica</h2>
+
+<h3>3.1. Herramientas</h3>
+
+<h3>3.2. Módulos</h3>
+
+
+<!-- ======================================================== -->
+<!-- 4 · EVALUACIÓN                                            -->
+<!-- ======================================================== -->
+<h2 class="page-break">4. Evaluación</h2>
+
+<h3>4.1. Métricas de modelos</h3>
+
+<h3>4.2. Métricas de agentes</h3>
+
+<h3>4.3. Métricas de RAG</h3>
+
+
+<!-- ======================================================== -->
+<!-- 5 · RESULTADOS Y EJEMPLOS                                 -->
+<!-- ======================================================== -->
+<h2 class="page-break">5. Resultados y ejemplos</h2>
+
+
+<!-- ======================================================== -->
+<!-- 6 · CONCLUSIONES Y MEJORAS FUTURAS                        -->
+<!-- ======================================================== -->
+<h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
+
+</body>
+</html>
