@@ -661,14 +661,22 @@ def test_no_edge_crosses_the_two_escalafones():
     from the **section of the Manual** it is printed in, and a provision's
     from the **document** that holds it. Two signals that do not share a
     blind spot, agreeing on all 48 `grounded_in` edges.
+
+    `[!]` **Se salteaba por un archivo que no lee.** La guarda pedía
+    `data/processed/epcapp.json` y el cuerpo sólo usa `load()`, que lee
+    el grafo —y el grafo **está versionado** mientras que de
+    `data/processed/` sólo viaja el `.gitkeep`—. O sea que en un clon
+    limpio este test no corría nunca, y es el que fija el supuesto sobre
+    el que descansa el validador de `Ficha`: que ninguna clausura alcance
+    hojas de los dos escalafones. Queda la misma forma que usa
+    `test_only_the_titles_in_both_escalafones_are_ambiguous`.
     """
-    import pytest
+    from kg.build import load
 
-    from kg.build import CORPUS, load
-
-    if not (CORPUS / "epcapp.json").exists():
-        pytest.skip("needs `cli build` and `cli graph`")
-    graph = load()
+    try:
+        graph = load()
+    except FileNotFoundError:
+        pytest.skip("no graph — run `make kg`")
     real = {"Docente", "General"}
     crossing = [
         (edge.kind, edge.start, edge.end)
