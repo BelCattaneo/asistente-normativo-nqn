@@ -4737,6 +4737,12 @@ hojas sin fundamento                                38 de 86
 Decreto 1853/58  6 hojas · Decreto 2907/83  4 · Decreto 395/88  4 · Ley 1913  2 …
 ```
 
+`[!]` **Y hoy son 37, no 38.** La arista declarada de §M72 funda la hoja docente de maternidad en
+el `Art. 2°` de la `Ley 2622`, así que sale de esta cuenta y las que nombran una norma que el corpus
+tiene pasan de 23 a 22. El número de arriba es el que §M57 midió y se deja como se midió; lo que
+cambió es el grafo y no la medición. **Nada lo avisó**: ninguna guarda ata este conteo al grafo del
+día, que es la misma ausencia que §M73 describe para las corridas.
+
 §M59 reportó **13** y miraba la norma que *rige*; contando **todas** las que cada hoja nombra son
 **23**. El techo no es «el corpus que no tenemos» sino **«el corpus que tenemos y no parseamos»**, y
 eso es trabajo acotado y nombrable en vez de una limitación abstracta: parsear `Decreto 2907/83`

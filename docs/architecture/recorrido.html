@@ -100,7 +100,7 @@ docstring</b>, con la medición que la sostiene. Esto es el mapa; el porqué est
 </svg>
 </div>
 
-<h2><span class="n">§2</span>① Ingesta <span class="muted">— <code>src/rag/ingestion/</code><br>15 archivos · 5.442 líneas</span></h2>
+<h2><span class="n">§2</span>① Ingesta <span class="muted">— <code>src/rag/ingestion/</code><br>15 archivos · 5.449 líneas</span></h2>
 
 <p><b>Lo que hace</b>: de PDF escaneado de 1995 a <b>registros citables</b>. Es el bloque más grande
 del repo y el que decide la calidad de todo lo demás.</p>
@@ -127,7 +127,7 @@ página cruda no puede ser entrada al grafo —no tiene artículo— y los dejó
 experimento central <b>necesita</b> las copias crudas. Un corpus, un caché de vectores, dos
 consumidores. Con un escalafón declarado el filtro deja <b>1.169</b>.</p>
 
-<h2><span class="n">§3</span>② Grafo <span class="muted">— <code>src/kg/</code><br>7 archivos · 2.568 líneas</span></h2>
+<h2><span class="n">§3</span>② Grafo <span class="muted">— <code>src/kg/</code><br>7 archivos · 2.593 líneas</span></h2>
 
 <p><b>Lo que hace</b>: une los registros en <b>602 nodos y 438 aristas</b>, y contesta «dado este
 artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</p>
@@ -170,7 +170,7 @@ si el corpus la tiene. De ahí sale la salvedad de vigencia que el directivo lee
 <p class="why"><b>La decisión de este bloque</b>: emitir, preguntar un dato, o abstenerse y derivar.
 Y es la única parte del sistema que puede decir «no sé».</p>
 
-<h2><span class="n">§6</span>⑤ Evaluación <span class="muted">— <code>src/evaluation/</code><br>8 archivos · 2.780 líneas</span></h2>
+<h2><span class="n">§6</span>⑤ Evaluación <span class="muted">— <code>src/evaluation/</code><br>8 archivos · 2.803 líneas</span></h2>
 
 <div class="scroll"><table class="arch"><tbody>
 <tr><td><code>metrics.py</code></td><td>las cuatro métricas IR <b>copiadas</b> de <code>raglib</code> de la cátedra, más <code>hit_rate_at_k</code>, el intervalo de Wilson y el test apareado de <b>McNemar</b></td></tr>
@@ -189,7 +189,7 @@ cases_derived.jsonl      100   encontrar una fila dado un fragmento de la fila
 cases_from_law.jsonl     108   contestar desde la ley sin inventar ficha   <span class="muted">(sin runner)</span>
 cases_holdout.jsonl       20   apartadas: se miden una vez y no deciden nada</code></pre>
 
-<h2><span class="n">§7</span>⑥ Borde y seguridad <span class="muted">— <code>src/interfaces/</code><br>5 archivos · 1.458 líneas</span></h2>
+<h2><span class="n">§7</span>⑥ Borde y seguridad <span class="muted">— <code>src/interfaces/</code><br>5 archivos · 1.486 líneas</span></h2>
 
 <div class="scroll"><table class="arch"><tbody>
 <tr><td><code>api.py</code></td><td>FastAPI. <code>POST /ask</code> toma un <code>Case</code> —y <b>rechaza</b> el campo que no conoce en vez de perderlo— y devuelve <code>Reply</code> con la ficha, las citas resueltas, los pasos y el sello</td></tr>
