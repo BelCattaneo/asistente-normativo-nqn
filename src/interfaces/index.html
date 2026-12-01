@@ -190,7 +190,7 @@ footer button:hover{background:#78a95a; border-color:#78a95a}
 <footer><div class="wrap">
   <form id="consulta">
     <textarea id="asked" rows="1" required
-      placeholder="Una docente titular se casa el mes que viene, ¿qué licencia le corresponde?"></textarea>
+      placeholder="Una maestra tuvo un bebé, ¿qué licencia le corresponde?"></textarea>
     <button type="submit">Consultar →</button>
   </form>
   <p class="pie">
@@ -247,10 +247,30 @@ const OPTIONS = {
 //: Y están escritos **como habla una persona** y no como el título de la
 //: hoja: §M40 midió que una pregunta que copia el título mide otra cosa,
 //: así que un ejemplo que la copia enseña a usar el sistema al revés.
+//: Los ejemplos **verificados contra el sistema corriendo**, y no elegidos
+//: por cómo suenan. Los tres anteriores no servían: «una docente titular
+//: se casa» contesta *«para el escalafón general»* —la hoja de matrimonio
+//: no difiere entre escalafones, así que `ambiguous_titles` con razón no
+//: repregunta, pero la oración afirma el escalafón que no se preguntó— y
+//: «cual es el regimen disciplinario» cae en `pedir_dato`, que en una
+//: pregunta fuera de alcance se lee como un sistema roto y no como el
+//: «si no lo sé, lo digo» que promete el subtítulo.
+//:
+//: Los cuatro de acá se corrieron contra `POST /ask` en la configuración
+//: que se entrega, y cada uno muestra una cosa distinta:
+//:
+//:   donar sangre   emite por `completa` — sin la salvedad de vigencia
+//:   tuvo un bebé   la licencia más preguntada del dominio, escalafón docente
+//:   portero        el otro escalafón, para que no parezca que sólo sabe de docentes
+//:   jubilarme      se abstiene y lo dice, que es lo que el subtítulo promete
+//:
+//: Si alguno deja de andar, el que lo va a notar es quien abra la página:
+//: son lo primero que se ve y lo primero que alguien toca.
 const EXAMPLES = [
-  "una docente titular se casa el mes que viene, cuantos dias le corresponden",
+  "un docente va a donar sangre, le justifican el día",
   "una maestra tuvo un bebe, que licencia le toca",
-  "cual es el regimen disciplinario del personal",
+  "un portero arrancó un tratamiento largo, cuánto puede faltar",
+  "que antiguedad necesito para jubilarme",
 ];
 
 //: Qué cubre y qué devuelve, en seis líneas. La versión larga —tres
