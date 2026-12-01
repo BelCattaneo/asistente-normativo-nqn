@@ -9,8 +9,6 @@ generaciones de otro prompt haciéndolas pasar por las de éste.
 
 import json
 
-import pytest
-
 from rag.retrievers.imagined import (
     CACHE,
     GENERATOR,
@@ -197,10 +195,19 @@ def test_a_corrupt_cache_does_not_take_the_query_down(tmp_path, monkeypatch):
 def test_the_committed_cache_holds_no_questions():
     """La guarda sobre el repositorio, no sobre el código: lo que viaja en
     git tiene que ser digest y término, y nada más. Sin esto, una entrada
-    escrita por una versión vieja vuelve a entrar y nadie se entera."""
-    if not CACHE.exists():
-        pytest.skip("no hay caché en este árbol")
-    for archivo in sorted(CACHE.glob("*.json")):
+    escrita por una versión vieja vuelve a entrar y nadie se entera.
+
+    `[!]` **Afirma que miró algo, y antes se salteaba o pasaba en vacío.**
+    Con el directorio ausente se salteaba; con el directorio presente y
+    **vacío pasaba en verde**, que es peor —pytest lo cuenta como un test
+    que corrió—. Los seis archivos están versionados, así que no haber
+    mirado ninguno no es un árbol sin caché: es esta guarda dejando de
+    mirar el repositorio. Es el mismo movimiento que
+    `test_interfaces_api.py` hace con las interpolaciones de la página.
+    """
+    archivos = sorted(CACHE.glob("*.json"))
+    assert archivos, f"no hay caché en {CACHE}: este test dejó de mirar el repositorio"
+    for archivo in archivos:
         held = json.loads(archivo.read_text(encoding="utf-8"))
         crudas = [k for k in held if len(k) != 16 or any(c not in "0123456789abcdef" for c in k)]
         assert not crudas, f"{archivo.name} guarda consultas: {crudas[:2]}"
