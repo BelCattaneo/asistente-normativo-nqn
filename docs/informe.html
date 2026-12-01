@@ -84,6 +84,14 @@ h4{
   margin:12px 0 5px;
   font-weight:600;
 }
+h5{
+  font-family:-apple-system,sans-serif;
+  font-size:9.5pt;
+  color:var(--grey);
+  margin:11px 0 3px;
+  font-weight:600;
+  letter-spacing:.3px;
+}
 
 p{margin-bottom:10px;text-align:justify}
 ul,ol{margin:6px 0 12px 22px}
@@ -161,6 +169,22 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
 <!-- ======================================================== -->
 <h2>1. Objetivo</h2>
 
+<p>El objetivo de este trabajo es construir un sistema de consulta sobre la normativa de licencias
+del personal de escuelas de la provincia del Neuquén. El sistema recibe la descripción de un caso
+administrativo en lenguaje natural y determina la licencia aplicable, sus condiciones y la
+documentación requerida, indicando para cada dato el artículo que lo fundamenta. Cuando la
+evidencia disponible no alcanza, solicita el dato faltante o se abstiene de responder.</p>
+
+<p>El dominio presenta dos dificultades que condicionan el diseño. La primera es el estado de las
+fuentes: la normativa está disponible como documentos escaneados de 1995, cuya estructura tabular y
+de articulado se perdió en la digitalización. La segunda es la dispersión: resolver un caso
+requiere cruzar un decreto, dos estatutos y un manual de procedimientos, porque cada uno aporta una
+parte distinta de la respuesta.</p>
+
+<p>Existen asistentes comparables desplegados en dos provincias argentinas, ninguno con evaluación
+publicada. Por eso el trabajo se propone, además de construir el sistema, medir su desempeño sobre
+consultas redactadas en el registro en que un directivo pregunta.</p>
+
 
 <!-- ======================================================== -->
 <!-- 2 · ARQUITECTURA GENERAL                                  -->
@@ -183,12 +207,10 @@ integridad.</p>
 <p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
 izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
 recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
-indica el tipo de componente según la leyenda, y las etiquetas T1 a T6 remiten a la clase de la
-materia de la que sale cada pieza, indicadas sólo donde el proyecto cita el material que lo
-sostiene.</p>
+indica el tipo de componente según la leyenda.</p>
 
 <figure>
-<svg viewBox="0 0 620 712" xmlns="http://www.w3.org/2000/svg" role="img"
+<svg viewBox="0 0 620 557" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
      style="width:100%;max-width:620px">
   <defs>
@@ -222,33 +244,32 @@ sostiene.</p>
   <text class="lg" x="424" y="15">LLM gemma2:9b, local</text>
 
   <!-- ========== ZONA A ========== -->
-  <rect x="0" y="34" width="620" height="120" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
-  <rect x="0" y="162" width="226" height="354" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
-  <rect x="240" y="216" width="380" height="276" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
-  <text class="z" x="10" y="50">CORRE UNA VEZ · TODO QUEDA EN DISCO</text>
+  <rect x="0" y="34" width="620" height="114" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <rect x="0" y="152" width="226" height="391" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <rect x="328" y="152" width="292" height="391" rx="8" fill="#fcfcfb" stroke="#e6eaed" stroke-width="1.2"/>
+  <text class="z" x="12" y="50">CORRE UNA VEZ Y QUEDA EN DISCO</text>
 
   <rect x="12" y="58" width="236" height="76" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="24" y="76" fill="#4a7c4e">1 · INGESTA</text>
+  <text class="t" x="24" y="76" fill="#4a7c4e">INGESTA</text>
   
   <text class="m" x="24" y="92">pdfplumber · tesseract TSV</text>
   <text class="m" x="24" y="105">columnas · tablas · pydantic</text>
   <text class="s" x="24" y="122">104 PDF a 1.713 pasajes citables</text>
 
-  <path class="l" d="M248,80 H268" marker-end="url(#fl)"/>
-  <path class="l" d="M248,118 H268" marker-end="url(#fl)"/>
+  <path class="l" d="M248,96 H258"/>
+  <path class="l" d="M258,96 V76 H268" marker-end="url(#fl)"/>
+  <path class="l" d="M258,96 V122 H268" marker-end="url(#fl)"/>
 
   <rect x="268" y="56" width="340" height="40" rx="7" fill="#fdf9f0" stroke="#ddd3bc" stroke-width="1.1"/>
-  <text class="t" x="280" y="74">2a · ÍNDICE HÍBRIDO</text>
-  <text class="tag" x="596" y="74" fill="#c9a24e">T1</text>
+  <text class="t" x="280" y="74">ÍNDICE HÍBRIDO</text>
   <text class="m" x="390" y="88">1.713 vectores en disco · BM25 al arrancar</text>
 
   <rect x="268" y="102" width="340" height="40" rx="7" fill="#fdf9f0" stroke="#ddd3bc" stroke-width="1.1"/>
-  <text class="t" x="280" y="120">2b · GRAFO NORMATIVO</text>
-  <text class="tag" x="596" y="120" fill="#c9a24e">T6</text>
+  <text class="t" x="280" y="120">GRAFO NORMATIVO</text>
   <text class="m" x="390" y="134">614 nodos · 439 aristas · 7 tipos</text>
 
   <!-- ========== ZONA B ========== -->
-  <text class="z" x="10" y="176">POR CONSULTA · DE ARRIBA HACIA ABAJO</text>
+  <text class="z" x="12" y="168">POR CADA CONSULTA</text>
 
   <rect x="12" y="176" width="200" height="46" rx="7" fill="#2d3f4b"/>
   <text class="t" x="24" y="195" fill="#fff">EQUIPO DIRECTIVO</text>
@@ -256,131 +277,160 @@ sostiene.</p>
   <path class="l" d="M112,222 V234" marker-end="url(#fl)"/>
 
   <rect x="12" y="234" width="200" height="40" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="24" y="251" fill="#4a7c4e">7 · FastAPI + uvicorn</text>
+  <text class="t" x="24" y="251" fill="#4a7c4e">FastAPI + uvicorn</text>
   
   <text class="s" x="24" y="263">borde del sistema, entrada y salida</text>
   <path class="l" d="M112,274 V284" marker-end="url(#fl)"/>
 
-  <rect x="12" y="284" width="200" height="154" rx="7" fill="#f6f2f8" stroke="#6b4a7c" stroke-width="1.4"/>
-  <text class="t" x="24" y="302" fill="#6b4a7c">4 · LOS DOS AGENTES</text>
-  <text class="tag" x="200" y="302" fill="#6b4a7c">T3</text>
+  <rect x="12" y="284" width="200" height="172" rx="7" fill="#f6f2f8" stroke="#6b4a7c" stroke-width="1.4"/>
+  <text class="t" x="24" y="302" fill="#6b4a7c">LOS DOS AGENTES</text>
 
-  <rect x="22" y="310" width="180" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
-  <text class="t" x="32" y="326" fill="#6b4a7c">Normativo</text>
-  <text class="s" x="32" y="340">recupera, reordena y entra</text>
-  <text class="s" x="32" y="353">camina el grafo y llena la ficha</text>
+  <rect x="24" y="306" width="176" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
+  <text class="t" x="32" y="322" fill="#6b4a7c">Normativo</text>
+  <text class="s" x="32" y="336">recupera, reordena y entra</text>
+  <text class="s" x="32" y="349">camina el grafo y llena la ficha</text>
 
-  <rect x="22" y="372" width="180" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
-  <text class="t" x="32" y="388" fill="#6b4a7c">Verificador</text>
-  <text class="s" x="32" y="402">desambigua entre hermanas</text>
-  <text class="s" x="32" y="415">y juzga si la ficha contesta</text>
+  <rect x="24" y="388" width="176" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
+  <text class="t" x="32" y="404" fill="#6b4a7c">Verificador</text>
+  <text class="s" x="32" y="418">desambigua entre hermanas</text>
+  <text class="s" x="32" y="431">y juzga si la ficha contesta</text>
 
-  <path class="l" d="M112,438 V458" marker-end="url(#fl)"/>
+  <path class="l" d="M112,456 V470" marker-end="url(#fl)"/>
 
-  <rect x="12" y="458" width="200" height="46" rx="7" fill="#2d3f4b"/>
-  <text class="t" x="24" y="476" fill="#fff">UNA DE TRES SALIDAS</text>
-  <text class="s" x="24" y="492" fill="#a9bccb">ficha · pedido de dato · abstención</text>
+  <rect x="12" y="470" width="200" height="46" rx="7" fill="#2d3f4b"/>
+  <text class="t" x="24" y="488" fill="#fff">UNA DE TRES SALIDAS</text>
+  <text class="s" x="24" y="504" fill="#a9bccb">ficha · pedido de dato · abstención</text>
 
   <!-- ========== ZONA C ========== -->
-  <text class="z" x="250" y="232">LO QUE EL RECORRIDO CONSULTA, EN ORDEN</text>
+  <text class="z" x="340" y="168">LO QUE EL RECORRIDO CONSULTA</text>
 
-  <rect x="250" y="244" width="358" height="50" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="262" y="262" fill="#4a7c4e">3 · RECUPERACIÓN</text>
-  <text class="tag" x="596" y="262" fill="#86ba65">T1</text>
-  <text class="m" x="262" y="276">multi-query → BM25 y denso → RRF → tejido → reordenador</text>
-  <text class="s" x="262" y="288">de 1.363 servidos a una ventana de 30 · detalle en la Figura 2</text>
+  <rect x="340" y="223" width="270" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="352" y="243" fill="#4a7c4e">RECUPERACIÓN</text>
+  <text class="m" x="352" y="259">multi-query → BM25 y denso → RRF → reordenador</text>
+  <text class="s" x="352" y="273">de 1.363 a una ventana de 30 · ver Figura 2</text>
 
-  <rect x="250" y="306" width="358" height="50" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="262" y="324" fill="#4a7c4e">5 · TOOLS DETERMINISTAS</text>
-  <text class="tag" x="596" y="324" fill="#86ba65">T3</text>
-  <text class="m" x="262" y="338">seniority_table() al llenar · resolver_formulario() al componer</text>
-  <text class="s" x="262" y="350">los tramos por antigüedad que la hoja no tabula</text>
+  <rect x="340" y="305" width="270" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="352" y="325" fill="#4a7c4e">TOOLS DETERMINISTAS</text>
+  <text class="m" x="352" y="341">seniority_table() · requirements_for()</text>
+  <text class="s" x="352" y="355">los tramos por antigüedad que la hoja no tabula</text>
 
-  <rect x="250" y="368" width="358" height="50" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
-  <text class="t" x="262" y="386" fill="#6b4a7c">LLM gemma2:9b, local por ollama</text>
-  <text class="m" x="262" y="400">reescribe la consulta · desambigua · juzga</text>
-  <text class="s" x="262" y="412">no redacta la respuesta y no decide qué se emite</text>
+  <rect x="340" y="387" width="270" height="58" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
+  <text class="t" x="352" y="407" fill="#6b4a7c">LLM gemma2:9b, local</text>
+  <text class="m" x="352" y="423">reescribe · desambigua · juzga</text>
+  <text class="s" x="352" y="437">no redacta la respuesta ni decide qué se emite</text>
 
-  <rect x="250" y="430" width="358" height="50" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
-  <text class="t" x="262" y="448" fill="#4a7c4e">6 · POLICY-AS-CODE</text>
-  <text class="tag" x="596" y="448" fill="#86ba65">T2</text>
-  <text class="m" x="262" y="462">11 reglas en orden · emitir · pedir dato · abstener</text>
-  <text class="s" x="262" y="474">la consultan los agentes y el cierre, y no despacha</text>
+  <rect x="340" y="469" width="270" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
+  <text class="t" x="352" y="489" fill="#4a7c4e">POLICY-AS-CODE</text>
+  <text class="m" x="352" y="505">11 reglas · emitir · pedir dato · abstener</text>
+  <text class="s" x="352" y="519">se consulta, y no despacha</text>
 
-  <!-- cada flecha nace en el agente que consulta ese componente -->
-  <path class="l" d="M202,322 H220 V269 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,344 H228 V331 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,358 H234 V386 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <path class="l" d="M202,400 H240 V400 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
-  <!-- la política no la consulta un agente: se consulta después de los dos -->
-  <path class="l" d="M202,420 H246 V455 H250" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <!-- Un carril por flecha, en el corredor entre las dos columnas, y el
+       orden de salida igual al orden de llegada: la que sale más abajo va
+       por el carril de más afuera y llega más abajo. Así ninguna cruza a
+       otra, y de dónde sale dice quién consulta.
 
-  <path class="d" d="M500,154 V244" marker-end="url(#fl)"/>
+       POLICY-AS-CODE sale del bloque y no del Normativo, porque `decide()`
+       lo llaman las dos puntas: el agente en answer.py:281,354,436,448 y
+       el recorrido en flow.py:196. Y sale por debajo del Verificador
+       porque es la única posición que no cruza: su llegada (487) está más
+       abajo que la del Verificador (430), así que su salida también tiene
+       que estarlo. -->
+  <path class="l" d="M200,334 H270" marker-start="url(#fi)"/>
+  <path class="l" d="M270,334 V252 H340" marker-end="url(#fl)"/>
+  <path class="l" d="M270,334 H340" marker-end="url(#fl)"/>
+  <path class="l" d="M270,334 V405 H340" marker-end="url(#fl)"/>
+  <path class="l" d="M200,416 H340" marker-end="url(#fl)" marker-start="url(#fi)"/>
+  <path class="l" d="M212,450 H270 V498 H340" marker-end="url(#fl)" marker-start="url(#fi)"/>
 
-  <!-- ========== FUERA DE ALCANCE ========== -->
-  <text class="z" x="10" y="520">NUNCA SE CONSTRUYÓ, Y POR QUÉ</text>
-  <rect x="12" y="530" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="24" y="548" fill="#9b958c">Supervisor</text>
-  <text class="s" x="24" y="562">un coordinador sobre dos nodos</text>
-  <text class="s" x="24" y="573">fijos es un bucle que puede</text>
-  <text class="s" x="24" y="584">equivocarse</text>
+  <path class="d" d="M560,154 V223" marker-end="url(#fl)"/>
 
-  <rect x="214" y="530" width="190" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="226" y="548" fill="#9b958c">Tramitador</text>
-  <text class="s" x="226" y="562">tercer agente que entrevista</text>
-  <text class="s" x="226" y="573">y redacta, declarado como</text>
-  <text class="s" x="226" y="584">mejora futura</text>
-
-  <rect x="416" y="530" width="192" height="60" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="428" y="548" fill="#9b958c">Control de acceso</text>
-  <text class="s" x="428" y="562">autorización durante la</text>
-  <text class="s" x="428" y="573">recuperación y no solo en</text>
-  <text class="s" x="428" y="584">el borde</text>
-
-  <text class="z" x="10" y="618">CONSTRUIDO, MEDIDO Y APAGADO POR LA REGLA</text>
-
-  <rect x="12" y="628" width="190" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="24" y="646" fill="#9b958c">Ruta por título</text>
-  <text class="s" x="24" y="660">buscar la hoja por su nombre</text>
-  <text class="s" x="24" y="671">en vez de por sus pasajes</text>
-  <text class="m" x="24" y="683">TITLES · C1 de 4 a 5 sobre los 60</text>
-
-  <rect x="214" y="628" width="190" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="226" y="646" fill="#9b958c">Capa de articulado</text>
-  <text class="s" x="226" y="660">las normas cosechadas,</text>
-  <text class="s" x="226" y="671">parseadas a artículo</text>
-  <text class="m" x="226" y="683">ARTICULATED_LAYER · gana 2, pierde 4</text>
-
-  <rect x="416" y="628" width="192" height="70" rx="7" fill="#fbfaf8" stroke="#c9c3ba"
-        stroke-width="1.1" stroke-dasharray="4 3"/>
-  <text class="t" x="428" y="646" fill="#9b958c">HyDE</text>
-  <text class="s" x="428" y="660">concatenar el término en vez</text>
-  <text class="s" x="428" y="671">de fundirlo, una consulta</text>
-  <text class="m" x="428" y="683">IMAGINED · 2/4 a 4/4, cuesta 1 de 24</text>
 </svg>
 <figcaption>Figura 1. Arquitectura del sistema.</figcaption>
 </figure>
 
-<p>Tres rasgos de esa arquitectura conviene señalarlos porque son decisiones y no omisiones.
-El sistema tiene dos agentes y ningún coordinador, de modo que las transiciones son aristas
-declaradas y no una elección de un modelo. La arista de reintento está construida y su presupuesto
-es cero, así que hoy no dispara. Y la última banda enumera lo que el plan preveía y la evaluación
-descartó, con la razón de cada descarte, porque un componente ausente y uno medido y rechazado no
-son lo mismo.</p>
 
-<p>La etapa 1 concentra siete transformaciones sucesivas sobre las estructuras construidas en la
-fase de preparación. La Figura 2 las expande. El recuadro punteado delimita lo que ocurre dentro de
-ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa entrega a las etapas
-2 a 4.</p>
+<h3>2.2. Descripción de componentes</h3>
+
+<h4>2.2.1. El corpus</h4>
+
+<!-- TODO · Si se implementa docs/plan/ALCANCE.md, revisar esta subsección.
+     El plan hace que una abstención por `sin_entrada` muestre los pasajes
+     recuperados, y entonces el párrafo del grafo que hoy dice que un pasaje
+     sin nodo «no alcanza para responder» pasa a ser sólo media verdad: no
+     alcanza para armar una ficha, pero sí para devolver normativa citada.
+     El hallazgo que lo motiva, 124 de los 1.363 pasajes servidos vienen del
+     Régimen de Licencias, queda sin escribir hasta que eso se resuelva. -->
+
+<h5>Parseo</h5>
+
+<p>La entrada son documentos en PDF que no comparten estructura, de modo que cada tipo exige un
+parseo específico. El Régimen de Licencias muestra por qué: está impreso a dos columnas, norma a la
+izquierda y reglamentación a la derecha, y al extraer el texto ambas quedan entrelazadas línea por
+línea, con lo que una lectura que no conozca esa maqueta atribuye a un inciso la reglamentación de
+otro. La unidad de búsqueda resulta entonces el artículo o el inciso, donde la norma queda bien
+definida, y no un fragmento de tamaño fijo. Los documentos que no se pudieron parsear a ese nivel
+quedan como páginas enteras. Siete diagramas de carriles y cinco celdas del Manual están
+transcriptos a mano, donde ningún medio automático alcanzó.</p>
+
+<h5>Índice</h5>
+
+<p>El índice reúne los pasajes que pueden volver como respuesta y descarta los duplicados, porque
+la cosecha trae como página entera documentos que también están parseados a artículo y en ese caso
+se sirve la versión parseada. La cita resulta exacta porque la unidad recuperada es la que se cita,
+y no un fragmento dentro del cual haya que localizarla. Sin un tamaño fijo se pierde el control
+sobre la longitud, y la capa de tejido corrige el sesgo que esa diferencia introduce en la
+fusión.</p>
+
+<h5>Grafo</h5>
+
+<p>El grafo no devuelve texto. Establece qué licencia corresponde, qué hoja la documenta, en qué
+norma se funda y qué procedimiento la tramita. Sólo una cuarta parte de los pasajes que el índice
+sirve son además nodos, y esa asimetría es la razón por la cual recuperar el pasaje correcto no
+alcanza para armar una ficha. El Estatuto del Docente es el caso mayor: está parseado a artículo
+pero no tiene nodos, lo que es una carencia conocida y no una decisión de alcance.</p>
+
+<h4>2.2.2. Los agentes</h4>
+
+<p>Una consulta entra por la API con el caso escrito en prosa, tal como lo plantea un directivo, y
+la resuelven dos agentes siempre en el mismo orden. No hay coordinador. Con dos pasos fijos no hay
+nada que coordinar, y un modelo que eligiera entre ellos sólo agregaría una oportunidad de
+equivocarse.</p>
+
+<h5>Normativo</h5>
+
+<p>Busca, y antes de hacerlo le pide al modelo que nombre la situación como lo haría la
+normativa y diga en qué unidad se mide el beneficio, en diez palabras como máximo: ante una
+pregunta sobre un embarazo responde «Licencia por maternidad. Días.». Después consulta de tres
+maneras a la vez, con la pregunta tal como se escribió, con la pregunta más esa frase, y con la
+frase sola, que es lo que la Figura 2 expande. Algunos de los pasajes que encuentra son artículos
+que el grafo conoce, o sea que sabe a qué licencia pertenecen y dónde la tabula el Manual. Desde
+ahí llega a esa hoja y la usa para completar el formulario de respuesta, que hoy tiene la forma de
+una licencia: los días, si es con goce de sueldo, qué documentación presentar. Si la hoja remite a la antigüedad en vez de dar un número,
+el dato lo calcula una función y no el modelo. Y si nada de lo encontrado está en el grafo, se
+detiene y lo dice.</p>
+
+<h5>Verificador</h5>
+
+<p>No busca, revisa. A veces una misma licencia está tabulada por separado para
+docentes y para el escalafón general, y entonces elige cuál de las dos corresponde. Después juzga
+si el formulario contesta lo que se preguntó. Ese juicio no es un comentario, cambia el resultado,
+y es la realimentación que une a los dos.</p>
+
+<p>Ninguno de los dos decide qué ve el directivo. Eso lo resuelve la política sobre lo que ambos
+encontraron, eligiendo entre mostrar el formulario con sus citas, pedir el dato que falta, o
+abstenerse.</p>
+
+<h4>2.2.3. RAG y tools</h4>
+
+<h5>Recuperación</h5>
+
+<p>La recuperación es lo primero que hace el Normativo y lo que más partes tiene. La Figura 2 la
+expande entera: el recuadro punteado delimita lo que ocurre dentro de ella, y la ventana de treinta
+pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
 
 <figure>
-<svg viewBox="0 0 620 504" xmlns="http://www.w3.org/2000/svg" role="img"
-     aria-label="Detalle de la etapa 1 del bloque Normativo, de la consulta a la ventana de treinta pasajes"
+<svg viewBox="0 0 620 560" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="Detalle de la recuperación del bloque Normativo, de la consulta a la ventana de treinta pasajes"
      style="width:100%;max-width:620px">
   <defs>
     <marker id="f2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
@@ -398,84 +448,165 @@ ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa e
   </style>
 
   <g class="leyenda">
-    <rect x="0" y="13" width="9" height="9" rx="2" fill="#2d3f4b"/>
+    <rect x="0" y="23" width="9" height="9" rx="2" fill="#2d3f4b"/>
     <text class="lg" x="14" y="22">entra o sale</text>
-    <rect x="96" y="13" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
+    <rect x="96" y="23" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
     <text class="lg" x="110" y="22">artefacto en disco</text>
-    <rect x="222" y="13" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
+    <rect x="222" y="23" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
     <text class="lg" x="236" y="22">código determinista</text>
-    <rect x="360" y="13" width="9" height="9" rx="2" fill="#e7f6fb" stroke="#6cc5e8"/>
+    <rect x="360" y="23" width="9" height="9" rx="2" fill="#e7f6fb" stroke="#6cc5e8"/>
     <text class="lg" x="374" y="22">modelo de recuperación</text>
-    <rect x="520" y="13" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
+    <rect x="520" y="23" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
     <text class="lg" x="534" y="22">LLM gemma2:9b, local</text>
   </g>
   <line x1="0" y1="38" x2="620" y2="38" stroke="#e6eaed" stroke-width="1.3"/>
 
-  <rect x="0" y="56" width="620" height="60" rx="7" fill="#2d3f4b"/>
-  <text class="e" x="310" y="82" fill="#fff">EL CASO</text>
-  <text class="g" x="310" y="99" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
-  <path class="c" d="M310,116 V134" marker-end="url(#f2)"/>
+  <rect x="0" y="60" width="620" height="50" rx="7" fill="#2d3f4b"/>
+  <text class="e" x="310" y="80" fill="#fff">EL CASO</text>
+  <text class="g" x="310" y="96" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
 
-  <rect x="0" y="134" width="620" height="304" rx="9" fill="#fafcf8" stroke="#86ba65"
-        stroke-width="1.4" stroke-dasharray="6 4"/>
-  <text class="mark" x="12" y="152">ETAPA 1 DEL BLOQUE NORMATIVO</text>
+  <rect x="0" y="126" width="620" height="360" rx="9" fill="#fafcf8" stroke="#86ba65" stroke-width="1.1" stroke-dasharray="5 4"/>
+  <text class="mark" x="14" y="146">RECUPERACIÓN, DENTRO DEL BLOQUE NORMATIVO</text>
 
-  <rect x="190" y="156" width="240" height="52" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
-  <text class="e" x="310" y="174" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
-  <text class="g" x="310" y="189">una generación, cacheada</text>
-  <text class="g" x="310" y="202">el término se funde, no se concatena</text>
+  <path class="c" d="M310,110 V158" marker-end="url(#f2)"/>
 
-  <path class="c" d="M310,208 V216 H80"/>
-  <path class="c" d="M310,208 V216 H540"/>
-  <path class="c" d="M80,216 V228" marker-end="url(#f2)"/>
-  <path class="c" d="M310,216 V228" marker-end="url(#f2)"/>
-  <path class="c" d="M540,216 V228" marker-end="url(#f2)"/>
+  <rect x="170" y="158" width="280" height="44" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="176" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
+  <text class="g" x="310" y="190">una sola generación, cacheada</text>
 
-  <rect x="14" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="94" y="246" fill="#4a7c4e">la pregunta</text>
-  <text class="g" x="94" y="259">tal como se escribió</text>
+  <!-- una salida, tres formas de consultar -->
+  <path class="c" d="M310,202 V214"/>
+  <path class="c" d="M114,214 H506"/>
+  <path class="c" d="M114,214 V226" marker-end="url(#f2)"/>
+  <path class="c" d="M310,214 V226" marker-end="url(#f2)"/>
+  <path class="c" d="M506,214 V226" marker-end="url(#f2)"/>
 
-  <rect x="230" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="246" fill="#4a7c4e">pregunta + término</text>
-  <text class="g" x="310" y="259">multi-query diversificado</text>
+  <rect x="24" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="114" y="244" fill="#4a7c4e">la pregunta</text>
+  <text class="g" x="114" y="258">tal como se escribió</text>
+  <rect x="220" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="244" fill="#4a7c4e">pregunta + término</text>
+  <text class="g" x="310" y="258">multi-query diversificado</text>
+  <rect x="416" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="506" y="244" fill="#4a7c4e">el término solo</text>
+  <text class="g" x="506" y="258">sin la pregunta</text>
 
-  <rect x="446" y="228" width="160" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="526" y="246" fill="#4a7c4e">el término solo</text>
-  <text class="g" x="526" y="259">sin la pregunta</text>
+  <!-- las tres formas entran a los dos brazos -->
+  <path class="c" d="M114,270 V282"/>
+  <path class="c" d="M310,270 V282"/>
+  <path class="c" d="M506,270 V282"/>
+  <path class="c" d="M114,282 H506"/>
+  <path class="c" d="M160,282 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M460,282 V294" marker-end="url(#f2)"/>
 
-  <path class="c" d="M94,266 V280 H310"/>
-  <path class="c" d="M526,266 V280 H310"/>
-  <path class="c" d="M310,266 V280"/>
-  <path class="c" d="M310,280 H150 V294" marker-end="url(#f2)"/>
-  <path class="c" d="M310,280 H470 V294" marker-end="url(#f2)"/>
+  <rect x="30" y="294" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="160" y="312" fill="#2d6f8c">BM25, brazo léxico</text>
+  <text class="g" x="160" y="326">50 candidatos por forma</text>
+  <rect x="330" y="294" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="460" y="312" fill="#2d6f8c">denso e5, brazo semántico</text>
+  <text class="g" x="460" y="326">50 candidatos por forma</text>
 
-  <rect x="20" y="294" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="150" y="312" fill="#2d6f8c">BM25, brazo léxico</text>
-  <text class="g" x="150" y="325">50 candidatos por forma</text>
+  <!-- y los dos brazos se funden -->
+  <path class="c" d="M160,338 V350"/>
+  <path class="c" d="M460,338 V350"/>
+  <path class="c" d="M160,350 H460"/>
+  <path class="c" d="M310,350 V362" marker-end="url(#f2)"/>
 
-  <rect x="340" y="294" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="470" y="312" fill="#2d6f8c">denso e5, brazo semántico</text>
-  <text class="g" x="470" y="325">50 candidatos por forma</text>
+  <rect x="170" y="362" width="280" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="380" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
+  <text class="g" x="310" y="394">se funden los rankings, no los textos</text>
 
-  <path class="c" d="M150,332 V344 H310 V356" marker-end="url(#f2)"/>
-  <path class="c" d="M470,332 V344 H310 V356" marker-end="url(#f2)"/>
+  <path class="c" d="M310,406 V430" marker-end="url(#f2)"/>
 
-  <rect x="190" y="356" width="240" height="30" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="375" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
-  <path class="c" d="M310,386 V398" marker-end="url(#f2)"/>
+  <rect x="170" y="430" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="448" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
+  <text class="g" x="310" y="462">reordena lo fusionado</text>
 
-  <rect x="190" y="398" width="240" height="30" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="310" y="417" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
+  <path class="c" d="M310,474 V502" marker-end="url(#f2)"/>
 
-  <path class="c" d="M310,444 V462" marker-end="url(#f2)"/>
-  <rect x="190" y="462" width="240" height="34" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.1"/>
-  <text class="e" x="310" y="478">VENTANA DE 30 PASAJES</text>
-  <text class="g" x="310" y="490">sobre ella operan las etapas 2 a 4</text>
+  <rect x="170" y="502" width="280" height="44" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
+  <text class="e" x="310" y="520" fill="#8a7340">VENTANA DE 30 PASAJES</text>
+  <text class="g" x="310" y="534">el resto del bloque opera sobre ella</text>
 </svg>
-<figcaption>Figura 2. Expansión de la etapa 1 del bloque Normativo.</figcaption>
+<figcaption>Figura 2. La recuperación del bloque Normativo, por dentro.</figcaption>
 </figure>
 
-<h3>2.2. Descripción de componentes</h3>
+<p>La búsqueda corre por dos caminos a la vez. Uno es léxico y encuentra por coincidencia de
+palabras, el otro es denso y encuentra por cercanía de significado. Que sean dos no es redundancia.
+Sobre las preguntas difíciles escritas a mano el brazo léxico no acierta ninguna y ni siquiera las
+deja entrar en la ventana, mientras el denso acierta la mitad. Sobre las preguntas más directas
+pasa lo contrario, y el léxico le saca cuatro casos al denso. Ninguno domina al otro, y ese es el
+argumento entero para fusionarlos.</p>
+
+<p>El modelo del brazo denso no es el que la materia trae por omisión, y la razón está medida. Ese
+modelo está entrenado en inglés y sobre texto en español no se degrada sino que se invierte: deja
+el pasaje irrelevante por encima del relevante. Por eso el brazo usa un modelo multilingüe, y entre
+sus dos tamaños quedó el chico, que supera al grande en dos tercios de las dimensiones con más
+aciertos y menos errores.</p>
+
+<p>Los dos rankings se combinan por la posición que cada pasaje ocupa y no por el puntaje que
+recibió, que es lo que permite mezclar dos escalas no comparables entre sí.</p>
+
+<p>Después de fusionar hay un paso propio. Las capas del corpus no tienen el mismo tamaño de
+pasaje, y las páginas enteras ganan la fusión por longitud hasta ocupar más de la mitad de la
+ventana. La rúbrica de la materia prescribe para eso un tope por documento, y acá el tope es el
+instrumento equivocado, porque descarta la respuesta cuando la respuesta es la cuarta de su capa.
+En su lugar las capas se turnan, conservando cada una su orden interno. Medido contra las tres
+alternativas, el turno rotativo es el único que deja todas las preguntas difíciles dentro de la
+ventana, y baja la presencia de páginas enteras de más de la mitad a menos de un tercio.</p>
+
+<p>El último paso reordena con un cross-encoder, y ahí hay algo que vale más que el componente: se
+midió dos veces con resultados opuestos, y lo que cambió no fue el instrumento sino la pregunta. La
+primera preguntó si el pasaje correcto entra entre los primeros, que es una pregunta de recall, y
+en cuatro corridas el reordenador no ganó un solo caso. La segunda preguntó cuál es el primer
+pasaje que alcanza una hoja del Manual, que es lo que decide un formulario, y ahí baja los
+formularios equivocados de veinte a diez y sube la precisión de 70% a 81%. Las dos mediciones son
+correctas. Subir el pasaje correcto un solo lugar da vuelta una respuesta entera, y eso una
+pregunta de recall no lo puede ver. Por eso el recuperador trae el reordenador apagado y el
+recorrido de respuesta lo prende.</p>
+
+<h5>Tools</h5>
+
+<p>Las tools son funciones deterministas que calculan lo que la norma tabula, para que no lo estime
+el modelo. Dos corren en cada consulta. <code>seniority_table</code> resuelve los tramos por
+antigüedad, para cuando la hoja en vez de dar un número de días remite a los años de servicio, y
+<code>requirements_for</code> determina qué formulario hay que presentar y con qué
+documentación.</p>
+
+<p>Hubo diez tools más, y se borraron. Cinco calculaban los días exactos y necesitaban la fecha
+de alta del agente, que una consulta de directivo nunca trae. Las otras cinco resolvían
+vencimientos de plazos y necesitaban los circuitos del Manual transcriptos, de los que hay una
+fracción. Ninguna de las dos carencias se arregla escribiendo código, así que el código sobraba, y
+lo que se entrega son los tramos que la norma fija en vez de un número que habría que inventar. En
+su lugar queda una guarda: un test falla si alguien agrega una tool que nadie llama, y obliga a
+declararla con su razón.</p>
+
+<h5>Policy-as-code</h5>
+
+<p>Las reglas que deciden qué sale no están en un prompt ni repartidas entre condicionales. Son
+once, están ordenadas y se leen de una lista. <code>fuera_de_dominio</code> corta cuando nada en el
+corpus se parece a la pregunta. <code>sin_entrada</code> corta cuando se recuperaron pasajes pero
+ninguno sirve para empezar a armar el formulario. <code>ficha_demasiado_fina</code> corta cuando
+quedaron menos columnas de las que distinguen una respuesta de un título suelto.
+<code>falta_dato_determinante</code> repregunta en vez de cortar. Y <code>completa</code>
+emite.</p>
+
+<p>Hay un comportamiento más que no es ni emitir ni callarse. <code>norma_ausente</code> emite con
+salvedad: el Manual funda esa hoja en una norma que el corpus no tiene bajo ese nombre, así que la
+respuesta sale igual, diciendo que su vigencia no se pudo verificar.</p>
+
+<p>El orden es la política. Gana la primera que coincide, así que moverlas cambia el comportamiento
+sin tocar una línea de código, y por eso viven ahí y no dentro de un prompt. El criterio con que se
+ordenaron no fue cuál señal es más barata de calcular sino cuál motivo le sirve más a quien
+pregunta, y se reacomodó dos veces contra medición.</p>
+
+<h5>El modelo</h5>
+
+<p>El sistema usa un solo modelo generativo, local, y lo consulta en tres lugares: para nombrar la
+situación antes de buscar, para elegir entre dos hojas hermanas, y para juzgar si el formulario
+contesta. Las tres llamadas reciben la pregunta y a lo sumo una lista de títulos. Ningún pasaje del
+corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está redactada por él.</p>
+
 
 
 <!-- ======================================================== -->
@@ -497,6 +628,13 @@ ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa e
 
 <h3>4.2. Métricas de agentes</h3>
 
+<!-- PENDIENTE · El reintento y por qué su cupo es cero. Las dos formas de
+     implementarlo están medidas y las dos pierden: mirar más abajo entre los
+     pasajes ya recuperados rescata 3 respuestas correctas y produce 14 fichas
+     equivocadas sobre los 22 casos que no llegan al grafo, y volver a buscar
+     la norma ausente no puede funcionar porque esa norma no está en el corpus
+     en 46 de 86 hojas. Fuente: src/graphs/flow.py:31-48. -->
+
 <h3>4.3. Métricas de RAG</h3>
 
 
@@ -510,6 +648,26 @@ ese bloque, y la ventana de treinta pasajes que queda fuera es lo que la etapa e
 <!-- 6 · CONCLUSIONES Y MEJORAS FUTURAS                        -->
 <!-- ======================================================== -->
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
+
+<!-- PENDIENTE · Ampliar el tipo de consulta. Medido hoy: de los 1.363 pasajes
+     que el índice sirve, 124 vienen del Régimen de Licencias. Los otros salen
+     del Estatuto del Docente (disciplina, ascensos, títulos), del EPCAPP, y de
+     lo cosechado (planta funcional, reglamentos, jefatura de departamento,
+     continuidad, salud y compatibilidad).
+
+     O sea que el corpus ya cubre bastante más de lo que el sistema contesta, y
+     el límite no es la recuperación sino el contrato de salida: el formulario
+     tiene columnas de licencia y la entrada al grafo exige llegar a una hoja
+     del Manual.
+
+     El primer paso fue resolver licencias. Lo siguiente es incorporar otros
+     tipos de consulta, protocolos y trámites entre ellos, lo que pide
+     formularios nuevos y toca la entrada al grafo, las reglas de la política,
+     el Verificador y los cuatro sets de evaluación.
+
+     El escalón intermedio, más chico, está planificado en docs/plan/ALCANCE.md:
+     que una abstención por «sin entrada» muestre la normativa que encontró en
+     vez de descartarla. -->
 
 </body>
 </html>
