@@ -522,3 +522,68 @@ def test_a_role_the_sheets_confirm_does_silence_the_question():
 
     case = Case(asked="una maestra tuvo un bebe, que licencia le toca")
     assert _gaps(_ambas(), case, ["sheet:d"], {_TITULO}) == ()
+
+
+# ----- la ruta por título, y sobre todo lo que la acota ---------------
+
+
+class _NuncaElige:
+    """Un índice de títulos que registra si lo consultaron.
+
+    No devuelve nada: lo que estos tests fijan no es qué elige la ruta
+    sino **cuándo se la consulta**, que es lo medido.
+    """
+
+    def __init__(self) -> None:
+        self.records: list[dict] = []
+        self.consultado = False
+
+    def densely(self, question, top=10, allowed=None):  # noqa: ANN001, ANN201, ARG002
+        self.consultado = True
+        return []
+
+
+def test_the_title_route_does_not_run_when_the_passages_already_reached_a_sheet(monkeypatch):
+    """`[!]` **Es la condición que la acota, y ensancharla está medido.**
+
+    La ruta por título corre sólo cuando la de pasajes falló de una forma
+    que se puede nombrar: no llegó a ninguna hoja, o llegó a hojas del
+    escalafón contrario al que la consulta nombra. Correrla también donde
+    el sistema sustituye —3 de 4 preguntas escritas como las escribe un
+    directivo caen en una provisión que ninguna hoja funda, §M17— lleva
+    **C1 de 4 a 9 y la precisión de 86% a 73%**: donde hoy sustituye en
+    silencio, el respaldo traía otra hoja y la afirmaba.
+
+    Sin este test, `(not entry or contradice)` se puede ensanchar a `True`
+    y la suite sigue en verde.
+    """
+    monkeypatch.setenv("TITLES", "1")
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    index = _NuncaElige()
+    answer = resolve(
+        Case(asked="x", escalafon="Docente"), graph, Returning([passage(7, "h")]),
+        title_index=index,
+    )
+    assert answer.entry == "provision:ANEXO_II:7:h"
+    assert not index.consultado, "la entrada ya alcanzó una hoja: no hay nada que respaldar"
+
+
+def test_the_title_route_runs_when_no_closure_reaches_a_sheet(monkeypatch):
+    """Y sí corre cuando no hay hoja a la que llegar, que es el caso que
+    lo pidió: la hoja docente de maternidad descansa en una ley que el
+    corpus no tiene, así que no hay `grounded_in` que caminar."""
+    monkeypatch.setenv("TITLES", "1")
+    graph = Graph({"provision:ANEXO_II:3:-": {"kind": "provision"}}, ())
+    index = _NuncaElige()
+    resolve(Case(asked="x"), graph, Returning([passage(3)]), title_index=index)
+    assert index.consultado, "sin hoja alcanzada, el respaldo es lo único que queda"
+
+
+def test_with_the_switch_off_the_route_is_never_consulted(monkeypatch):
+    """Apagada por omisión quiere decir que no se la mira, y no que se la
+    mire y se descarte: una llamada al modelo por consulta no es gratis."""
+    monkeypatch.delenv("TITLES", raising=False)
+    graph = Graph({"provision:ANEXO_II:3:-": {"kind": "provision"}}, ())
+    index = _NuncaElige()
+    resolve(Case(asked="x"), graph, Returning([passage(3)]), title_index=index)
+    assert not index.consultado
