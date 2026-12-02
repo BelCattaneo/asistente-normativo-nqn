@@ -1895,7 +1895,7 @@ Así que **el valor del Verificador está sin medir**, y la muestra que lo medir
 
 `[!]` **Y la primera versión del chequeo era mejor portón por un bug.** Preguntaba por `titles[0]` —la primera hoja alfabética— y cazaba **6 de 8** rechazando 11 de 49: 95% de precisión contra 90%. Pero medido, **8 de los 49 aciertos citan primero otra hoja** —7 fichas citan seis—, así que juzgaba una licencia que el caso no pedía y contestaba «no» con motivos absurdos: rechazó una pregunta de matrimonio con una ficha de matrimonio citando «enfermedad familiar». El plan dice que **el motivo es lo que va a la respuesta**, así que un portón con motivos falsos no sirve aunque acierte más: acertaba por accidente. Se corrigió a juzgar **todas** las citadas, que es la semántica de `scoring.verdict`.
 
-**C. El grafo: dos aristas condicionales, halting, y sin supervisor** `[v]`. `graphs/flow.py` escrito a mano para que el halting se lea en tres líneas, y `graphs/langgraph_app.py` el mismo recorrido declarado con LangGraph — **un test fija que los dos den el mismo estado**, porque un grafo declarado que dejó de describir el sistema es peor que no tenerlo.
+**C. El grafo: dos aristas condicionales, halting, y sin supervisor** `[v]`. `graphs/flow.py` escrito a mano para que el halting se lea en tres líneas, y **es el único**: hubo una segunda declaración del mismo recorrido con LangGraph, con un test que fijaba que las dos dieran el mismo estado, y se borró junto con la dependencia.
 
 Sin supervisor, corrigiendo al plan: pide `create_supervisor` y después le quita las dos decisiones que tomaría —el Verificador juzga siempre, y el Tramitador «se abre con una acción explícita del directivo»—. Un coordinador sobre una secuencia fija de dos nodos es un `for` que puede equivocarse, y el plan mismo nombra el costo: *«elegir mal entre tres es un modo de falla real con un modelo local chico»*.
 
@@ -4032,7 +4032,7 @@ coherente con la dirección del hallazgo de §M50: cuando el instrumento mide la
 que decide **qué no decir** es el que más vale.
 
 `[!]` **Y hay una precisión que el número exige, porque `VERIFIER=0` apaga dos cosas y no una.**
-`flow.run` pasa el mismo `ask` a `disambiguate` y a `verifier` (`flow.py:252,256`), así que apagarlo
+`flow.run` pasa el mismo `ask` a `disambiguate` y a `verifier` (`flow.py:255,259`), así que apagarlo
 desactiva el juez **y** el elector de hermanas de §M51. Los 9 `DOS HOJAS A LA VEZ` que aparecen sin
 modelo son eso: `chooses` no puede elegir sin modelo. Así que lo medido es **el modelo en el
 recorrido**, no el juez solo; separarlos pide un interruptor más y es trabajo de después.

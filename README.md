@@ -11,7 +11,7 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 | # | ítem | dónde | estado |
 |---|---|---|---|
 | 1 | API funcional | `src/interfaces/api.py` — FastAPI, cuatro endpoints; la interfaz en `src/interfaces/index.html` | ✅ |
-| 2 | ≥ 2 agentes con comunicación dinámica | `src/agents/verifier.py` juzga lo que resuelve `src/answer.py`; el recorrido en `src/graphs/flow.py` y el mismo con LangGraph en `src/graphs/langgraph_app.py` | ✅ **sin supervisor**, con su medición (§M28) |
+| 2 | ≥ 2 agentes con comunicación dinámica | `src/agents/verifier.py` juzga lo que resuelve `src/answer.py`, y el recorrido entre los dos está en `src/graphs/flow.py` | ✅ **sin supervisor**, con su medición (§M28) |
 | 3 | RAG retriever-ranker con trazabilidad | `src/rag/retrievers/hybrid.py` — BM25 + denso, RRF, tejido por capa, cross-encoder. La trazabilidad es el contrato de `src/kg/ficha.py`: **un campo sin soporte no existe** | ✅ |
 | 4 | Seguridad | [**Seguridad**](#seguridad) mapea el OWASP LLM y el NIST AI RMF de la Clase 2 contra el código: separación instrucción/dato, `smuggles` contra los marcadores del protocolo —**también sobre los títulos del corpus**, que es la inyección indirecta—, validación de salida con Pydantic, el Policy Gateway como paquete propio, privilegios mínimos con guarda por AST, y el texto de la consulta que **no se persiste** | 🟡 **dos ausencias declaradas**: control de acceso (`#50`) y límite de frecuencia |
 | 5 | Flujo de datos completo y modular | la cadena pasa por disco: cada etapa deja su archivo y se corre sola desde `src/rag/ingestion/cli.py` | ✅ |
@@ -297,7 +297,6 @@ Ninguna etapa del recuperador mueve tanto.
     src/agents/verifier.py         el Verificador: juzga el trabajo del Normativo y no se lo cree
     src/tools/licences.py          los tramos, el formulario y los documentos, leídos de la norma
     src/graphs/flow.py             el recorrido del caso: Normativo -> Verificador -> Política, sin supervisor
-    src/graphs/langgraph_app.py    el mismo recorrido armado con LangGraph, que es lo que la rúbrica nombra
     src/interfaces/api.py          la API: una consulta entra, una ficha fundada sale
     src/interfaces/derivation.py   lo que sale del sistema cuando el sistema se niega a contestar
     src/interfaces/index.html      la interfaz: un chat, sin un solo campo para elegir
