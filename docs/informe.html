@@ -820,14 +820,23 @@ todas formas.</p>
 
 <h3>4.3. Métricas de RAG</h3>
 
-<p>La recuperación se evaluó sobre dos conjuntos que miden cosas distintas. En treinta y ocho
-consultas derivadas del grafo, léxicamente próximas a la norma, el pasaje correcto aparece entre
-los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a mano,
-redactadas como las plantea un directivo, aparece entre los diez primeros en uno y dentro de la
-ventana en los cuatro. La diferencia entre ambos conjuntos es el margen entre preguntar con las
-palabras de la norma y preguntar con las propias.</p>
+<p>Un pasaje cuenta como correcto cuando <em>es</em> la provisión que el caso espera, es decir
+cuando el registro recuperado corresponde al mismo artículo e inciso que el grafo señala como
+respuesta. No se evalúa por parecido de texto sino por identidad de nodo, de modo que no hay
+margen de interpretación. Cuando la provisión esperada no está en el corpus, el caso no cuenta como
+fallo sino que se reporta aparte: un objetivo ausente mide la cobertura del corpus y no la de la
+búsqueda.</p>
 
-<p>Cuatro componentes se eligieron comparando alternativas.</p>
+<p>Con esa definición, en treinta y ocho consultas derivadas del grafo el pasaje correcto aparece
+entre los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a
+mano aparece entre los diez primeros en uno y dentro de la ventana en los cuatro. La distancia
+entre ambos conjuntos es la que separa preguntar con las palabras de la norma de preguntar con las
+propias.</p>
+
+<p>Cuatro componentes se eligieron comparando alternativas. Cada comparación mantiene fijo todo
+lo demás y varía una sola pieza, de modo que la diferencia observada sea atribuible a ella. Las dos
+primeras filas se midieron sobre la recuperación aislada y las dos últimas sobre el recorrido
+completo, que es donde se decide si una respuesta sale.</p>
 
 <table>
 <caption>Tabla 4. Las comparaciones que decidieron cada componente.</caption>
