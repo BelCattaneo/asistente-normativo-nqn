@@ -701,6 +701,42 @@ def facets(title: str | None) -> Facets:
     )
 
 
+
+#: Las facetas que vetan una hoja, y `subject` no está entre ellas porque
+#: su regla es condicional (`SUBJECT_SEPARATES`).
+#:
+#: Constante y no un literal adentro de `contradict`: cuál faceta puede
+#: descartar una hoja es **la** decisión de esta regla, y medir una
+#: variante tiene que ser cambiar esta línea y correr las 60, no editar un
+#: `if`.
+VETOING = ("event", "gender", "instrument", "purpose", "duration")
+
+
+def contradict(sheet: Facets, asked: Facets) -> bool:
+    """Si la hoja y la consulta dicen cosas distintas sobre lo mismo.
+
+    **Contradecir y no coincidir**, que es toda la diferencia: `None` es
+    desconocido y no un valor, así que una hoja que no nombra sujeto no
+    contradice a una consulta que sí. Es lo que sostiene la regla entera:
+    71 de las 86 hojas no nombran sujeto y 79 no nombran género, y si lo
+    desconocido contradijera se descartaría casi todo el Manual en cada
+    consulta.
+
+    El sujeto veta **sólo donde separa dos licencias**. En nacimiento el
+    hijo es el objeto del hecho y la licencia es del agente igual, así que
+    un sujeto distinto ahí no dice nada; en matrimonio el del agente y el
+    de sus hijos son dos hojas. Es la misma forma que la literatura de
+    slot filling le da a la relación entre intención y slots.
+    """
+    for field in VETOING:
+        mine, theirs = getattr(sheet, field), getattr(asked, field)
+        if mine and theirs and mine != theirs:
+            return True
+    separa = sheet.event in SUBJECT_SEPARATES or asked.event in SUBJECT_SEPARATES
+    return bool(
+        separa and sheet.subject and asked.subject and sheet.subject != asked.subject
+    )
+
 #: The template's columns, in order, as the fields of `Licence`. Kept
 #: beside the model and not in whatever builds it: the mapping from the
 #: sheet's columns to the record's fields is a fact of the domain, and

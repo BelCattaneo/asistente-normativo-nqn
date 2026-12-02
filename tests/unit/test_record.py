@@ -726,3 +726,73 @@ def test_the_instrument_is_the_first_word_and_not_any_word():
 
     assert facets("JUSTIFICACION POR LICENCIA ESPECIAL").instrument == "justificacion"
     assert facets("FRANQUICIA POR LICENCIA GREMIAL").instrument == "franquicia"
+
+
+def test_two_facets_that_both_say_something_different_contradict():
+    """La regla, en una línea: contradice cuando **las dos** dicen algo y
+    dicen distinto."""
+    from rag.ingestion.record import Facets, contradict
+
+    hoja = Facets(event="nacimiento", subject="hijo", gender="masculino",
+                  instrument="licencia", purpose=None, duration=None)
+    consulta = Facets(event="nacimiento", subject="hijo", gender="femenino",
+                      instrument="licencia", purpose=None, duration=None)
+    assert contradict(hoja, consulta), "el género dice masculino contra femenino"
+
+
+def test_the_event_alone_contradicts_too():
+    """El veto por evento, sin que ninguna otra faceta tenga que fallar.
+
+    Sacar `event` de `VETOING` no rompía ningún test: el único caso que
+    ejercitaba dos eventos distintos variaba el género a la vez, así que
+    el género solo ya explicaba el resultado. Lo cazó un mutante y no una
+    revisión.
+    """
+    from rag.ingestion.record import Facets, contradict
+
+    hoja = Facets(event="matrimonio", subject=None, gender=None,
+                  instrument=None, purpose=None, duration=None)
+    consulta = Facets(event="fallecimiento", subject=None, gender=None,
+                      instrument=None, purpose=None, duration=None)
+    assert contradict(hoja, consulta), "matrimonio y fallecimiento no son lo mismo"
+
+
+def test_what_nobody_says_contradicts_nothing():
+    """`None` es desconocido y no un valor.
+
+    Es la mitad que sostiene todo lo demás: 71 de las 86 hojas no nombran
+    sujeto y 79 no nombran género. Si lo desconocido contradijera,
+    descartaríamos casi todo el Manual en cada consulta.
+    """
+    from rag.ingestion.record import Facets, contradict
+
+    vacia = Facets(None, None, None, None, None, None)
+    algo = Facets(event="matrimonio", subject="hijo", gender="femenino",
+                  instrument="licencia", purpose=None, duration=None)
+    assert not contradict(vacia, algo)
+    assert not contradict(algo, vacia)
+    assert not contradict(vacia, vacia)
+
+
+def test_the_subject_only_contradicts_where_it_separates_two_licences():
+    """En nacimiento el hijo es el objeto del hecho y la licencia es del
+    agente igual, así que un sujeto distinto ahí no dice nada. En
+    matrimonio sí: el del agente y el de sus hijos son dos hojas."""
+    from rag.ingestion.record import Facets, contradict
+
+    def con(event, subject):
+        return Facets(event=event, subject=subject, gender=None,
+                      instrument=None, purpose=None, duration=None)
+
+    assert contradict(con("matrimonio", "agente"), con("matrimonio", "hijo"))
+    assert not contradict(con("nacimiento", "agente"), con("nacimiento", "hijo"))
+
+
+def test_the_same_facets_never_contradict():
+    """El control: si esto diera `True`, la regla descartaría la hoja
+    correcta siempre y el efecto se vería como «no contesta nada»."""
+    from rag.ingestion.record import Facets, contradict
+
+    una = Facets(event="enfermedad", subject="agente", gender=None,
+                 instrument="licencia", purpose=None, duration="larga")
+    assert not contradict(una, una)
