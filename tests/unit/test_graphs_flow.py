@@ -27,7 +27,8 @@ NODES = {
         "code": "21405",
         "ruled_by": "norm:ley:1878:-",
     },
-    "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
+    "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878",
+                       "rank": 3, "year": None},
 }
 GRAPH = Graph(
     NODES, (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),)

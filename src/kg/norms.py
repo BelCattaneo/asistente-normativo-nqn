@@ -136,6 +136,21 @@ def read(text: str) -> list[Identity]:
     return found
 
 
+def precedence(rank: int, year: int | None) -> tuple[int, int]:
+    """La clave con que se ordenan: jerarquía primero y fecha después.
+
+    Está afuera de `rules` porque hay **dos** lugares que la necesitan y
+    sólo uno tiene `Identity`: `rules` resuelve entre las normas que una
+    hoja nombra, en el build, y `answer._evidence` resuelve entre las que
+    nombran varias hojas de una clausura, donde lo único que hay es el
+    nodo del grafo con su `rank` y su `year`. Escribir `(rank, year or
+    0)` en los dos es el `derived()` implementado dos veces, y acá se
+    pagaría caro: el segundo lugar no ordenaba por rango ninguno, y un
+    decreto le ganaba a la ley por orden alfabético de id de hoja.
+    """
+    return (rank, year or 0)
+
+
 def rules(named: list[Identity]) -> Identity | None:
     """Which of the norms a sheet names carries the current text.
 
@@ -147,4 +162,4 @@ def rules(named: list[Identity]) -> Identity | None:
     equals of the same rank, because the one thing that can be said
     about an undated citation is that it cannot be shown to be later.
     """
-    return max(named, key=lambda norm: (norm.rank, norm.year or 0), default=None)
+    return max(named, key=lambda norm: precedence(norm.rank, norm.year), default=None)

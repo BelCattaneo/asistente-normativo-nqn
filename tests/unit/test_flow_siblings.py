@@ -31,8 +31,10 @@ NODES = {
     "sheet:M:64:0": {"kind": "sheet", "title": HIJOS, "days": "Dos (2) días",
                      "article": "Art. 6 g", "escalafon": "Docente",
                      "ruled_by": "norm:ley:2:-"},
-    "norm:ley:1:-": {"kind": "norm", "held": True, "citation": "Ley 1"},
-    "norm:ley:2:-": {"kind": "norm", "held": False, "citation": "Ley 2"},
+    "norm:ley:1:-": {"kind": "norm", "held": True, "citation": "Ley 1",
+                    "rank": 3, "year": None},
+    "norm:ley:2:-": {"kind": "norm", "held": False, "citation": "Ley 2",
+                    "rank": 3, "year": None},
 }
 GRAPH = Graph(NODES, (
     Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),

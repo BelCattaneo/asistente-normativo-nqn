@@ -40,6 +40,7 @@ from agents.verifier import chosen
 from kg.build import ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.graph import Graph
+from kg.norms import precedence
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
@@ -574,10 +575,16 @@ def _evidence(
 ) -> Evidence:
     """Lo que la política mira, leído de lo que ya se construyó.
 
-    `ruled_by` no se calcula: **lo pone `kg.build`**, que resuelve la
-    precedencia —jerarquía primero y fecha después, `norms.rules`— y deja
-    el resultado en el nodo hoja. Reimplementarlo acá fue el primer
-    intento y eligió la norma de **menor** rango.
+    `ruled_by` **de cada hoja** no se calcula: lo pone `kg.build`, que
+    resuelve la precedencia entre las normas que esa hoja nombra
+    —jerarquía primero y fecha después, `norms.rules`— y deja el
+    resultado en el nodo. Reimplementar **eso** acá fue el primer intento
+    y eligió la norma de menor rango.
+
+    Lo que sí se resuelve acá es la otra mitad, que nadie resolvía:
+    cuando la clausura alcanza **varias** hojas y nombran normas
+    distintas, cuál gobierna la ficha entera. Con la misma clave y no con
+    una propia, que es `norms.precedence`.
 
     `decisive_gaps` pide el escalafón **solo** cuando el caso no lo trae y
     la ficha llega a uno de los seis títulos que existen en los dos
@@ -620,10 +627,33 @@ def _evidence(
     # de vigencia. Lo encontró una revisión y no un test: el primer
     # arreglo pasaba la ficha nueva y dejaba esta línea leyendo las dos.
     sheets = sorted(closure(graph, entry).of("sheet")) if sheets is None else sorted(sheets)
-    ruling = next(
-        (graph.nodes[sheet].get("ruled_by") for sheet in sheets
-         if graph.nodes[sheet].get("ruled_by")),
-        None,
+    # `[!]` **Por rango, y era por orden alfabético de id de hoja.** Esto
+    # era un `next(...)`: la primera hoja de `sheets` que tuviera
+    # `ruled_by` ganaba, y `sheets` está ordenado por id, así que entre
+    # varias hojas que nombran normas distintas decidía el nombre del
+    # archivo. Es el error que el párrafo de arriba dice que ya se
+    # arregló —«reimplementarlo acá eligió la norma de menor rango»—
+    # intacto una población más arriba: `kg.build` resuelve la precedencia
+    # **dentro** de una hoja y nadie la resolvía **entre** las hojas de
+    # una clausura.
+    #
+    # Medido sobre el grafo guardado: 28 entradas alcanzan hojas con
+    # `ruled_by` distinto, en 26 cambia la norma que la respuesta nombra
+    # —`Decreto 1429/73` donde corresponde `Ley 1429` o `Ley 14473`— y en
+    # 16 cambia además `governing_held`, que es lo que decide si la
+    # respuesta lleva la salvedad de vigencia. Y cambia hacia el lado
+    # caro: el decreto que el corpus **sí** tiene tapaba a la ley que no,
+    # así que el sistema afirmaba vigencia sin salvedad. Sobre el set
+    # derivado alcanza a 19 de los 100 casos y da vuelta la salvedad en 10.
+    #
+    # El `rank` y el `year` los trae el nodo, puestos por el build, así
+    # que no se reconstruye una identidad que el grafo ya tiene. El
+    # empate de `(rango, año)` entre dos normas distintas no se desempata
+    # porque no existe: medido, 0 entradas.
+    ruling = max(
+        (named for sheet in sheets if (named := graph.nodes[sheet].get("ruled_by"))),
+        key=lambda node: precedence(graph.nodes[node]["rank"], graph.nodes[node].get("year")),
+        default=None,
     )
     titles = {
         graph.nodes[sheet].get("title") for sheet in sheets if graph.nodes[sheet].get("title")
