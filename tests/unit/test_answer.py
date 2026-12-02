@@ -794,3 +794,71 @@ def test_the_facets_choice_is_not_reported_as_a_substitution(monkeypatch):
     assert not answer.by_elimination, "las facetas eligieron, no sustituyeron"
     assert not [n for n in answer.notes if "is grounded in" in n]
     assert [n for n in answer.notes if "faceta" in n], "pero sí se dice por dónde se entró"
+
+
+def test_several_compatible_siblings_are_not_disambiguated(monkeypatch):
+    """`[!]` **La tercera rama, y estaba sin test.**
+
+    Con dos hojas sólo hay tres casos —0, 1 o las 2 compatibles— así que
+    los tests de arriba no alcanzaban a ejercitar «varias pero no todas».
+    Y es alcanzable: `provision:ANEXO_II:8:d` funda **3 hojas con 3
+    títulos** —dos justificaciones por razones particulares y una
+    licencia por incompatibilidad—, así que una consulta de
+    `particulares` deja dos compatibles de tres.
+
+    Ahí no se decide: más de una significa que las facetas no
+    desambiguaron, y quedarse con la primera sería inventar la decisión
+    que no se tomó. Es la misma regla que `flow.disambiguate` aplica a
+    sus hermanas.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    nodes = {
+        "provision:ANEXO_II:8:d": {"kind": "provision", "escalafon": "Docente"},
+        "provision:ANEXO_II:3:-": {"kind": "provision", "escalafon": "Docente"},
+        "sheet:M:14:0": {
+            "kind": "sheet", "escalafon": "Docente", "title": "JUSTIFICACION CARGOS",
+            "event": "particulares", "subjects": [], "gender": None,
+            "instrument": "justificacion", "purpose": None, "duration": None,
+            "days": "Seis (6)", "paid": "Con sueldo",
+        },
+        "sheet:M:15:0": {
+            "kind": "sheet", "escalafon": "Docente", "title": "JUSTIFICACION HORAS CATEDRA",
+            "event": "particulares", "subjects": [], "gender": None,
+            "instrument": "justificacion", "purpose": None, "duration": None,
+            "days": "Doce (12)", "paid": "Con sueldo",
+        },
+        "sheet:M:16:0": {
+            "kind": "sheet", "escalafon": "Docente", "title": "LICENCIA POR INCOMPATIBILIDAD",
+            "event": "cargo", "subjects": [], "gender": None,
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Un (1) año", "paid": "Sin sueldo",
+        },
+        "sheet:M:99:0": {
+            "kind": "sheet", "escalafon": "Docente", "title": "LICENCIA ORDINARIA",
+            "event": "vacaciones", "subjects": [], "gender": None,
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Treinta (30)", "paid": "Con sueldo",
+        },
+    }
+    edges = (
+        Edge("grounded_in", "sheet:M:14:0", "provision:ANEXO_II:8:d", "t"),
+        Edge("grounded_in", "sheet:M:15:0", "provision:ANEXO_II:8:d", "t"),
+        Edge("grounded_in", "sheet:M:16:0", "provision:ANEXO_II:8:d", "t"),
+        Edge("grounded_in", "sheet:M:99:0", "provision:ANEXO_II:3:-", "t"),
+    )
+    graph = Graph(nodes, edges)
+    hybrid = Returning([passage(8, "d", node="provision:ANEXO_II:8:d"),
+                        passage(3, node="provision:ANEXO_II:3:-")])
+    particulares = Facets(event="particulares", subjects=(), gender=None,
+                          instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="x"), graph, hybrid, facets_for=lambda asked: particulares,
+    )
+    # No decide, así que la entrada queda la de siempre: el primer
+    # candidato que alcanza una hoja. Lo que este test fija no es a dónde
+    # va sino que **las facetas no se atribuyen la elección** — sin el
+    # reparo, nadie podría distinguir «eligieron esto» de «no eligieron».
+    assert answer.entry == "provision:ANEXO_II:8:d", "la de siempre"
+    assert not [n for n in answer.notes if "faceta" in n], (
+        "dos de tres compatibles no es una elección: no se la atribuye"
+    )
