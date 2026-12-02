@@ -698,10 +698,10 @@ def _sheets(
     for licence in licences:
         document, page = licence["source"]["document"], licence["pdf_page"]
         sheet = sheet_id(document, page, licence["row"])
-        # De qué trata la licencia, leído del título. Las tres claves van
+        # De qué trata la licencia, leído del título. Las seis claves van
         # sueltas y no anidadas porque el nodo se serializa y se difiere a
-        # ojo: tres campos fijos se leen en el diff, y un diccionario que
-        # a veces trae dos claves y a veces tres no.
+        # ojo: seis campos que están siempre se leen en el diff, y un
+        # diccionario que a veces trae dos y a veces seis no.
         about = facets(licence["title"])
         # Every column of the template, not a chosen few. A ficha built
         # from a node missing a column cannot tell «the sheet leaves it

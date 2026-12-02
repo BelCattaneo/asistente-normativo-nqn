@@ -671,15 +671,16 @@ _DURATION_PATTERNS = (
 class Facets(NamedTuple):
     """De qué trata una hoja, leído de su título.
 
-    Tres campos y no un diccionario porque esto termina en un nodo del
-    grafo que se serializa y se difiere: tres claves fijas se leen en el
-    diff, y un diccionario que a veces trae dos claves y a veces tres no.
+    Campos fijos y no un diccionario porque esto termina en un nodo del
+    grafo que se serializa y se difiere: seis claves que están siempre se
+    leen en el diff, y un diccionario que a veces trae dos y a veces seis
+    no.
 
-    Cada campo es `None` cuando el título no lo dice, y eso es un hallazgo
-    y no un valor por omisión. Rellenar `subject` con «agente» haría que
-    una hoja que no nombra a nadie pase cualquier chequeo de sujeto, que
-    es el mismo modo de falla que tratar una situación de revista
-    ilegible como «todas».
+    Cada campo es `None` —o la tupla vacía, en `subjects`— cuando el
+    título no lo dice, y eso es un hallazgo y no un valor por omisión.
+    Rellenar `subjects` con «agente» haría que una hoja que no nombra a
+    nadie pase cualquier chequeo de sujeto, que es el mismo modo de falla
+    que tratar una situación de revista ilegible como «todas».
     """
 
     event: str | None

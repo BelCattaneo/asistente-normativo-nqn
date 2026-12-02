@@ -505,7 +505,7 @@ DURACION: <uno de la quinta lista, o NINGUNO>"""
 
 
 def read_facets(said: str) -> Facets:
-    """Las tres facetas que el modelo contestó, buscadas en su conjunto.
+    """Las seis facetas que el modelo contestó, buscadas en su conjunto.
 
     **Buscadas y no aceptadas**, que es la regla 3: un valor que el modelo
     inventa no coincidiría con ninguna hoja, así que descartaría todas en
@@ -557,7 +557,7 @@ def asked_facets(question: str, model: str = MODEL) -> Facets:
     Con el modelo el conjunto cerrado sale de los títulos y el mapeo lo
     hace él, así que esa mitad deja de estar ajustada al set.
 
-    Sin modelo devuelve las tres en `None` y el sistema sigue como antes,
+    Sin modelo devuelve las seis vacías y el sistema sigue como antes,
     por la misma razón que `judges` y `chosen`: una etapa caída no puede
     tirar la consulta.
     """
