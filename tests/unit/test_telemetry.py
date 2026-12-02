@@ -304,3 +304,33 @@ def test_the_answer_and_the_counters_are_read_in_both_shapes():
                             "total_duration": telemetry.NANOS}) == (9, 2, 1.0)
     with pytest.raises(KeyError):
         telemetry.answered({"nada": 1})
+
+
+#: Los ids que Groq publicó como apagados, con la fecha en que los apagó.
+#: **No es el catálogo del servicio**, que esta guarda no puede conocer: es
+#: la lista de los que este repo tuvo puestos o pudo tener. Por eso la
+#: guarda es parcial, y el docstring de `GROQ_MODEL` dice por qué no hay
+#: una total: lo único que conoce el catálogo es el servicio, y
+#: preguntárselo pide credencial y red.
+APAGADOS = {
+    "gemma2-9b-it": "2025-10-08",
+    "llama-3.1-8b-instant": "2026-08-16",
+    "llama-3.3-70b-versatile": "2026-08-16",
+}
+
+
+def test_the_default_remote_model_is_not_one_the_service_already_shut_down():
+    """**El primer id que se puso acá estaba apagado desde hacía un año.**
+
+    Lo que eso produce no es un error visible: cada llamada vuelve 400, el
+    Verificador lo atrapa y toda la corrida sale «no hubo juicio», que
+    desde el producto se ve como un sistema que deriva todo.
+
+    Lo que esta guarda puede afirmar es que el valor no sea uno de los que
+    ya rompieron. Lo que no puede es que siga vivo mañana, y de eso se
+    ocupa que el id se lea del entorno.
+    """
+    assert "gemma2-9b-it" in APAGADOS, "la lista perdió el caso que la motivó"
+    assert telemetry.GROQ_MODEL not in APAGADOS, (
+        f"{telemetry.GROQ_MODEL} está apagado desde {APAGADOS.get(telemetry.GROQ_MODEL)}"
+    )

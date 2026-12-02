@@ -48,18 +48,35 @@ NANOS = 1_000_000_000
 #: El valor por omisión es el de siempre, así que una corrida sin la
 #: variable se comporta igual que antes de que esto existiera.
 #:
-#: `[!]` **Mueve el host y no el proveedor.** El cuerpo que se manda y la
-#: respuesta que se lee son los de ollama —`prompt_eval_count`,
-#: `eval_count`, `response`—, así que esto sirve para apuntar a **otro
-#: ollama**, por ejemplo uno en una máquina con GPU, y no a un servicio
-#: que hable el formato de OpenAI, que pide otro cuerpo, otro parseo y
-#: una credencial. Eso es trabajo aparte y está nombrado como tal.
-#: El nombre que Groq le da al mismo modelo que `ollama` sirve como
-#: `gemma2:9b`. **Importa decirlo**: no es el mismo artefacto servido por
-#: otro camino, así que una corrida contra Groq no reproduce los números
-#: medidos localmente. El proveedor existe para que la entrega se pueda
-#: correr sin GPU, no para repetir mediciones.
-GROQ_MODEL = "gemma2-9b-it"
+#: `[!]` **Mueve el host y no el proveedor.** El cuerpo que esta variable
+#: supone es el de ollama —`prompt_eval_count`, `eval_count`,
+#: `response`—, así que sirve para apuntar a **otro ollama**, por ejemplo
+#: uno en una máquina con GPU. Quién atiende lo decide `provider()`.
+
+
+#: El modelo que pide el proveedor remoto. **El catálogo del servicio
+#: cambia más rápido que este archivo**: la primera versión de esto fijó
+#: `gemma2-9b-it`, que era el nombre que Groq le daba al modelo local, y
+#: Groq lo anunció el 2025-08-08 y lo apagó el 2025-10-08. Su reemplazo
+#: recomendado, `llama-3.1-8b-instant`, también está apagado.
+#:
+#: `[!]` **Un id muerto no se ve roto desde el producto.** Cada llamada
+#: vuelve 400, `_asked` la atrapa como `HTTPError` y la corrida entera
+#: sale «no hubo juicio»: el arnés lo reporta
+#: (`evaluation/scoring.py:401-405`), la API no, y quien pregunta ve
+#: derivaciones sin motivo. Por eso el valor de acá es un arranque y el
+#: contrato es la variable. Lo vigente está publicado en
+#: https://console.groq.com/docs/deprecations.
+#:
+#: Y el id tiene que ser de un modelo que **conteste de una**: el parseo
+#: espera el veredicto en 60 tokens (`agents/verifier.py:251`), y uno que
+#: razone antes de contestar los gasta razonando.
+#:
+#: **Correr contra Groq es correr otro sistema**, no el mismo por otro
+#: camino: es otra familia y otro tamaño, así que el Verificador que §M48
+#: midió no es el que juzga. El proveedor existe para que la entrega se
+#: pueda correr sin GPU, no para repetir mediciones.
+GROQ_MODEL = "openai/gpt-oss-20b"
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
