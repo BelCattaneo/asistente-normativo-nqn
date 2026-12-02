@@ -31,7 +31,6 @@ olvidó de resetear reporta un número que crece y se ve.
 from __future__ import annotations
 
 import os
-
 import time
 from dataclasses import dataclass
 
@@ -100,9 +99,30 @@ def cached(model: str) -> None:
     record(Call(model, 0, 0, 0.0, 0.0, cached=True))
 
 
+#: Lo que tarda una etapa que **no** es una generación. La consigna pide
+#: «tiempo de recuperación» y hasta acá la telemetría sólo veía llamadas
+#: al modelo, así que la etapa más cara del recorrido no se medía.
+#:
+#: Por nombre y no por posición: el día que haya dos etapas cronometradas
+#: una lista no diría cuál es cuál, y el informe publicaría la mediana de
+#: la mezcla.
+_stages: dict[str, list[float]] = {}
+
+
+def staged(name: str, seconds: float) -> None:
+    """Anota lo que tardó una etapa."""
+    _stages.setdefault(name, []).append(seconds)
+
+
+def timings(name: str) -> tuple[float, ...]:
+    """Lo anotado para esa etapa desde el último `reset()`."""
+    return tuple(_stages.get(name, ()))
+
+
 def reset() -> None:
     """Empieza a contar de nuevo. El arnés llama a esto por caso."""
     _calls.clear()
+    _stages.clear()
 
 
 def calls() -> tuple[Call, ...]:
@@ -157,7 +177,7 @@ class Spent:
         )
 
 
-def _rank(values: list[float], share: float) -> float:
+def rank(values: list[float], share: float) -> float:
     """El percentil por rango más cercano, sin interpolar.
 
     Sin interpolar porque interpolar entre dos latencias inventa una
@@ -201,6 +221,6 @@ def summarize(anotadas: tuple[Call, ...]) -> Spent:
         prompt_tokens=sum(c.prompt_tokens for c in anotadas),
         output_tokens=sum(c.output_tokens for c in anotadas),
         seconds=sum(reales),
-        p50=_rank(reales, 0.50),
-        p95=_rank(reales, 0.95),
+        p50=rank(reales, 0.50),
+        p95=rank(reales, 0.95),
     )

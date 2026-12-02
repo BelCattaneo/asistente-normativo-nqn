@@ -47,6 +47,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from common import telemetry
 from rag.ingestion.harvested import ARTICULATED
 
 #: The dense arm. Asymmetric, and the prefixes are part of it, so they
@@ -812,6 +813,32 @@ class Hybrid:
         window: int = WINDOW,
         keep: Callable[[dict], bool] | None = None,
         also: tuple[str, ...] = (),
+    ) -> list[Retrieved]:
+        """Lo mismo que `_searched`, cronometrado.
+
+        **Acá y no en el arnés** porque la etapa sabe cuándo empieza y
+        cuándo termina, y el arnés no: entre que llama y que recibe hay
+        también el mapeo a nodos y la clausura del grafo. Medido afuera,
+        el «tiempo de recuperación» del informe incluiría dos etapas que
+        no son recuperación.
+
+        En `finally` para que una consulta que levanta quede anotada
+        igual: una etapa que falla rápido y no se anota baja la mediana
+        de las que sí contestaron.
+        """
+        started = time.perf_counter()
+        try:
+            return self._searched(question, top, window, keep, also)
+        finally:
+            telemetry.staged("recuperacion", time.perf_counter() - started)
+
+    def _searched(
+        self,
+        question: str,
+        top: int,
+        window: int,
+        keep: Callable[[dict], bool] | None,
+        also: tuple[str, ...],
     ) -> list[Retrieved]:
         """Both arms, fused, woven, reordered, and cut to `top`.
 

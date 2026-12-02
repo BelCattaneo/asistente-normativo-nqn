@@ -200,3 +200,30 @@ def test_the_endpoint_follows_the_environment_and_falls_back_to_the_local_one(mo
     assert telemetry.endpoint() == "http://localhost:11434/api/generate"
     monkeypatch.setenv("OLLAMA_URL", "http://granja:11434/api/generate")
     assert telemetry.endpoint() == "http://granja:11434/api/generate"
+
+
+def test_a_stage_is_timed_by_name_and_reset_clears_it():
+    """**La consigna pide «tiempo de recuperación» y la telemetría sólo
+    veía generaciones.** La etapa más cara del recorrido no se medía.
+
+    Por nombre y no por posición: con dos etapas cronometradas, una lista
+    no diría cuál es cuál y el informe publicaría la mediana de la mezcla.
+    """
+    telemetry.reset()
+    assert telemetry.timings("recuperacion") == ()
+    telemetry.staged("recuperacion", 0.4)
+    telemetry.staged("recuperacion", 0.2)
+    telemetry.staged("otra", 9.0)
+    assert telemetry.timings("recuperacion") == (0.4, 0.2)
+    assert telemetry.timings("otra") == (9.0,)
+    telemetry.reset()
+    assert telemetry.timings("recuperacion") == ()
+
+
+def test_the_percentile_does_not_interpolate_between_two_waits_nobody_had():
+    """Interpolar inventa una latencia que nadie esperó. Con muestras
+    chicas el valor cae entre dos reales muy separadas, así que se toma
+    la observada más cercana por rango."""
+    assert telemetry.rank([], 0.5) == 0.0
+    assert telemetry.rank([1.0, 2.0, 30.0], 0.50) == 2.0
+    assert telemetry.rank([1.0, 2.0, 30.0], 0.95) == 30.0

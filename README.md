@@ -87,7 +87,7 @@ alcanzar (§M30). MCP defendería un ataque que acá no es posible, y agregaría
 Desde ahora lo sostiene una guarda y no una medición: `tests/unit/test_tools_surface.py`. Y un
 **vector store**: `chromadb` salió de las dependencias junto con otras siete que no se importaban en
 ninguna parte (`pyproject.toml:29-37`). Son 1.667 pasajes y los vectores entran en memoria —el
-brazo denso es un producto de matrices, `src/rag/retrievers/hybrid.py:800`—, así que un servicio
+brazo denso es un producto de matrices, `src/rag/retrievers/hybrid.py:801`—, así que un servicio
 aparte sería latencia e instalación sin nada que comprar.
 
 ## Documentación

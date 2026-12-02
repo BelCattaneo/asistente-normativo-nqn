@@ -528,7 +528,7 @@ Es la primera medición del riesgo de vigencia de §B4: el Manual es de 1995 y e
 
 ### M10 — El embedder en español
 
-> `[!]` **Su conclusión de embedder está corregida por §M19 y el detalle está más abajo, en §C.** Lo que sigue eligió `e5-large` por **cuántos casos caen dentro de la ventana de 30**; remedido contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— gana **`e5-base`**, que es lo que el código usa (`rag/retrievers/hybrid.py:68`). Las tablas de abajo son el registro de cómo se midió, no la decisión vigente. Y la fila del lematizado también quedó corregida: §M11 lo midió costando un caso.
+> `[!]` **Su conclusión de embedder está corregida por §M19 y el detalle está más abajo, en §C.** Lo que sigue eligió `e5-large` por **cuántos casos caen dentro de la ventana de 30**; remedido contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— gana **`e5-base`**, que es lo que el código usa (`rag/retrievers/hybrid.py:69`). Las tablas de abajo son el registro de cómo se midió, no la decisión vigente. Y la fila del lematizado también quedó corregida: §M11 lo midió costando un caso.
 
 **Pregunta**: M4 midió el cross-encoder y encontró que su poder de separación cae 22× al cambiar de idioma. ¿Le pasa lo mismo al embedder? Era lo único del pipeline que seguía anotado como `[i]` inferido, y es la mitad más cara de dejar sin medir: el cross-encoder solo reordena treinta candidatos, el brazo denso decide **cuáles son esos treinta**.
 **Método**: dos modelos de la misma familia, mismo tamaño, mismas 384 dimensiones — solo cambia el idioma de entrenamiento. `all-MiniLM-L6-v2` (el de la cátedra, control) contra `paraphrase-multilingual-MiniLM-L12-v2`. Dos mediciones: los pares controlados de M4 palabra por palabra, y el corpus real de 763 pasajes.
@@ -1497,7 +1497,7 @@ con la columna de días       34 de 77
 
 **Y no es «5 en promedio», es binaria**: 24 vacías contra 23 completas. Las 24 vacías son exactamente las 24 `sin hoja` de §M20. La pregunta de ejemplo del propio proyecto —«cuántos días por casamiento»— no se contesta en más de la mitad del set, y el titular `acierta 45/99` no lo puede mostrar.
 
-**E. Y uno que rompe una demo en vivo** `[m]`. No hay umbral de relevancia en ninguna parte: `lexically` tiene piso de puntaje (`hybrid.py:743`) y `densely` no (`:785`), así que el brazo denso entrega 50 candidatos para cualquier pregunta. Corrido:
+**E. Y uno que rompe una demo en vivo** `[m]`. No hay umbral de relevancia en ninguna parte: `lexically` tiene piso de puntaje (`hybrid.py:744`) y `densely` no (`:785`), así que el brazo denso entrega 50 candidatos para cualquier pregunta. Corrido:
 
 ```
 "cual es la capital de francia"  ->  ficha 12/12 · dias = 'Veintiocho (28) días por año calendario'
@@ -1508,7 +1508,7 @@ Veintiocho días de licencia con goce, citados, para una pregunta sobre Francia.
 
 **F. Validez de constructo del set de 99** `[v]`. `cases.py:126-131` arma las tres formas de pregunta copiando `title`, `notes` y `documents` **del nodo hoja**. Así que la tarea medida es *«dado un fragmento literal de la hoja X, recuperá la provisión en que X se funda»*, que ningún usuario hace. El gradiente de dificultad declarado (88% / 39% / 24%) es solape contra **la provisión**; contra la hoja es 100% por construcción en las tres. Y el titular lo carga la forma fácil: **38 de los 45 aciertos son `titulo`**. El sesgo de cobertura (48 de 86 hojas) estaba declarado; **este no**, y es más grande.
 
-**G. Lo que propone y todavía no se hizo**: puntaje por columna y etiquetas de abstención correcta; un umbral y un `try/except ValueError` alrededor de `fill` —que sin el filtro de escalafón explota en 11 de 99, verificado, aunque **tal como se envía no explota**—; hacer recuperables las hojas (`hybrid.py:288`), que midió 2/4 contra nuestro 1/4 en el único muestreo honesto que existe; y partir la capa cosechada en ventanas de 200 palabras, que recupera las 436 páginas medio indexadas.
+**G. Lo que propone y todavía no se hizo**: puntaje por columna y etiquetas de abstención correcta; un umbral y un `try/except ValueError` alrededor de `fill` —que sin el filtro de escalafón explota en 11 de 99, verificado, aunque **tal como se envía no explota**—; hacer recuperables las hojas (`hybrid.py:289`), que midió 2/4 contra nuestro 1/4 en el único muestreo honesto que existe; y partir la capa cosechada en ventanas de 200 palabras, que recupera las 436 páginas medio indexadas.
 
 `[v]` **Y una cosa que dijo y conviene no perder**: que la mayoría de sus hallazgos son refinamientos de cosas que el proyecto ya había medio cazado solo, y que la disciplina de marcar `[!]` las conclusiones superadas **en el lugar**, con la medición que las mató, es lo que hace que eso sea posible.
 
@@ -2118,7 +2118,7 @@ contexto entregado   B-crudas   C3-parseadas
 
 `[!]` **La ventaja era +0,21 y bajó a +0,13–0,17 al regenerar el set** (§M33). El caso agregado no explica el cambio: lo explica que **diez preguntas de la forma `documento` cambiaron de texto** cuando la tool de formularios aprendió a sacarles el `Form. N* 003` del principio, y eso le dio al brazo crudo +8 puntos de R@20 en esa forma —0,29 a 0,37— sin mover al parseado. El número de formulario era un token del Manual que el corpus crudo no contiene, así que era ruido que arrastraba a BM25; sacarlo deja las palabras de contenido. **La conclusión no cambia de signo, y el margen es más chico de lo que decía.**
 
-`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:836`), que es la lección de §M18.
+`[!]` **El brazo B no lleva filtro de escalafón, y eso no es un handicap a corregir.** Las 744 páginas cosechadas no tienen escalafón —`sources.py` las deja sin etiqueta a propósito en vez de adivinar— porque la etiqueta sale del parseo. Su ausencia **es** parte de lo que recuperar la estructura compra, no un defecto del experimento. Lo que sí se igualó es el presupuesto de candidatos: `search` toma sus `PER_ARM` desde **dentro** de lo que el filtro permite (`rag/retrievers/hybrid.py:863`), que es la lección de §M18.
 
 `[m]` **Y el brazo del grafo entrega 3,4 KB.** Sobre el corpus entero, con la relevancia por nodo, el brazo D rinde `R@20 = 0,61` entregando **3,4 KB de texto de corpus** por consulta, y en su punto de operación (`CONSIDERED = 5`) **1,2 KB**. De sus 20 lugares, la mayoría son nodos del grafo que no son pasajes —una hoja, un formulario, un procedimiento— y cuyo contenido no son caracteres de corpus, así que se cuentan aparte en vez de asumirles un largo. No se compara contra B sin más: D se puntúa por nodo y B por texto, y son dos preguntas.
 
@@ -3432,7 +3432,7 @@ hermana y exigía **una sola aceptada**. Medido sobre las hermanas del `Art. 8°
 Las dos tratan de fallecimientos, así que las dos reciben «sí», y con dos aceptadas la función se
 rinde. **El motivo que el modelo da lo dice solo**: contestaba *«¿esta hoja trata del tema?»*, que
 no es la pregunta. Y el propio repo ya lo tenía escrito sin usarlo: *«lo que una hoja contesta es
-"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:576-577`).
+"¿es ésta la licencia correcta?", que es otra pregunta y otra escala»* (`hybrid.py:577-578`).
 
 **El arreglo**: `chooses(pregunta, titulos)` — una llamada que ve las hermanas **juntas** y elige
 una, o ninguna. Cuesta menos que antes: una llamada por caso ambiguo en vez de una por hermana.
@@ -4320,7 +4320,7 @@ Y en los 21 donde los dos la tienen, el denso la pone en el puesto 1 catorce vec
 propio?
 
 **Sí, y son cuatro.** Con `LEXICAL=0.25` —el peso del brazo léxico en la fusión **entre** brazos,
-`hybrid.py:269`— sobre las mismas 60:
+`hybrid.py:270`— sobre las mismas 60:
 
 ```
 antes   60 casos · emite 28 · C1 4 · O1 38 · O2 4 de 6 · precisión 86%
@@ -4470,7 +4470,7 @@ medido: la celda pasaría de `10/32` a `3/32`.
 
 **Pregunta**: la entrada a la clausura era **el primero** de los candidatos que alcanzara una hoja,
 y el orden es el del cross-encoder, que contesta *«¿este pasaje responde a la pregunta?»* y no
-*«¿es ésta la licencia correcta?»* — otra pregunta y otra escala, y el propio `hybrid.py:576` lo
+*«¿es ésta la licencia correcta?»* — otra pregunta y otra escala, y el propio `hybrid.py:577` lo
 tiene escrito. Y la señal para elegir estaba en el recorrido sin usarse: `imagined` produce el
 término que la norma usaría y `resolve` lo gastaba sólo en armar formas de consulta.
 
@@ -4617,7 +4617,7 @@ Verificador apagado → prendido     C1 8 → 4 · O1 29 → 28     RECHAZA
 reordenador opina  → decide        C1 15 → 8 · O1 57 → 52    RECHAZA
 ```
 
-Y las dos están **prendidas** —`api.py:303` y `hybrid.py:122`—, la primera descrita en su propio
+Y las dos están **prendidas** —`api.py:303` y `hybrid.py:123`—, la primera descrita en su propio
 archivo como «el mejor canje medido del proyecto». El motivo que imprimía se contradecía solo:
 *«C1 no empeora (8 → 4)… RECHAZA»*.
 
@@ -4647,7 +4647,7 @@ orden.
 
 `[m]` **El criterio correcto estaba en el mismo archivo y no decidía.** `dominates` ya contaba
 `after.wrong < before.wrong` como dominación estricta, y su único uso era imprimir una nota al pie
-en `scripts/decide.py`. La preferencia estaba además escrita en prosa en `hybrid.py:97-112` —«los 8
+en `scripts/decide.py`. La preferencia estaba además escrita en prosa en `hybrid.py:98-113` —«los 8
 errores no tienen red; los 15 "no sé" sí»— que es exactamente un canje C1↔O1 que la regla no podía
 admitir.
 
@@ -4915,7 +4915,7 @@ y no una guarda (regla 2); `test_the_retrievable_total_is_the_sum_of_its_layers`
 rojo: no fija el número —el corpus crece— sino la identidad, que el corpus servido sea exactamente
 la suma de sus capas.
 
-Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:478`, `manual.py:220`,
+Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:479`, `manual.py:220`,
 `build.py:127`, `ranking.py:29` y `:178`, `rubric.py:240`, `api.py:429`, `derivation.py:75`), cinco
 en `tests/` y cuatro en `scripts/`. **No se arreglan con un sed**: varias hacen cuentas con el total
 —«399 de los 1.667», «744 of the 1.667», «763 de sus 1.667»— y cambiar el divisor sin volver a medir
@@ -5229,7 +5229,7 @@ entrar en los días que quedan.
 
 **Y cómo entra la opinión del reordenador** (M35, M37): **decidiendo el orden**, `RERANKER_DECIDES = True`. Es la cuarta cosa del punto de operación y estuvo implícita hasta que §M35 encontró que `search` ordenaba por el logit del cross-encoder descartando el orden fundido y tejido. Eso contradice lo que `fuse` tiene escrito —las escalas no tienen unidades comunes— y **se elige igual**, con el número: decidir deja **8 fichas equivocadas** y opinar **15**, y sobre las 52 preguntas que no copian el título de la hoja opinar compra 6 correctas por 6 equivocadas. La contradicción queda elegida y escrita en vez de accidental, y la otra conducta queda implementada y testeada para que volver atrás sea cambiar una constante.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. `[!]` **Esta decisión quedó corregida por §M19 y el texto anterior decía lo contrario.** §M10 eligió `e5-large` y §M11 dejó el reordenador apagado, las dos veces por **cuántos casos caen dentro de la ventana de 30**. §M19 remidió ambas contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y las dos se dieron vuelta. Lo que manda el código hoy: **`intfloat/multilingual-e5-base`** para el brazo denso (`rag/retrievers/hybrid.py:68`) y el **reordenador prendido** en el pipeline de respuesta (`answer.py:84`), `mmarco-mMiniLMv2-L12-H384-v1`. `Hybrid` lo sigue trayendo apagado por omisión (`hybrid.py:328`), que es lo correcto: quien use el recuperador solo no paga el cross-encoder, y quien arma una ficha sí. El valor de la etapa no es reordenar sino **elegir k de entre muchos**: con `window=5, top=5` reordena 5 y devuelve 5, y da exactamente la precisión de no tenerlo (66%). Por eso §M11 no lo vio — medía si el objetivo entraba en la ventana, que es justo lo que el reordenador no hace. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. `[!]` **Esta decisión quedó corregida por §M19 y el texto anterior decía lo contrario.** §M10 eligió `e5-large` y §M11 dejó el reordenador apagado, las dos veces por **cuántos casos caen dentro de la ventana de 30**. §M19 remidió ambas contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y las dos se dieron vuelta. Lo que manda el código hoy: **`intfloat/multilingual-e5-base`** para el brazo denso (`rag/retrievers/hybrid.py:69`) y el **reordenador prendido** en el pipeline de respuesta (`answer.py:84`), `mmarco-mMiniLMv2-L12-H384-v1`. `Hybrid` lo sigue trayendo apagado por omisión (`hybrid.py:329`), que es lo correcto: quien use el recuperador solo no paga el cross-encoder, y quien arma una ficha sí. El valor de la etapa no es reordenar sino **elegir k de entre muchos**: con `window=5, top=5` reordena 5 y devuelve 5, y da exactamente la precisión de no tenerlo (66%). Por eso §M11 no lo vio — medía si el objetivo entraba en la ventana, que es justo lo que el reordenador no hace. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
 
 **El corpus base pasa de cuatro documentos a cinco** (M15). El quinto es el **EPCAPP**, el estatuto del escalafón general, que estuvo en `data/raw/rrhh/` desde la cosecha de #58 mientras `sources.py` seguía diciendo que el corpus no lo tenía. Se lee por artículo —160, capítulo VI el de licencias— y es lo que le da al escalafón general provisiones recuperables y 17 de sus 24 hojas fundadas. Los tres decretos de 1958-1960 anexados a su archivo son su reglamentación y **no se leen**, declarado en cada corrida.
 

@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import sys
+import time
 from collections import Counter
 from pathlib import Path
 from typing import NamedTuple
@@ -64,6 +65,9 @@ class Ran(NamedTuple):
     state: object
     unanswered: tuple[str, ...]
     rule: str
+    #: Lo que tardó la consulta entera. Medido acá y no adentro porque
+    #: lo que el directivo espera es esto, no una etapa.
+    seconds: float = 0.0
 
 
 def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
@@ -81,14 +85,16 @@ def ran(case: RealCase, graph, hybrid) -> Ran:  # noqa: ANN001
     lee— pero el archivo de la corrida guarda los dos, y sin el nodo no
     se puede saber cuál de las seis contestó.
     """
+    arranco = time.perf_counter()
     state = run(Case(asked=case.pregunta, escalafon=case.escalafon), graph, hybrid, ask=VERIFICA)
+    entera = time.perf_counter() - arranco
     ficha = state.answer.ficha if state.answer else None
     titulos = sheets_of(graph, ficha.supports) if ficha else {}
     nodos = tuple(n for n in (ficha.supports if ficha else ()) if n.startswith("sheet:"))
     dias = ficha.fields["days"].value if ficha and "days" in ficha.fields else None
     sin = tuple(ficha.unanswered) if ficha else ()
     return Ran(
-        state.verdict.outcome, tuple(titulos), dias, nodos, state, sin, state.verdict.rule
+        state.verdict.outcome, tuple(titulos), dias, nodos, state, sin, state.verdict.rule, entera
     )
 
 
@@ -217,10 +223,14 @@ def main() -> int:
     print(f"\n{len(casos)} casos de {set_path.name}, contra el recorrido entero"
           f" · verificador {'prendido' if VERIFICA else 'APAGADO'}\n")
     gastadas: list[telemetry.Call] = []
+    recuperando: list[float] = []
+    enteras: list[float] = []
     for case in casos:
         telemetry.reset()
         salio = ran(case, graph, hybrid)
         gastadas += telemetry.calls()
+        recuperando.extend(telemetry.timings("recuperacion"))
+        enteras.append(salio.seconds)
         # De qué mitad salió la ficha, y si las dos mitades dicen lo
         # mismo. Las dos vienen del grafo —que este arnés tiene y `check`
         # a propósito no— y la decisión la toma `check`, que es donde
@@ -285,6 +295,11 @@ def main() -> int:
     # denominador porque la caché de la reescritura lo puede volver
     # engañoso: en una re-corrida acierta en todas y su costo sale 0.
     print(f"  costo del modelo    {telemetry.summarize(tuple(gastadas))}")
+    print(f"  latencia            consulta entera mediana {telemetry.rank(enteras, 0.50):.2f} s"
+          f" · p95 {telemetry.rank(enteras, 0.95):.2f} s"
+          f"  ·  recuperación mediana {telemetry.rank(recuperando, 0.50):.2f} s"
+          f" · p95 {telemetry.rank(recuperando, 0.95):.2f} s"
+          f"  ·  {len(recuperando)} búsquedas en {len(enteras)} consultas")
     print(f"  fichas finas        {len(finas)} de {sum(1 for r in rows if r['outcome'] == EMITS)}"
           "  emitidas con columnas en blanco porque las hojas citadas discrepan")
     for row in finas:
