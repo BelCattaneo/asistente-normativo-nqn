@@ -101,7 +101,7 @@ def test_the_derived_sample_resolves_and_nothing_is_lost_in_silence(graph, recor
 # --- los tres ejemplos de la interfaz, que son lo primero que se toca ---
 
 
-def test_the_examples_of_the_page_do_what_the_page_says(graph, hybrid):
+def test_the_examples_of_the_page_do_what_the_page_says(graph, hybrid, monkeypatch):
     """`#75`: los tres anteriores no hacían lo que su propia nota decía.
 
     Dos de ellos copiaban el título de la hoja —que §M40 midió como la
@@ -169,7 +169,15 @@ def test_the_examples_of_the_page_do_what_the_page_says(graph, hybrid):
     limpio, emite con la salvedad de vigencia, y se abstiene— y los dos
     escalafones están representados, para que no parezca que sólo sabe
     de docentes.
+
+    `[!]` **Y corre con el proveedor local declarado.** Estos desenlaces
+    dependen de la reescritura, que sale de la caché versionada, y esa
+    caché es la del modelo local: con `GROQ_API_KEY` en el ambiente el
+    archivo que se busca es otro, la reescritura sale vacía y el cuarto
+    ejemplo cambia de regla. No es un test frágil, es que una corrida
+    remota **es** otra configuración.
     """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     page = (Path(__file__).parents[2] / "src/interfaces/index.html").read_text(encoding="utf-8")
     bloque = page[page.index("const EXAMPLES = ["):page.index("];", page.index("const EXAMPLES"))]
     ejemplos = re.findall(r'"([^"]+)"', bloque)
