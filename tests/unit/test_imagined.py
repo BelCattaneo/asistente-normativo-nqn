@@ -52,8 +52,15 @@ def test_the_cache_is_keyed_by_the_prompt_and_not_only_by_the_model(tmp_path, mo
     Se verifica sin modelo: se escribe a mano el archivo que le
     corresponde a este prompt, se lee de ahí, y después se comprueba que
     con otro prompt ese archivo **no** se usa.
+
+    El nombre se arma a mano acá a propósito —duplicar la fórmula es lo
+    que la afirma— y por eso el proveedor se declara: desde que el archivo
+    lleva el nombre de quien contesta, con la clave puesta en el ambiente
+    la fórmula de este test deja de ser la que corre.
     """
     import hashlib
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
 
     # `[!]` **Plantaba la pregunta cruda y el test pasaba por casualidad.**
     # Desde que la caché guarda el digest (`asked_as`), una clave con el
@@ -84,8 +91,14 @@ def test_the_cache_is_keyed_by_the_prompt_and_not_only_by_the_model(tmp_path, mo
 
 def test_a_cached_term_costs_no_call(tmp_path, monkeypatch):
     """El caché es lo que hace que una medición reproduzca sin ollama. Con
-    el endpoint muerto y el término en disco, tiene que salir igual."""
+    el endpoint muerto y el término en disco, tiene que salir igual.
+
+    `GENERATOR` es el nombre del modelo **local**, así que el archivo que
+    este test planta es el de la configuración local y la declara.
+    """
     import hashlib
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
 
     stamp = hashlib.sha256((GENERATOR + TERSE).encode()).hexdigest()[:12]
     # La clave es el digest de la consulta y no la consulta: desde que la
