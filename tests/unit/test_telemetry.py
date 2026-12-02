@@ -291,6 +291,31 @@ def test_each_provider_gets_the_body_it_speaks(monkeypatch):
     assert cabeceras["Authorization"] == "Bearer k-de-prueba"
 
 
+def test_the_remote_cap_leaves_room_for_a_model_that_reasons_before_answering(monkeypatch):
+    """**El tope es la única cifra en la que los dos no reciben lo mismo**, y
+    es por lo que el servicio sirve: sus modelos razonan antes de contestar
+    y el tope cuenta el razonamiento junto con la respuesta. Con los 60
+    tokens del Verificador el veredicto puede no llegar, y lo que se pierde
+    entonces es el juicio.
+
+    Es un piso: quien pide más —la reescritura pide 200— manda el suyo. Y
+    el local no se toca, que es lo que mantiene comparable todo lo medido.
+    """
+    import json as _json
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    local = _json.loads(telemetry.asked("gemma2:9b", "hola", 0.0, 60, 7)[0])
+    assert local["options"]["num_predict"] == 60, "el tope local es el que pidió el llamador"
+
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    remoto = _json.loads(telemetry.asked("gemma2:9b", "hola", 0.0, 60, 7)[0])
+    assert remoto["max_completion_tokens"] == telemetry.ROOM, "60 no le alcanza para razonar"
+    assert "max_tokens" not in remoto, "`max_tokens` está deprecado en el servicio"
+
+    pide_mas = _json.loads(telemetry.asked("gemma2:9b", "hola", 0.2, telemetry.ROOM + 200, 7)[0])
+    assert pide_mas["max_completion_tokens"] == telemetry.ROOM + 200, "es un piso, no un techo"
+
+
 def test_the_answer_and_the_counters_are_read_in_both_shapes():
     """Las dos formas de respuesta, y que falte el texto siga siendo un
     error: una llamada sin texto no contestó, y devolver cadena vacía la
