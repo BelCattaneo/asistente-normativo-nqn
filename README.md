@@ -240,8 +240,10 @@ a cero.
 sirve `gemma2`: es otra familia y otro tamaño, así que el Verificador que §M48 midió no es el que
 juzga, y la semilla que en local fija la generación allá es una sugerencia. El id por omisión además
 **caduca**: el primero que tuvo este repo llevaba un año apagado, y un id muerto se ve desde el
-producto como un sistema que deriva todo. Por eso cada fila de la corrida anota en `modelos` quién
-contestó, y el id se lee del entorno.
+producto como un sistema que deriva todo. Por eso cada fila de las corridas que se hagan desde
+ahora anota en `modelos` quién contestó —las dos que escriben, el barrido y el arnés de las 60—, y
+el id se lee del entorno. Las corridas versionadas son anteriores al campo: no lo llevan, y son
+todas locales.
 
 Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
 de abajo, no la acción que la consigna pide.

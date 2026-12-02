@@ -1296,7 +1296,7 @@ C3 · parseadas          0,690    0,492   0,434    contención de texto
 
 `[!]` **La línea del medio es una corrección de esta misma corrección.** La primera versión de este
 párrafo decía «el control crudo gana en R@20, 0,710 contra 0,630 del grafo» — y es inválido:
-`BY_TEXT = ("B-crudas", "C3-parseadas")` (`sweep.py:386`), así que esos dos miden relevancia por
+`BY_TEXT = ("B-crudas", "C3-parseadas")` (`sweep.py:392`), así que esos dos miden relevancia por
 **contención de texto dentro de su propia capa** y los otros tres por **identidad de nodo**. Son
 dos monedas, sobre dos conjuntos de candidatos distintos. El encabezado de cada corrida lo dice
 —*«relevancia por identidad de nodo»* contra *«por contención de texto»*— y yo lo leí por encima.
@@ -3269,7 +3269,7 @@ escalafón general (§M15, §M41). Hacen falta **capa y nombre**: por capa sola 
 pasajes cosechados que son la única copia de su documento.
 
 `[!]` **Y el filtro no va en `load_corpus`.** El brazo B de §M32 busca el **mismo corpus cargado**
-con `keep=lambda r: r["corpus"] in RAW` (`sweep.py:330`), así que sacarlos de la carga cambiaría el
+con `keep=lambda r: r["corpus"] in RAW` (`sweep.py:336`), así que sacarlos de la carga cambiaría el
 control del experimento central: el brazo crudo tiene que incluir las copias crudas, porque eso
 *es* un RAG ingenuo sobre los PDF. Va en el `keep` del producto —`serves`, que por eso **ya no
 devuelve `None`**: «sin escalafón» quiere decir sin filtro *de escalafón*, no sin filtro—. Un
