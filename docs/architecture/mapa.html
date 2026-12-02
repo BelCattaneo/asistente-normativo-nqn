@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="recorrido.html">recorrido del código</a> · <a href="un-caso.html">un caso paso a paso</a> · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>44 archivos de código, 16.353 líneas, 1.193 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>44 archivos de código, 16.395 líneas, 1.193 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -281,10 +281,10 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>975</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
 <tr><td><code>src/answer.py</code></td><td>687</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
 <tr><td><code>src/evaluation/cases.py</code></td><td>378</td><td><b>Genera el set de evaluación</b> desde el grafo: 100 preguntas derivadas, con su respuesta esperada, sin que nadie las escriba a mano.</td></tr>
-<tr><td><code>src/evaluation/metrics.py</code></td><td>319</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
+<tr><td><code>src/evaluation/metrics.py</code></td><td>327</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
 <tr><td><code>src/evaluation/sample.py</code></td><td>180</td><td><b>De dónde sale una muestra y qué cuenta como su objetivo.</b> Vivía duplicado en los scripts de medición —una copia cruzaba el objetivo por artículo e inciso y contaba hasta 17 pasajes ajenos como respuesta— y por eso §M10 y §M11 se contradecían. Acá con tests y guardas que disparan.</td></tr>
-<tr><td><code>src/evaluation/scoring.py</code></td><td>659</td><td><b>El veredicto de una ficha</b>, en un solo lugar: acierta · licencia errada · <b>otro escalafón</b> · sin hoja · sin entrada. Las dos copias anteriores cruzaban por prefijo y así una ficha del escalafón Docente puntuaba acierto en un caso General — justo el fallo que la ficha existe para impedir.</td></tr>
-<tr><td><code>src/evaluation/rubric.py</code></td><td>419</td><td>Las <b>otras cuatro</b> métricas de la rúbrica, las que la lámina 44 nombra y estaban sin nombre: cobertura de contexto, citación correcta, abstención correcta y formato/contrato (§M31).</td></tr>
+<tr><td><code>src/evaluation/scoring.py</code></td><td>685</td><td><b>El veredicto de una ficha</b>, en un solo lugar: acierta · licencia errada · <b>otro escalafón</b> · sin hoja · sin entrada. Las dos copias anteriores cruzaban por prefijo y así una ficha del escalafón Docente puntuaba acierto en un caso General — justo el fallo que la ficha existe para impedir.</td></tr>
+<tr><td><code>src/evaluation/rubric.py</code></td><td>427</td><td>Las <b>otras cuatro</b> métricas de la rúbrica, las que la lámina 44 nombra y estaban sin nombre: cobertura de contexto, citación correcta, abstención correcta y formato/contrato (§M31).</td></tr>
 <tr><td><code>src/evaluation/ranking.py</code></td><td>223</td><td>Cómo se <b>nombra</b> un pasaje y cuáles son los relevantes de un caso. Vivía en <code>scripts/sweep.py</code> y decidía el denominador de todas las métricas <b>sin un solo test</b>; ahora tiene 24.</td></tr>
 <tr><td><code>scripts/sweep.py</code></td><td>463</td><td><b>Corre el set entero</b> por cada brazo y saca las métricas por forma de pregunta. De acá salen los números del informe.</td></tr>
 </tbody></table></div>

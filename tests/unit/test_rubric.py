@@ -335,6 +335,23 @@ def test_a_column_answered_with_another_value_does_not_count_as_resolved():
     assert coverage(CON_HOJA, answer, "sheet:M:1:0").resolved == 0
 
 
+def test_a_column_answered_with_the_other_spelling_counts_as_resolved():
+    """La pregunta es si la columna quedó resuelta, no si la cadena es la
+
+    de la hoja. Se medía con `Columns.exact`, carácter por carácter, así
+    que el escáner del 95 decidía la métrica: entrando por la provisión
+    esperada en los 100 casos, **43 de las 56 diferencias son el mismo
+    valor con otra tilde o otro punto**, y cuál de las dos grafías sale
+    lo elige `ficha._settle` entre filas que acuerdan. Sobre la corrida
+    guardada del brazo D el número pasa de 71% a cerca de 81%.
+
+    La fidelidad carácter por carácter no desaparece: la informa la fila
+    de columnas, con `exactas` al lado de `resueltas`.
+    """
+    answer = ficha_de(days=FakeSupported("Diez (10) dias", "n"))
+    assert coverage(CON_HOJA, answer, "sheet:M:1:0") == Coverage(expected=2, resolved=1)
+
+
 # ----- el pliegue -----------------------------------------------------
 
 
