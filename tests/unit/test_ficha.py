@@ -345,6 +345,49 @@ def test_two_rows_that_differ_only_in_an_accent_still_answer():
     assert folded(made.fields["days"].value) == folded("Treinta (30) dias")
 
 
+# --- y nada de eso lo decide el orden de las aristas --------------------
+#
+# Invertirlas no es una permutación hipotética: es la diferencia entre el
+# grafo recién construido y el que se lee del archivo, porque `graph.save`
+# las ordena por `(kind, start, end)` y `kg.build` las deja como las armó.
+# Medido sobre el grafo guardado, 100 columnas empatan en grafía.
+
+
+def reversed_edges(graph):
+    return Graph(graph.nodes, tuple(reversed(graph.edges)))
+
+
+def both_ways(graph, entry="provision:ANEXO_II:6:g"):
+    """La misma ficha con las aristas en los dos órdenes."""
+    return tuple(
+        fill(g, closure(g, entry), Case(asked="x")) for g in (graph, reversed_edges(graph))
+    )
+
+
+def test_the_spelling_a_tie_picks_does_not_depend_on_the_edges():
+    """Empate 1-1 entre dos grafías del mismo valor: lo rompía el orden de
+
+    inserción de `said`, que es el de las hojas, que es el de las aristas.
+    """
+    uno, otro = both_ways(
+        rows("LICENCIA X", "days", "Treinta (30) dias", "Treinta (30) días")
+    )
+    assert uno.fields["days"].value == otro.fields["days"].value
+
+
+def test_the_support_names_the_rows_in_an_order_the_edges_do_not_decide():
+    """Tres filas, dos que acuerdan: cuáles sostienen el valor es el
+
+    mismo conjunto en los dos órdenes y **el mismo orden**, porque el
+    soporte se serializa en la fila de la corrida y en la respuesta.
+    """
+    uno, otro = both_ways(
+        rows("LICENCIA X", "days",
+             "Treinta (30) dias", "Treinta (30) días", "Treinta (30) dias")
+    )
+    assert uno.fields["days"].support == otro.fields["days"].support
+
+
 # --- el tercer camino: contestar desde la ley cuando no hay ficha --------
 #
 # Medido: de las 284 provisiones del grafo, **231 no llegan a ninguna hoja**

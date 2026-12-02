@@ -312,10 +312,21 @@ def fill(graph: Graph, found: Closure, case: Case) -> Ficha:
     # region or situación de revista, and merging them turns a question
     # that had an answer into three that disagree. The most specific
     # thing asked about wins; a licence is where the merge belongs.
+    # `[!]` **Ordenadas, y el orden de la clausura no servía.** `of` las
+    # devuelve en el orden en que el recorrido encontró las aristas, así
+    # que `graph.edges` entraba a decidir dos cosas: `_settle` rompe el
+    # empate de dos grafías por el orden de inserción de `said`, y el
+    # soporte de cada columna sale en el orden de estas hojas. Y los dos
+    # grafos no traen las aristas igual —`graph.save` las ordena por
+    # `(kind, start, end)` y `kg.build` las deja como las armó— así que
+    # la misma pregunta podía contestar distinto según de dónde saliera
+    # el grafo. Medido sobre el guardado: 100 columnas empatan, y con las
+    # aristas invertidas `licence:Licencia_por_corto_tratamiento_de_
+    # salud:General` contesta `Hasta 45 días` donde antes `Hasta 45 dias`.
     sheets = (
         [found.entry]
         if found.entry_kind == "sheet"
-        else list(found.of("sheet"))
+        else sorted(found.of("sheet"))
     )
     if not sheets:
         return Ficha(
@@ -464,6 +475,19 @@ def _settle(said: dict[str, list[str]], one_licence: bool) -> tuple[str, list[st
 
     Solo corre cuando `one_licence`: entre hojas de títulos distintos la
     ambigüedad es real y la tiene que resolver la pregunta, no un conteo.
+
+    `[!]` **La regla 1 puede empatar, y ahí no elige: toma la primera que
+    `said` itere, o sea la primera hoja que la trajo.** Es correcto porque
+    entre dos grafías que pliegan igual **ninguna es la buena** —
+    `Contínuos` y `Continuos` son la misma palabra escaneada dos veces y
+    la acentuada es la errada— así que no hay nada que acertar. Lo que sí
+    importa es que no cambie entre corridas, y eso **lo da `fill`, que
+    ordena las hojas**: desempatar también acá sería un segundo lugar
+    donde decidir lo mismo, y medido sobre el grafo guardado —100
+    columnas empatan— el mutante que lo deshace no pone rojo ningún test,
+    porque con las hojas ordenadas es código muerto. La guarda es
+    `test_ficha.test_the_spelling_a_tie_picks_does_not_depend_on_the_edges`,
+    que entra por `fill` y no por acá.
     """
     if len(said) == 1:
         return next(iter(said.items()))
