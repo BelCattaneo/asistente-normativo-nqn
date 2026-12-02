@@ -733,6 +733,29 @@ corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p
 
 <h2 class="page-break">4. Evaluación</h2>
 
+<p>Las mediciones se apoyan en dos conjuntos de casos construidos de maneras distintas, porque
+miden cosas distintas.</p>
+
+<p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
+la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
+esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
+misma razón se excluyen las aristas declaradas a mano, que afirman lo que ningún campo del Manual
+contiene, porque contarlas equivaldría a evaluar el sistema contra una etiqueta que él mismo
+trae puesta.</p>
+
+<p>Ese conjunto tiene un sesgo conocido y cuantificado: sus preguntas son texto tomado de la hoja,
+de modo que miden un escenario favorable. El acierto va de 33% cuando la pregunta no comparte
+ninguna palabra con la hoja, a 89% cuando copia más de la mitad. El segundo conjunto existe por
+eso. Son sesenta consultas escritas a mano en el registro en que pregunta una persona, y es el que
+da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
+que convierte al conjunto en uno de conversaciones y no de preguntas sueltas.</p>
+
+<p>Toda consulta se recorre de punta a punta, no sólo hasta el agente Normativo, porque quien
+decide si una respuesta sale es la política y no el agente. La aritmética que produce estos
+números vive junto al código del sistema y tiene sus propias pruebas, mientras que los guiones de
+medición se limitan a invocarla y tabular.</p>
+
+
 <h3>4.1. Métricas de modelos</h3>
 
 <p>Las mediciones de esta sección corresponden a las sesenta consultas escritas a mano, que es el
