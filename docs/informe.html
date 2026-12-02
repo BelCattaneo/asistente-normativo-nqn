@@ -431,6 +431,17 @@ y es la realimentación que une a los dos.</p>
 encontraron, eligiendo entre mostrar el formulario con sus citas, pedir el dato que falta, o
 abstenerse.</p>
 
+<p>La auditabilidad que la fase de preparación obtiene de sus artefactos, la fase de consulta la
+obtiene del recorrido. Cada paso anota en qué terminó, y eso se lee en dos lugares: el panel que
+acompaña a la respuesta, donde el directivo ve los pasos de la sección 2.3 con su desenlace, y un
+registro en archivo del que se ocupa la sección 3.3.</p>
+
+<p>El paso que más explica es el de las hojas hermanas, porque es donde una respuesta se queda
+corta sin que se vea por qué. De las sesenta consultas medidas, tres se apoyan en hojas de dos
+títulos distintos, y en las tres se consultó al modelo y no se pudo elegir. Las tres terminan en
+una repregunta. Sin ese paso a la vista, lo que el directivo recibe es un formulario con dos
+columnas de doce y ninguna explicación de qué quedó sin resolver.</p>
+
 <h4>2.2.3. RAG y tools</h4>
 
 <p>La recuperación es lo primero que hace el Normativo y lo que más partes tiene. La Figura 2 la
@@ -740,7 +751,7 @@ consulta consulta.</p>
 <tr><td><code>tools</code></td><td>Lo que la norma tabula, calculado en lugar de generado</td></tr>
 <tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
 <tr><td><code>evaluation</code></td><td>Lo que produce los números de la sección 4</td></tr>
-<tr><td><code>common</code></td><td>El registro de llamadas al modelo y de tiempos</td></tr>
+<tr><td><code>common</code></td><td>El registro de llamadas al modelo y de tiempos, y el de lo que cada consulta recorrió</td></tr>
 </table>
 
 <p>La tabla no muestra el peso relativo, y hay uno que dice algo: <code>evaluation</code> es el
@@ -773,6 +784,15 @@ misma respuesta no constituyen un veredicto.</p>
 corresponde, si queda sin soporte o si mezcla escalafones, y es inmutable una vez armado. Y la
 decisión de emitirlo no la toma el modelo sino las once reglas, cuyo valor por omisión es derivar:
 si ninguna regla coincide, el sistema no responde.</p>
+
+<p>Cada consulta deja un renglón en el registro, con niveles y en archivo: por qué pasos pasó, en
+qué terminó cada uno y con qué regla decidió la política. Sube de aviso a advertencia en los dos
+desenlaces que alguien tiene que ir a mirar, el marcador del protocolo que frenó una llamada al
+modelo y el modelo que no respondió. Lo que se anota es el recorrido y no la consulta: el dominio
+son licencias por enfermedad y maternidad, de modo que el texto de un caso es un dato de salud de
+una persona identificable. La consulta se nombra con el mismo resumen criptográfico de ocho
+caracteres con que la nombra el aviso de derivación, que correlaciona entre corridas y no la
+vuelve irrecuperable.</p>
 
 <p>Dos controles no están, y conviene decirlo antes que omitirlo. No hay autorización en la
 interfaz, de manera que quien alcance el puerto consulta y deriva. Y no hay límite de frecuencia,
