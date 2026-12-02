@@ -2735,7 +2735,7 @@ FICHA EQUIVOCADA              34           1           6
 llegan a `completa`, el Verificador caza 27. O sea: la regla retenía 14 respuestas buenas para
 evitar 6 malas que otro filtro ya ataja.
 
-`[!]` **Así que emite, llevando la salvedad.** `kg/build.py:738-745` ya tenía escrito qué
+`[!]` **Así que emite, llevando la salvedad.** `kg/build.py:300-301` ya tenía escrito qué
 corresponde —*«desde la tabulación del Manual se puede contestar —para eso está el Manual— pero no
 se puede chequear que la norma siga diciendo lo que el Manual dice, y una respuesta que no lleva esa
 distinción afirma más de lo que sabe»*— y hasta ahora la regla **se negaba** en vez de llevarla. La
