@@ -339,11 +339,10 @@ def test_a_column_answered_with_the_other_spelling_counts_as_resolved():
     """La pregunta es si la columna quedó resuelta, no si la cadena es la
 
     de la hoja. Se medía con `Columns.exact`, carácter por carácter, así
-    que el escáner del 95 decidía la métrica: entrando por la provisión
-    esperada en los 100 casos, **43 de las 56 diferencias son el mismo
-    valor con otra tilde o otro punto**, y cuál de las dos grafías sale
-    lo elige `ficha._settle` entre filas que acuerdan. Sobre la corrida
-    guardada del brazo D el número pasa de 71% a cerca de 81%.
+    que el escáner del 95 decidía la métrica, y cuál de las dos grafías
+    sale lo elige `ficha._settle` entre filas que acuerdan. Medido
+    corriendo el arnés entero sobre los 100 derivados: **22 columnas de
+    727**, y Context Recall de **71,1% a 74,1%**.
 
     La fidelidad carácter por carácter no desaparece: la informa la fila
     de columnas, con `exactas` al lado de `resueltas`.

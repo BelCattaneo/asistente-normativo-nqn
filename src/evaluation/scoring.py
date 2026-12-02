@@ -160,12 +160,23 @@ class Columns:
     el soporte necesario está completo en el contexto final»*, o sea si
     la columna **quedó resuelta**, y contestarla con `exact` la vuelve
     una medición de fidelidad con otro nombre — castiga la grafía del
-    escáner del 95. Medido entrando por la provisión esperada en los 100
-    casos: de 56 columnas que `exact` cuenta como distintas, **43 son el
-    mismo valor con otra tilde o otro punto**. Y lo que decide cuál de
-    las dos grafías contesta la ficha es `_settle`, o sea que el sistema
-    elegía una entre dos que acuerdan y la medición después se la
-    cobraba.
+    escáner del 95. Y lo que decide cuál de las dos grafías contesta la
+    ficha es `_settle`, o sea que el sistema elegía una entre dos que
+    acuerdan y la medición después se la cobraba.
+
+    `[m]` **Medido corriendo el arnés entero** —`flow.run` con el
+    Verificador, que es la población que `rubric` puntúa— sobre los 100
+    casos derivados: de las 63 fichas que aciertan, **22 columnas de 727
+    pasan de no resueltas a resueltas**, y Context Recall va de **71,1% a
+    74,1%**. Tres puntos.
+
+    `[!]` **Y la primera versión de este párrafo decía diez, porque medía
+    otra población.** Entrando por `closure(provision_esperada)` en vez de
+    por la recuperación real dan 43 de 56, que es un número de otra cosa:
+    ahí se puntúan las doce columnas de cada caso con la entrada regalada,
+    y el arnés sólo puntúa las de las fichas que **el recuperador** acertó.
+    Mezclar los dos caminos es cómo se afirma una mejora de diez puntos
+    que la corrida no muestra. Lo encontró una revisión.
 
     Las dos se informan y ninguna reemplaza a la otra: `exact` es lo que
     un directivo puede transcribir sin leer la hoja, `resolved` es lo que

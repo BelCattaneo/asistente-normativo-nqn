@@ -233,9 +233,10 @@ def coverage(graph: Graph, answer: Answer, sheet: str) -> Coverage:
 
     De `resolved` y no de `exact`: la pregunta es si la columna quedó
     resuelta, y `exact` compara carácter por carácter, así que contaba
-    como no resuelta la columna que dice lo mismo con otra tilde. Medido,
-    43 de 56 diferencias son eso, y el número informado quedaba unos diez
-    puntos por debajo de lo que la lámina 44 pide medir. La fidelidad
+    como no resuelta la columna que dice lo mismo con otra tilde.
+
+    `[m]` Medido corriendo el arnés entero sobre los 100 derivados: **22
+    columnas de 727**, y Context Recall de **71,1% a 74,1%**. La fidelidad
     carácter por carácter sigue informándose, en la fila de columnas.
     """
     got: Columns = columns(graph, answer, sheet)
