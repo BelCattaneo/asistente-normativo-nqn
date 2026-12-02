@@ -207,7 +207,7 @@ que viene, ¿cuántos días le corresponden?»— y si falta un dato el sistema 
 cambia sin él**, en una línea, en vez de pedirle que llene un campo. La ficha aparece recién cuando
 hay algo fundado que mostrar, con la cita al lado de cada columna.
 
-Dos variables de entorno, y **no están las dos apagadas**:
+Siete variables de entorno, y **no están todas apagadas**:
 
 | variable | qué hace | por omisión |
 |---|---|---|
@@ -216,6 +216,7 @@ Dos variables de entorno, y **no están las dos apagadas**:
 | `LEXICAL=0.25` | **baja el peso del brazo BM25** en la fusión entre brazos; `1.0` es el RRF de la cátedra | **en 1,0** — y lo decidió la regla de §M63 midiendo: el aporte **único** del brazo léxico es **cero** de 33 casos, y bajarlo igual cuesta **O1 38 → 34** y sube C1 de 4 a 5. El denso encuentra el barrio, el léxico elige la palabra |
 | `IMAGINED=1` | **prende** la reescritura concatenada a la pregunta —una sola consulta— que es otra cosa que `MULTIQUERY` | **apagado** — medido neutro en aciertos y +2 licencias equivocadas (§M50) |
 | `VERIFIER=0` | **apaga** el chequeo del Verificador con `gemma2:9b` por ollama | **prendido** — y §M48 lo midió sobre los 100 casos: frena **34 fichas equivocadas y 2 correctas**, 17 a 1. Dispara donde las preguntas son difíciles: 14 de los 18 casos `nota` y sólo 5 de los 48 que copian el título |
+| `GROQ_API_KEY=<clave>` | **manda las dos generaciones a un servicio** en vez de a ollama: el juicio del Verificador y la reescritura de la consulta. `GROQ_MODEL` elige el modelo | sin clave, todo local. **Existe para que la entrega se pueda correr sin GPU** — y es otro sistema, no el mismo por otro camino: ver las dos salvedades de abajo |
 | `DERIVE_TO=<url>` | que la derivación **cruce el borde** con un POST | sin destino: un destino por omisión sería mandar a algún lado sin que nadie lo haya puesto |
 
 `[v]` **Y prenderlo no obliga a tener ollama.** Si el modelo no está, el Verificador devuelve «sin
@@ -227,6 +228,20 @@ maneja bien dejaría al barrido imprimiendo los números del Normativo solo como
 producto. Así que `make sweep` **declara** qué hizo el juez en cada caso —juzgó, no había título
 que juzgar, o se le preguntó y falló— y si falló en alguno lo dice en el encabezado (§M48). Con
 ollama apagado, `VERIFIER=0` es lo correcto: mide el Normativo solo y lo dice.
+
+`[m]` **Con la clave puesta la máquina deja de cargar el modelo que pesa, y no todos.** De los 6,9 GB
+de pesos que el recorrido necesita, 5,44 son `gemma2:9b` servido por ollama; los otros dos se quedan
+porque son los que recuperan — `e5-base`, 1,0 GB (`hybrid.py:670-672`), y el reordenador, 470 MB
+(`hybrid.py:730-733`)—. Ninguno se puede soltar sin perder lo medido: §M19 midió el reordenador en
+**20 fichas equivocadas a 10**. Así que el piso baja de unos 7 GB a 1,5 más el runtime de torch, no
+a cero.
+
+`[!]` **Y una corrida remota no es comparable con ningún número de este README.** El servicio no
+sirve `gemma2`: es otra familia y otro tamaño, así que el Verificador que §M48 midió no es el que
+juzga, y la semilla que en local fija la generación allá es una sugerencia. El id por omisión además
+**caduca**: el primero que tuvo este repo llevaba un año apagado, y un id muerto se ve desde el
+producto como un sistema que deriva todo. Por eso cada fila de la corrida anota en `modelos` quién
+contestó, y el id se lee del entorno.
 
 Sin `DERIVE_TO` la derivación **queda anotada** en `logs/derivaciones.jsonl` y no sale. Esa es la red
 de abajo, no la acción que la consigna pide.
@@ -558,14 +573,14 @@ secuestrar este juicio no es la prosa normativa sino las tres palabras con las q
 **parsea** la salida; una entrada que las trae puede escribir el veredicto sin que el modelo opine.
 
 **Y cubre la inyección indirecta, que es la forma que la cátedra separa.** La guarda se aplica a
-`(question, *titles)` en los dos llamadores (`verifier.py:318-320` y `:364-366`): el segundo
+`(question, *titles)` en los dos llamadores (`verifier.py:321-322` y `:364-365`): el segundo
 elemento son títulos **del corpus**, así que un título envenenado en el Manual corre por la misma
 puerta que la pregunta del usuario.
 
 **Fail-safe y no sanitizado.** Devuelve «no hubo juicio» en vez de limpiar en silencio
-(`verifier.py:315-317`), porque una entrada editada contesta una pregunta que nadie hizo. Y **dos
+(`verifier.py:318-320`), porque una entrada editada contesta una pregunta que nadie hizo. Y **dos
 veredictos distintos no son un veredicto**: si el modelo se contradice en una respuesta —la señal
-de que algo se coló— el juicio se descarta (`verifier.py:417-422`).
+de que algo se coló— el juicio se descarta (`verifier.py:420-425`).
 
 **Validación de salida con Pydantic**, que es la otra mitad que la clase pide. `Ficha` se niega a
 construirse: `frozen` y `extra: "forbid"` (`src/kg/ficha.py:142`) más tres `model_validator`
@@ -609,6 +624,11 @@ correlación entre corridas.
 **Lista blanca de esquema en la salida.** `crosses` deja salir el aviso sólo por `https`, con `http`
 admitido **nada más que contra loopback** (`derivation.py:265`). Antes `urlopen` aceptaba `file://`,
 así que un `DERIVE_TO` mal escrito convertía la salida del sistema en una lectura de disco.
+
+`[!]` **Y con `GROQ_API_KEY` puesta el texto de la consulta sale de la máquina.** Va dicho acá y
+no sólo donde se configura: los dos prompts llevan la consulta tal como la tipeó el directivo, así
+que prender el proveedor remoto convierte un dato de salud en un pedido a un tercero. Sin clave no
+sale nada. Es la razón por la que está nombrado para **poder entregar sin GPU** y no para operar.
 
 `[i]` **Lo que no se puede hacer sin medirlo primero: redactar números de documento.** DNI y CUIL
 son patrones regulares, pero el texto legal está lleno de números —decretos `1429/73`, artículos,
