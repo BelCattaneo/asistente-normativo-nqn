@@ -46,6 +46,7 @@ sys.path.insert(0, "src")
 # con `--preview`— así que afirmaban una regla que este repo no corre.
 
 from answer import resolve, retriever
+from common import telemetry
 from evaluation.cases import OUT as CASES
 from evaluation.metrics import (
     context_delivered,
@@ -671,9 +672,21 @@ def sweep(arm: str, cases_path: Path = CASES, out_dir: Path = RUNS) -> str:
 
     for case in cases:
         relevant = relevance(arm, case, hybrid.records, names)
+        # `[!]` **Una corrida contra el proveedor remoto escribía filas
+        # idénticas a una local.** El brazo `D` tiene el Verificador en el
+        # recorrido, así que sus veredictos los produce un modelo, y desde
+        # que hay dos proveedores no era el mismo modelo en las dos
+        # corridas sin que el archivo lo dijera. El reset es por caso, como
+        # en el arnés de las 60, para que la fila diga quién contestó **esa**
+        # y no quién contestó alguna anterior.
+        #
+        # En los brazos que no llaman al modelo queda vacía, que también es
+        # la verdad: nadie contestó.
+        telemetry.reset()
         found = run(case, graph, hybrid, names, texts)
         row = {
             "id": case["id"],
+            "modelos": list(telemetry.spent().models),
             "form": case["form"],
             "conversation": bool(case.get("turns")),
             "relevant": sorted(relevant),
