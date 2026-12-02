@@ -545,7 +545,15 @@ def test_the_title_says_what_the_licence_is_about():
 
     assert facets("LICENCIA POR MATERNIDAD").event == "maternidad"
     assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").event == "matrimonio"
-    assert facets("LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON").event == "nacimiento"
+    # `[!]` **Y no «nacimiento».** Nace un hijo es un solo hecho, y el
+    # Manual lo separa en dos hojas por **el género de quién lo pide**:
+    # una para la madre y otra para el agente varón. Contarlo como dos
+    # eventos distintos deja que `contradict` descarte la hoja correcta
+    # antes de que el género tenga chance de decidir — es exactamente lo
+    # que le pasaba a «una maestra tuvo un bebé», que entraba por la del
+    # varón porque el ranking la pone primero y el evento solo nunca
+    # dejaba llegar a la de la madre. El género es quien separa.
+    assert facets("LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON").event == "maternidad"
     assert facets("JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES").event == "fallecimiento"
 
 
@@ -733,9 +741,9 @@ def test_two_facets_that_both_say_something_different_contradict():
     dicen distinto."""
     from rag.ingestion.record import Facets, contradict
 
-    hoja = Facets(event="nacimiento", subject="hijo", gender="masculino",
+    hoja = Facets(event="maternidad", subject="hijo", gender="masculino",
                   instrument="licencia", purpose=None, duration=None)
-    consulta = Facets(event="nacimiento", subject="hijo", gender="femenino",
+    consulta = Facets(event="maternidad", subject="hijo", gender="femenino",
                       instrument="licencia", purpose=None, duration=None)
     assert contradict(hoja, consulta), "el género dice masculino contra femenino"
 
@@ -775,9 +783,10 @@ def test_what_nobody_says_contradicts_nothing():
 
 
 def test_the_subject_only_contradicts_where_it_separates_two_licences():
-    """En nacimiento el hijo es el objeto del hecho y la licencia es del
-    agente igual, así que un sujeto distinto ahí no dice nada. En
-    matrimonio sí: el del agente y el de sus hijos son dos hojas."""
+    """En maternidad el hijo es el objeto del hecho y la licencia es del
+    agente igual —de la madre o del padre, que es lo que decide el
+    género—, así que un sujeto distinto ahí no dice nada. En matrimonio
+    sí: el del agente y el de sus hijos son dos hojas."""
     from rag.ingestion.record import Facets, contradict
 
     def con(event, subject):
@@ -785,7 +794,7 @@ def test_the_subject_only_contradicts_where_it_separates_two_licences():
                       instrument=None, purpose=None, duration=None)
 
     assert contradict(con("matrimonio", "agente"), con("matrimonio", "hijo"))
-    assert not contradict(con("nacimiento", "agente"), con("nacimiento", "hijo"))
+    assert not contradict(con("maternidad", "agente"), con("maternidad", "hijo"))
 
 
 def test_the_same_facets_never_contradict():

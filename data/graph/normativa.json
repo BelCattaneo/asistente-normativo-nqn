@@ -6145,7 +6145,7 @@
     "titular",
     "interino"
    ],
-   "event": "nacimiento",
+   "event": "maternidad",
    "subject": "hijo",
    "gender": "masculino",
    "instrument": "justificacion",
@@ -7570,7 +7570,7 @@
     "permanente",
     "temporario"
    ],
-   "event": "nacimiento",
+   "event": "maternidad",
    "subject": "hijo",
    "gender": "masculino",
    "instrument": "licencia",

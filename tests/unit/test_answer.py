@@ -601,6 +601,12 @@ def _grafo_dos_hojas() -> Graph:
     `provision:EPCAPP:73:-` funda la de maternidad —femenino—, que es
     exactamente el par de la captura que pidió esto: «una maestra tuvo un
     bebé» entraba por la primera porque el ranking la pone antes.
+
+    **Las dos llevan `event="maternidad"`, y no dos eventos distintos.**
+    Nace un hijo es un solo hecho que el Manual separa en dos hojas por
+    el género de quién lo pide — contarlo como dos eventos dejaba que el
+    veto por evento descartara la hoja correcta antes de que el género
+    pudiera decidir, que es la causa real que medir esto encontró.
     """
     nodes = {
         "provision:EPCAPP:78:c": {"kind": "provision", "escalafon": "General"},
@@ -608,7 +614,7 @@ def _grafo_dos_hojas() -> Graph:
         "sheet:M:65:0": {
             "kind": "sheet", "escalafon": "General",
             "title": "LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
-            "event": "nacimiento", "subject": "hijo", "gender": "masculino",
+            "event": "maternidad", "subject": "hijo", "gender": "masculino",
             "instrument": "licencia", "purpose": None, "duration": None,
             "days": "Dos (2) días", "paid": "Con sueldo",
         },

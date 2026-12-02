@@ -492,14 +492,14 @@ def situaciones(raw: str | None) -> tuple[str, ...]:
 
 #: De qué trata una licencia, como conjunto cerrado.
 #:
-#: **Los nueve primeros son del Manual y los nueve últimos no, y la
+#: **Los nueve primeros son del Manual y los ocho últimos no, y la
 #: diferencia va escrita porque es la regla 3.** El índice del Manual ya
 #: agrupa sus licencias: los 76 nodos `licence` traen `topic` con catorce
 #: valores, y de ahí salen `maternidad`, `matrimonio`, `enfermedad`,
 #: `estudio`, `fallecimiento`, `cargo`, `politica`, `gremial` y
 #: `vacaciones`. Eso es buscar.
 #:
-#: Los otros nueve **no los nombra el índice** y salen de leer los 69
+#: Los otros ocho **no los nombra el índice** y salen de leer los 69
 #: títulos distintos. Eso es construir, y por eso están declarados acá y
 #: no escondidos en un `if`: lo que el Manual no clasifica, lo clasifica
 #: este archivo y se puede discutir leyendo esta lista.
@@ -509,12 +509,25 @@ def situaciones(raw: str | None) -> tuple[str, ...]:
 #: hijos, y `LICENCIAS POR ESTUDIO` cubre rendir examen y realizar
 #: investigaciones. Las confusiones del sistema son **dentro** del tema,
 #: así que el tema solo no alcanza y por eso existe `subject`.
+#:
+#: `[m]` **«Nacimiento de hijos del agente varón» no es un evento aparte
+#: de `maternidad`, y era el primer intento.** Nace un hijo es un solo
+#: hecho; el Manual lo tabula en dos hojas por **el género de quién lo
+#: pide**, no por dos hechos distintos — es la misma idea que ya tenía
+#: escrita el docstring de `GENDERS`, dos párrafos más abajo, sin
+#: aplicarla acá. Separarlos en dos valores de `EVENTS` hacía que
+#: `contradict` descartara la hoja correcta **por evento**, antes de que
+#: el género tuviera oportunidad de decidir: «una maestra tuvo un bebé»
+#: entraba por la hoja del agente varón —masculino, primera en el
+#: ranking— y nunca por la de maternidad, porque el evento solo ya las
+#: separaba. Medido sobre el caso que lo encontró: unido, el género
+#: decide y la entrada pasa a la hoja correcta; separado, nunca llega.
 EVENTS = (
     # Los que el `topic` del índice del Manual nombra.
     "maternidad", "matrimonio", "enfermedad", "estudio", "fallecimiento",
     "cargo", "politica", "gremial", "vacaciones",
     # Los que no, leídos de los títulos.
-    "nacimiento", "adopcion", "accidente", "militar", "deportiva",
+    "adopcion", "accidente", "militar", "deportiva",
     "donacion", "fuerza_mayor", "traslado_conyuge", "particulares",
 )
 
@@ -533,11 +546,13 @@ GENDERS = ("femenino", "masculino")
 #: Cómo se reconoce cada evento en el título. El orden importa: el primero
 #: que caza gana, y por eso `accidente` va antes que `enfermedad` —
 #: `LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO` es un
-#: accidente de trabajo y contiene la palabra «enfermedad»— y `maternidad`
-#: antes que `nacimiento`.
+#: accidente de trabajo y contiene la palabra «enfermedad».
+#:
+#: `maternidad` caza también «nacimiento de hijos»: es el mismo hecho que
+#: el Manual separa por género y no dos eventos, por la razón que
+#: `EVENTS` ya tiene escrita.
 _EVENT_PATTERNS = (
-    ("maternidad", "maternidad|embarazo|lactancia"),
-    ("nacimiento", "nacimiento de hijos"),
+    ("maternidad", "maternidad|embarazo|lactancia|nacimiento de hijos"),
     ("adopcion", "adopcion"),
     ("matrimonio", "matrimonio"),
     ("fallecimiento", "fallecimiento"),
