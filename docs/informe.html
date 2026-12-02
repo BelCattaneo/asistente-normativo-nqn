@@ -628,7 +628,53 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>3.1. Herramientas</h3>
 
+<!-- IDEA · Agrupadas por lo que resuelven y no como lista: el borde, los dos
+     brazos de recuperación, la ingesta de los PDF, el recorrido, y el modelo.
+     Once dependencias de ejecución y cuatro de desarrollo.
+     Lo que vale más que la lista:
+       · El modelo corre local y eso no es preferencia técnica: el corpus es
+         normativa provincial y las consultas traen casos de personas.
+       · El recorrido está escrito dos veces, a mano y con LangGraph, y un test
+         fija que los dos den el mismo estado.
+       · Dos dependencias entraron por hallazgos: una venía indirecta y la
+         encontró un test, la otra se corre por línea de comandos.
+       · El stemmer español quedó como dependencia de desarrollo aunque se
+         rechazó, porque sin él la medición que lo rechazó no se reproduce.
+     Y acá cierra el mapeo a las clases de la materia, verificado una por una. -->
+
+
 <h3>3.2. Módulos</h3>
+
+<!-- IDEA · Por responsabilidad y no por tamaño: lo que prepara el corpus, lo
+     que recupera, lo que decide, lo que responde, y lo que mide.
+     Dos rarezas que conviene explicar antes de que las pregunten:
+       · El Normativo no está en agents/, es answer.py suelto en la raíz.
+       · evaluation/ es el segundo paquete más grande, casi como el grafo.
+         Eso dice algo del proyecto y vale decirlo en vez de esconderlo. -->
+
+<h3>3.3. Seguridad</h3>
+
+<!-- IDEA · El ítem 4 de la consigna no tiene sección propia en el esqueleto, y
+     va acá porque es implementación. El material ya está en README.md,
+     mapeado a OWASP LLM Top 10 y NIST AI RMF.
+     Lo que hay:
+       · Separación instrucción/dato en los dos prompts del Verificador.
+       · Detección por regla antes del modelo: los tres marcadores con que el
+         llamador parsea la salida. El hallazgo fue cuál era el canal, el
+         protocolo y no la prosa del corpus.
+       · Cubre la inyección indirecta, porque la guarda corre sobre los títulos
+         del corpus y no sólo sobre la pregunta.
+       · Falla cerrado y no sanitiza, porque una entrada editada contesta una
+         pregunta que nadie hizo. Y dos veredictos distintos no son veredicto.
+       · Validación de salida con Pydantic, y el portón de política cuya salida
+         por omisión es derivar y no emitir.
+     Lo que no está, declarado:
+       · Control de acceso. Cero referencias a autorización en el borde, y lo
+         salva que el Makefile bindee a loopback, que es la mitad floja.
+       · Límite de frecuencia.
+       · Y dos cosas que la revisión no miró: vulnerabilidades en dependencias
+         y la exposición de ollama. -->
+
 
 
 <!-- ======================================================== -->
@@ -638,7 +684,30 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>4.1. Métricas de modelos</h3>
 
+<!-- IDEA · Latencia y tokens, medidos sobre los 60 casos:
+       · Consulta entera, mediana 1,60 s y p95 2,75 s.
+       · Cada llamada al modelo, mediana 1,19 s y p95 1,34 s.
+       · 131 llamadas para 60 consultas, 59 de ellas servidas por caché.
+       · 18.727 tokens de entrada y 1.223 de salida.
+     Y el percentil se reporta con su salvedad: no interpola, así que con
+     muestras chicas el p95 es el peor caso observado y no una cola estimada.
+     BLEU, ROUGE y similitud semántica no se reportan, y hay que decir por qué:
+     el sistema no genera la respuesta, la arma de campos del grafo, así que no
+     hay texto generado contra el que comparar. Medir eso sería inventar una
+     tarea que el sistema no hace. -->
+
+
 <h3>4.2. Métricas de agentes</h3>
+
+<!-- IDEA · Qué aporta cada agente, medido, y no una descripción del diálogo:
+       · El efecto del Verificador sobre el resultado final.
+       · El reintento y por qué su cupo es cero, que es la medición de abajo.
+       · La redundancia evitada tiene una forma concreta acá: la reescritura se
+         cachea por el digest de la consulta, así que 59 de 131 llamadas no se
+         pagaron, y una consulta fuera de dominio abstiene antes de buscar.
+     Eso último es además el ítem 6, optimización de costo y latencia, y ahora
+     está cuantificado en vez de declarado. -->
+
 
 <!-- PENDIENTE · El reintento y por qué su cupo es cero. Las dos formas de
      implementarlo están medidas y las dos pierden: mirar más abajo entre los
@@ -649,17 +718,51 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>4.3. Métricas de RAG</h3>
 
+<!-- IDEA · Las cuatro que la consigna pide por nombre:
+       · Recall y precisión@k, que el paquete de evaluación calcula con
+         intervalos de Wilson y prueba pareada de McNemar.
+       · Tiempo de recuperación, medido: mediana 0,25 s y p95 0,46 s, o sea el
+         16% de la consulta. Lo caro es el modelo, no la búsqueda.
+       · Cobertura de contexto útil, que es la medición de §M32.
+     Y la decisión de alcance: 59 búsquedas en 60 consultas, porque una abstuvo
+     antes de buscar. -->
+
+
 
 <!-- ======================================================== -->
 <!-- 5 · RESULTADOS Y EJEMPLOS                                 -->
 <!-- ======================================================== -->
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
+<!-- IDEA · El titular con su intervalo: 39 de 60, 65% con intervalo de 52 a
+     76%, y precisión 86% sobre lo que emite.
+     Y después dos cosas que una tabla no muestra:
+       · Un caso rastreado de punta a punta, de la pregunta en prosa a la ficha
+         citada, que es lo que explica el sistema mejor que un embudo anotado.
+       · Los interruptores construidos, medidos y apagados, con el número de
+         cada uno. Son cinco y ninguno es un fracaso: son mediciones que
+         decidieron. Acá va la tabla que acordamos sacar de la Figura 1. -->
+
+
 
 <!-- ======================================================== -->
 <!-- 6 · CONCLUSIONES Y MEJORAS FUTURAS                        -->
 <!-- ======================================================== -->
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
+
+<!-- IDEA · Qué se sostiene:
+       · Recuperar la estructura del documento vale la mitad del contexto, y
+         eso se midió contra la representación cruda de los mismos documentos.
+       · La abstención es implementable cuando quien decide es una regla y no
+         un modelo.
+       · El modelo no redacta ninguna respuesta que un directivo lea.
+     Qué queda abierto, cada cosa con su tamaño:
+       · Ampliar el contrato de salida, que es el límite real. Ver el bloque de
+         abajo y docs/plan/ALCANCE.md.
+       · Control de acceso y límite de frecuencia, declarados en seguridad.
+       · El Estatuto del Docente parseado a artículo pero sin nodos.
+       · El parámetro de la fusión, tomado en su valor estándar y sin barrer. -->
+
 
 <!-- PENDIENTE · Ampliar el tipo de consulta. Medido hoy: de los 1.363 pasajes
      que el índice sirve, 124 vienen del Régimen de Licencias. Los otros salen
