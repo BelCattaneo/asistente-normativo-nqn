@@ -92,7 +92,11 @@ def test_every_row_of_the_per_file_tables_declares_its_own_size():
     celda titulada «líneas» mienta, no en qué tabla está.
     """
     filas = FILA.findall(MAPA.read_text(encoding="utf-8") + RECORRIDO.read_text(encoding="utf-8"))
-    assert len(filas) >= 15, f"se leyeron {len(filas)} filas: el patrón dejó de matchear"
+    # `[!]` **El piso era 15 y bajó a 14 al borrar `graphs/langgraph_app.py`.**
+    # Se baja con su razón y no en silencio: un piso que se afloja cada vez
+    # que falla deja de ser una guarda contra el patrón roto, que es lo único
+    # que esta línea cuida.
+    assert len(filas) >= 14, f"se leyeron {len(filas)} filas: el patrón dejó de matchear"
     for nombre, dichas in filas:
         tiene = _lineas([Path(nombre)])
         assert tiene == int(dichas.replace(".", "")), (

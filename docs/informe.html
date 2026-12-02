@@ -628,11 +628,11 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>3.1. Herramientas</h3>
 
-<p>El sistema se apoya en once dependencias de ejecución. La ingesta concentra cuatro de ellas
+<p>El sistema se apoya en diez dependencias de ejecución. La ingesta concentra cuatro de ellas
 porque un PDF escaneado se lee de varias maneras antes de rendir texto citable.</p>
 
 <table>
-<caption>Tabla 1. Las once dependencias de ejecución y la tarea de cada una.</caption>
+<caption>Tabla 1. Las diez dependencias de ejecución y la tarea de cada una.</caption>
 <tr><th>Herramienta</th><th>Para qué</th></tr>
 <tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
 <tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
@@ -644,7 +644,6 @@ porque un PDF escaneado se lee de varias maneras antes de rendir texto citable.<
 <tr><td><code>pypdfium2</code></td><td>Vuelve a renderizar una página como imagen</td></tr>
 <tr><td><code>pillow</code></td><td>Recorta esas imágenes para leer tablas y diagramas de carriles</td></tr>
 <tr><td><code>ocrmypdf</code></td><td>Rehace el reconocimiento óptico de las páginas dañadas</td></tr>
-<tr><td><code>langgraph</code></td><td>Declara la secuencia entre los dos agentes</td></tr>
 </table>
 
 <p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno

@@ -38,11 +38,6 @@ from pathlib import Path
 
 #: Por dónde entra una consulta de verdad. El borde que sirve `uvicorn` y
 #: el recorrido que ese borde corre.
-#:
-#: `graphs.langgraph_app` **no** está acá a propósito: es la misma máquina
-#: escrita con LangGraph, existe porque la rúbrica la nombra, y no es lo
-#: que `serve()` llama. Ponerla cambiaría la pregunta de «qué alcanza una
-#: consulta» a «qué alcanza algún recorrido», que es otra cosa.
 ENTRADAS = ("interfaces.api", "graphs.flow")
 
 #: Las tools públicas que ningún módulo de `src/` llama, con su razón.
