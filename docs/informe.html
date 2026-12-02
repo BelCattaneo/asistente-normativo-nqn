@@ -279,7 +279,7 @@ indica el tipo de componente según la leyenda.</p>
   <rect x="12" y="234" width="200" height="40" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
   <text class="t" x="24" y="251" fill="#4a7c4e">FastAPI + uvicorn</text>
   
-  <text class="s" x="24" y="263">borde del sistema, entrada y salida</text>
+  <text class="s" x="24" y="263">la interfaz: entrada y salida</text>
   <path class="l" d="M112,274 V284" marker-end="url(#fl)"/>
 
   <rect x="12" y="284" width="200" height="172" rx="7" fill="#f6f2f8" stroke="#6b4a7c" stroke-width="1.4"/>
@@ -628,20 +628,62 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>3.1. Herramientas</h3>
 
-<!-- IDEA · Agrupadas por lo que resuelven y no como lista: el borde, los dos
-     brazos de recuperación, la ingesta de los PDF, el recorrido, y el modelo.
-     Once dependencias de ejecución y cuatro de desarrollo.
-     Lo que vale más que la lista:
-       · El modelo corre local y eso no es preferencia técnica: el corpus es
-         normativa provincial y las consultas traen casos de personas.
-       · El recorrido está escrito dos veces, a mano y con LangGraph, y un test
-         fija que los dos den el mismo estado.
-       · Dos dependencias entraron por hallazgos: una venía indirecta y la
-         encontró un test, la otra se corre por línea de comandos.
-       · El stemmer español quedó como dependencia de desarrollo aunque se
-         rechazó, porque sin él la medición que lo rechazó no se reproduce.
-     Y acá cierra el mapeo a las clases de la materia, verificado una por una. -->
+<p>Once dependencias de ejecución y cuatro de desarrollo, agrupadas por lo que resuelven.</p>
 
+<table>
+<caption>Tabla 1. Las dependencias de ejecución, por la parte del sistema que sostienen.</caption>
+<tr><th>Qué resuelve</th><th>Con qué</th></tr>
+<tr><td>La interfaz que recibe la consulta y devuelve la respuesta</td>
+    <td><code>fastapi</code>, <code>uvicorn</code>, <code>pydantic</code></td></tr>
+<tr><td>Los dos brazos de recuperación y sus vectores</td>
+    <td><code>rank-bm25</code>, <code>sentence-transformers</code>, <code>numpy</code></td></tr>
+<tr><td>La lectura de los PDF y la recuperación de su estructura</td>
+    <td><code>pdfplumber</code>, <code>pypdfium2</code>, <code>pillow</code>, <code>ocrmypdf</code></td></tr>
+<tr><td>El recorrido entre los dos agentes</td><td><code>langgraph</code></td></tr>
+</table>
+
+<p>Los tres modelos no figuran ahí porque no son dependencias, se descargan: uno generativo que
+sirve <code>ollama</code>, uno de embeddings multilingüe para el brazo denso, y un cross-encoder
+también multilingüe para el reordenador. Ninguno de los tres se entrenó para este proyecto, que es
+lo que la consigna pide al descartar el ajuste fino: lo que se elige es el modelo y no sus pesos.
+Y de desarrollo van <code>pytest</code>, <code>hypothesis</code> para las propiedades,
+<code>ruff</code>, y un lematizador español.</p>
+
+<h5>Tres decisiones que la lista no muestra</h5>
+
+<p>El modelo generativo corre en la máquina y no en un servicio. No es preferencia técnica: el
+corpus es normativa provincial y las consultas traen casos de personas con nombre, así que nada
+sale de donde el sistema corre. El precio es que desplegarlo exige el modelo disponible, y por eso
+la dirección donde se lo busca se lee del entorno en vez de estar fija en el código.</p>
+
+<p>El recorrido está escrito dos veces. A mano, para que el corte de ciclo se pueda leer en tres
+líneas seguidas, y con <code>langgraph</code>, porque la consigna lo nombra. Un test fija que las
+dos versiones den el mismo estado, que es más honesto que elegir una y hacer como si la otra no
+existiera.</p>
+
+<p>Y el lematizador español está entre las dependencias de desarrollo aunque el sistema no lo use.
+Se midió que costaba un caso por dilución y se retiró del brazo léxico, pero sin él la medición que
+lo rechazó deja de poder correrse. Una dependencia de algo descartado se conserva cuando es lo que
+sostiene el descarte.</p>
+
+<h5>Dos que entraron por un hallazgo y no por diseño</h5>
+
+<p>Una venía de arrastre con otra biblioteca y funcionaba en esta máquina sin estar declarada. La
+encontró un test que mira la dirección contraria a la habitual, lo que el código importa y el
+proyecto no declara. La otra se ejecuta por línea de comandos y no aparece en ningún
+<code>import</code>, así que ninguna herramienta la habría detectado, y está declarada igual.</p>
+
+<h5>De dónde sale cada decisión</h5>
+
+<p>El material de la materia sostiene las piezas una por una, y conviene decir cuál sostiene qué en
+vez de reclamar el respaldo en general. La recuperación por dos brazos y la rúbrica de cobertura de
+contexto vienen de la primera clase. La validación tipada en la frontera entre lo parseado y lo
+confiable, el portón de política y la aprobación humana, de la segunda. El patrón sobre
+<code>langgraph</code> y la escalera que va de un proceso fijo a uno con herramientas, de la
+tercera. La recomendación de preferir arquitecturas simples, de la cuarta. El bucle de productor y
+crítico con autocrítica, y las reglas codificadas en vez de supervisión manual, de la quinta. El
+criterio de qué es un sistema multiagente y la advertencia de que un grafo no sustituye a la
+recuperación, de la sexta. Y explicar una decisión trazando sus justificativos, de la séptima.</p>
 
 <h3>3.2. Módulos</h3>
 
@@ -669,7 +711,7 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
        · Validación de salida con Pydantic, y el portón de política cuya salida
          por omisión es derivar y no emitir.
      Lo que no está, declarado:
-       · Control de acceso. Cero referencias a autorización en el borde, y lo
+       · Control de acceso. Cero referencias a autorización en la interfaz, y lo
          salva que el Makefile bindee a loopback, que es la mitad floja.
        · Límite de frecuencia.
        · Y dos cosas que la revisión no miró: vulnerabilidades en dependencias
