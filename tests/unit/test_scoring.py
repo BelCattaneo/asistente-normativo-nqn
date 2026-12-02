@@ -210,9 +210,8 @@ def test_the_same_value_with_a_lost_accent_is_resolved_and_not_exact():
 
     `exact` es lo que un directivo puede transcribir sin leer la hoja y
     acá no coincide. Context Recall pregunta otra cosa —si la columna
-    quedó resuelta— y acá sí. Medido entrando por la provisión esperada
-    en los 100 casos: 43 de las 56 diferencias son esto, y contarlas como
-    no resueltas dejaba el número unos diez puntos abajo.
+    quedó resuelta— y acá sí. Medido corriendo el arnés entero sobre los
+    100 derivados: 22 columnas de 727, y la métrica de 71,1% a 74,1%.
     """
     got = columns(CON_ORO, ficha_de(days="Diez (10) dias"), "sheet:oro:1:0")
     assert got.differs == 1 and got.exact == 0
