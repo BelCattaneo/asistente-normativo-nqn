@@ -485,8 +485,7 @@ def situaciones(raw: str | None) -> tuple[str, ...]:
     cuando no reconoce ninguna, que es un hallazgo y no un cero: el
     llamador lo reporta en vez de tratarlo como «todas».
     """
-    folded = unicodedata.normalize("NFKD", (raw or "").lower())
-    text = "".join(c for c in folded if not unicodedata.combining(c))
+    text = _folded(raw)
     return tuple(name for name in SITUACIONES if _ROOTS[name] in text)
 
 
@@ -535,6 +534,14 @@ EVENTS = (
 #: pide**: la pide siempre el agente. Es de quién es el matrimonio, el
 #: fallecimiento o la enfermedad, que es lo que el Manual tabula en hojas
 #: distintas bajo el mismo tema.
+#:
+#: `[!]` **Un título puede nombrar varios, y guardar sólo el primero
+#: elegía al revés.** `FALLECIMIENTO DEL CONYUGE O PARIENTES` nombra los
+#: dos y paga cinco días; su hermana `DE PARIENTES AFINES` paga dos.
+#: Quedándose con `conyuge`, una consulta por el padre de alguien extrae
+#: `familiar`, **veta la hoja de cinco días** y se queda con la de dos.
+#: Por eso `facets` devuelve una tupla de todos los que caza, igual que
+#: `situaciones` con la columna de al lado y por la misma razón.
 SUBJECTS = ("agente", "hijo", "conyuge", "familiar")
 
 #: El género, **de la norma y no de la persona**. El Manual escribe dos
@@ -571,7 +578,7 @@ _EVENT_PATTERNS = (
     ("fuerza_mayor", "fuerza mayor|meteorolog|razones atendibles"),
     ("traslado_conyuge", "acompanando a su conyuge"),
     ("cargo",
-     "ocupar cargo|designad|incompatibilidad|ascenso|cubrir un cargo|integrar la junta"
+     "ocupar cargo|designa|incompatibilidad|ascenso|cubrir un cargo|integrar la junta"
      "|desempenar"),
     ("particulares", "razones particulares|asuntos particulares"),
 )
@@ -580,11 +587,21 @@ _EVENT_PATTERNS = (
 #: `MATRIMONIO DE HIJOS DEL AGENTE` no es un pariente cualquiera, y
 #: `conyuge` antes también: `FALLECIMIENTO DEL CONYUGE O PARIENTES` nombra
 #: a los dos y la hoja es la del cónyuge.
+#: `[!]` **`del agente` lleva un «no precedido por hijos», y lo pidió el
+#: multi-match.** Mientras se guardaba sólo el primero que cazaba, el
+#: orden tapaba el problema: `MATRIMONIO DE HIJOS DEL AGENTE` daba `hijo`
+#: y nadie miraba más. Cazando todos, el `del agente` de adentro de «de
+#: hijos **del agente**» —que es un posesivo de «hijos», no otro sujeto—
+#: sumaba `agente` y la hoja pasaba a servir a las dos consultas.
+#:
+#: Y `agente varon` sale de acá: eso es el **género** y ya lo lee
+#: `facets`; tenerlo en los dos lados hacía que la hoja del padre
+#: declarara sujeto `agente` además de `hijo`.
 _SUBJECT_PATTERNS = (
     ("hijo", "hijos del agente"),
     ("conyuge", "del conyuge|su conyuge"),
     ("familiar", "parientes|grupo familiar|familiar enfermo"),
-    ("agente", "del agente|agente varon"),
+    ("agente", "(?<!hijos )del agente"),
 )
 
 #: Los eventos donde el sujeto **separa dos licencias** y no es decoración.
@@ -666,7 +683,8 @@ class Facets(NamedTuple):
     """
 
     event: str | None
-    subject: str | None
+    #: Tupla y no un valor: un título puede nombrar varios (ver `SUBJECTS`).
+    subjects: tuple[str, ...]
     gender: str | None
     instrument: str | None
     purpose: str | None
@@ -686,7 +704,12 @@ class Facets(NamedTuple):
         armado a mano en un test— no tiene las seis claves, y eso es
         «no se sabe» y no un `KeyError` que tira abajo la consulta.
         """
-        return cls(*(node.get(field) for field in cls._fields))
+        leido = {f: node.get(f) for f in cls._fields}
+        # El nodo va a JSON y vuelve, así que la tupla de sujetos regresa
+        # como lista: se normaliza acá y no en el llamador, porque
+        # `contradict` compara tuplas y una lista rompería la igualdad.
+        leido["subjects"] = tuple(leido.get("subjects") or ())
+        return cls(**leido)
 
 
 def _folded(raw: str | None) -> str:
@@ -715,7 +738,7 @@ def facets(title: str | None) -> Facets:
     """
     text = _folded(title)
     event = _first(_EVENT_PATTERNS, text)
-    subject = _first(_SUBJECT_PATTERNS, text)
+    subjects = tuple(n for n, pattern in _SUBJECT_PATTERNS if re.search(pattern, text))
     if re.search("agente varon", text):
         gender = "masculino"
     elif event == "maternidad":
@@ -724,7 +747,7 @@ def facets(title: str | None) -> Facets:
         gender = None
     return Facets(
         event=event,
-        subject=subject,
+        subjects=subjects,
         gender=gender,
         instrument=_first(_INSTRUMENT_PATTERNS, text),
         purpose=_first(_PURPOSE_PATTERNS, text),
@@ -733,14 +756,23 @@ def facets(title: str | None) -> Facets:
 
 
 
-#: Las facetas que vetan una hoja, y `subject` no está entre ellas porque
-#: su regla es condicional (`SUBJECT_SEPARATES`).
+#: Las facetas que vetan una hoja. `subjects` no está porque su regla es
+#: condicional (`SUBJECT_SEPARATES`).
 #:
 #: Constante y no un literal adentro de `contradict`: cuál faceta puede
 #: descartar una hoja es **la** decisión de esta regla, y medir una
 #: variante tiene que ser cambiar esta línea y correr las 60, no editar un
 #: `if`.
-VETOING = ("event", "gender", "instrument", "purpose", "duration")
+#:
+#: `[!]` **`instrument` no veta, y eso es una corrección.** «Licencia» es
+#: la palabra genérica con la que un directivo pide cualquier permiso, así
+#: que `asked.instrument == "licencia"` descartaría las **14 hojas de 86**
+#: que no lo son —9 justificaciones, 3 franquicias, 2 no cómputos— cada
+#: vez que alguien usa la palabra común. Y el respaldo de «si todas
+#: contradicen, gana la de siempre» no lo ataja: siempre queda alguna
+#: licencia compatible, aunque sea la equivocada. Queda en el nodo para
+#: decir qué se encontró, no para descartar.
+VETOING = ("event", "gender", "purpose", "duration")
 
 
 def contradict(sheet: Facets, asked: Facets) -> bool:
@@ -764,8 +796,14 @@ def contradict(sheet: Facets, asked: Facets) -> bool:
         if mine and theirs and mine != theirs:
             return True
     separa = sheet.event in SUBJECT_SEPARATES or asked.event in SUBJECT_SEPARATES
+    # **Intersección y no igualdad.** La hoja que cubre cónyuge *y*
+    # parientes sirve a una consulta por cualquiera de los dos; exigir que
+    # los conjuntos coincidan la descartaría en las dos.
     return bool(
-        separa and sheet.subject and asked.subject and sheet.subject != asked.subject
+        separa
+        and sheet.subjects
+        and asked.subjects
+        and not (set(sheet.subjects) & set(asked.subjects))
     )
 
 #: The template's columns, in order, as the fields of `Licence`. Kept

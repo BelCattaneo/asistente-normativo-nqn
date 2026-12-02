@@ -44,6 +44,7 @@ from rag.ingestion.record import (
     PURPOSES,
     SUBJECTS,
     Facets,
+    _folded,
 )
 
 #: `gemma2:9b`, el que §M12 validó: con 3B el proyecto rechazó HyDE por
@@ -429,6 +430,23 @@ def chooses(
 #: así que el dato que hace falta es el que la consulta **dice**. Cuando
 #: no lo dice, `NINGUNO`, y entonces la faceta no descarta nada y el
 #: sistema sigue como hoy.
+#: Los valores cuyo mapeo **el modelo no puede adivinar del nombre**.
+#:
+#: `_EVENT_PATTERNS` manda *enfermedad profesional* a `accidente`, y eso
+#: no se lee en la palabra «accidente»: para «la enfermedad es
+#: profesional» el modelo contesta `enfermedad`, la hoja dice `accidente`
+#: y el evento veta sin condición. Medido sobre el modelo real antes de
+#: escribir esto.
+#:
+#: `[!]` **Corta y sólo donde hace falta.** Ofrecerle los títulos enteros
+#: de cada valor se midió y **rompe la tarea**: casi todas las consultas
+#: pasaban a `NINGUNO`. Lo que falta no es contexto, es desambiguar dos
+#: palabras que se pisan.
+GLOSSES = {
+    "accidente": "accidente de trabajo o enfermedad profesional",
+    "maternidad": "embarazo, parto, lactancia, o el nacimiento de un hijo",
+}
+
 FACETS = """Sos un clasificador. Te doy la consulta de un directivo de escuela y
 unas listas cerradas que describen las licencias del Manual.
 
@@ -472,7 +490,7 @@ Consulta:
 Respondé exactamente en este formato, sin nada más:
 EVENTO: <uno de la primera lista, o NINGUNO>
 SUJETO: <uno de la segunda lista, o NINGUNO>
-GENERO: <femenino o masculino si la consulta lo dice, o NINGUNO>
+GENERO: <{genders}, si la consulta lo dice, o NINGUNO>
 INSTRUMENTO: <uno de la tercera lista, o NINGUNO>
 PROPOSITO: <uno de la cuarta lista, o NINGUNO>
 DURACION: <uno de la quinta lista, o NINGUNO>"""
@@ -488,7 +506,7 @@ def read_facets(said: str) -> Facets:
     """
     CAMPOS = {
         "evento": ("event", EVENTS),
-        "sujeto": ("subject", SUBJECTS),
+        "sujeto": ("subjects", SUBJECTS),
         "genero": ("gender", GENDERS),
         "instrumento": ("instrument", INSTRUMENTS),
         "proposito": ("purpose", PURPOSES),
@@ -496,13 +514,23 @@ def read_facets(said: str) -> Facets:
     }
     leido: dict[str, str] = {}
     for line in said.splitlines():
-        campo, _, valor = line.strip().lower().partition(":")
+        # **Plegado de los dos lados, y lo pidió una medición.** Sin esto
+        # `GÉNERO:` no casaba el nombre del campo y `adopción` no casaba
+        # el valor, así que una respuesta en castellano correcto perdía
+        # cuatro de las seis facetas **en silencio**. Es el mismo `_folded`
+        # que normaliza los títulos, para que los dos lados comparen igual.
+        campo, _, valor = _folded(line.strip()).partition(":")
         if campo in CAMPOS:
             leido[campo] = valor.strip().strip(".*_ ")
-    return Facets(**{
+    leidas = {
         nombre: leido.get(campo) if leido.get(campo) in valores else None
         for campo, (nombre, valores) in CAMPOS.items()
-    })
+    }
+    # El modelo elige **uno** y la hoja puede nombrar varios, así que lo
+    # que contesta entra como tupla de uno para que `contradict` compare
+    # conjuntos de los dos lados.
+    leidas["subjects"] = (leidas["subjects"],) if leidas["subjects"] else ()
+    return Facets(**leidas)
 
 
 def asked_facets(question: str, model: str = MODEL) -> Facets:
@@ -521,16 +549,20 @@ def asked_facets(question: str, model: str = MODEL) -> Facets:
     por la misma razón que `judges` y `chosen`: una etapa caída no puede
     tirar la consulta.
     """
-    vacias = Facets(None, None, None, None, None, None)
+    vacias = Facets(None, (), None, None, None, None)
     if smuggles(question):
         return vacias
     said, _ = _asked(
         FACETS.format(
-            events="\n".join(f"- {e}" for e in EVENTS),
+            events="\n".join(
+                f"- {e}: {GLOSSES[e]}" if e in GLOSSES else f"- {e}"
+                for e in EVENTS
+            ),
             subjects="\n".join(f"- {s}" for s in SUBJECTS),
             instruments="\n".join(f"- {i}" for i in INSTRUMENTS),
             purposes="\n".join(f"- {p}" for p in PURPOSES),
             durations="\n".join(f"- {d}" for d in DURATIONS),
+            genders=" o ".join(GENDERS),
             question=question,
         ),
         model,

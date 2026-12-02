@@ -141,6 +141,15 @@ BY_TITLE = (
     "los pasajes de la norma: ninguna provisión del corpus la funda"
 )
 
+#: Que la entrada la decidió el vocabulario de facetas y no el orden del
+#: ranking. Va como reparo y no en silencio, por la misma razón que
+#: `BY_TITLE`: es un camino distinto y el directivo tiene derecho a saber
+#: por dónde se llegó.
+BY_FACETS = (
+    "la entrada la eligieron las facetas del título ({entry}) y no el orden "
+    "del ranking: el primer candidato decía de otra cosa que la consulta"
+)
+
 NO_SHEET_REACHED = (
     "no closure from the retrieved passages reaches a sheet of the Manual, "
     "so the ficha says what the law says and nothing about the procedure"
@@ -239,6 +248,47 @@ class Answer:
         26** times, and answering from a substitute **5 of 7**.
         """
         return bool(self.entry and self.found and self.entry != self.found)
+
+
+def _by_facets(graph: Graph, considered: list[str], asked: Facets) -> str | None:
+    """Por dónde entrar, según lo que la consulta dice de sí misma.
+
+    Recorre los mismos candidatos de siempre, en el mismo orden, y
+    devuelve el primero que sirve. **No resta nada del pozo**: si ninguno
+    sirve devuelve `None` y quien llama se queda con el criterio de hoy,
+    porque preguntar algo que ninguna hoja de la ventana describe no
+    puede dejar la entrada en blanco.
+
+    Tres casos por candidato, y el del medio es el que costó una
+    medición equivocada:
+
+    * **todas sus hojas sirven** → se entra por la provisión, que es lo
+      de siempre. Bajar a una hoja perdería el `_settle` que funde las
+      filas que el Manual parte por región.
+    * **sirve una sola de varias** → se entra por **esa hoja**. Elegir la
+      provisión y dejar que `fill` reciba la clausura entera era el
+      defecto: `EPCAPP:73:-` funda maternidad y adopción, así que una
+      consulta de adopción entraba por ahí —porque *alguna* servía— y
+      contestaba los noventa días de maternidad.
+    * **sirven varias pero no todas** → no se decide y se sigue de largo.
+      Más de una significa que las facetas no desambiguaron, y quedarse
+      con la primera sería inventar la decisión que no se tomó — es la
+      misma regla que `flow.disambiguate` aplica a sus hermanas.
+    """
+    for name in considered:
+        hojas = sorted(closure(graph, name).of("sheet"))
+        if not hojas:
+            continue
+        sirven = [h for h in hojas if not contradict(Facets.of_node(graph.nodes[h]), asked)]
+        # Sin `if not sirven: continue`, que era un no-op: con cero
+        # compatibles las dos condiciones de abajo son falsas y el bucle
+        # sigue igual. Lo destapó un mutante que **sobrevivió** — borrarlo
+        # no rompía nada, que es la definición de línea que no decide.
+        if len(sirven) == len(hojas):
+            return name
+        if len(sirven) == 1:
+            return sirven[0]
+    return None
 
 
 def resolve(
@@ -373,6 +423,7 @@ def resolve(
         )
 
     found = considered[0]
+    notes: list[str] = []
     entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
     # `[!]` **Las facetas del título, como criterio de entrada y no como
     # filtro.** No se resta nada del pozo: entre los mismos candidatos de
@@ -390,21 +441,18 @@ def resolve(
     # `by_title_on` aplica a su propio respaldo.
     if facets_on():
         asked_about = facets_for(case.asked)
-        compatible = next(
-            (
-                name
-                for name in considered
-                if (hojas := closure(graph, name).of("sheet"))
-                and any(
-                    not contradict(Facets.of_node(graph.nodes[h]), asked_about)
-                    for h in hojas
-                )
-            ),
-            None,
-        )
-        if compatible is not None:
-            entry = compatible
-    notes: list[str] = []
+        elegido = _by_facets(graph, considered, asked_about)
+        if elegido is not None:
+            # **Los dos, y no sólo `entry`.** Dejar `found` en el primer
+            # candidato hacía que `entry != found` disparara `SUBSTITUTED`
+            # —cuyo texto dice «no sheet of the Manual is grounded in
+            # {found}», que acá es **falso**: sí fundaba una, por eso era
+            # la entrada vieja— y ponía `by_elimination=True`, que §M17
+            # midió como la señal más filosa del pipeline, sobre un camino
+            # que no es eliminación. Es lo mismo que hace la ruta por
+            # título con su propia elección.
+            entry, found = elegido, elegido
+            notes.append(BY_FACETS.format(entry=elegido))
     # `[!]` **La ruta por título, como respaldo y no como reemplazo.**
     #
     # Se consulta sólo en los dos casos donde la de pasajes falló de una

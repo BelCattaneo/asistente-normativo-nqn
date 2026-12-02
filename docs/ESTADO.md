@@ -2856,7 +2856,7 @@ en un conjunto de uno. La pregunta abierta que el ticket se dejó anotada —«n
 más datos o desambiguar entre licencias parecidas»— se resuelve del segundo lado.
 
 Y el conjunto preguntable, medido entero: `ambiguous_titles` da **6 títulos / 5 licencias** (§M43),
-todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:632`,
+todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:660`,
 fijo en `("escalafon",)`—. O sea que el corpus sostiene **un** dato preguntable, no varios.
 
 **Por eso `OPTIONS` no se mueve al grafo.** El ticket pedía que el conjunto saliera del grafo y no

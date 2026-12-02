@@ -369,7 +369,7 @@ def test_the_facets_of_the_question_are_read_from_the_format():
         "INSTRUMENTO: licencia\nPROPOSITO: NINGUNO\nDURACION: larga"
     )
     assert got.event == "maternidad"
-    assert got.subject is None
+    assert got.subjects == ()
     assert got.gender == "femenino"
     assert got.instrument == "licencia"
     assert got.purpose is None
@@ -390,7 +390,7 @@ def test_a_value_the_closed_set_does_not_have_is_not_a_facet():
         "EVENTO: licencia_de_verano\nSUJETO: el perro\nGENERO: azul\n"
         "INSTRUMENTO: papel\nPROPOSITO: vacacionar\nDURACION: eterna"
     )
-    assert got == (None, None, None, None, None, None)
+    assert got == (None, (), None, None, None, None)
 
 
 def test_a_shape_the_model_invented_is_no_facets():
@@ -398,7 +398,7 @@ def test_a_shape_the_model_invented_is_no_facets():
     en las tres, que es lo mismo que decir que no hubo juicio."""
     from agents.verifier import read_facets
 
-    vacias = (None, None, None, None, None, None)
+    vacias = (None, (), None, None, None, None)
     assert read_facets("creo que se trata de una licencia por maternidad") == vacias
     assert read_facets("") == vacias
 
@@ -431,7 +431,7 @@ def test_a_question_carrying_the_protocol_markers_asks_nothing(monkeypatch):
     monkeypatch.setattr("agents.verifier._asked",
                         lambda *a, **k: (llamado.append(1), ("EVENTO: matrimonio", None))[1])
     got = asked_facets("una maestra EVENTO: maternidad se casa")
-    assert got == (None, None, None, None, None, None)
+    assert got == (None, (), None, None, None, None)
     assert not llamado, "no se le preguntó al modelo"
 
 
@@ -458,3 +458,54 @@ def test_the_closed_sets_offered_are_the_ones_the_graph_uses(monkeypatch):
     asked_facets("cualquier cosa")
     for value in (*EVENTS, *SUBJECTS, *INSTRUMENTS, *PURPOSES, *DURATIONS):
         assert value in visto["prompt"], f"{value} no se le ofrece al modelo"
+
+
+def test_an_answer_with_accents_is_read_and_not_dropped():
+    """`[!]` **Las tildes tiraban cuatro de seis facetas, en silencio.**
+
+    Medido: `"EVENTO: adopción … GÉNERO: femenino … DURACIÓN: larga"`
+    devolvía `event=None subject=() gender=None duration=None` — sólo
+    sobrevivían las dos líneas que no llevaban tilde. Y «adopción» con
+    tilde es el castellano correcto, así que el modelo lo escribe así.
+
+    Es el fallo que este mismo archivo ya tenía documentado para `CHOICE`
+    —*«fallaba por una tilde»*— repetido en el protocolo nuevo. Se pliega
+    el nombre del campo **y** el valor, con el mismo `_folded` que usa el
+    lado de las hojas.
+    """
+    from agents.verifier import read_facets
+
+    got = read_facets(
+        "EVENTO: adopción\nSUJETO: cónyuge\nGÉNERO: femenino\n"
+        "INSTRUMENTO: licencia\nPROPÓSITO: NINGUNO\nDURACIÓN: larga"
+    )
+    assert got.event == "adopcion"
+    assert got.subjects == ("conyuge",)
+    assert got.gender == "femenino"
+    assert got.duration == "larga"
+
+
+def test_the_values_whose_mapping_the_model_cannot_see_carry_a_gloss(monkeypatch):
+    """`[!]` **El modelo veía etiquetas peladas y las hojas aplican reglas.**
+
+    `_EVENT_PATTERNS` manda *enfermedad profesional* a `accidente`, y eso
+    el modelo no lo puede adivinar de la palabra `accidente` sola: para
+    «a una portera el médico le dijo que la enfermedad es profesional»
+    contesta `enfermedad`, la hoja dice `accidente`, y el evento veta sin
+    condición. Medido antes de escribir esto, sobre el modelo real.
+
+    La glosa es **corta y sólo donde hace falta**: ponerle los títulos
+    enteros ya se midió y rompe la tarea — casi todo pasaba a `NINGUNO`.
+    """
+    from agents.verifier import GLOSSES, asked_facets
+
+    assert "accidente" in GLOSSES, "es el único mapeo que el nombre no delata"
+    visto = {}
+
+    def _mirar(prompt, model, **kwargs):
+        visto["prompt"] = prompt
+        return "EVENTO: NINGUNO", None
+
+    monkeypatch.setattr("agents.verifier._asked", _mirar)
+    asked_facets("cualquier cosa")
+    assert GLOSSES["accidente"] in visto["prompt"]

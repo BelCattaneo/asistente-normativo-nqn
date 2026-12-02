@@ -614,14 +614,14 @@ def _grafo_dos_hojas() -> Graph:
         "sheet:M:65:0": {
             "kind": "sheet", "escalafon": "General",
             "title": "LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
-            "event": "maternidad", "subject": "hijo", "gender": "masculino",
+            "event": "maternidad", "subjects": ["hijo"], "gender": "masculino",
             "instrument": "licencia", "purpose": None, "duration": None,
             "days": "Dos (2) días", "paid": "Con sueldo",
         },
         "sheet:M:58:0": {
             "kind": "sheet", "escalafon": "General",
             "title": "LICENCIA POR MATERNIDAD",
-            "event": "maternidad", "subject": None, "gender": "femenino",
+            "event": "maternidad", "subjects": [], "gender": "femenino",
             "instrument": "licencia", "purpose": None, "duration": None,
             "days": "Noventa (90) días", "paid": "Con sueldo",
         },
@@ -653,7 +653,7 @@ def test_with_facets_on_a_contradicting_first_candidate_is_skipped(monkeypatch):
     graph = _grafo_dos_hojas()
     hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
                         passage(2, node="provision:EPCAPP:73:-")])
-    femenino_maternidad = Facets(event="maternidad", subject=None, gender="femenino",
+    femenino_maternidad = Facets(event="maternidad", subjects=(), gender="femenino",
                                  instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="una maestra tuvo un bebe"), graph, hybrid,
@@ -671,7 +671,7 @@ def test_when_every_candidate_contradicts_the_old_behaviour_wins(monkeypatch):
     graph = _grafo_dos_hojas()
     hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
                         passage(2, node="provision:EPCAPP:73:-")])
-    otro_evento = Facets(event="matrimonio", subject=None, gender=None,
+    otro_evento = Facets(event="matrimonio", subjects=(), gender=None,
                          instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="x"), graph, hybrid,
@@ -698,6 +698,99 @@ def test_the_model_is_not_consulted_when_the_switch_is_off(monkeypatch):
     resolve(
         Case(asked="x"), graph, hybrid,
         facets_for=lambda asked: (llamado.append(asked), Facets(
-            None, None, None, None, None, None))[1],
+            None, (), None, None, None, None))[1],
     )
     assert not llamado, "el switch está apagado: no hay que leer la consulta"
+
+
+def _grafo_hermanas() -> Graph:
+    """Una provisión que funda dos hojas: una compatible y otra no.
+
+    Es `provision:EPCAPP:73:-` del grafo real, que funda `MATERNIDAD` y
+    `ADOPCION` — el par que destapó el defecto.
+    """
+    nodes = {
+        "provision:EPCAPP:73:-": {"kind": "provision", "escalafon": "General"},
+        "sheet:M:58:0": {
+            "kind": "sheet", "escalafon": "General", "title": "LICENCIA POR MATERNIDAD",
+            "event": "maternidad", "subjects": [], "gender": "femenino",
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Noventa (90) días", "paid": "Con sueldo",
+        },
+        "sheet:M:59:0": {
+            "kind": "sheet", "escalafon": "General", "title": "LICENCIA POR ADOPCION",
+            "event": "adopcion", "subjects": [], "gender": None,
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Sesenta (60) días", "paid": "Con sueldo",
+        },
+    }
+    edges = (
+        Edge("grounded_in", "sheet:M:58:0", "provision:EPCAPP:73:-", "t"),
+        Edge("grounded_in", "sheet:M:59:0", "provision:EPCAPP:73:-", "t"),
+    )
+    return Graph(nodes, edges)
+
+
+def test_only_the_compatible_sibling_is_entered_and_not_the_whole_closure(monkeypatch):
+    """`[!]` **Elegir la provisión y llenar desde la clausura entera era el
+    defecto, y contestaba desde la hermana incompatible.**
+
+    `EPCAPP:73:-` funda maternidad y adopción. Con la regla vieja, una
+    consulta de adopción entraba por esa provisión —porque *alguna* de
+    sus hojas servía— y `fill` recibía las dos, así que contestaba los
+    noventa días de maternidad. Verificado sobre el grafo real antes de
+    escribir esto.
+
+    Entrar por la **hoja** es lo que ya hacen `flow.disambiguate` y la
+    ruta por título, y `fill` lo soporta: *«asked about one sheet, the
+    answer is that sheet»*.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_hermanas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:73:-")])
+    adopcion = Facets(event="adopcion", subjects=(), gender=None,
+                      instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="una auxiliar está adoptando"), graph, hybrid,
+        facets_for=lambda asked: adopcion,
+    )
+    assert answer.entry == "sheet:M:59:0", "entra por la hoja compatible, no por la provisión"
+    assert answer.ficha and answer.ficha.fields["days"].value == "Sesenta (60) días"
+
+
+def test_when_every_sibling_is_compatible_the_provision_is_kept(monkeypatch):
+    """Y no se baja a una hoja: la clausura es la que funde las filas que
+    el Manual parte por región, y entrar por una las perdería."""
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_hermanas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:73:-")])
+    nada = Facets(None, (), None, None, None, None)
+    answer = resolve(
+        Case(asked="x"), graph, hybrid, facets_for=lambda asked: nada,
+    )
+    assert answer.entry == "provision:EPCAPP:73:-"
+
+
+def test_the_facets_choice_is_not_reported_as_a_substitution(monkeypatch):
+    """`[!]` **`found` quedaba en el primer candidato y la nota mentía.**
+
+    Con la entrada movida por facetas y `found` sin tocar, `entry !=
+    found` disparaba `SUBSTITUTED`, cuyo texto dice *«no sheet of the
+    Manual is grounded in {found}»* — falso, porque `found` sí fundaba
+    una hoja: por eso era la entrada vieja. Y de paso ponía
+    `by_elimination=True`, que §M17 midió como la señal más filosa del
+    pipeline, para un camino que no es eliminación.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
+                        passage(2, node="provision:EPCAPP:73:-")])
+    materna = Facets(event="maternidad", subjects=(), gender="femenino",
+                     instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="una maestra tuvo un bebe"), graph, hybrid,
+        facets_for=lambda asked: materna,
+    )
+    assert not answer.by_elimination, "las facetas eligieron, no sustituyeron"
+    assert not [n for n in answer.notes if "is grounded in" in n]
+    assert [n for n in answer.notes if "faceta" in n], "pero sí se dice por dónde se entró"

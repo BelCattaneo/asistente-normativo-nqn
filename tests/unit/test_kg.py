@@ -1388,7 +1388,7 @@ def test_a_sheet_carries_what_its_title_is_about():
     }], [], nodes)
     sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
     assert sheet["event"] == "matrimonio"
-    assert sheet["subject"] == "hijo"
+    assert sheet["subjects"] == ["hijo"]
     assert sheet["gender"] is None
 
 
@@ -1410,7 +1410,7 @@ def test_a_sheet_whose_title_names_no_event_leaves_it_empty():
     }], [], nodes)
     sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
     assert sheet["event"] is None
-    assert sheet["subject"] is None
+    assert sheet["subjects"] == []
 
 
 def test_a_sheet_whose_title_names_no_event_is_reported(tmp_path):

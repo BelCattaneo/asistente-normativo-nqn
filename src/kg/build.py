@@ -731,7 +731,10 @@ def _sheets(
             # que las rige y situación de revista, y el título es el único
             # campo que las separa.
             "event": about.event,
-            "subject": about.subject,
+            # `list` y no la tupla, por lo mismo que `situaciones`: el nodo
+            # va a JSON y vuelve, y el test de round-trip compara lo
+            # construido contra lo leído.
+            "subjects": list(about.subjects),
             "gender": about.gender,
             # `instrument` y no `kind`: la clave `kind` de este mismo
             # diccionario ya dice que el nodo es una hoja, y el grafo

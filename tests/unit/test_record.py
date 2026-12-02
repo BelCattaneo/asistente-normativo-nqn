@@ -567,12 +567,14 @@ def test_the_subject_separates_two_licences_that_share_an_event():
     """
     from rag.ingestion.record import facets
 
-    assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").subject == "agente"
-    assert facets("LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE").subject == "hijo"
+    assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").subjects == ("agente",)
+    assert facets("LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE").subjects == ("hijo",)
     assert facets(
         "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
-    ).subject == "conyuge"
-    assert facets("LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR").subject == "familiar"
+    ).subjects == ("conyuge", "familiar"), "el título nombra los dos"
+    assert facets(
+        "LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR"
+    ).subjects == ("familiar",)
 
 
 def test_a_title_that_names_nobody_leaves_the_subject_empty():
@@ -585,8 +587,8 @@ def test_a_title_that_names_nobody_leaves_the_subject_empty():
     """
     from rag.ingestion.record import facets
 
-    assert facets("LICENCIA ORDINARIA PARA DESCANSO ANUAL").subject is None
-    assert facets("LICENCIA ESPECIAL DEPORTIVA").subject is None
+    assert facets("LICENCIA ORDINARIA PARA DESCANSO ANUAL").subjects == ()
+    assert facets("LICENCIA ESPECIAL DEPORTIVA").subjects == ()
 
 
 def test_the_gender_is_set_only_where_the_norm_distinguishes_it():
@@ -640,7 +642,7 @@ def test_the_order_of_the_patterns_decides_two_titles_that_overlap():
     assert facets("FRANQUICIA POR LACTANCIA").event == "maternidad"
     assert facets(
         "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
-    ).subject == "conyuge"
+    ).subjects == ("conyuge", "familiar"), "el título nombra los dos"
 
 
 def test_the_first_word_of_the_title_says_what_instrument_it_is():
@@ -741,9 +743,9 @@ def test_two_facets_that_both_say_something_different_contradict():
     dicen distinto."""
     from rag.ingestion.record import Facets, contradict
 
-    hoja = Facets(event="maternidad", subject="hijo", gender="masculino",
+    hoja = Facets(event="maternidad", subjects=("hijo",), gender="masculino",
                   instrument="licencia", purpose=None, duration=None)
-    consulta = Facets(event="maternidad", subject="hijo", gender="femenino",
+    consulta = Facets(event="maternidad", subjects=("hijo",), gender="femenino",
                       instrument="licencia", purpose=None, duration=None)
     assert contradict(hoja, consulta), "el género dice masculino contra femenino"
 
@@ -758,9 +760,9 @@ def test_the_event_alone_contradicts_too():
     """
     from rag.ingestion.record import Facets, contradict
 
-    hoja = Facets(event="matrimonio", subject=None, gender=None,
+    hoja = Facets(event="matrimonio", subjects=(), gender=None,
                   instrument=None, purpose=None, duration=None)
-    consulta = Facets(event="fallecimiento", subject=None, gender=None,
+    consulta = Facets(event="fallecimiento", subjects=(), gender=None,
                       instrument=None, purpose=None, duration=None)
     assert contradict(hoja, consulta), "matrimonio y fallecimiento no son lo mismo"
 
@@ -774,8 +776,8 @@ def test_what_nobody_says_contradicts_nothing():
     """
     from rag.ingestion.record import Facets, contradict
 
-    vacia = Facets(None, None, None, None, None, None)
-    algo = Facets(event="matrimonio", subject="hijo", gender="femenino",
+    vacia = Facets(None, (), None, None, None, None)
+    algo = Facets(event="matrimonio", subjects=("hijo",), gender="femenino",
                   instrument="licencia", purpose=None, duration=None)
     assert not contradict(vacia, algo)
     assert not contradict(algo, vacia)
@@ -789,12 +791,12 @@ def test_the_subject_only_contradicts_where_it_separates_two_licences():
     sí: el del agente y el de sus hijos son dos hojas."""
     from rag.ingestion.record import Facets, contradict
 
-    def con(event, subject):
-        return Facets(event=event, subject=subject, gender=None,
+    def con(event, subjects):
+        return Facets(event=event, subjects=subjects, gender=None,
                       instrument=None, purpose=None, duration=None)
 
-    assert contradict(con("matrimonio", "agente"), con("matrimonio", "hijo"))
-    assert not contradict(con("maternidad", "agente"), con("maternidad", "hijo"))
+    assert contradict(con("matrimonio", ("agente",)), con("matrimonio", ("hijo",)))
+    assert not contradict(con("maternidad", ("agente",)), con("maternidad", ("hijo",)))
 
 
 def test_the_same_facets_never_contradict():
@@ -802,7 +804,7 @@ def test_the_same_facets_never_contradict():
     correcta siempre y el efecto se vería como «no contesta nada»."""
     from rag.ingestion.record import Facets, contradict
 
-    una = Facets(event="enfermedad", subject="agente", gender=None,
+    una = Facets(event="enfermedad", subjects=("agente",), gender=None,
                  instrument="licencia", purpose=None, duration="larga")
     assert not contradict(una, una)
 
@@ -819,12 +821,12 @@ def test_facets_read_from_a_sheet_node_and_not_recomputed_from_its_title():
 
     nodo = {
         "kind": "sheet", "title": "LICENCIA POR MATERNIDAD",
-        "event": "maternidad", "subject": None, "gender": "femenino",
+        "event": "maternidad", "subjects": [], "gender": "femenino",
         "instrument": "licencia", "purpose": None, "duration": None,
         "days": "Noventa (90) días",
     }
     assert Facets.of_node(nodo) == Facets(
-        event="maternidad", subject=None, gender="femenino",
+        event="maternidad", subjects=(), gender="femenino",
         instrument="licencia", purpose=None, duration=None,
     )
 
@@ -836,5 +838,85 @@ def test_a_node_missing_a_facet_reads_as_unknown_and_not_as_an_error():
     from rag.ingestion.record import Facets
 
     assert Facets.of_node({"kind": "sheet", "title": "x"}) == Facets(
-        None, None, None, None, None, None
+        None, (), None, None, None, None
     )
+
+
+def test_a_title_that_names_two_subjects_keeps_both():
+    """`[!]` **Y no sólo el primero, que era el defecto.**
+
+    `FALLECIMIENTO DEL CONYUGE O PARIENTES` nombra los dos y paga cinco
+    días; su hermana `DE PARIENTES AFINES` paga dos. Guardando sólo
+    `conyuge`, una consulta por el padre de alguien extrae `familiar`,
+    **veta la hoja de cinco días** y se queda con la de dos: la faceta no
+    fallaba en no decidir, fallaba decidiendo al revés.
+
+    Tupla y no conjunto, por la misma razón que `situaciones`: esto
+    termina en un nodo que se serializa y `verify-determinism` difiere
+    byte a byte.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets(
+        "JUSTIFICACION POR FALLECIMIENTO DEL CONYUGE O PARIENTES"
+    ).subjects == ("conyuge", "familiar")
+    assert facets(
+        "LICENCIA POR FALLECIMIENTO DE PARIENTES AFINES DE 1? GRADO"
+    ).subjects == ("familiar",)
+    assert facets("LICENCIA ORDINARIA PARA DESCANSO ANUAL").subjects == ()
+
+
+def test_two_subject_sets_that_share_one_do_not_contradict():
+    """Intersección y no igualdad: la hoja que cubre cónyuge **y**
+    parientes sirve a una consulta por cualquiera de los dos."""
+    from rag.ingestion.record import Facets, contradict
+
+    def con(subjects):
+        return Facets(event="fallecimiento", subjects=subjects, gender=None,
+                      instrument=None, purpose=None, duration=None)
+
+    assert not contradict(con(("conyuge", "familiar")), con(("familiar",)))
+    assert not contradict(con(("conyuge", "familiar")), con(("conyuge",)))
+    assert contradict(con(("conyuge",)), con(("hijo",)))
+    assert not contradict(con(()), con(("hijo",))), "vacío es desconocido"
+
+
+def test_the_instrument_does_not_veto():
+    """`[!]` **«Licencia» es la palabra genérica del dominio.**
+
+    Un directivo escribe «¿qué licencia le corresponde?» para cualquier
+    franquicia o justificación. Medido sobre el grafo: 14 de las 86 hojas
+    **no** son `licencia` —9 justificaciones, 3 franquicias, 2 no
+    cómputos— así que vetar por instrumento descarta justo esas catorce
+    cada vez que alguien usa la palabra común. Y el respaldo de «si todas
+    contradicen, gana la de siempre» no salva: siempre queda alguna
+    licencia compatible, aunque sea la equivocada.
+
+    Queda **en el nodo y fuera del veto**: sirve para explicar qué es lo
+    que se encontró, no para descartar.
+    """
+    from rag.ingestion.record import VETOING, Facets, contradict
+
+    assert "instrument" not in VETOING
+    licencia = Facets(event="estudio", subjects=(), gender=None,
+                      instrument="licencia", purpose=None, duration=None)
+    no_computo = Facets(event="estudio", subjects=(), gender=None,
+                        instrument="no_computo", purpose=None, duration=None)
+    assert not contradict(no_computo, licencia)
+
+
+def test_the_designation_sheet_is_classified_and_not_reported_as_a_gap():
+    """`designad` no cazaba `DESIGNACIÓN`: plegado da `designacion`.
+
+    `[!]` **Y por eso la guarda del build reportaba 2 hojas y una era mi
+    bug**, no un título genuinamente inclasificable. Una guarda cuyo
+    número incluye defectos propios enseña a ignorar el número.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets(
+        "LICENCIA POR DESIGNACIÓN EN CARGOS DOCENTES DE ASESOR PEDAGÓGICO"
+    ).event == "cargo"
+    assert facets(
+        "LICENCIA POR DESIGNACION PARA OCUPAR CARGO DE PROSECRETARIO"
+    ).event == "cargo"

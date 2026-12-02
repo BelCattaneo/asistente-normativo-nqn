@@ -5339,7 +5339,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5372,7 +5372,7 @@
     "temporario"
    ],
    "event": "gremial",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5405,7 +5405,7 @@
     "temporario"
    ],
    "event": "gremial",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "no_computo",
    "purpose": null,
@@ -5438,7 +5438,7 @@
     "temporario"
    ],
    "event": "gremial",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "franquicia",
    "purpose": null,
@@ -5471,7 +5471,7 @@
     "temporario"
    ],
    "event": "politica",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5504,7 +5504,7 @@
     "temporario"
    ],
    "event": "deportiva",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5536,7 +5536,7 @@
     "suplente"
    ],
    "event": "vacaciones",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5567,7 +5567,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5597,7 +5597,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5627,7 +5627,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5658,7 +5658,7 @@
     "suplente"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5688,7 +5688,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5719,7 +5719,7 @@
     "suplente"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5750,7 +5750,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5780,7 +5780,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5811,7 +5811,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5841,7 +5841,7 @@
     "todos"
    ],
    "event": "accidente",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5871,7 +5871,7 @@
     "todos"
    ],
    "event": "accidente",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5901,7 +5901,7 @@
     "todos"
    ],
    "event": "maternidad",
-   "subject": null,
+   "subjects": [],
    "gender": "femenino",
    "instrument": "licencia",
    "purpose": null,
@@ -5932,7 +5932,9 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5963,7 +5965,9 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -5993,7 +5997,7 @@
     "todos"
    ],
    "event": "adopcion",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6023,7 +6027,7 @@
     "todos"
    ],
    "event": "maternidad",
-   "subject": null,
+   "subjects": [],
    "gender": "femenino",
    "instrument": "licencia",
    "purpose": null,
@@ -6053,7 +6057,7 @@
     "todos"
    ],
    "event": "maternidad",
-   "subject": null,
+   "subjects": [],
    "gender": "femenino",
    "instrument": "licencia",
    "purpose": null,
@@ -6084,7 +6088,7 @@
     "interino"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "franquicia",
    "purpose": null,
@@ -6115,7 +6119,7 @@
     "interino"
    ],
    "event": "politica",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6146,7 +6150,9 @@
     "interino"
    ],
    "event": "maternidad",
-   "subject": "hijo",
+   "subjects": [
+    "hijo"
+   ],
    "gender": "masculino",
    "instrument": "justificacion",
    "purpose": null,
@@ -6178,7 +6184,10 @@
     "suplente"
    ],
    "event": "fallecimiento",
-   "subject": "conyuge",
+   "subjects": [
+    "conyuge",
+    "familiar"
+   ],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6210,7 +6219,9 @@
     "suplente"
    ],
    "event": "fallecimiento",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6241,7 +6252,7 @@
     "interino"
    ],
    "event": "fuerza_mayor",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6272,7 +6283,7 @@
     "interino"
    ],
    "event": "particulares",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6303,7 +6314,7 @@
     "interino"
    ],
    "event": "particulares",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6334,7 +6345,7 @@
     "interino"
    ],
    "event": "donacion",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6365,7 +6376,7 @@
     "interino"
    ],
    "event": "militar",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -6396,7 +6407,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6427,7 +6438,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6458,7 +6469,7 @@
     "interino"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "examen",
@@ -6489,7 +6500,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6520,7 +6531,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6551,7 +6562,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6582,7 +6593,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6613,7 +6624,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6643,8 +6654,8 @@
     "titular",
     "interino"
    ],
-   "event": null,
-   "subject": null,
+   "event": "cargo",
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6675,7 +6686,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6706,7 +6717,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6736,7 +6747,7 @@
     "todos"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "no_computo",
    "purpose": "perfeccionamiento",
@@ -6767,7 +6778,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6798,7 +6809,7 @@
     "interino"
    ],
    "event": "particulares",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6829,7 +6840,7 @@
     "interino"
    ],
    "event": "politica",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6860,7 +6871,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6891,7 +6902,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6922,7 +6933,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6953,7 +6964,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -6984,7 +6995,7 @@
     "interino"
    ],
    "event": "cargo",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7015,7 +7026,7 @@
     "interino"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "estudio",
@@ -7045,7 +7056,7 @@
     "suplente"
    ],
    "event": null,
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "justificacion",
    "purpose": null,
@@ -7075,7 +7086,7 @@
     "temporario"
    ],
    "event": "vacaciones",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7106,7 +7117,7 @@
     "interino"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "investigacion",
@@ -7137,7 +7148,7 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7168,7 +7179,7 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7199,7 +7210,7 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7230,7 +7241,7 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7261,7 +7272,7 @@
     "temporario"
    ],
    "event": "accidente",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7292,7 +7303,7 @@
     "temporario"
    ],
    "event": "accidente",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7323,7 +7334,7 @@
     "temporario"
    ],
    "event": "maternidad",
-   "subject": null,
+   "subjects": [],
    "gender": "femenino",
    "instrument": "licencia",
    "purpose": null,
@@ -7354,7 +7365,7 @@
     "temporario"
    ],
    "event": "adopcion",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7385,7 +7396,9 @@
     "interino"
    ],
    "event": "matrimonio",
-   "subject": "agente",
+   "subjects": [
+    "agente"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7416,7 +7429,7 @@
     "temporario"
    ],
    "event": "maternidad",
-   "subject": null,
+   "subjects": [],
    "gender": "femenino",
    "instrument": "franquicia",
    "purpose": null,
@@ -7447,7 +7460,7 @@
     "temporario"
    ],
    "event": "militar",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7478,7 +7491,7 @@
     "temporario"
    ],
    "event": "politica",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7509,7 +7522,9 @@
     "temporario"
    ],
    "event": "matrimonio",
-   "subject": "agente",
+   "subjects": [
+    "agente"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7540,7 +7555,9 @@
     "temporario"
    ],
    "event": "matrimonio",
-   "subject": "hijo",
+   "subjects": [
+    "hijo"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7571,7 +7588,9 @@
     "temporario"
    ],
    "event": "maternidad",
-   "subject": "hijo",
+   "subjects": [
+    "hijo"
+   ],
    "gender": "masculino",
    "instrument": "licencia",
    "purpose": null,
@@ -7602,7 +7621,10 @@
     "temporario"
    ],
    "event": "fallecimiento",
-   "subject": "conyuge",
+   "subjects": [
+    "conyuge",
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7633,7 +7655,9 @@
     "temporario"
    ],
    "event": "fallecimiento",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7664,7 +7688,9 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7695,7 +7721,9 @@
     "temporario"
    ],
    "event": "enfermedad",
-   "subject": "familiar",
+   "subjects": [
+    "familiar"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7726,7 +7754,9 @@
     "interino"
    ],
    "event": "matrimonio",
-   "subject": "hijo",
+   "subjects": [
+    "hijo"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7757,7 +7787,7 @@
     "temporario"
    ],
    "event": "particulares",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7788,7 +7818,7 @@
     "temporario"
    ],
    "event": "fuerza_mayor",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7819,7 +7849,7 @@
     "temporario"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "examen",
@@ -7850,7 +7880,7 @@
     "temporario"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "investigacion",
@@ -7881,7 +7911,7 @@
     "temporario"
    ],
    "event": "estudio",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": "investigacion",
@@ -7912,7 +7942,9 @@
     "interino"
    ],
    "event": "traslado_conyuge",
-   "subject": "conyuge",
+   "subjects": [
+    "conyuge"
+   ],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7943,7 +7975,7 @@
     "interino"
    ],
    "event": "militar",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
@@ -7974,7 +8006,7 @@
     "interino"
    ],
    "event": "militar",
-   "subject": null,
+   "subjects": [],
    "gender": null,
    "instrument": "licencia",
    "purpose": null,
