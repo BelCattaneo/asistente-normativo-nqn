@@ -722,7 +722,9 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
        · Recall y precisión@k, que el paquete de evaluación calcula con
          intervalos de Wilson y prueba pareada de McNemar.
        · Tiempo de recuperación, medido: mediana 0,25 s y p95 0,46 s, o sea el
-         16% de la consulta. Lo caro es el modelo, no la búsqueda.
+         16% de la consulta. Lo caro es el modelo, no la búsqueda. Y hay que
+         decir qué mide la cifra: la etapa de búsqueda, sin el piso de afinidad
+         que corre antes, que son 9 ms medidos aparte.
        · Cobertura de contexto útil, que es la medición de §M32.
      Y la decisión de alcance: 59 búsquedas en 60 consultas, porque una abstuvo
      antes de buscar. -->

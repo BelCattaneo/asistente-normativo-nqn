@@ -18,9 +18,9 @@ import subprocess
 import sys
 from pathlib import Path
 
-from interfaces import wording
 from agents.verifier import MODEL, SEED, TEMPERATURE, _asked
 from evaluation.ranking import passage_ids
+from interfaces import wording
 from rag.retrievers.hybrid import DENSE, RERANKER, Hybrid
 
 #: Los módulos por los que pasa un ranking antes de ser un número.

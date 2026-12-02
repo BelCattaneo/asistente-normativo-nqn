@@ -47,12 +47,10 @@ ENTRADAS = ("interfaces.api", "graphs.flow")
 
 #: Las tools públicas que ningún módulo de `src/` llama, con su razón.
 #:
-#: La razón es una y está verificada: **las cinco de licencias piden la
-#: fecha de alta**, que una pregunta de directivo nunca trae. Es el mismo
-#: hecho que `kg/ficha.py` escribe en el campo `assumption` de la columna
-#: de días, *«sin la fecha de ingreso no hay un número, así que se dan los
-#: tramos que fija la norma»*, y por eso lo que sí se cablea es
-#: `seniority_table` y no `ordinary_leave_days`.
+#: El mismo hecho que `kg/ficha.py` escribe en el campo `assumption` de la
+#: columna de días: *«sin la fecha de ingreso no hay un número, así que se
+#: dan los tramos que fija la norma»*. Por eso lo que se cablea devuelve
+#: los tramos y no un número calculado.
 #: `[!]` **Está vacío, y eso es el resultado y no un pendiente.** Las diez
 #: que vivían acá se borraron: las cinco de licencias pedían la fecha de
 #: alta, que la pregunta de un directivo no trae, y las cinco de plazos

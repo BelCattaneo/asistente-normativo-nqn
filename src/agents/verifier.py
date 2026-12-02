@@ -278,7 +278,9 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
     # sistema incluye los intentos que no contestaron.
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(telemetry.endpoint(), body, {"Content-Type": "application/json"})
+        request = urllib.request.Request(
+            telemetry.endpoint(), body, {"Content-Type": "application/json"}
+        )
         with urllib.request.urlopen(request, timeout=120) as response:
             payload = json.loads(response.read())
             said = str(payload["response"])

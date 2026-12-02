@@ -227,3 +227,23 @@ def test_the_percentile_does_not_interpolate_between_two_waits_nobody_had():
     assert telemetry.rank([], 0.5) == 0.0
     assert telemetry.rank([1.0, 2.0, 30.0], 0.50) == 2.0
     assert telemetry.rank([1.0, 2.0, 30.0], 0.95) == 30.0
+
+
+def test_neither_list_grows_without_a_ceiling_in_a_served_process():
+    """**El borde no resetea.** `reset()` lo llama el arnés entre casos, y
+    `interfaces.api` no usa telemetría, así que sin techo las dos listas
+    crecían una por consulta mientras el proceso viviera.
+
+    Y se afirma además **cuál** se tira: la más vieja. Al revés, un proceso
+    que llegó al techo dejaría de anotar y el resumen describiría sus
+    primeras consultas en vez de las últimas, que es lo contrario de lo
+    que un percentil de latencia tiene que decir.
+    """
+    telemetry.reset()
+    for i in range(telemetry.KEEP + 50):
+        telemetry.staged("recuperacion", float(i))
+    anotadas = telemetry.timings("recuperacion")
+    assert len(anotadas) == telemetry.KEEP
+    assert anotadas[-1] == float(telemetry.KEEP + 49), "no quedó la última"
+    assert anotadas[0] == 50.0, "no se tiraron las más viejas"
+    telemetry.reset()

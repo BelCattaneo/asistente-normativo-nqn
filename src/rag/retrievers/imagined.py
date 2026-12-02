@@ -218,7 +218,9 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     }).encode()
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(telemetry.endpoint(), body, {"Content-Type": "application/json"})
+        request = urllib.request.Request(
+            telemetry.endpoint(), body, {"Content-Type": "application/json"}
+        )
         with urllib.request.urlopen(request, timeout=120) as answer:
             payload = json.loads(answer.read())
             written = payload["response"].strip()

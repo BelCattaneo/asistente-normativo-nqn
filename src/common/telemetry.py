@@ -87,6 +87,7 @@ _calls: list[Call] = []
 def record(call: Call) -> None:
     """Anota una llamada. Lo único que escribe el estado de módulo."""
     _calls.append(call)
+    _bounded(_calls)
 
 
 def cached(model: str) -> None:
@@ -109,9 +110,32 @@ def cached(model: str) -> None:
 _stages: dict[str, list[float]] = {}
 
 
+#: Cuántas observaciones se guardan de cada cosa antes de tirar las más
+#: viejas. **Existe porque el borde no resetea.** `reset()` lo llama el
+#: arnés entre caso y caso, y `interfaces.api` no usa telemetría, así que
+#: en un proceso servido las dos listas crecían por consulta sin tope.
+#:
+#: El número no afecta ninguna medición: quien las lee es el arnés, que
+#: resetea por caso y nunca junta más de un puñado. Es un techo para el
+#: proceso largo, no un parámetro de la evaluación.
+#:
+#: `[!]` **Y se tiran las viejas y no las nuevas.** Al revés, un proceso
+#: que ya llegó al techo dejaría de anotar y el resumen describiría las
+#: primeras mil consultas de la vida del proceso en vez de las últimas.
+KEEP = 10_000
+
+
+def _bounded(values: list[float] | list[Call]) -> None:
+    """Deja la lista en el techo, tirando desde el principio."""
+    if len(values) > KEEP:
+        del values[: len(values) - KEEP]
+
+
 def staged(name: str, seconds: float) -> None:
     """Anota lo que tardó una etapa."""
-    _stages.setdefault(name, []).append(seconds)
+    anotadas = _stages.setdefault(name, [])
+    anotadas.append(seconds)
+    _bounded(anotadas)
 
 
 def timings(name: str) -> tuple[float, ...]:

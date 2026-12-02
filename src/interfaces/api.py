@@ -235,10 +235,15 @@ class Reply(BaseModel):
         default=(), description="por qué esta respuesta puede no ser la que se preguntó"
     )
     #: Los artículos que **condicionan** la entrada y no están en el
-    #: soporte de la ficha. El Verificador los computa sobre el grafo y
-    #: no cuesta un modelo; su único lector era `draft()`, que el
-    #: recorrido no llama. Es el `Art. 7° h)` que convierte «la licencia
+    #: soporte de la ficha. El Verificador los computa sobre el grafo y no
+    #: cuesta un modelo. Es el `Art. 7° h)` que convierte «la licencia
     #: existe» en «existe solo para justas internacionales».
+    #:
+    #: `[!]` **Acá decía que su único lector era `draft()`, y era falso
+    #: cuando se escribió.** Este mismo módulo lo lee para agregar el
+    #: reparo de vigencia y lo emite en la respuesta. Lo descubrió borrar
+    #: `draft()`: el comentario quedó nombrando una función que ya no
+    #: existe, y al ir a corregirlo apareció que tampoco era cierto antes.
     missing_conditions: tuple[str, ...] = Field(
         default=(), description="artículos que condicionan y no están en el soporte"
     )

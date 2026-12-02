@@ -4617,7 +4617,7 @@ Verificador apagado → prendido     C1 8 → 4 · O1 29 → 28     RECHAZA
 reordenador opina  → decide        C1 15 → 8 · O1 57 → 52    RECHAZA
 ```
 
-Y las dos están **prendidas** —`api.py:303` y `hybrid.py:123`—, la primera descrita en su propio
+Y las dos están **prendidas** —`api.py:308` y `hybrid.py:123`—, la primera descrita en su propio
 archivo como «el mejor canje medido del proyecto». El motivo que imprimía se contradecía solo:
 *«C1 no empeora (8 → 4)… RECHAZA»*.
 
@@ -4916,7 +4916,7 @@ rojo: no fija el número —el corpus crece— sino la identidad, que el corpus 
 la suma de sus capas.
 
 Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:479`, `manual.py:220`,
-`build.py:127`, `ranking.py:29` y `:178`, `rubric.py:240`, `api.py:429`, `derivation.py:75`), cinco
+`build.py:127`, `ranking.py:29` y `:178`, `rubric.py:240`, `api.py:434`, `derivation.py:75`), cinco
 en `tests/` y cuatro en `scripts/`. **No se arreglan con un sed**: varias hacen cuentas con el total
 —«399 de los 1.667», «744 of the 1.667», «763 de sus 1.667»— y cambiar el divisor sin volver a medir
 el dividendo deja afirmada una proporción que nadie verificó. Es una pasada con su medición.
@@ -5073,7 +5073,7 @@ fija.
 Es **la primera tool que invoca un agente.** Lo que había era `requirements_for` llamada desde
 `interfaces/api.py`, o sea desde el borde al componer la respuesta. El ítem 2 de la consigna no pide
 tools, pero la diferencia entre una herramienta que existe y una que un agente llama es la que el
-propio `api.py:329` había dejado escrita como deuda.
+propio `api.py:334` había dejado escrita como deuda.
 
 **El disparo es angosto y está testeado como tal.** Sólo la columna `days`, sólo cuando la celda
 remite, sólo con escalafón conocido. Una mutación que saca el chequeo de columna muere: sin él, una
@@ -5195,11 +5195,11 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 
 | ítem | estado |
 |---|---|
-| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:453,457,511,560` — la interfaz, la salud, resolver, derivar |
+| `#45` endpoints de la API | ✅ cuatro, `src/interfaces/api.py:458,457,511,560` — la interfaz, la salud, resolver, derivar |
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:242-247`, aplicado en `verifier.py:321` y `verifier.py:352`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:242-247`, aplicado en `verifier.py:323` y `verifier.py:354`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |
