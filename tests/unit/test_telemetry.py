@@ -334,3 +334,63 @@ def test_the_default_remote_model_is_not_one_the_service_already_shut_down():
     assert telemetry.GROQ_MODEL not in APAGADOS, (
         f"{telemetry.GROQ_MODEL} está apagado desde {APAGADOS.get(telemetry.GROQ_MODEL)}"
     )
+
+
+def test_the_name_recorded_is_the_one_that_answered_and_not_the_one_asked_for(monkeypatch):
+    """**El defecto que esto cierra: la corrida salía etiquetada con el
+    modelo que no contestó.** Los dos llamadores le pasan a `Call` el
+    modelo local, así que una corrida contra Groq quedaba firmada
+    `gemma2:9b` y una fila remota era indistinguible de una local.
+
+    Las dos mitades importan. Sin clave el nombre queda pelado, así que
+    ninguna corrida ya hecha cambia de etiqueta. Con clave lleva el
+    proveedor adelante, porque el id solo no alcanza: `gemma2:9b` y
+    `gemma2-9b-it` son el mismo modelo por dos caminos y lo que no se
+    puede confundir es el camino.
+    """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    assert telemetry.served("gemma2:9b") == "gemma2:9b"
+
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    assert telemetry.served("gemma2:9b") == f"groq:{telemetry.GROQ_MODEL}"
+    monkeypatch.setenv("GROQ_MODEL", "otro/modelo")
+    assert telemetry.served("gemma2:9b") == "groq:otro/modelo", (
+        "el nombre anotado tiene que ser el que viajó en el pedido"
+    )
+
+
+def test_the_caller_records_who_answered_and_the_summary_carries_it(monkeypatch):
+    """La misma afirmación pero **en el camino**, que es donde estaba el
+    defecto: que `served` exista no es que los llamadores la usen.
+
+    Intercepta el pedido con la forma remota y mira lo que quedó anotado,
+    así que muere si alguien devuelve `Call(model, ...)` a cualquiera de
+    los dos llamadores.
+    """
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    monkeypatch.setenv("GROQ_MODEL", "un/modelo-remoto")
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo({
+        "choices": [{"message": {"content": "CONTESTA: SI"}}],
+        "usage": {"prompt_tokens": 7, "completion_tokens": 2, "completion_time": 0.1},
+    }))
+    said, broke = _asked("un prompt cualquiera", MODEL)
+    assert (said, broke) == ("CONTESTA: SI", None)
+
+    gastado = telemetry.spent()
+    assert gastado.models == ("groq:un/modelo-remoto",), (
+        f"anotó {gastado.models} y contestó un/modelo-remoto"
+    )
+    assert "groq:un/modelo-remoto" in str(gastado), "el resumen impreso no dice quién contestó"
+
+
+def test_the_summary_names_every_model_that_answered():
+    """**En plural, y por eso una tupla y no un campo.** Media corrida
+    contestada por uno y media por otro promedia dos latencias que no se
+    pueden promediar, y la única forma de verlo después es que el resumen
+    los nombre a los dos."""
+    telemetry.record(Call("gemma2:9b", 1, 1, 1.0, 1.0))
+    telemetry.record(Call("groq:un/modelo", 1, 1, 9.0, 8.0))
+    telemetry.cached("gemma2:9b")
+    gastado = telemetry.spent()
+    assert gastado.models == ("gemma2:9b", "groq:un/modelo"), "faltó uno o se repitió"
+    assert gastado.calls == 3, "el denominador no cambia"

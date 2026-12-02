@@ -207,12 +207,13 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
         # por consulta» sobre un denominador que no incluye las que no
         # costaron nada. `telemetry.cached` existe para que el número
         # lleve su propia salvedad.
-        telemetry.cached(model)
+        telemetry.cached(telemetry.served(model))
         return held[key]
 
     body, cabeceras = telemetry.asked(
         model, TERSE.format(question=question), temperature=0.2, predict=200, seed=7
     )
+    quien = telemetry.served(model)
     started = telemetry.timed()
     try:
         request = urllib.request.Request(telemetry.endpoint(), body, cabeceras)
@@ -221,13 +222,13 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
             written = telemetry.answered(payload).strip()
     except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
         telemetry.record(
-            telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,
+            telemetry.Call(quien, 0, 0, telemetry.timed() - started, 0.0,
                            broke=type(broke).__name__)
         )
         return ""
     prompt_tokens, output_tokens, generating = telemetry.usage(payload)
     telemetry.record(
-        telemetry.Call(model, prompt_tokens, output_tokens,
+        telemetry.Call(quien, prompt_tokens, output_tokens,
                        telemetry.timed() - started, generating)
     )
 

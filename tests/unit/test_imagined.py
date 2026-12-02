@@ -9,6 +9,7 @@ generaciones de otro prompt haciéndolas pasar por las de éste.
 
 import json
 
+from common import telemetry
 from rag.retrievers.imagined import (
     CACHE,
     GENERATOR,
@@ -261,3 +262,32 @@ def test_the_three_forms_include_the_bare_question_in_both_configurations():
     assert set(formas(con_imagined=True)) == {pregunta, concatenada, termino}
     for con in (True, False):
         assert len(formas(con_imagined=con)) == 3, "tres formas distintas, siempre"
+
+
+def test_the_rewrite_records_who_answered_and_not_the_model_it_asked_for(tmp_path, monkeypatch):
+    """**Son dos llamadores y el defecto estaba en los dos**: la fila de
+    la corrida salía firmada con el modelo local aunque hubiera contestado
+    el servicio remoto, así que una medición remota y una local eran
+    indistinguibles después del hecho.
+
+    Y cubre las dos anotaciones de esta etapa, la que llama y la que
+    acierta el caché: la segunda también tiene que decir de quién es la
+    entrada que devolvió.
+    """
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    monkeypatch.setenv("GROQ_MODEL", "un/modelo-remoto")
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo({
+        "choices": [{"message": {"content": "Licencia por matrimonio."}}],
+        "usage": {"prompt_tokens": 5, "completion_tokens": 3, "completion_time": 0.2},
+    }))
+    telemetry.reset()
+    imagined("una docente se casa", cache=tmp_path)
+    assert telemetry.spent().models == ("groq:un/modelo-remoto",), (
+        f"anotó {telemetry.spent().models} y contestó un/modelo-remoto"
+    )
+
+    imagined("una docente se casa", cache=tmp_path)
+    gastado = telemetry.spent()
+    assert (gastado.calls, gastado.cached) == (2, 1), "la segunda tenía que salir del caché"
+    assert gastado.models == ("groq:un/modelo-remoto",), "la cacheada perdió de quién era"
+    telemetry.reset()

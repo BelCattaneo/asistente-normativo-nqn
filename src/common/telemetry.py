@@ -99,6 +99,28 @@ def endpoint() -> str:
     return os.environ.get("OLLAMA_URL", OLLAMA_URL)
 
 
+def served(model: str) -> str:
+    """El nombre del que **va a contestar**, no el que el llamador pidió.
+
+    `[!]` **Existía la diferencia y no se anotaba.** Los dos llamadores
+    pasan el modelo local a `Call`, así que una corrida contra Groq quedaba
+    etiquetada `gemma2:9b` —el artefacto que no contestó— y una fila de
+    `handwritten.jsonl` remota era indistinguible de una local. El
+    docstring de `GROQ_MODEL` dice que correr remoto es correr otro
+    sistema; esto es lo que hace que el dato lo diga también.
+
+    Lleva el proveedor adelante y no sólo el id porque el id no alcanza:
+    `gemma2:9b` y `gemma2-9b-it` son dos nombres del mismo modelo servido
+    por dos caminos, y lo que no se puede confundir es el camino.
+
+    Local devuelve el nombre pelado, tal cual estaba, así que ninguna
+    corrida ya hecha cambia de etiqueta.
+    """
+    if provider() == "groq":
+        return f"groq:{os.environ.get('GROQ_MODEL', GROQ_MODEL)}"
+    return model
+
+
 def asked(model: str, prompt: str, temperature: float, predict: int,
           seed: int) -> tuple[bytes, dict[str, str]]:
     """El cuerpo y las cabeceras del pedido, según quién atienda.
@@ -287,12 +309,19 @@ class Spent:
     seconds: float
     p50: float
     p95: float
+    #: Quiénes contestaron, con su proveedor. **En el resumen y no sólo en
+    #: cada llamada** porque es lo que separa una corrida local de una
+    #: remota cuando alguien lee el número un mes después, y porque en
+    #: plural: si la mitad de la corrida la contestó uno y la otra mitad
+    #: otro, promediar las latencias no significa nada y acá se ve.
+    models: tuple[str, ...] = ()
 
     def __str__(self) -> str:
         return (
             f"{self.calls} llamadas al modelo ({self.cached} de caché, {self.broke} caídas, "
             f"{self.silent} sin contadores) · {self.prompt_tokens}+{self.output_tokens} tokens · "
             f"{self.seconds:.1f} s · mediana {self.p50:.2f} s · p95 {self.p95:.2f} s"
+            f" · {' '.join(self.models) or 'nadie'}"
         )
 
 
@@ -342,4 +371,5 @@ def summarize(anotadas: tuple[Call, ...]) -> Spent:
         seconds=sum(reales),
         p50=rank(reales, 0.50),
         p95=rank(reales, 0.95),
+        models=tuple(sorted({c.model for c in anotadas})),
     )
