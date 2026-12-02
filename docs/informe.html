@@ -672,12 +672,37 @@ grande, esa forma dejaría de alcanzar.</p>
 
 <h3>3.2. Módulos</h3>
 
-<!-- IDEA · Por responsabilidad y no por tamaño: lo que prepara el corpus, lo
-     que recupera, lo que decide, lo que responde, y lo que mide.
-     Dos rarezas que conviene explicar antes de que las pregunten:
-       · El Normativo no está en agents/, es answer.py suelto en la raíz.
-       · evaluation/ es el segundo paquete más grande, casi como el grafo.
-         Eso dice algo del proyecto y vale decirlo en vez de esconderlo. -->
+<p>El código se reparte en nueve paquetes y un módulo suelto, cada uno con una responsabilidad.</p>
+
+<table>
+<caption>Tabla 2. Los módulos del sistema y lo que resuelve cada uno.</caption>
+<tr><th>Módulo</th><th>Responsabilidad</th></tr>
+<tr><td><code>rag/ingestion</code></td><td>Convierte los PDF en registros citables, cada uno con su
+    artículo, su página y su enlace</td></tr>
+<tr><td><code>rag/retrievers</code></td><td>Busca entre esos registros y entrega una ventana
+    ordenada</td></tr>
+<tr><td><code>kg</code></td><td>Construye el grafo normativo, lo recorre y completa el
+    formulario</td></tr>
+<tr><td><code>answer</code></td><td>El agente Normativo</td></tr>
+<tr><td><code>agents</code></td><td>El agente Verificador</td></tr>
+<tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
+<tr><td><code>graphs</code></td><td>La secuencia entre los dos agentes</td></tr>
+<tr><td><code>tools</code></td><td>Lo que la norma tabula, calculado en lugar de generado</td></tr>
+<tr><td><code>interfaces</code></td><td>La API y la redacción de la respuesta</td></tr>
+<tr><td><code>evaluation</code></td><td>Lo que produce los números de la sección 4</td></tr>
+<tr><td><code>common</code></td><td>El registro de llamadas al modelo y de tiempos</td></tr>
+</table>
+
+<p>La tabla no muestra el peso relativo, y hay uno que dice algo: <code>evaluation</code> es el
+segundo paquete más extenso del proyecto, casi tanto como el grafo. Producir los números de la
+sección 4 costó aproximadamente lo mismo que construir aquello que miden.</p>
+
+<p>Tampoco muestra qué vigila la suite de pruebas más allá del comportamiento. Cuatro guardas
+comparan lo que el proyecto declara contra lo que el proyecto es: que los tamaños que la
+documentación afirma sean los del repositorio, que cada cita de archivo y línea aterrice en una
+línea con contenido, que lo declarado entre las dependencias sea lo que el código importa, y que
+una función sin llamador esté declarada como tal. Existen porque un documento que describe un
+sistema que ya cambió es peor que no tener documento.</p>
 
 <h3>3.3. Seguridad</h3>
 
@@ -790,7 +815,11 @@ grande, esa forma dejaría de alcanzar.</p>
          abajo y docs/plan/ALCANCE.md.
        · Control de acceso y límite de frecuencia, declarados en seguridad.
        · El Estatuto del Docente parseado a artículo pero sin nodos.
-       · El parámetro de la fusión, tomado en su valor estándar y sin barrer. -->
+       · El parámetro de la fusión, tomado en su valor estándar y sin barrer.
+       · kg/build.py hace dos cosas, construir el grafo y verificar lo construido,
+         en 1.440 líneas. Su interfaz hacia el producto está limpia (desde src/
+         sólo se importan símbolos públicos), así que es cohesión y no acople.
+         Partirlo toca 9 citas de la documentación y 20 módulos. -->
 
 
 <!-- PENDIENTE · Ampliar el tipo de consulta. Medido hoy: de los 1.363 pasajes
