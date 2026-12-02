@@ -839,6 +839,29 @@ recall a igual contexto.</p>
 
 <h3>4.3. Métricas de modelos</h3>
 
+<!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
+     descargada. Las cifras de la Tabla 3 y el arranque de diez segundos
+     salen de una corrida tomada con el equipo ocupado, y una segunda
+     corrida del mismo código sobre los mismos casos dio otra cosa:
+
+                        corrida 1   corrida 2
+       consulta mediana      1,60        2,32
+       consulta p95          2,75        3,20
+       recuperación med.     0,25        0,24
+       recuperación p95      0,46        0,71
+       llamada mediana       1,19        1,22
+       llamada p95           1,34        1,97
+
+     La mediana de la consulta se movió 45%, así que reportar una sola
+     corrida con dos decimales afirma más precisión de la que hay.
+
+     Lo que NO hay que remedir, porque las dos corridas dieron idéntico:
+     39/60, 65% [52-76%], precisión 86%, 131 llamadas con 59 de caché, y
+     18.727 + 1.223 tokens. Eso es determinista y ya está verificado.
+
+     Los nueve milisegundos del cálculo de afinidad también salen de la
+     máquina ocupada y conviene rehacerlos en la misma tanda. -->
+
 <p>Estas cifras provienen de las sesenta consultas escritas a mano. La latencia es tiempo de
 reloj y no de cómputo: se cronometra la
 consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
