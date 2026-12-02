@@ -99,6 +99,28 @@ def endpoint() -> str:
     return os.environ.get("OLLAMA_URL", OLLAMA_URL)
 
 
+#: El aire que el tope de salida remoto necesita, y **la única cifra en la
+#: que los dos proveedores no reciben lo mismo**.
+#:
+#: `[!]` **Los modelos que el servicio sirve hoy razonan antes de
+#: contestar.** `openai/gpt-oss-20b` admite `reasoning_effort` en `low`,
+#: `medium` o `high` y **no** en `none`, así que siempre gasta algo
+#: pensando; el tope cuenta eso junto con la respuesta. Con los 60 tokens
+#: que el Verificador pide en local el veredicto puede no llegar nunca, y
+#: lo que `judges` reporta entonces es «formato inesperado»: visible, pero
+#: el juicio igual se perdió.
+#:
+#: Un piso y no un número fijo, así un llamador que pida más —la
+#: reescritura pide 200— sigue mandando el suyo. Y no cuesta nada cuando
+#: el modelo no razona: el tope es un techo, no un objetivo, y un modelo
+#: que contesta en diez tokens para en diez.
+#:
+#: `reasoning_effort` **no** va en el cuerpo a propósito: sus valores son
+#: por modelo —qwen3 admite `none` y no `low`— así que fijarlo acá
+#: rompería el pedido del día que alguien ponga otro `GROQ_MODEL`.
+ROOM = 512
+
+
 def served(model: str) -> str:
     """El nombre del que **va a contestar**, no el que el llamador pidió.
 
@@ -143,7 +165,7 @@ def asked(model: str, prompt: str, temperature: float, predict: int,
             "model": os.environ.get("GROQ_MODEL", GROQ_MODEL),
             "messages": [{"role": "user", "content": prompt}],
             "temperature": temperature,
-            "max_tokens": predict,
+            "max_completion_tokens": max(predict, ROOM),
             "seed": seed,
         }
     else:
