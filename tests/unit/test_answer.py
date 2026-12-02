@@ -862,3 +862,36 @@ def test_several_compatible_siblings_are_not_disambiguated(monkeypatch):
     assert not [n for n in answer.notes if "faceta" in n], (
         "dos de tres compatibles no es una elección: no se la atribuye"
     )
+
+
+def test_facets_that_change_nothing_leave_the_substitution_signal_alone(monkeypatch):
+    """`[!]` **Pisar `found` sin haber cambiado nada apagaba la señal de
+    sustitución en todo el brazo.**
+
+    `_by_facets` devuelve el **mismo** nodo que la entrada de siempre
+    cuando las facetas no discriminan — que es el caso común: con el
+    modelo caído `asked_facets` devuelve las seis en `None` y entonces
+    `contradict` no veta nada, así que el primer candidato con hoja gana
+    igual. Como el bloque pisaba `entry, found` sin comparar, en esos
+    casos borraba el reparo `SUBSTITUTED` y ponía `by_elimination=False`.
+
+    No es cosmético: `by_elimination` es lo que §M17 midió como la señal
+    más filosa del pipeline, y apagarla en **todo** el brazo `FACETS=1`
+    hace que cualquier A/B contra la base compare contra un sistema al
+    que se le silenció un aviso.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    nada = Facets(None, (), None, None, None, None)
+    answer = resolve(
+        Case(asked="x", escalafon="Docente"), graph, hybrid,
+        facets_for=lambda asked: nada,
+    )
+    assert answer.entry == "provision:ANEXO_II:7:h"
+    assert answer.found == "provision:ANEXO_II:3:-", "las facetas no eligieron nada"
+    assert answer.by_elimination, "sigue siendo una sustitución y hay que decirlo"
+    assert [n for n in answer.notes if "is grounded in" in n]
+    assert not [n for n in answer.notes if "faceta" in n], (
+        "no se atribuye una elección que no hizo"
+    )

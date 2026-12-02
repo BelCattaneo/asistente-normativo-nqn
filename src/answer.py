@@ -442,7 +442,16 @@ def resolve(
     if facets_on():
         asked_about = facets_for(case.asked)
         elegido = _by_facets(graph, considered, asked_about)
-        if elegido is not None:
+        # `!= entry` y no `is not None`, y es una corrección. `_by_facets`
+        # devuelve el **mismo** nodo que la entrada de siempre cuando las
+        # facetas no discriminan —el caso común: con el modelo caído
+        # vuelven las seis en `None`, `contradict` no veta nada y gana el
+        # primer candidato con hoja—. Pisando `found` ahí se borraba el
+        # reparo `SUBSTITUTED` y se ponía `by_elimination=False` **en todo
+        # el brazo**, que es la señal que §M17 midió como la más filosa
+        # del pipeline. Un A/B de ese brazo habría comparado contra un
+        # sistema al que se le silenció un aviso.
+        if elegido is not None and elegido != entry:
             # **Los dos, y no sólo `entry`.** Dejar `found` en el primer
             # candidato hacía que `entry != found` disparara `SUBSTITUTED`
             # —cuyo texto dice «no sheet of the Manual is grounded in

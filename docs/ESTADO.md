@@ -5199,7 +5199,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:257-266`, aplicado en `verifier.py:340`, `verifier.py:383` y `verifier.py:525`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:258-266`, aplicado en `verifier.py:349`, `verifier.py:392` y `verifier.py:565`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |

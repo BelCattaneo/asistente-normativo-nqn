@@ -262,8 +262,16 @@ PROTOCOL = (
 
 
 def smuggles(text: str) -> str | None:
-    """El marcador del protocolo que una entrada trae, si trae alguno."""
-    low = text.lower()
+    """El marcador del protocolo que una entrada trae, si trae alguno.
+
+    `[!]` **Pliega tildes, y antes no.** `read_facets` las pliega a
+    propósito, así que `GÉNERO: masculino` se lee como faceta; este
+    guardia comparaba `lower()` contra literales sin tilde, y `genero:`,
+    `proposito:` y `duracion:` son justo los tres marcadores que la
+    llevan bien escritos. O sea que la ortografía que el parser acepta
+    era exactamente la que el guardia no veía.
+    """
+    low = _folded(text)
     return next((mark for mark in PROTOCOL if mark in low), None)
 
 
@@ -520,6 +528,10 @@ def read_facets(said: str) -> Facets:
         # cuatro de las seis facetas **en silencio**. Es el mismo `_folded`
         # que normaliza los títulos, para que los dos lados comparen igual.
         campo, _, valor = _folded(line.strip()).partition(":")
+        # La etiqueta se despoja igual que el valor: `**EVENTO:**` es una
+        # forma de salida corriente de un modelo local, y sin esto la
+        # faceta se perdía en silencio.
+        campo = campo.strip(".*_ ")
         if campo in CAMPOS:
             leido[campo] = valor.strip().strip(".*_ ")
     leidas = {
