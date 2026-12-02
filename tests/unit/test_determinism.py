@@ -59,7 +59,13 @@ def test_temperature_and_seed_travel_in_the_request_and_not_only_in_a_constant(m
     comparada consigo misma: sacarla del diccionario de `options` no lo
     pone rojo. Esto intercepta el pedido y mira lo que ollama recibe, así
     que muere si alguien saca cualquiera de las dos claves.
+
+    **Y declara que mira la forma local**, porque desde que hay dos
+    proveedores el cuerpo depende del ambiente: con `GROQ_API_KEY` puesta
+    `options` no existe y esto se ponía rojo en la máquina de quien usa
+    el proveedor remoto, que es justo quien más corre los tests.
     """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     sent: dict = {}
 
     class _Answered:
