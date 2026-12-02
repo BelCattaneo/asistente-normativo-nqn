@@ -630,39 +630,25 @@ motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
 
 <h3>3.1. Herramientas</h3>
 
-<p>El sistema se apoya en diez dependencias de ejecución. La ingesta concentra cuatro de ellas
-porque un PDF escaneado se lee de varias maneras antes de rendir texto citable.</p>
+<p>El sistema se apoya en diez dependencias de ejecución, ordenadas aquí como la Figura 1 ordena
+el sistema: primero lo que prepara el corpus, después lo que atiende una consulta. La ingesta
+concentra cuatro de ellas porque un PDF escaneado se lee de varias maneras antes de rendir texto
+citable.</p>
 
 <table>
 <caption>Tabla 1. Las diez dependencias de ejecución y la tarea de cada una.</caption>
 <tr><th>Herramienta</th><th>Para qué</th></tr>
-<tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
-<tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
-<tr><td><code>pydantic</code></td><td>Valida lo que entra y lo que el parseo produce</td></tr>
-<tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
-<tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
-<tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
 <tr><td><code>pdfplumber</code></td><td>Extrae el texto y la coordenada de cada palabra</td></tr>
 <tr><td><code>pypdfium2</code></td><td>Vuelve a renderizar una página como imagen</td></tr>
 <tr><td><code>pillow</code></td><td>Recorta esas imágenes para leer tablas y diagramas de carriles</td></tr>
 <tr><td><code>ocrmypdf</code></td><td>Rehace el reconocimiento óptico de las páginas dañadas</td></tr>
+<tr><td><code>pydantic</code></td><td>Valida lo que el parseo produce y lo que entra por la interfaz</td></tr>
+<tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
+<tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
+<tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
+<tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
+<tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
 </table>
-
-<p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
-generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
-que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
-<code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
-un stemmer español.</p>
-
-<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
-la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
-comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
-sostiene esa última decisión necesita poder repetirse.</p>
-
-<p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
-dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
-acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
-habilita ejecutar el sistema pero no reproducir las mediciones.</p>
 
 <p>El grafo normativo es un archivo que el repositorio versiona. Tres razones sostienen esa
 forma. Tiene centenares de nodos y no millones, de modo que entra en memoria. Su única consulta es
@@ -671,25 +657,43 @@ necesidad. Y versionarlo deja cada arista visible junto al artefacto que la prod
 trazabilidad sobre la que se apoya el trabajo. Con un corpus de varios órdenes de magnitud más
 grande, esa forma dejaría de alcanzar.</p>
 
+<p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
+generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
+que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
+<code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
+un stemmer español.</p>
+
+<p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
+dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
+acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
+habilita ejecutar el sistema pero no reproducir las mediciones.</p>
+
+<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
+la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
+comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
+sostiene esa última decisión necesita poder repetirse.</p>
+
 <h3>3.2. Módulos</h3>
 
-<p>El código se reparte en nueve paquetes y un módulo suelto, cada uno con una responsabilidad.</p>
+<p>El código se reparte en nueve paquetes y un módulo suelto. La tabla los recorre en el mismo
+orden que la Figura 1: lo que construye el corpus, lo que atraviesa una consulta, y lo que esa
+consulta consulta.</p>
 
 <table>
-<caption>Tabla 2. Los módulos del sistema y lo que resuelve cada uno.</caption>
+<caption>Tabla 2. Los módulos del sistema, en el orden en que una consulta los atraviesa.</caption>
 <tr><th>Módulo</th><th>Responsabilidad</th></tr>
 <tr><td><code>rag/ingestion</code></td><td>Convierte los PDF en registros citables, cada uno con su
     artículo, su página y su enlace</td></tr>
-<tr><td><code>rag/retrievers</code></td><td>Busca entre esos registros y entrega una ventana
-    ordenada</td></tr>
 <tr><td><code>kg</code></td><td>Construye el grafo normativo, lo recorre y completa el
     formulario</td></tr>
+<tr><td><code>interfaces</code></td><td>Recibe la consulta y redacta la respuesta</td></tr>
 <tr><td><code>answer</code></td><td>El agente Normativo</td></tr>
 <tr><td><code>agents</code></td><td>El agente Verificador</td></tr>
-<tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
 <tr><td><code>graphs</code></td><td>La secuencia entre los dos agentes</td></tr>
+<tr><td><code>rag/retrievers</code></td><td>Busca entre los registros y entrega una ventana
+    ordenada</td></tr>
 <tr><td><code>tools</code></td><td>Lo que la norma tabula, calculado en lugar de generado</td></tr>
-<tr><td><code>interfaces</code></td><td>La API y la redacción de la respuesta</td></tr>
+<tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
 <tr><td><code>evaluation</code></td><td>Lo que produce los números de la sección 4</td></tr>
 <tr><td><code>common</code></td><td>El registro de llamadas al modelo y de tiempos</td></tr>
 </table>
