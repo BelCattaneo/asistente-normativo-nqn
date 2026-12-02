@@ -617,7 +617,9 @@ pregunta, y se reacomodó dos veces contra medición.</p>
 <p>El sistema usa un solo modelo generativo, local, y lo consulta en tres lugares: para nombrar la
 situación antes de buscar, para elegir entre dos hojas hermanas, y para juzgar si el formulario
 contesta. Las tres llamadas reciben la pregunta y a lo sumo una lista de títulos. Ningún pasaje del
-corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está redactada por él.</p>
+corpus llega nunca al modelo, y el formulario que el directivo recibe no lo redacta él: cada campo
+proviene del grafo con el artículo que lo sostiene. Lo único suyo que llega a la pantalla es el
+motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
 
 
 
@@ -734,10 +736,16 @@ corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p
 <h3>4.1. Métricas de modelos</h3>
 
 <p>Las mediciones de esta sección corresponden a las sesenta consultas escritas a mano, que es el
-conjunto con el que se titula.</p>
+conjunto con el que se titula. La latencia es tiempo de reloj y no de cómputo: se cronometra la
+consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
+decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
+última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
+medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
+catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
+diez segundos que tarda el primer arranque no están incluidos.</p>
 
 <table>
-<caption>Tabla 3. Latencia, en segundos.</caption>
+<caption>Tabla 3. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
 <tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
 <tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
 <tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
@@ -832,7 +840,8 @@ recall a igual contexto.</p>
          eso se midió contra la representación cruda de los mismos documentos.
        · La abstención es implementable cuando quien decide es una regla y no
          un modelo.
-       · El modelo no redacta ninguna respuesta que un directivo lea.
+       · El modelo no redacta el formulario. Lo único suyo que se muestra es el
+         motivo de su propio juicio, marcado como cita.
      Qué queda abierto, cada cosa con su tamaño:
        · Ampliar el contrato de salida, que es el límite real. Ver el bloque de
          abajo y docs/plan/ALCANCE.md.
