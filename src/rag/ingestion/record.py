@@ -657,6 +657,22 @@ class Facets(NamedTuple):
     purpose: str | None
     duration: str | None
 
+    @classmethod
+    def of_node(cls, node: dict) -> Facets:
+        """Las seis facetas que `_sheets` ya puso en un nodo del grafo.
+
+        **Leídas y no recalculadas.** `_sheets` ya corrió `facets(title)`
+        al construir el grafo; volver a correrla acá sobre el mismo
+        título sería la lección de `derived()` otra vez — dos lugares que
+        pueden terminar diciendo cosas distintas el día que uno se
+        corrige y el otro no se toca.
+
+        `.get` y no `[...]`: un nodo que no pasó por esta tanda —o uno
+        armado a mano en un test— no tiene las seis claves, y eso es
+        «no se sabe» y no un `KeyError` que tira abajo la consulta.
+        """
+        return cls(*(node.get(field) for field in cls._fields))
+
 
 def _folded(raw: str | None) -> str:
     """Minúsculas y sin tildes, que es como se compara contra un escaneo."""

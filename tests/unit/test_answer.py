@@ -16,6 +16,7 @@ from answer import AFFINITY, resolve
 from kg.ficha import Case
 from kg.graph import Graph
 from kg.vocabulary import Edge
+from rag.ingestion.record import Facets
 from rag.retrievers.hybrid import Retrieved
 
 
@@ -587,3 +588,110 @@ def test_with_the_switch_off_the_route_is_never_consulted(monkeypatch):
     index = _NuncaElige()
     resolve(Case(asked="x"), graph, Returning([passage(3)]), title_index=index)
     assert not index.consultado
+
+
+
+# ----- las facetas como criterio de entrada, apagadas por omisión -------
+
+
+def _grafo_dos_hojas() -> Graph:
+    """Dos provisiones, cada una fundando una hoja con título distinto.
+
+    `provision:EPCAPP:78:c` funda la del agente varón —masculino— y
+    `provision:EPCAPP:73:-` funda la de maternidad —femenino—, que es
+    exactamente el par de la captura que pidió esto: «una maestra tuvo un
+    bebé» entraba por la primera porque el ranking la pone antes.
+    """
+    nodes = {
+        "provision:EPCAPP:78:c": {"kind": "provision", "escalafon": "General"},
+        "provision:EPCAPP:73:-": {"kind": "provision", "escalafon": "General"},
+        "sheet:M:65:0": {
+            "kind": "sheet", "escalafon": "General",
+            "title": "LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON",
+            "event": "nacimiento", "subject": "hijo", "gender": "masculino",
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Dos (2) días", "paid": "Con sueldo",
+        },
+        "sheet:M:58:0": {
+            "kind": "sheet", "escalafon": "General",
+            "title": "LICENCIA POR MATERNIDAD",
+            "event": "maternidad", "subject": None, "gender": "femenino",
+            "instrument": "licencia", "purpose": None, "duration": None,
+            "days": "Noventa (90) días", "paid": "Con sueldo",
+        },
+    }
+    edges = (
+        Edge("grounded_in", "sheet:M:65:0", "provision:EPCAPP:78:c", "t"),
+        Edge("grounded_in", "sheet:M:58:0", "provision:EPCAPP:73:-", "t"),
+    )
+    return Graph(nodes, edges)
+
+
+def test_facets_off_by_default_the_first_candidate_still_wins(monkeypatch):
+    """Apagada por omisión quiere decir que no se la mira. El candidato
+    del agente varón sigue ganando aunque contradiga lo que se preguntó,
+    que es el comportamiento de hoy — esto fija que no cambió solo."""
+    monkeypatch.delenv("FACETS", raising=False)
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
+                        passage(2, node="provision:EPCAPP:73:-")])
+    answer = resolve(Case(asked="una maestra tuvo un bebe"), graph, hybrid)
+    assert answer.entry == "provision:EPCAPP:78:c"
+
+
+def test_with_facets_on_a_contradicting_first_candidate_is_skipped(monkeypatch):
+    """Prendida, el candidato cuya única hoja contradice lo preguntado se
+    saltea y entra el siguiente, sin llamar al modelo en el test: la
+    función que lee la consulta se inyecta."""
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
+                        passage(2, node="provision:EPCAPP:73:-")])
+    femenino_maternidad = Facets(event="maternidad", subject=None, gender="femenino",
+                                 instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="una maestra tuvo un bebe"), graph, hybrid,
+        facets_for=lambda asked: femenino_maternidad,
+    )
+    assert answer.entry == "provision:EPCAPP:73:-"
+
+
+def test_when_every_candidate_contradicts_the_old_behaviour_wins(monkeypatch):
+    """Cero no es un valor: si las facetas descartan **todos** los
+    candidatos, no hay de dónde elegir y se vuelve al criterio de hoy en
+    vez de quedarse sin entrada. Preguntarle algo que ninguna de las dos
+    hojas dice —otro evento del todo— tiene que dar esto."""
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
+                        passage(2, node="provision:EPCAPP:73:-")])
+    otro_evento = Facets(event="matrimonio", subject=None, gender=None,
+                         instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="x"), graph, hybrid,
+        facets_for=lambda asked: otro_evento,
+    )
+    assert answer.entry == "provision:EPCAPP:78:c", "ninguna sirve, gana el criterio de siempre"
+    # `[!]` **Y por el mismo camino de siempre, no por el de emergencia.**
+    # Un mutante que pisa `entry` con `None` cuando nada es compatible
+    # sobrevivía: la red de `if entry is None: entry = found` más abajo
+    # recupera el mismo nombre de nodo, pero agrega `NO_SHEET_REACHED` —
+    # que es **falso** acá, porque sí se alcanzó una hoja. Mirar sólo
+    # `entry` no distinguía las dos rutas.
+    assert answer.notes == (), "la hoja se alcanzó; no corresponde ningún reparo"
+
+
+def test_the_model_is_not_consulted_when_the_switch_is_off(monkeypatch):
+    """Una llamada al modelo por consulta no es gratis, y apagada por
+    omisión quiere decir que no se la mira y no que se la mire y se
+    descarte."""
+    monkeypatch.delenv("FACETS", raising=False)
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c")])
+    llamado = []
+    resolve(
+        Case(asked="x"), graph, hybrid,
+        facets_for=lambda asked: (llamado.append(asked), Facets(
+            None, None, None, None, None, None))[1],
+    )
+    assert not llamado, "el switch está apagado: no hay que leer la consulta"

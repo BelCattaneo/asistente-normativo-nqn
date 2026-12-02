@@ -796,3 +796,36 @@ def test_the_same_facets_never_contradict():
     una = Facets(event="enfermedad", subject="agente", gender=None,
                  instrument="licencia", purpose=None, duration="larga")
     assert not contradict(una, una)
+
+
+def test_facets_read_from_a_sheet_node_and_not_recomputed_from_its_title():
+    """El nodo es la fuente y no se recalcula del título.
+
+    `_sheets` ya puso las seis facetas al construir el grafo. Leerlas del
+    nodo y no recomputarlas acá es la lección de `derived()`: dos lugares
+    que pueden decir cosas distintas sobre el mismo título se separan en
+    silencio el día que uno se corrige y el otro no.
+    """
+    from rag.ingestion.record import Facets
+
+    nodo = {
+        "kind": "sheet", "title": "LICENCIA POR MATERNIDAD",
+        "event": "maternidad", "subject": None, "gender": "femenino",
+        "instrument": "licencia", "purpose": None, "duration": None,
+        "days": "Noventa (90) días",
+    }
+    assert Facets.of_node(nodo) == Facets(
+        event="maternidad", subject=None, gender="femenino",
+        instrument="licencia", purpose=None, duration=None,
+    )
+
+
+def test_a_node_missing_a_facet_reads_as_unknown_and_not_as_an_error():
+    """Un nodo de antes de esta tanda, o uno a mano en un test, no tiene
+    las seis claves. Leer con `.get` y no con `[...]` es lo que distingue
+    «no se sabe» de un `KeyError` que tira abajo la consulta."""
+    from rag.ingestion.record import Facets
+
+    assert Facets.of_node({"kind": "sheet", "title": "x"}) == Facets(
+        None, None, None, None, None, None
+    )

@@ -32,16 +32,19 @@ know the procedure.
 
 from __future__ import annotations
 
+import os
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from agents.verifier import chosen
+from agents.verifier import asked_facets, chosen
 from kg.build import ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.graph import Graph
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
+from rag.ingestion.record import Facets, contradict
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
 from rag.retrievers.imagined import imagined, imagining_on, multiquery_on
 from rag.retrievers.sheets import by_title, by_title_on, closest
@@ -90,6 +93,17 @@ CONSIDERED = 5
 #: su precisión sino su dirección: sin piso **no hay abstención que sea una
 #: decisión**, solo accidentes de `node_of` no encontrando nodo.
 AFFINITY = FLOOR
+
+
+def facets_on() -> bool:
+    """Si las facetas del título deciden la entrada. **Apagada por omisión.**
+
+    Un interruptor y no una constante, como `TITLES` y `ARTICULATED_LAYER`:
+    lo que decide es una corrida, y hasta que la regla de §M52 la acepte
+    esto no cambia lo que el producto contesta.
+    """
+    return os.environ.get("FACETS") == "1"
+
 
 #: Cómo empieza el `why` de una ficha que **el contrato rechazó**, y no de
 #: una que no se pudo armar por otra razón. Es una constante y no una
@@ -235,6 +249,10 @@ def resolve(
     # tres meses después.
     title_index: Hybrid | None = None,
     window: int = WINDOW,
+    # Inyectable para que un test fije qué dice el modelo sin llamarlo —
+    # el mismo movimiento que `title_index`. El valor real es
+    # `agents.verifier.asked_facets`.
+    facets_for: Callable[[str], Facets] = asked_facets,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
 
@@ -356,6 +374,36 @@ def resolve(
 
     found = considered[0]
     entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
+    # `[!]` **Las facetas del título, como criterio de entrada y no como
+    # filtro.** No se resta nada del pozo: entre los mismos candidatos de
+    # siempre, se prefiere el primero que **no contradice** lo que la
+    # consulta dice de sí misma. El caso que lo pidió: «una maestra tuvo
+    # un bebé» entra hoy por `NACIMIENTO DE HIJOS DEL AGENTE VARON`
+    # —masculino, primero en el ranking— y nunca por `MATERNIDAD»
+    # —femenino, segunda—, porque la entrada es «el primero que alcanza
+    # una hoja» y «alcanzar una hoja» no distingue de qué hoja se trata.
+    #
+    # **Y si todos contradicen, se vuelve al criterio de siempre.** Cero
+    # no es un valor: preguntar algo que ninguna hoja de la ventana
+    # describe no puede dejar la entrada en blanco, porque eso es peor
+    # que entrar por la que hoy entra — es la misma regla que
+    # `by_title_on` aplica a su propio respaldo.
+    if facets_on():
+        asked_about = facets_for(case.asked)
+        compatible = next(
+            (
+                name
+                for name in considered
+                if (hojas := closure(graph, name).of("sheet"))
+                and any(
+                    not contradict(Facets.of_node(graph.nodes[h]), asked_about)
+                    for h in hojas
+                )
+            ),
+            None,
+        )
+        if compatible is not None:
+            entry = compatible
     notes: list[str] = []
     # `[!]` **La ruta por título, como respaldo y no como reemplazo.**
     #
