@@ -760,37 +760,7 @@ números vive junto al código del sistema y tiene sus propias pruebas, mientras
 medición se limitan a invocarla y tabular.</p>
 
 
-<h3>4.1. Métricas de modelos</h3>
-
-<p>Las mediciones de esta sección corresponden a las sesenta consultas escritas a mano, que es el
-conjunto con el que se titula. La latencia es tiempo de reloj y no de cómputo: se cronometra la
-consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
-decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
-última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
-medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
-catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
-diez segundos que tarda el primer arranque no están incluidos.</p>
-
-<table>
-<caption>Tabla 3. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
-<tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
-<tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
-<tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
-<tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
-</table>
-
-<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
-de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
-de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
-percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
-observado y no una cola estimada.</p>
-
-<p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
-completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
-generado no hay nada que comparar contra una referencia, y medirlo supondría una tarea que el
-sistema no realiza.</p>
-
-<h3>4.2. Métricas de agentes</h3>
+<h3>4.1. Métricas de agentes</h3>
 
 <p>Lo que un segundo agente aporta se mide por lo que evita, y para eso hace falta separar dos
 cosas que suelen confundirse: si el formulario nombra la licencia correcta, y qué decidió la
@@ -822,7 +792,7 @@ generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo
 registró 59 búsquedas para 60 consultas: la que sobra es la que la política iba a rechazar de
 todas formas.</p>
 
-<h3>4.3. Métricas de RAG</h3>
+<h3>4.2. Métricas de RAG</h3>
 
 <p>Un pasaje cuenta como correcto cuando <em>es</em> la provisión que el caso espera, es decir
 cuando el registro recuperado corresponde al mismo artículo e inciso que el grafo señala como
@@ -866,6 +836,36 @@ las respuestas están presentes en dos representaciones, como páginas crudas y 
 parseadas, lo que permitió compararlas sobre el mismo índice y las mismas consultas. Las
 provisiones alcanzan el mismo recall con la mitad de contexto, o entre 0,11 y 0,16 puntos más de
 recall a igual contexto.</p>
+
+<h3>4.3. Métricas de modelos</h3>
+
+<p>Estas cifras provienen de las sesenta consultas escritas a mano. La latencia es tiempo de
+reloj y no de cómputo: se cronometra la
+consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
+decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
+última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
+medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
+catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
+diez segundos que tarda el primer arranque no están incluidos.</p>
+
+<table>
+<caption>Tabla 3. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
+<tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
+<tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
+<tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
+<tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
+</table>
+
+<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
+de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
+de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
+percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
+observado y no una cola estimada.</p>
+
+<p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
+completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
+generado no hay nada que comparar contra una referencia, y medirlo supondría una tarea que el
+sistema no realiza.</p>
 
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
