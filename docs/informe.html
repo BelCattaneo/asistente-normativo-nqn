@@ -706,32 +706,30 @@ sistema que ya cambió es peor que no tener documento.</p>
 
 <h3>3.3. Seguridad</h3>
 
-<!-- IDEA · El ítem 4 de la consigna no tiene sección propia en el esqueleto, y
-     va acá porque es implementación. El material ya está en README.md,
-     mapeado a OWASP LLM Top 10 y NIST AI RMF.
-     Lo que hay:
-       · Separación instrucción/dato en los dos prompts del Verificador.
-       · Detección por regla antes del modelo: los tres marcadores con que el
-         llamador parsea la salida. El hallazgo fue cuál era el canal, el
-         protocolo y no la prosa del corpus.
-       · Cubre la inyección indirecta, porque la guarda corre sobre los títulos
-         del corpus y no sólo sobre la pregunta.
-       · Falla cerrado y no sanitiza, porque una entrada editada contesta una
-         pregunta que nadie hizo. Y dos veredictos distintos no son veredicto.
-       · Validación de salida con Pydantic, y el portón de política cuya salida
-         por omisión es derivar y no emitir.
-     Lo que no está, declarado:
-       · Control de acceso. Cero referencias a autorización en la interfaz, y lo
-         salva que el Makefile bindee a loopback, que es la mitad floja.
-       · Límite de frecuencia.
-       · Y dos cosas que la revisión no miró: vulnerabilidades en dependencias
-         y la exposición de ollama. -->
+<p>Dos clases de texto ajeno llegan al modelo: la consulta que escribe un directivo y los títulos
+de las hojas que la recuperación alcanzó, que provienen del corpus. Ambos entran por la misma
+puerta, de modo que una hoja con el título alterado tendría el mismo poder que una pregunta
+maliciosa.</p>
 
+<p>Tres medidas la cierran. Los dos prompts delimitan esa entrada y la declaran dato y no
+instrucción. Antes de llegar al modelo, una regla rechaza el texto que contenga alguno de los tres
+marcadores con que el sistema interpreta la respuesta, porque el canal de ataque no es la prosa
+normativa sino las palabras con que quien llama lee la salida. Y cuando algo se rechaza, la llamada
+devuelve que no hubo juicio en lugar de limpiar el texto y seguir, porque una entrada corregida
+contesta una pregunta que nadie hizo. Por la misma razón, dos veredictos contradictorios en una
+misma respuesta no constituyen un veredicto.</p>
 
+<p>La salida se valida con tipos. El formulario se niega a construirse si trae un campo que no
+corresponde, si queda sin soporte o si mezcla escalafones, y es inmutable una vez armado. Y la
+decisión de emitirlo no la toma el modelo sino las once reglas, cuyo valor por omisión es derivar:
+si ninguna regla coincide, el sistema no responde.</p>
 
-<!-- ======================================================== -->
-<!-- 4 · EVALUACIÓN                                            -->
-<!-- ======================================================== -->
+<p>Dos controles no están, y conviene decirlo antes que omitirlo. No hay autorización en la
+interfaz, de manera que quien alcance el puerto consulta y deriva. Y no hay límite de frecuencia,
+aunque cada consulta cueste un cálculo de embeddings y treinta pares evaluados por el reordenador.
+Quedan además dos áreas sin revisar: las vulnerabilidades de las dependencias, sobre las que no se
+corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p>
+
 <h2 class="page-break">4. Evaluación</h2>
 
 <h3>4.1. Métricas de modelos</h3>
