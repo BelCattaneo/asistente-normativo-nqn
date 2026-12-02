@@ -291,3 +291,68 @@ def test_the_rewrite_records_who_answered_and_not_the_model_it_asked_for(tmp_pat
     assert (gastado.calls, gastado.cached) == (2, 1), "la segunda tenía que salir del caché"
     assert gastado.models == ("groq:un/modelo-remoto",), "la cacheada perdió de quién era"
     telemetry.reset()
+
+
+def test_the_cache_file_is_named_after_who_answers_and_not_who_was_asked(tmp_path, monkeypatch):
+    """`[!]` **Y este directorio va versionado a propósito**, así que
+    mezclar dos proveedores en un archivo commitea la mezcla.
+
+    Lo que eso produce no es una etiqueta mal puesta: la corrida local
+    siguiente **acierta** las entradas que escribió el servicio remoto y
+    no llama al modelo, así que mide un término que escribió otro.
+
+    Las tres mitades. Que el local siga siendo el nombre de siempre, que
+    si cambiara dejaría huérfanas las cachés que viajan en el repo y una
+    medición dejaría de reproducir. Que el remoto sea otro archivo. Y que
+    ninguno lea lo del otro, que es la consecuencia por la que esto
+    importa.
+    """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo({"response": "La local."}))
+    assert imagined("una docente se casa", cache=tmp_path) == "La local."
+    locales = [p.name for p in tmp_path.iterdir()]
+    assert locales[0].startswith("gemma2_9b."), f"el archivo local se llama {locales}"
+
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    monkeypatch.setenv("GROQ_MODEL", "un/modelo-remoto")
+    monkeypatch.setattr("urllib.request.urlopen", respondiendo(
+        {"choices": [{"message": {"content": "La remota."}}]}
+    ))
+    assert imagined("una docente se casa", cache=tmp_path) == "La remota.", (
+        "la remota leyó la entrada de la local"
+    )
+    ambos = sorted(p.name for p in tmp_path.iterdir())
+    assert len(ambos) == 2, f"los dos proveedores escribieron en {ambos}"
+    assert any(n.startswith("groq_un_modelo-remoto.") for n in ambos), ambos
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    espia = respondiendo({"response": "NO TENDRIA QUE LLAMAR"})
+    monkeypatch.setattr("urllib.request.urlopen", espia)
+    assert imagined("una docente se casa", cache=tmp_path) == "La local."
+    assert espia.sent == {}, "la local volvió a llamar en vez de leer su propio archivo"
+
+
+def test_two_remote_names_that_collapse_to_one_filename_still_get_two_files(tmp_path, monkeypatch):
+    """**El nombre del archivo no es la identidad, el digest de al lado lo
+    es.** `_filename` reemplaza `:` y `/`, así que dos modelos que difieran
+    sólo en eso —`a/b` y `a_b`— darían el mismo nombre, y sin el digest
+    serían el mismo archivo: el mismo defecto que esto vino a arreglar, un
+    nivel más abajo.
+
+    Lo encontró un mutante que sobrevivió al test de arriba: con el digest
+    sacado del modelo pedido en vez del que contesta, ese test seguía
+    pasando porque los nombres ya alcanzaban a separar los dos casos que
+    mira. Éste no.
+    """
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    for modelo, dicho in (("a/b", "La de la barra."), ("a_b", "La del guion.")):
+        monkeypatch.setenv("GROQ_MODEL", modelo)
+        monkeypatch.setattr("urllib.request.urlopen", respondiendo(
+            {"choices": [{"message": {"content": dicho}}]}
+        ))
+        assert imagined("una docente se casa", cache=tmp_path) == dicho, (
+            f"{modelo} leyó la entrada del otro"
+        )
+    assert len({p.name for p in tmp_path.iterdir()}) == 2, (
+        f"los dos nombres cayeron en {[p.name for p in tmp_path.iterdir()]}"
+    )

@@ -182,6 +182,21 @@ def _held(path: Path) -> dict[str, str]:
     return read if isinstance(read, dict) else {}
 
 
+def _filename(quien: str) -> str:
+    """El nombre de quien contesta, servible como nombre de archivo.
+
+    Los dos proveedores traen caracteres que no van en un nombre: `:` en
+    `gemma2:9b` y la barra de `groq:openai/gpt-oss-20b`. El reemplazo deja
+    el nombre legible, que es lo que importa cuando alguien abre el
+    directorio para ver de qué corrida es cada archivo.
+
+    No es la identidad: la identidad es el digest de al lado, que se saca
+    del nombre entero. Así dos proveedores que colapsaran al mismo nombre
+    siguen teniendo dos archivos.
+    """
+    return quien.replace(":", "_").replace("/", "_")
+
+
 def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     """El término formal que la norma usaría, o `""` si no se pudo.
 
@@ -193,9 +208,22 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     que `judges` devuelve `None`: una etapa de recuperación caída no puede
     tirar la consulta. Sin término, se busca con la pregunta sola, que es
     exactamente lo que el sistema hacía antes.
+
+    `[!]` **Y el archivo lo nombra quien contesta, no quien se pidió.** El
+    nombre salía del modelo local y nada más, así que una corrida contra
+    Groq escribía sus reescrituras en el archivo de `gemma2:9b` —y este
+    directorio **va versionado a propósito** (`.gitignore:18`), de modo
+    que la mezcla quedaba commiteada—. Lo que eso produce es peor que una
+    etiqueta mal puesta: la corrida local siguiente **acierta** esas
+    entradas y no llama al modelo, así que mide un término que escribió
+    otro proveedor sin que nada lo diga.
+
+    En local `served` devuelve el nombre pelado, así que el archivo es el
+    mismo de siempre y las seis cachés que ya están siguen aciertando.
     """
-    stamp = hashlib.sha256((model + TERSE).encode()).hexdigest()[:12]
-    path = cache / f"{model.replace(':', '_')}.{stamp}.json"
+    quien = telemetry.served(model)
+    stamp = hashlib.sha256((quien + TERSE).encode()).hexdigest()[:12]
+    path = cache / f"{_filename(quien)}.{stamp}.json"
     held = _held(path)
     # La clave es el digest y `question` sigue siendo la pregunta: el
     # prompt de abajo la necesita entera, y pisarla mandaría el hash al
