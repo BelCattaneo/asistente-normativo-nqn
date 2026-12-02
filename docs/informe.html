@@ -869,20 +869,59 @@ sistema no realiza.</p>
 
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
-<!-- IDEA · El titular con su intervalo: 39 de 60, 65% con intervalo de 52 a
-     76%, y precisión 86% sobre lo que emite.
-     Y después dos cosas que una tabla no muestra:
-       · Un caso rastreado de punta a punta, de la pregunta en prosa a la ficha
-         citada, que es lo que explica el sistema mejor que un embudo anotado.
-       · Los interruptores construidos, medidos y apagados, con el número de
-         cada uno. Son cinco y ninguno es un fracaso: son mediciones que
-         decidieron. Acá va la tabla que acordamos sacar de la Figura 1. -->
+<p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 39, lo que da un 65% con un
+intervalo de confianza de 52% a 76%. La precisión sobre lo que afirma es del 86%.</p>
 
+<p>El reparto de las veintiuna restantes importa más que el total, porque distingue dos fracasos
+que no son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
+formulario no contestaba lo preguntado, cuatro porque faltaba un dato que determina qué artículo
+aplica, y dos por razones de alcance. Sólo tres entregan una licencia equivocada. Un sistema que
+se equivoca tres veces de sesenta y calla diecisiete es preferible, en este dominio, a uno que
+acierta más y afirma sin respaldo.</p>
 
+<h5>Una consulta que el sistema resuelve</h5>
 
-<!-- ======================================================== -->
-<!-- 6 · CONCLUSIONES Y MEJORAS FUTURAS                        -->
-<!-- ======================================================== -->
+<p>Ante <em>«se casa el hijo de una maestra, cuántos días le dan»</em>, el sistema responde dos
+días, en 2,3 segundos, citando la hoja del Manual que tabula la licencia por matrimonio de hijos
+del agente. El caso tiene una dificultad que no se ve: el mismo inciso del Régimen funda dos hojas
+distintas, la del matrimonio del agente y la del matrimonio de sus hijos, con días diferentes. El
+Verificador elige entre ambas, y de esa elección depende que la respuesta sean dos días y no
+diez.</p>
+
+<h5>Una consulta que el sistema no resuelve, y por qué eso no es lo mismo que fallar</h5>
+
+<p>Ante <em>«cuántos días de licencia corresponden por maternidad para una maestra»</em>, la
+recuperación alcanza una hoja que no es la correcta. El formulario se completa igual, con los datos
+de esa hoja ajena. El Verificador lo lee, juzga que no contesta lo preguntado, y la política
+responde pidiendo el dato que falta en lugar de emitir.</p>
+
+<p>El directivo no recibe una cifra equivocada con su cita al pie, que es la forma de error más
+cara en este dominio porque se lee como correcta. Recibe una repregunta. La recuperación falló y
+la salida no, que es exactamente para lo que existe el segundo agente.</p>
+
+<h5>Lo que se construyó, se midió y quedó apagado</h5>
+
+<p>Tres capacidades están implementadas y desactivadas, y cada una lo está por una medición y no
+por falta de tiempo.</p>
+
+<table>
+<caption>Tabla 5. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
+<tr><th>Capacidad</th><th>Qué hace</th><th>Por qué está apagada</th></tr>
+<tr><td>Ruta por título</td>
+    <td>Busca la hoja por su nombre en lugar de por sus pasajes</td>
+    <td>El acierto no se mueve y las respuestas equivocadas suben de cuatro a cinco</td></tr>
+<tr><td>Capa de articulado</td>
+    <td>Parsea a artículo las normas que hoy entran como página entera</td>
+    <td>Sobre las sesenta consultas no cambia ningún veredicto</td></tr>
+<tr><td>Reescritura concatenada</td>
+    <td>Agrega el término formal a la consulta en lugar de buscar por separado</td>
+    <td>Las repreguntas caen de doce casos a dos, porque el término resuelve por su cuenta la
+    ambigüedad que el sistema debía consultar</td></tr>
+</table>
+
+<p>Ninguna de las tres es un fracaso. Son decisiones que una medición tomó, y están escritas para
+que quien retome el proyecto sepa qué se probó y con qué resultado antes de volver a probarlo.</p>
+
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
 <!-- IDEA · Qué se sostiene:
