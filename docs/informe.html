@@ -733,56 +733,82 @@ corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p
 
 <h3>4.1. Métricas de modelos</h3>
 
-<!-- IDEA · Latencia y tokens, medidos sobre los 60 casos:
-       · Consulta entera, mediana 1,60 s y p95 2,75 s.
-       · Cada llamada al modelo, mediana 1,19 s y p95 1,34 s.
-       · 131 llamadas para 60 consultas, 59 de ellas servidas por caché.
-       · 18.727 tokens de entrada y 1.223 de salida.
-     Y el percentil se reporta con su salvedad: no interpola, así que con
-     muestras chicas el p95 es el peor caso observado y no una cola estimada.
-     BLEU, ROUGE y similitud semántica no se reportan, y hay que decir por qué:
-     el sistema no genera la respuesta, la arma de campos del grafo, así que no
-     hay texto generado contra el que comparar. Medir eso sería inventar una
-     tarea que el sistema no hace. -->
+<p>Las mediciones de esta sección corresponden a las sesenta consultas escritas a mano, que es el
+conjunto con el que se titula.</p>
 
+<table>
+<caption>Tabla 3. Latencia, en segundos.</caption>
+<tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
+<tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
+<tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
+<tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
+</table>
+
+<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
+de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
+de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
+percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
+observado y no una cola estimada.</p>
+
+<p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
+completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
+generado no hay nada que comparar contra una referencia, y medirlo supondría una tarea que el
+sistema no realiza.</p>
 
 <h3>4.2. Métricas de agentes</h3>
 
-<!-- IDEA · Qué aporta cada agente, medido, y no una descripción del diálogo:
-       · El efecto del Verificador sobre el resultado final.
-       · El reintento y por qué su cupo es cero, que es la medición de abajo.
-       · La redundancia evitada tiene una forma concreta acá: la reescritura se
-         cachea por el digest de la consulta, así que 59 de 131 llamadas no se
-         pagaron, y una consulta fuera de dominio abstiene antes de buscar.
-     Eso último es además el ítem 6, optimización de costo y latencia, y ahora
-     está cuantificado en vez de declarado. -->
+<p>Lo que un segundo agente aporta se mide por lo que evita. Sobre el conjunto donde se comparó,
+el Verificador detecta 27 de 34 formularios equivocados, y el acierto pasa de 53% con el agente
+Normativo solo a 87% con los dos. Esa diferencia es la autoevaluación en términos de resultado y
+no de descripción.</p>
 
+<p>El recorrido prevé además un reintento cuando el Normativo no encuentra entrada al grafo, y
+está fijado en cero vueltas. Las dos maneras de aprovecharlo se midieron y ambas pierden: ampliar
+el corte rescata tres respuestas correctas y produce catorce equivocadas, y volver a buscar una
+norma que no está en el corpus no puede funcionar. Un reintento aporta cuando la segunda vuelta
+dispone de información que la primera no tenía, y no es el caso.</p>
 
-<!-- PENDIENTE · El reintento y por qué su cupo es cero. Las dos formas de
-     implementarlo están medidas y las dos pierden: mirar más abajo entre los
-     pasajes ya recuperados rescata 3 respuestas correctas y produce 14 fichas
-     equivocadas sobre los 22 casos que no llegan al grafo, y volver a buscar
-     la norma ausente no puede funcionar porque esa norma no está en el corpus
-     en 46 de 86 hojas. Fuente: src/graphs/flow.py:31-48. -->
+<p>El trabajo redundante se evita en dos lugares, ambos medibles. La reescritura de la consulta se
+guarda por el resumen criptográfico de la pregunta, lo que resolvió 59 de las 131 llamadas sin
+costo. Y una consulta ajena al dominio se rechaza antes de buscar, en 0,07 segundos frente a los
+1,60 de una consulta completa.</p>
 
 <h3>4.3. Métricas de RAG</h3>
 
-<!-- IDEA · Las cuatro que la consigna pide por nombre:
-       · Recall y precisión@k, que el paquete de evaluación calcula con
-         intervalos de Wilson y prueba pareada de McNemar.
-       · Tiempo de recuperación, medido: mediana 0,25 s y p95 0,46 s, o sea el
-         16% de la consulta. Lo caro es el modelo, no la búsqueda. Y hay que
-         decir qué mide la cifra: la etapa de búsqueda, sin el piso de afinidad
-         que corre antes, que son 9 ms medidos aparte.
-       · Cobertura de contexto útil, que es la medición de §M32.
-     Y la decisión de alcance: 59 búsquedas en 60 consultas, porque una abstuvo
-     antes de buscar. -->
+<p>La recuperación se evaluó sobre dos conjuntos que miden cosas distintas. En treinta y ocho
+consultas derivadas del grafo, léxicamente próximas a la norma, el pasaje correcto aparece entre
+los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a mano,
+redactadas como las plantea un directivo, aparece entre los diez primeros en uno y dentro de la
+ventana en los cuatro. La diferencia entre ambos conjuntos es el margen entre preguntar con las
+palabras de la norma y preguntar con las propias.</p>
 
+<p>Cuatro componentes se eligieron comparando alternativas.</p>
 
+<table>
+<caption>Tabla 4. Las comparaciones que decidieron cada componente.</caption>
+<tr><th>Componente</th><th>Alternativas</th><th>Resultado</th></tr>
+<tr><td>Modelo de embeddings</td><td>Entrenado en inglés contra multilingüe</td>
+    <td>El primero separa en −0,031, es decir que ordena el pasaje irrelevante por encima del
+    relevante</td></tr>
+<tr><td>Tamaño del multilingüe</td><td>Base contra grande</td>
+    <td>El base domina al grande en dos tercios de las dimensiones</td></tr>
+<tr><td>Reordenador</td><td>Encendido contra apagado</td>
+    <td>Los formularios equivocados bajan de veinte a diez y la precisión sube de 70% a 81%</td></tr>
+<tr><td>Normalización por longitud del brazo léxico</td><td>Valor por omisión contra completo</td>
+    <td>El brazo aislado mejora de 18 a 20 sobre 24, y el sistema completo empeora de 2 a 1 sobre
+    4</td></tr>
+</table>
 
-<!-- ======================================================== -->
-<!-- 5 · RESULTADOS Y EJEMPLOS                                 -->
-<!-- ======================================================== -->
+<p>La última fila contiene el resultado más incómodo y el más útil: optimizar un componente contra
+su propia métrica degradó el conjunto. Por eso la normalización quedó en su valor por omisión, y
+por eso toda medición de una etapa se repite sobre el recorrido completo antes de adoptarse.</p>
+
+<p>Queda una comparación más, que es la que da su forma al corpus. Los documentos que concentran
+las respuestas están presentes en dos representaciones, como páginas crudas y como provisiones
+parseadas, lo que permitió compararlas sobre el mismo índice y las mismas consultas. Las
+provisiones alcanzan el mismo recall con la mitad de contexto, o entre 0,11 y 0,16 puntos más de
+recall a igual contexto.</p>
+
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
 <!-- IDEA · El titular con su intervalo: 39 de 60, 65% con intervalo de 52 a
