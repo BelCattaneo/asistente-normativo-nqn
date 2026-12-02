@@ -195,7 +195,12 @@ def test_the_endpoint_follows_the_environment_and_falls_back_to_the_local_one(mo
     sin ella el valor sea el de siempre. Sin la segunda, una corrida en
     una máquina sin la variable apuntaría a ningún lado y el sistema
     degradaría en silencio, que es justo lo que `imagined` evita.
+
+    Y la credencial se borra junto con la URL: el valor de siempre es el
+    de siempre **sólo si no hay clave**, así que sin esta línea el test
+    afirma el local en una máquina configurada para el remoto.
     """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     monkeypatch.delenv("OLLAMA_URL", raising=False)
     assert telemetry.endpoint() == "http://localhost:11434/api/generate"
     monkeypatch.setenv("OLLAMA_URL", "http://granja:11434/api/generate")

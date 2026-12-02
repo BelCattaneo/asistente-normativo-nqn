@@ -166,7 +166,12 @@ def test_the_cache_is_keyed_by_a_digest_and_not_by_the_question(tmp_path, monkey
 def test_the_prompt_gets_the_question_and_not_its_digest(tmp_path, monkeypatch):
     """La trampa de este cambio, afirmada porque caí en ella: pisar
     `question` con la clave manda el hash al modelo y la reescritura se
-    vuelve ruido sin que nada falle."""
+    vuelve ruido sin que nada falle.
+
+    `prompt` es la clave del cuerpo **local**, y el remoto no la tiene:
+    sin borrar la credencial del ambiente esto mide el proveedor que
+    tenga puesto quien corre, y no el código."""
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
     espia = respondiendo({"response": "Licencia por matrimonio."})
     monkeypatch.setattr("urllib.request.urlopen", espia)
     imagined("una docente se casa", cache=tmp_path)
