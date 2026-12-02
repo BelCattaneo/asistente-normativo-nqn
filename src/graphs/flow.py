@@ -243,9 +243,12 @@ def run(
 
     Escrito a mano y no con `StateGraph` para que **el halting se pueda
     leer**: la condición, el contador y el presupuesto están en tres
-    líneas seguidas. `graphs.langgraph_app` arma el mismo recorrido con
-    LangGraph para el ítem que lo pide por nombre, y los dos tienen que
-    dar el mismo estado — hay un test que lo fija.
+    líneas seguidas.
+
+    `[!]` **Y ahora es el único.** Hubo una segunda versión con LangGraph,
+    con un test que fijaba que las dos dieran el mismo estado, y se borró
+    junto con la dependencia. Este docstring la seguía nombrando, que es
+    la clase de promesa que un lector no puede verificar.
     """
     state = State(case=case)
     state = normative(state, graph, hybrid)
