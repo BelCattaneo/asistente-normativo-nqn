@@ -824,7 +824,7 @@ primeras filas se midieron sobre la recuperación aislada y las dos últimas sob
 completo, que es donde se decide si una respuesta sale.</p>
 
 <table>
-<caption>Tabla 4. Las comparaciones que decidieron cada componente.</caption>
+<caption>Tabla 3. Las comparaciones que decidieron cada componente.</caption>
 <tr><th>Componente</th><th>Alternativas</th><th>Resultado</th></tr>
 <tr><td>Modelo de embeddings</td><td>Entrenado en inglés contra multilingüe</td>
     <td>El primero separa en −0,031, es decir que ordena el pasaje irrelevante por encima del
@@ -848,10 +848,34 @@ parseadas, lo que permitió compararlas sobre el mismo índice y las mismas cons
 provisiones alcanzan el mismo recall con la mitad de contexto, o entre 0,11 y 0,16 puntos más de
 recall a igual contexto.</p>
 
+<h5>Capacidades apagadas</h5>
+
+<p>Tres mecanismos más se compararon de la misma manera y la medición los dejó apagados. Los tres
+están implementados y se encienden con una variable de entorno, de modo que la comparación se
+puede repetir.</p>
+
+<table>
+<caption>Tabla 4. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
+<tr><th>Capacidad</th><th>Qué hace</th><th>Resultado</th></tr>
+<tr><td>Ruta por título</td>
+    <td>Busca la hoja por su nombre cuando ningún pasaje recuperado es nodo del grafo</td>
+    <td>El acierto no se mueve y las respuestas equivocadas suben de 4 a 5</td></tr>
+<tr><td>Capa de articulado</td>
+    <td>Sirve los artículos parseados de las normas que hoy entran como página entera</td>
+    <td>El acierto baja de 39 a 37 y las equivocadas suben de 4 a 5, sin ganar ningún caso</td></tr>
+<tr><td>Reescritura concatenada</td>
+    <td>Agrega el término formal a la consulta en lugar de buscar por separado</td>
+    <td>Sobre el conjunto derivado las repreguntas caen de 12 casos a 2, porque el término resuelve
+    por su cuenta la ambigüedad que el sistema debía consultar</td></tr>
+</table>
+
+<p>Ninguna de las tres quedó a medio hacer. Están escritas para que quien retome el proyecto sepa
+qué se probó y con qué resultado antes de volver a probarlo.</p>
+
 <h3>4.3. Métricas de modelos</h3>
 
 <!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
-     descargada. Las cifras de la Tabla 3 y el arranque de diez segundos
+     descargada. Las cifras de la Tabla 5 y el arranque de diez segundos
      salen de una corrida tomada con el equipo ocupado, y una segunda
      corrida del mismo código sobre los mismos casos dio otra cosa:
 
@@ -883,7 +907,7 @@ catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, 
 diez segundos que tarda el primer arranque no están incluidos.</p>
 
 <table>
-<caption>Tabla 3. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
+<caption>Tabla 5. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
 <tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
 <tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
 <tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
@@ -904,16 +928,19 @@ sistema no realiza.</p>
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
 <p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 39, lo que da un 65% con un
-intervalo de confianza de 52% a 76%. La precisión sobre lo que afirma es del 86%.</p>
+intervalo de confianza de 52% a 76%. Emite veintiocho respuestas, veinticuatro de ellas correctas,
+lo que da una precisión de 86% sobre lo que afirma.</p>
 
-<p>El reparto de las veintiuna restantes importa más que el total, porque distingue dos fracasos
-que no son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
+<p>El reparto de las veintiuna restantes importa más que el total, porque distingue fracasos que no
+son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
 formulario no contestaba lo preguntado, cuatro porque faltaba un dato que determina qué artículo
-aplica, y dos por razones de alcance. Sólo tres entregan una licencia equivocada. Un sistema que
-se equivoca tres veces de sesenta y calla diecisiete es preferible, en este dominio, a uno que
-acierta más y afirma sin respaldo.</p>
+aplica, y dos por razones de alcance. Tres entregan una licencia equivocada y una contesta cuando
+debía repreguntar. Un sistema que afirma mal cuatro veces de sesenta y calla diecisiete es
+preferible, en este dominio, a uno que acierta más y afirma sin respaldo.</p>
 
-<h5>Una consulta que el sistema resuelve</h5>
+<p>Los tres casos que siguen son uno de cada salida, tomados de esa misma corrida.</p>
+
+<h5>Caso 1. Se resuelve</h5>
 
 <p>Ante <em>«se casa el hijo de una maestra, cuántos días le dan»</em>, el sistema responde dos
 días, en 2,3 segundos, citando la hoja del Manual que tabula la licencia por matrimonio de hijos
@@ -922,7 +949,7 @@ distintas, la del matrimonio del agente y la del matrimonio de sus hijos, con d�
 Verificador elige entre ambas, y de esa elección depende que la respuesta sean dos días y no
 diez.</p>
 
-<h5>Una consulta que el sistema no resuelve, y por qué eso no es lo mismo que fallar</h5>
+<h5>Caso 2. Se abstiene</h5>
 
 <p>Ante <em>«cuántos días de licencia corresponden por maternidad para una maestra»</em>, la
 recuperación alcanza una hoja que no es la correcta. El formulario se completa igual, con los datos
@@ -933,28 +960,21 @@ responde pidiendo el dato que falta en lugar de emitir.</p>
 cara en este dominio porque se lee como correcta. Recibe una repregunta. La recuperación falló y
 la salida no, que es exactamente para lo que existe el segundo agente.</p>
 
-<h5>Lo que se construyó, se midió y quedó apagado</h5>
+<h5>Caso 3. Se equivoca</h5>
 
-<p>Tres capacidades están implementadas y desactivadas, y cada una lo está por una medición y no
-por falta de tiempo.</p>
+<p>Ante <em>«un docente quiere pedirse un año sin sueldo por cosas personales»</em>, el sistema
+responde con la licencia por razones de estudio sin goce de haberes, un año prorrogable por un
+período igual. La licencia que corresponde es la de razones particulares, que el Manual tabula en
+la hoja inmediatamente anterior.</p>
 
-<table>
-<caption>Tabla 5. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
-<tr><th>Capacidad</th><th>Qué hace</th><th>Por qué está apagada</th></tr>
-<tr><td>Ruta por título</td>
-    <td>Busca la hoja por su nombre en lugar de por sus pasajes</td>
-    <td>El acierto no se mueve y las respuestas equivocadas suben de cuatro a cinco</td></tr>
-<tr><td>Capa de articulado</td>
-    <td>Parsea a artículo las normas que hoy entran como página entera</td>
-    <td>Sobre las sesenta consultas no cambia ningún veredicto</td></tr>
-<tr><td>Reescritura concatenada</td>
-    <td>Agrega el término formal a la consulta en lugar de buscar por separado</td>
-    <td>Las repreguntas caen de doce casos a dos, porque el término resuelve por su cuenta la
-    ambigüedad que el sistema debía consultar</td></tr>
-</table>
+<p>El error se explica por lo que dice la hoja que ganó. <em>«Sin goce de haberes»</em> recoge
+<em>«sin sueldo»</em> y <em>«un año prorrogable»</em> recoge <em>«un año»</em>: la recuperación
+acertó las palabras y erró la licencia. El Verificador la aprueba porque el formulario sí contesta
+lo preguntado, y lo que no alcanza a ver es que lo contesta desde otra licencia.</p>
 
-<p>Ninguna de las tres es un fracaso. Son decisiones que una medición tomó, y están escritas para
-que quien retome el proyecto sepa qué se probó y con qué resultado antes de volver a probarlo.</p>
+<p>Las tres respuestas equivocadas de la corrida salen con el Verificador conforme, y ahí está el
+límite del diseño: el segundo agente detiene lo que no viene al caso, no lo que es plausible y
+falso.</p>
 
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
