@@ -947,44 +947,42 @@ que quien retome el proyecto sepa qué se probó y con qué resultado antes de v
 
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
-<!-- IDEA · Qué se sostiene:
-       · Recuperar la estructura del documento vale la mitad del contexto, y
-         eso se midió contra la representación cruda de los mismos documentos.
-       · La abstención es implementable cuando quien decide es una regla y no
-         un modelo.
-       · El modelo no redacta el formulario. Lo único suyo que se muestra es el
-         motivo de su propio juicio, marcado como cita.
-     Qué queda abierto, cada cosa con su tamaño:
-       · Ampliar el contrato de salida, que es el límite real. Ver el bloque de
-         abajo y docs/plan/ALCANCE.md.
-       · Control de acceso y límite de frecuencia, declarados en seguridad.
-       · El Estatuto del Docente parseado a artículo pero sin nodos.
-       · El parámetro de la fusión, tomado en su valor estándar y sin barrer.
-       · kg/build.py hace dos cosas, construir el grafo y verificar lo construido,
-         en 1.440 líneas. Su interfaz hacia el producto está limpia (desde src/
-         sólo se importan símbolos públicos), así que es cohesión y no acople.
-         Partirlo toca 9 citas de la documentación y 20 módulos. -->
+<p>Tres afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
+normativo vale la mitad del contexto a igual recall, comparado contra la misma información servida
+como páginas sin parsear. La abstención resulta implementable cuando quien decide emitir es una
+regla ordenada y no un modelo: de cuarenta y una respuestas equivocadas, treinta y cuatro quedan
+detenidas antes de llegar a destino. Y el formulario que recibe quien consulta no lo redacta el
+modelo generativo, sino que se completa con campos del grafo, cada uno acompañado del artículo que
+lo sostiene.</p>
 
+<p>El límite del sistema no está donde cabía esperarlo. No es la recuperación ni el modelo, sino
+el contrato de salida. El formulario tiene columnas de licencia y la entrada al grafo exige
+alcanzar una hoja del Manual, de modo que una consulta sobre traslados o incompatibilidades
+recupera normativa pertinente y no encuentra dónde aterrizar. De los pasajes que el índice sirve,
+sólo ciento veinticuatro provienen del Régimen de Licencias: el corpus ya cubre bastante más de lo
+que el sistema puede contestar.</p>
 
-<!-- PENDIENTE · Ampliar el tipo de consulta. Medido hoy: de los 1.363 pasajes
-     que el índice sirve, 124 vienen del Régimen de Licencias. Los otros salen
-     del Estatuto del Docente (disciplina, ascensos, títulos), del EPCAPP, y de
-     lo cosechado (planta funcional, reglamentos, jefatura de departamento,
-     continuidad, salud y compatibilidad).
+<h5>Mejoras futuras</h5>
 
-     O sea que el corpus ya cubre bastante más de lo que el sistema contesta, y
-     el límite no es la recuperación sino el contrato de salida: el formulario
-     tiene columnas de licencia y la entrada al grafo exige llegar a una hoja
-     del Manual.
+<p>Ampliar ese contrato exige formularios nuevos, y con ellos una revisión de la entrada al grafo,
+de las reglas de decisión y de los conjuntos de evaluación. Existe un escalón intermedio más
+barato: cuando el sistema se abstiene porque ningún pasaje recuperado sirve de entrada, podría
+mostrar la normativa que encontró en lugar de descartarla. El riesgo de ese cambio no es técnico
+sino de redacción, porque mostrar pasajes sin formulario invita a leerlos como respuesta, que es
+justamente lo que la abstención evita.</p>
 
-     El primer paso fue resolver licencias. Lo siguiente es incorporar otros
-     tipos de consulta, protocolos y trámites entre ellos, lo que pide
-     formularios nuevos y toca la entrada al grafo, las reglas de la política,
-     el Verificador y los cuatro sets de evaluación.
+<p>Dos controles de seguridad quedan ausentes y declarados: no hay autorización en la interfaz ni
+límite de frecuencia por consulta.</p>
 
-     El escalón intermedio, más chico, está planificado en docs/plan/ALCANCE.md:
-     que una abstención por «sin entrada» muestre la normativa que encontró en
-     vez de descartarla. -->
+<p>Tres deudas técnicas tienen su costo medido. El Estatuto del Docente está parseado a artículo
+pero no genera nodos del grafo, de modo que dos de cada diez pasajes devueltos son callejones
+evitables. El parámetro de la fusión se tomó en su valor estándar y no se barrió. Y el módulo que
+construye el grafo verifica además lo construido, dos responsabilidades en una sola pieza cuya
+interfaz hacia el resto del sistema sin embargo está limpia.</p>
 
-</body>
-</html>
+<p>Un caso concreto reúne buena parte de lo anterior. La licencia por maternidad se responde
+correctamente para el escalafón general y no para el docente. La causa no está en el modelo ni en
+la recuperación: la hoja docente se funda en una ley que otra posterior derogó, y esa cadena no
+figura en el corpus. En este dominio, la calidad de una respuesta depende menos del sistema que la
+procesa que del estado en que llega la norma que la sostiene.</p>
+
