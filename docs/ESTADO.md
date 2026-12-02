@@ -1504,7 +1504,7 @@ con la columna de días       34 de 77
 "receta de milanesas"            ->  ficha 12/12 · dias = 'Un (1) día por cada oportunidad'
 ```
 
-Veintiocho días de licencia con goce, citados, para una pregunta sobre Francia. `resolve` abstiene en **una** circunstancia —que ningún pasaje mapee a un nodo del grafo (`answer.py:155-163`)— y las abstenciones que sí da son accidentes de `node_of`, no decisiones. **`Retrieved.score` existe y nadie lo umbral·iza; `by_elimination` se calcula y nadie lo lee.**
+Veintiocho días de licencia con goce, citados, para una pregunta sobre Francia. `resolve` abstiene en **una** circunstancia —que ningún pasaje mapee a un nodo del grafo (`answer.py:343-356`)— y las abstenciones que sí da son accidentes de `node_of`, no decisiones. **`Retrieved.score` existe y nadie lo umbral·iza; `by_elimination` se calcula y nadie lo lee.**
 
 **F. Validez de constructo del set de 99** `[v]`. `cases.py:126-131` arma las tres formas de pregunta copiando `title`, `notes` y `documents` **del nodo hoja**. Así que la tarea medida es *«dado un fragmento literal de la hoja X, recuperá la provisión en que X se funda»*, que ningún usuario hace. El gradiente de dificultad declarado (88% / 39% / 24%) es solape contra **la provisión**; contra la hoja es 100% por construcción en las tres. Y el titular lo carga la forma fácil: **38 de los 45 aciertos son `titulo`**. El sesgo de cobertura (48 de 86 hojas) estaba declarado; **este no**, y es más grande.
 
