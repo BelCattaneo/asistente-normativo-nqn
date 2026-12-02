@@ -192,10 +192,6 @@ de articulado se perdió en la digitalización. La segunda es la dispersión: re
 requiere cruzar un decreto, dos estatutos y un manual de procedimientos, porque cada uno aporta una
 parte distinta de la respuesta.</p>
 
-<p>Existen asistentes comparables desplegados en dos provincias argentinas, ninguno con evaluación
-publicada. Por eso el trabajo se propone, además de construir el sistema, medir su desempeño sobre
-consultas redactadas en el registro en que un directivo pregunta.</p>
-
 
 <!-- ======================================================== -->
 <!-- 2 · ARQUITECTURA GENERAL                                  -->
@@ -208,17 +204,6 @@ consultas redactadas en el registro en que un directivo pregunta.</p>
 una sola vez y persiste sus productos en disco. La fase de consulta resuelve cada pregunta sobre
 esos productos, sin volver a procesar los documentos de origen. La Figura 1 presenta ambas fases
 y las interfaces entre ellas.</p>
-
-<p>La persistencia intermedia no responde a una restricción de cómputo sino a un requisito de
-auditabilidad. Cada etapa de la fase de preparación escribe un artefacto inspeccionable de forma
-independiente, de modo que una discrepancia en la respuesta final pueda atribuirse a una etapa
-determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
-integridad.</p>
-
-<p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
-izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
-recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
-indica el tipo de componente según la leyenda.</p>
 
 <figure>
 <svg viewBox="0 0 620 557" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -359,6 +344,21 @@ indica el tipo de componente según la leyenda.</p>
 <figcaption>Figura 1. Arquitectura del sistema.</figcaption>
 </figure>
 
+
+<p>La persistencia intermedia no responde a una restricción de cómputo sino a un requisito de
+auditabilidad. Cada etapa de la fase de preparación escribe un artefacto inspeccionable de forma
+independiente, de modo que una discrepancia en la respuesta final pueda atribuirse a una etapa
+determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
+integridad.</p>
+
+<p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
+izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
+recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
+indica el tipo de componente según la leyenda.</p>
+
+<p>Existen asistentes comparables desplegados en dos provincias argentinas, ninguno con evaluación
+publicada. Por eso el trabajo se propone, además de construir el sistema, medir su desempeño sobre
+consultas redactadas en el registro en que un directivo pregunta.</p>
 
 <h3>2.2. Descripción de componentes</h3>
 
