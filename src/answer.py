@@ -643,8 +643,22 @@ def _evidence(
     # 16 cambia además `governing_held`, que es lo que decide si la
     # respuesta lleva la salvedad de vigencia. Y cambia hacia el lado
     # caro: el decreto que el corpus **sí** tiene tapaba a la ley que no,
-    # así que el sistema afirmaba vigencia sin salvedad. Sobre el set
-    # derivado alcanza a 19 de los 100 casos y da vuelta la salvedad en 10.
+    # así que el sistema afirmaba vigencia sin salvedad.
+    #
+    # `[m]` **Y sobre el camino real, que es la población que importa:**
+    # corriendo el arnés sobre los 100 derivados, **18 casos cambian la
+    # norma que citan y 5 la salvedad**. Son menos que los 19 y 10 que da
+    # entrar por la provisión esperada, y la diferencia es la de siempre:
+    # el oráculo entra donde el caso dice y el recuperador entra donde
+    # cae. Se reportan los dos porque son dos preguntas.
+    #
+    # `[v]` **Ninguno cambia de regla, y eso es lo que lo vuelve seguro
+    # de mergear.** Medido contra `origin/main` caso por caso: 0 de 100
+    # cambian el veredicto de la política, porque `norma_ausente` y
+    # `completa` emiten las dos. Así que §M48 —«el Verificador frena 34
+    # equivocadas y 2 correctas»— da idéntico con y sin este cambio, y lo
+    # que se corrige es **cuál norma nombra la respuesta**, no si se
+    # emite. Lo preguntó una revisión y por eso está medido.
     #
     # El `rank` y el `year` los trae el nodo, puestos por el build, así
     # que no se reconstruye una identidad que el grafo ya tiene. El
