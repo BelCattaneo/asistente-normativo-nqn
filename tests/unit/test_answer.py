@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 import pytest
 
-from answer import AFFINITY, resolve
+from answer import AFFINITY, facets_on, resolve
 from kg.ficha import Case
 from kg.graph import Graph
 from kg.vocabulary import Edge
@@ -702,11 +702,15 @@ def _grafo_dos_hojas() -> Graph:
     return Graph(nodes, edges)
 
 
-def test_facets_off_by_default_the_first_candidate_still_wins(monkeypatch):
-    """Apagada por omisión quiere decir que no se la mira. El candidato
-    del agente varón sigue ganando aunque contradiga lo que se preguntó,
-    que es el comportamiento de hoy — esto fija que no cambió solo."""
-    monkeypatch.delenv("FACETS", raising=False)
+def test_with_the_facets_off_the_first_candidate_still_wins(monkeypatch):
+    """Con `FACETS=0` no se las mira, y el candidato del agente varón
+    gana aunque contradiga lo que se preguntó.
+
+    Es el comportamiento de antes de prenderlas, y sigue teniendo un
+    test porque es el brazo contra el que se mide: si `FACETS=0` dejara
+    de reproducirlo, el A/B compararía contra otra cosa.
+    """
+    monkeypatch.setenv("FACETS", "0")
     graph = _grafo_dos_hojas()
     hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
                         passage(2, node="provision:EPCAPP:73:-")])
@@ -757,10 +761,10 @@ def test_when_every_candidate_contradicts_the_old_behaviour_wins(monkeypatch):
 
 
 def test_the_model_is_not_consulted_when_the_switch_is_off(monkeypatch):
-    """Una llamada al modelo por consulta no es gratis, y apagada por
-    omisión quiere decir que no se la mira y no que se la mire y se
+    """Una llamada al modelo por consulta no es gratis, así que apagarla
+    tiene que querer decir que no se la mira y no que se la mire y se
     descarte."""
-    monkeypatch.delenv("FACETS", raising=False)
+    monkeypatch.setenv("FACETS", "0")
     graph = _grafo_dos_hojas()
     hybrid = Returning([passage(1, node="provision:EPCAPP:78:c")])
     llamado = []
@@ -964,3 +968,43 @@ def test_facets_that_change_nothing_leave_the_substitution_signal_alone(monkeypa
     assert not [n for n in answer.notes if "faceta" in n], (
         "no se atribuye una elección que no hizo"
     )
+
+
+def test_the_facets_decide_the_entry_by_default(monkeypatch):
+    """`[m]` **Prendida por omisión, y lo decidió la regla de §M52.**
+
+    Sobre las 60, con el código ya revisado dos veces:
+
+        antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · 86%
+        ahora   60 casos · emite 31 · C1 4 · O1 41 · O2 5 de 6 · 87%
+
+        acepta: C1 no empeora (4 → 4) y O1 va 39 → 41
+        gana 3 · pierde 1 — McNemar exacto p = 0,625
+
+    Los tres que gana son los pares que **ninguna etiqueta del corpus
+    separaba**: matrimonio del agente contra el de sus hijos, y el
+    temporal que antes emitía `RAZONES PARTICULARES` con regla
+    `completa` —o sea afirmado y sin salvedad—. El que pierde es «un
+    alumno faltó un mes entero», donde el extractor le saca
+    `particulares` a una pregunta que es sobre un alumno y no sobre el
+    personal.
+
+    `[!]` **Y la significancia no acompaña**: p = 0,625 con 4
+    discordantes. La regla decide sobre estos casos y este sistema; el
+    `p` dice que la diferencia todavía no se generaliza. Las 60 son
+    además el set con el que se tomaron las decisiones, así que su 68%
+    es una estimación optimista.
+    """
+    monkeypatch.delenv("FACETS", raising=False)
+    assert facets_on(), "prendida sin que nadie ponga la variable"
+
+
+def test_the_facets_can_still_be_turned_off(monkeypatch):
+    """`FACETS=0` la apaga, como `MULTIQUERY=0` apaga la suya.
+
+    Un interruptor que no se puede apagar no es un interruptor: medir el
+    brazo sin facetas tiene que seguir siendo una variable de entorno y
+    no un `git revert`.
+    """
+    monkeypatch.setenv("FACETS", "0")
+    assert not facets_on()

@@ -97,13 +97,43 @@ AFFINITY = FLOOR
 
 
 def facets_on() -> bool:
-    """Si las facetas del título deciden la entrada. **Apagada por omisión.**
+    """Si las facetas del título deciden la entrada. **Prendida por omisión.**
 
-    Un interruptor y no una constante, como `TITLES` y `ARTICULATED_LAYER`:
-    lo que decide es una corrida, y hasta que la regla de §M52 la acepte
-    esto no cambia lo que el producto contesta.
+    `[m]` **Y lo decidió la regla de §M52 sobre las 60**, con el código ya
+    revisado dos veces:
+
+        antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · 86%
+        ahora   60 casos · emite 31 · C1 4 · O1 41 · O2 5 de 6 · 87%
+
+        acepta: C1 no empeora (4 -> 4) y O1 va 39 -> 41
+        gana 3 · pierde 1 — McNemar exacto p = 0,625
+
+    Los tres que gana son los pares que **ninguna etiqueta del corpus
+    separaba**: `MATRIMONIO DEL AGENTE` contra `DE HIJOS DEL AGENTE` dos
+    veces, y el temporal que antes emitía `RAZONES PARTICULARES` con
+    regla `completa` —afirmado y sin salvedad—. El que pierde es «un
+    alumno faltó un mes entero», donde el extractor le saca
+    `particulares` a una pregunta que es sobre un alumno y no sobre el
+    personal.
+
+    `[!]` **Dos cosas que el titular no dice y van al lado.** La
+    significancia no acompaña —p = 0,625 con 4 discordantes— así que la
+    regla decide sobre estos casos y este sistema, y el `p` dice que la
+    diferencia todavía no se generaliza. Y las 60 son el set con el que
+    se tomaron las decisiones, así que su 68% es una estimación
+    optimista: las 20 apartadas son lo que lo diría.
+
+    `[!]` **Lo que cuesta, medido.** Una llamada al modelo por consulta,
+    y **no está acotada** como la ruta por título —que corre sólo en dos
+    modos de falla con nombre—: 131 -> 189 llamadas sobre las 60, y la
+    latencia mediana de la consulta entera de 1,62 s a 4,06 s. Acotarla
+    a los casos donde puede cambiar algo es trabajo pendiente.
+
+    `FACETS=0` la apaga, como `MULTIQUERY=0` apaga la suya: medir el
+    brazo sin facetas tiene que seguir siendo una variable de entorno y
+    no revertir un commit.
     """
-    return os.environ.get("FACETS") == "1"
+    return os.environ.get("FACETS") != "0"
 
 
 #: Cómo empieza el `why` de una ficha que **el contrato rechazó**, y no de
