@@ -538,8 +538,8 @@ deja entrar en la ventana, mientras el denso acierta la mitad. Sobre las pregunt
 pasa lo contrario, y el léxico le saca cuatro casos al denso. Ninguno domina al otro, y ese es el
 argumento entero para fusionarlos.</p>
 
-<p>El modelo del brazo denso no es el que la materia trae por omisión, y la razón está medida. Ese
-modelo está entrenado en inglés y sobre texto en español no se degrada sino que se invierte: deja
+<p>El modelo del brazo denso no es el más difundido para esta tarea, y la razón está medida. El
+habitual está entrenado en inglés y sobre texto en español no se degrada sino que se invierte: deja
 el pasaje irrelevante por encima del relevante. Por eso el brazo usa un modelo multilingüe, y entre
 sus dos tamaños quedó el chico, que supera al grande en dos tercios de las dimensiones con más
 aciertos y menos errores.</p>
@@ -628,7 +628,8 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>3.1. Herramientas</h3>
 
-<p>Once dependencias de ejecución y cuatro de desarrollo.</p>
+<p>El sistema se apoya en once dependencias de ejecución. La ingesta concentra cuatro de ellas
+porque un PDF escaneado se lee de varias maneras antes de rendir texto citable.</p>
 
 <table>
 <caption>Tabla 1. Las once dependencias de ejecución y la tarea de cada una.</caption>
@@ -639,35 +640,35 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 <tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
 <tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
 <tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
-<tr><td><code>pdfplumber</code></td><td>Extrae el texto y las coordenadas de cada palabra</td></tr>
+<tr><td><code>pdfplumber</code></td><td>Extrae el texto y la coordenada de cada palabra</td></tr>
 <tr><td><code>pypdfium2</code></td><td>Vuelve a renderizar una página como imagen</td></tr>
 <tr><td><code>pillow</code></td><td>Recorta esas imágenes para leer tablas y diagramas de carriles</td></tr>
 <tr><td><code>ocrmypdf</code></td><td>Rehace el reconocimiento óptico de las páginas dañadas</td></tr>
 <tr><td><code>langgraph</code></td><td>Declara la secuencia entre los dos agentes</td></tr>
 </table>
 
-<p>Los tres modelos se descargan, así que no figuran como dependencias: uno generativo, uno de
-embeddings y un cross-encoder, los dos últimos multilingües. Ninguno se entrenó, que es lo que la
-consigna exige al descartar el ajuste fino. Entre las de desarrollo van <code>pytest</code>,
-<code>hypothesis</code>, <code>ruff</code> y un stemmer español.</p>
+<p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
+generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
+que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
+<code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
+un stemmer español.</p>
 
-<p>Casi ninguna de estas elecciones tuvo alternativa que comparar. Cuatro sí. El modelo de
-embeddings y el reordenador se cambiaron por versiones multilingües, porque los que el material
-propone invierten el orden sobre texto en español. El brazo léxico se eligió entre tres variantes
-con sus parámetros barridos. Y el stemmer se retiró por costar un caso, aunque su dependencia queda
-porque sin ella esa medición no se reproduce. La sección 4 da los números.</p>
+<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
+la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
+comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
+sostiene esa última decisión necesita poder repetirse.</p>
 
-<p>El modelo generativo corre en la máquina, lo que simplifica el desarrollo. Como eso exige poder
-alojarlo, el sistema admite también un proveedor remoto, que se activa con la sola presencia de su
-clave. Ese proveedor sirve otro modelo bajo otro nombre, de modo que habilita ejecutar el sistema
-pero no reproducir las mediciones.</p>
+<p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
+dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
+acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
+habilita ejecutar el sistema pero no reproducir las mediciones.</p>
 
-<p>El grafo no se construyó sobre una base de grafos, y el material presenta Neo4j para este uso.
-Tres razones lo desaconsejan. Tiene centenares de nodos y no millones. Su única consulta es de
-alcance y no de patrones, que es donde un motor de grafos aporta ventaja. Y al ser un archivo se
-compara en el control de versiones, de manera que cada arista queda visible junto al artefacto que
-la produjo, cosa que en un servidor se pierde. Ante un corpus mayor o consultas de patrones, la
-evaluación se invertiría.</p>
+<p>El grafo normativo es un archivo que el repositorio versiona. Tres razones sostienen esa
+forma. Tiene centenares de nodos y no millones, de modo que entra en memoria. Su única consulta es
+de alcance: dado un artículo, qué alcanza en cuatro saltos siguiendo las relaciones que portan
+necesidad. Y versionarlo deja cada arista visible junto al artefacto que la produjo, que es la
+trazabilidad sobre la que se apoya el trabajo. Con un corpus de varios órdenes de magnitud más
+grande, esa forma dejaría de alcanzar.</p>
 
 <h3>3.2. Módulos</h3>
 
