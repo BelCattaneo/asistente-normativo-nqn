@@ -250,11 +250,33 @@ def run(
     junto con la dependencia. Este docstring la seguía nombrando, que es
     la clase de promesa que un lector no puede verificar.
     """
+    # `[!]` **Desambiguar va después del ciclo y estaba antes.** Corría
+    # una vez, sobre la primera recuperación, y el ciclo después
+    # reemplazaba `state.answer` sin volver a pasar por acá: un caso que
+    # entrara al grafo recién en el reintento llegaba a la política con la
+    # ficha ambigua, que es exactamente lo que `disambiguate` existe para
+    # deshacer —y la política la rechaza por fina, así que el directivo
+    # lee «no contesto esto» sobre la licencia más básica del Manual—.
+    #
+    # Hoy no puede ocurrir, por **dos** razones medidas y no una:
+    # `RETRIES` es cero, y aunque se le diera presupuesto el reintento no
+    # puede traer una entrada nueva porque `resolve` ya busca la entrada
+    # en la ventana entera (lo fija
+    # `test_the_retry_cannot_widen_what_is_already_the_whole_window`). Se
+    # ordena igual porque el orden es lo que el recorrido declara, y
+    # porque la palanca del reintento es una de las tres que la medición
+    # pendiente va a mover.
+    #
+    # Y mover la línea no cambia ninguna decisión de hoy: `retries` pide
+    # `rule == "sin_entrada"`, que `resolve` sólo devuelve con
+    # `ficha=None`, y `disambiguate` se va en la primera línea cuando no
+    # hay ficha. Así que leer la condición antes o después de
+    # desambiguar da lo mismo.
     state = State(case=case)
     state = normative(state, graph, hybrid)
-    state = disambiguate(state, graph, ask=ask)
     while retries(state, budget):
         state.tries += 1
         state = normative(state, graph, hybrid, top=WIDER)
+    state = disambiguate(state, graph, ask=ask)
     state = verifier(state, graph, ask=ask)
     return policy(state)

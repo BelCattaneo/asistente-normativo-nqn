@@ -184,6 +184,61 @@ SIBLINGS = Graph(
 )
 
 
+@dataclass
+class ReturningLater:
+    """Un `Hybrid` que no trae nada hasta la segunda búsqueda.
+
+    Es la única forma de ejercitar el ciclo trayendo algo nuevo: en el
+    sistema de hoy el reintento **no puede** cambiar la entrada, porque
+    `resolve` ya busca sobre la ventana entera. Así que esto no simula
+    una corrida posible, fija el orden del recorrido — lo mismo que hace
+    `scoring.INVENTED` con un veredicto que hoy no puede dispararse.
+    """
+
+    records: list[dict]
+    calls: int = 0
+
+    def affinity(self, question, keep=None):  # noqa: ANN001, ANN201, ARG002
+        return 0.9
+
+    def search(self, question, top=10, keep=None, also=()):  # noqa: ANN001, ANN201, ARG002
+        self.calls += 1
+        if self.calls == 1:
+            return []
+        kept = [r for r in self.records if keep is None or keep(r)]
+        return [Retrieved(record=r, rank=i) for i, r in enumerate(kept[:top], start=1)]
+
+
+def test_what_the_retry_brings_back_also_gets_disambiguated():
+    """Desambiguar corría una vez, antes del ciclo, y el ciclo después
+
+    reemplazaba la respuesta: la ficha ambigua que el reintento trajera
+    llegaba a la política sin pasar por la elección entre hermanas.
+    """
+    elegidos: list[list[str]] = []
+
+    def juez(asked, titles):  # noqa: ANN001, ANN202
+        elegidos.append(sorted(titles))
+        return "LICENCIA POR MATRIMONIO DEL AGENTE"
+
+    import graphs.flow as flow
+
+    antes = flow.chooses
+    flow.chooses = juez
+    try:
+        state = run(
+            Case(asked="x"), SIBLINGS,
+            ReturningLater(records=[passage(6, "g")]),
+            budget=1, ask=True,
+        )
+    finally:
+        flow.chooses = antes
+
+    assert state.tries == 1, "la primera búsqueda no trajo nada, así que reintentó"
+    assert elegidos, "el reintento entró al grafo y nadie desambiguó lo que trajo"
+    assert any(paso.endswith("→ 1)") for paso in state.trace), state.trace
+
+
 @pytest.mark.parametrize("budget", [0, 1, 2])
 def test_the_run_always_ends_with_a_verdict(budget):
     state = run(
