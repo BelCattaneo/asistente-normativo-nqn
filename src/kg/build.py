@@ -25,7 +25,12 @@ from pathlib import Path
 from kg.graph import Graph
 from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
-from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM, situaciones
+from rag.ingestion.record import (
+    LICENCE_FIELDS,
+    STATED_BY_THE_NORM,
+    facets,
+    situaciones,
+)
 from rag.ingestion.sources import ALL as SOURCES
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
@@ -247,6 +252,20 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
         missing.append(
             f"incomplete — sheet: {len(ciegas)} sheets whose situación de revista the scan "
             f"left unreadable ({ciegas[0]}), so nothing can filter or ask for it"
+        )
+    # Y lo mismo para el título. **Un vocabulario que no cubre una hoja no
+    # se nota**: esa hoja queda sin `event` y deja de competir, en
+    # silencio, en toda consulta de ese tema. Dicho acá, agregar una hoja
+    # al Manual o cambiar el OCR dispara en vez de encogerse — que es la
+    # regla 2 y la 10 en el mismo lugar. Son 2 de los 69 títulos hoy.
+    if sin_tema := [
+        name
+        for name, attrs in graph.nodes.items()
+        if attrs.get("kind") == "sheet" and not attrs.get("event")
+    ]:
+        missing.append(
+            f"incomplete — sheet: {len(sin_tema)} sheets whose title names no event the "
+            f"vocabulary knows ({sin_tema[0]}), so nothing can tell what they are about"
         )
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
@@ -664,6 +683,11 @@ def _sheets(
     for licence in licences:
         document, page = licence["source"]["document"], licence["pdf_page"]
         sheet = sheet_id(document, page, licence["row"])
+        # De qué trata la licencia, leído del título. Las tres claves van
+        # sueltas y no anidadas porque el nodo se serializa y se difiere a
+        # ojo: tres campos fijos se leen en el diff, y un diccionario que
+        # a veces trae dos claves y a veces tres no.
+        about = facets(licence["title"])
         # Every column of the template, not a chosen few. A ficha built
         # from a node missing a column cannot tell «the sheet leaves it
         # blank» from «nobody carried it here», and it reports the first.
@@ -683,6 +707,17 @@ def _sheets(
             # vuelve como lista y el grafo deja de ser el mismo. Lo que
             # importaba era el **orden** fijo, que la lista conserva.
             "situaciones": list(situaciones(licence.get("status"))),
+            # El título normalizado a los conjuntos cerrados de
+            # `record.EVENTS`, `SUBJECTS` y `GENDERS`, al lado del crudo y
+            # por la misma razón que `situaciones`: comparar el crudo es
+            # comparar el impreso del 95, y son 69 títulos distintos en 86
+            # hojas. Medido: las licencias que el sistema confunde
+            # **coinciden** en escalafón, nivel, con o sin sueldo, norma
+            # que las rige y situación de revista, y el título es el único
+            # campo que las separa.
+            "event": about.event,
+            "subject": about.subject,
+            "gender": about.gender,
             "citation": licence.get("citation"),
             **{column: licence.get(column) for column in LICENCE_FIELDS},
         }

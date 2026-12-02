@@ -527,3 +527,109 @@ def test_the_situations_come_back_in_a_fixed_order():
     assert isinstance(got, tuple)
     assert got == ("titular", "interino", "suplente")
     assert list(got) == [name for name in SITUACIONES if name in got]
+
+
+# --- el título, normalizado a un conjunto cerrado ----------------------
+
+
+def test_the_title_says_what_the_licence_is_about():
+    """El evento sale del título y los valores son los del Manual.
+
+    No son categorías inventadas: `topic` en los 76 nodos `licence` del
+    índice ya agrupa «LICENCIAS POR MATRIMONIO», «LICENCIAS POR
+    MATERNIDAD», «LICENCIAS POR ENFERMEDAD». Esto es ese mismo
+    vocabulario leído de la hoja, que es donde el índice no llega: 27 de
+    las 86 no tienen nodo `licence`.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA POR MATERNIDAD").event == "maternidad"
+    assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").event == "matrimonio"
+    assert facets("LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON").event == "nacimiento"
+    assert facets("JUSTIFICACIÓN POR FALLECIMIENTO DE PARIENTES").event == "fallecimiento"
+
+
+def test_the_subject_separates_two_licences_that_share_an_event():
+    """Lo que el `topic` del Manual no separa.
+
+    Medido sobre el grafo: `LICENCIAS POR MATRIMONIO` cubre la del agente
+    y la de sus hijos, y `provision:ANEXO_II:6:g` funda las dos en un solo
+    inciso — que es el caso que `graphs.flow.siblings` llama el que más
+    duele. El evento no las distingue y el sujeto sí.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").subject == "agente"
+    assert facets("LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE").subject == "hijo"
+    assert facets(
+        "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
+    ).subject == "conyuge"
+    assert facets("LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR").subject == "familiar"
+
+
+def test_a_title_that_names_nobody_leaves_the_subject_empty():
+    """Vacío y no «agente», que es la regla 10 en este campo.
+
+    Rellenar con «agente» por omisión haría que una hoja cuyo título no
+    nombra a nadie pase cualquier chequeo de sujeto y conteste a
+    cualquiera, que es el mismo modo de falla que tratar una celda de
+    situación de revista ilegible como «todas».
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA ORDINARIA PARA DESCANSO ANUAL").subject is None
+    assert facets("LICENCIA ESPECIAL DEPORTIVA").subject is None
+
+
+def test_the_gender_is_set_only_where_the_norm_distinguishes_it():
+    """El género no es un atributo de la persona, es de la norma.
+
+    El Manual escribe dos hojas por el mismo hecho —nace un hijo— y las
+    separa por el género del agente, porque las normas que las conceden
+    son distintas. Fuera de esas, el título no lo dice y la faceta no lo
+    inventa.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA POR NACIMIENTO DE HIJOS DEL AGENTE VARON").gender == "masculino"
+    assert facets("LICENCIA POR MATERNIDAD").gender == "femenino"
+    assert facets("LICENCIA POR MATRIMONIO DEL AGENTE").gender is None
+
+
+def test_a_title_the_vocabulary_does_not_know_comes_back_empty():
+    """Dos de los 69 títulos no caen en ningún evento, y eso se reporta.
+
+    `JUSTIFICACION DE AUSENCIA` no dice de qué. Adivinarle un evento sería
+    construir donde hay que buscar, y el build lo saca por `missing` igual
+    que las hojas sin situación de revista legible.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("JUSTIFICACION DE AUSENCIA").event is None
+    assert facets("").event is None
+    assert facets(None).event is None
+
+
+def test_the_order_of_the_patterns_decides_two_titles_that_overlap():
+    """El primero que caza gana, y en tres pares eso importa.
+
+    `LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO` contiene
+    la palabra «enfermedad» y es un accidente de trabajo. Me costó un
+    caso en la simulación antes de que este orden existiera: la consulta
+    «a una portera el médico le dijo que la enfermedad es profesional»
+    daba `enfermedad` contra una hoja `accidente` y la faceta descartaba
+    la hoja correcta.
+
+    Lo mismo con maternidad antes que nacimiento, y con hijo antes que
+    familiar: `MATRIMONIO DE HIJOS DEL AGENTE` no es un pariente
+    cualquiera.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets(
+        "LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO"
+    ).event == "accidente"
+    assert facets("FRANQUICIA POR LACTANCIA").event == "maternidad"
+    assert facets(
+        "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
+    ).subject == "conyuge"

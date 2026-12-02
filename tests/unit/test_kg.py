@@ -1364,3 +1364,92 @@ def test_punctuation_and_numbers_are_not_words():
     from kg.build import content_words
 
     assert content_words("5% j) Art. 6* — 1429/73") == frozenset()
+
+
+def test_a_sheet_carries_what_its_title_is_about():
+    """Las facetas van en el nodo, al lado de `situaciones`.
+
+    Mismo movimiento y misma razón: `situaciones` normaliza la columna
+    `status` porque comparar la cruda es comparar el impreso del 95, y
+    acá se normaliza el título porque es **el único campo que separa las
+    licencias que el sistema confunde**. Medido sobre el grafo: la hoja
+    de maternidad y la de nacimiento de hijos del agente varón coinciden
+    en escalafón, nivel, con o sin sueldo, norma que las rige y situación
+    de revista, y difieren en el título.
+    """
+    from kg.build import _sheets
+
+    nodes: dict[str, dict] = {}
+    _sheets([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 57, "row": 0, "title": "LICENCIA POR MATRIMONIO DE HIJOS DEL AGENTE",
+        "code": "2404", "paid": "Con sueldo", "days": "Un (1) día",
+        "regulation": "Art. 6° g", "supported_by": "Form. N* 003", "citation": "pág. 57",
+    }], [], nodes)
+    sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
+    assert sheet["event"] == "matrimonio"
+    assert sheet["subject"] == "hijo"
+    assert sheet["gender"] is None
+
+
+def test_a_sheet_whose_title_names_no_event_leaves_it_empty():
+    """`None` y no un valor inventado, que es la regla 10 en el build.
+
+    `JUSTIFICACION DE AUSENCIA` no dice de qué es la ausencia. Ponerle un
+    evento haría que esa hoja compita en cualquier consulta de ese
+    evento, con la confianza de una faceta puesta por el build.
+    """
+    from kg.build import _sheets
+
+    nodes: dict[str, dict] = {}
+    _sheets([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 57, "row": 0, "title": "JUSTIFICACION DE AUSENCIA",
+        "code": "1", "paid": "Con sueldo", "days": "Un (1) día",
+        "regulation": "Art. 8° a", "supported_by": "", "citation": "pág. 57",
+    }], [], nodes)
+    sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
+    assert sheet["event"] is None
+    assert sheet["subject"] is None
+
+
+def test_a_sheet_whose_title_names_no_event_is_reported(tmp_path):
+    """La guarda, con el mismo molde que la de situación de revista.
+
+    Un vocabulario que no cubre una hoja no se nota: esa hoja queda sin
+    `event` y simplemente no compite, en silencio, en ninguna consulta.
+    Reportarlo es lo que hace que agregar un título al Manual, o cambiar
+    el OCR, dispare en vez de encogerse — que es la regla 2 y la 10 en el
+    mismo lugar.
+    """
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "JUSTIFICACION DE AUSENCIA", "code": "1",
+        "paid": "x", "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
+    }]))
+    _, missing = build(tmp_path)
+    said = [m for m in missing if "sheet: 1 sheets whose title names no event" in m]
+    assert said, missing
+    assert "sheet:Manual_de_procedimientos:43:0" in said[0]
+
+
+def test_a_sheet_whose_title_names_an_event_is_not_reported(tmp_path):
+    """El control del test de arriba.
+
+    Sin esto, una guarda que reportara **todas** las hojas pasaría igual,
+    y entonces el mensaje no distinguiría nada. Es el mutante que ese
+    test necesita para valer.
+    """
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "LICENCIA POR MATERNIDAD", "code": "1",
+        "paid": "x", "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
+    }]))
+    _, missing = build(tmp_path)
+    assert not [m for m in missing if "title names no event" in m], missing
