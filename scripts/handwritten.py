@@ -112,8 +112,13 @@ def cost_of(gastado: telemetry.Spent) -> dict:
     (§M51 lo midió byte a byte) y los segundos dependen de la máquina, la
     carga y si el modelo estaba cargado en memoria. Por eso van con su
     nombre aparte y `verify-determinism` no los mira.
+
+    `modelos` va primero porque sin él los demás no se pueden leer: desde
+    que hay dos proveedores, una fila contestada por el servicio remoto y
+    una contestada en la máquina eran idénticas, y son otro sistema.
     """
     return {
+        "modelos": list(gastado.models),
         "llamadas": gastado.calls,
         "cacheadas": gastado.cached,
         "tokens_prompt": gastado.prompt_tokens,

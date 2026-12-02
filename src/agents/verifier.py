@@ -273,6 +273,10 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
     # contadores que ollama manda al lado de `response` se perdían en este
     # mismo `return`. Registra también cuando falla: la latencia de un
     # sistema incluye los intentos que no contestaron.
+    # Y se anota el que **contestó**, que con el proveedor remoto no es el
+    # que pide el llamador: sin esto la corrida sale etiquetada con el
+    # nombre del modelo local y no hay forma de saber quién la produjo.
+    quien = telemetry.served(model)
     started = telemetry.timed()
     try:
         request = urllib.request.Request(telemetry.endpoint(), body, cabeceras)
@@ -281,13 +285,13 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
             said = telemetry.answered(payload)
     except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
         telemetry.record(
-            telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,
+            telemetry.Call(quien, 0, 0, telemetry.timed() - started, 0.0,
                            broke=type(broke).__name__)
         )
         return None, type(broke).__name__
     prompt_tokens, output_tokens, generating = telemetry.usage(payload)
     telemetry.record(
-        telemetry.Call(model, prompt_tokens, output_tokens,
+        telemetry.Call(quien, prompt_tokens, output_tokens,
                        telemetry.timed() - started, generating)
     )
     return said, None
