@@ -487,7 +487,10 @@ def _by_title(index: Hybrid, graph: Graph, case: Case, keep) -> str | None:  # n
     # descartaba. Medido sobre el índice real, 3 de 5 preguntas naturales
     # ofrecen candidatos de título repetido, incluida «una maestra tuvo
     # un bebé», que es la que pidió este módulo.
-    elegida = chosen(case.asked, titulos)
+    # El porqué se descarta acá y se usa en `graphs.flow`: este llamador
+    # no tiene traza donde anotarlo, y guardarlo para no usarlo sería un
+    # campo que nadie lee, que es justo lo que `Transition` vino a sacar.
+    elegida, _ = chosen(case.asked, titulos)
     return candidatas[elegida] if elegida is not None else None
 
 

@@ -28,6 +28,7 @@ leer. `ficha: null` significa «no se pudo construir», que es otra cosa.
 
 from __future__ import annotations
 
+import logging
 import os
 import re
 from dataclasses import dataclass
@@ -38,9 +39,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import HTMLResponse, JSONResponse
 from pydantic import BaseModel, Field
 
+from agents.verifier import BROKE, SMUGGLED
 from answer import NO_SHEET_REACHED, SUBSTITUTED
-from graphs.flow import run
-from interfaces.derivation import Outbox, Seal, ToLedger, derivation, seal_of
+from common.log import logger
+from graphs.flow import State, run
+from interfaces.derivation import Outbox, Seal, ToLedger, derivation, reference, seal_of
 from interfaces.steps import Step, cited, steps_of
 from interfaces.wording import Wording, wording
 from kg.build import ambiguous_titles, differs_between
@@ -185,12 +188,18 @@ class Reply(BaseModel):
         default_factory=dict,
         description="qué cambia según el dato que falta, para poder justificar la pregunta",
     )
+    #: Por qué nodos pasó y en qué terminó cada uno. **Es el mismo
+    #: registro que escribe `_audit` y que lee el paso de desambiguación
+    #: del panel**, renderizado: `graphs.flow.Transition` guarda el nodo y
+    #: el desenlace por separado y `__str__` los junta en la forma que
+    #: este campo ya publicaba.
     trace: tuple[str, ...] = Field(default=(), description="los nodos del grafo que corrió")
     #: **Qué hizo el sistema, paso a paso** (`#80`). El `trace` dice por
     #: qué nodos pasó y es para nosotros; esto dice qué hizo cada uno y es
     #: para el directivo: el piso de parecido, cuántos pasajes recuperó y
     #: de qué capas, cuántos estaban en el grafo, por dónde entró —con la
-    #: cita y no con el id—, cuántas columnas llenó, qué dijo el
+    #: cita y no con el id—, cuál de las hojas hermanas se eligió y por
+    #: qué no cuando no se pudo, cuántas columnas llenó, qué dijo el
     #: verificador y con qué regla decidió la política.
     #:
     #: Se deriva del estado, así que no puede contar otra cosa que lo que
@@ -446,6 +455,46 @@ def _errors_speak_one_shape(app: FastAPI) -> None:
         return JSONResponse(status_code=500, content={"detail": f"{type(exc).__name__}: {exc}"})
 
 
+#: Los desenlaces que suben el nivel del registro de `INFO` a `WARNING`.
+#: **Son los dos que alguien tiene que ir a mirar**: el control de
+#: seguridad que frenó una llamada y el modelo que no contestó. Los demás
+#: —el verificador apagado, el que miró y no eligió— son recorridos
+#: normales de un sistema que prefiere abstenerse.
+#:
+#: La lista vive acá y no en `common.log` porque es la capa que conoce el
+#: recorrido: que `common` supiera cómo se llaman los desenlaces del
+#: verificador lo obligaría a importar hacia arriba.
+ALERTS = frozenset({SMUGGLED, BROKE})
+
+
+def _audit(case: Case, state: State) -> None:
+    """Anota el recorrido de una consulta. **Sin la consulta.**
+
+    Es lo que la Clase 2 pide en Monitoreo —*«registrar llamadas a
+    herramientas, decisiones de agentes, errores y resultados de los
+    controles de seguridad»*— y lo que la Clase 1 pide con niveles y en
+    un archivo. Hasta acá el sistema sólo escribía cuando derivaba, así
+    que de las consultas que contesta no quedaba nada.
+
+    La consulta se nombra con `reference` y no se escribe, que es el
+    mismo mecanismo del aviso de derivación y por la misma razón: el
+    `Art. 4°` del Régimen son licencias por enfermedad y maternidad
+    (`interfaces/derivation.py:114-140`).
+
+    **No puede tirar.** Una consulta que se resolvió bien no se convierte
+    en un 500 porque el disco esté lleno, así que `logging` ya traga sus
+    propios errores de escritura y acá no se agrega nada que pueda.
+    """
+    alerta = next((paso for paso in state.trace if paso.outcome in ALERTS), None)
+    logger().log(
+        logging.WARNING if alerta else logging.INFO,
+        "consulta %s · escalafon=%s · %s",
+        reference(case.asked),
+        case.escalafon or "no declarado",
+        " · ".join(str(paso) for paso in state.trace) or "sin recorrido",
+    )
+
+
 def create_app(service: Service) -> FastAPI:
     """La app, con el servicio inyectado.
 
@@ -537,6 +586,7 @@ def create_app(service: Service) -> FastAPI:
     @app.post("/ask", response_model=Reply, summary="Resolver un caso")
     def ask(case: Case) -> Reply:
         state = run(case, service.graph, service.hybrid, ask=service.verifier)
+        _audit(case, state)
         # `state.verdict` nunca es `None` después de `run`: `politica` es el
         # último nodo del recorrido y siempre asigna (`graphs/flow.py:112`).
         # La guarda está igual porque un recorrido que cambie de forma
@@ -569,7 +619,7 @@ def create_app(service: Service) -> FastAPI:
                     else {}
                 ).items()
             },
-            trace=tuple(state.trace),
+            trace=tuple(str(paso) for paso in state.trace),
             notes=tuple(warning_in_spanish(n) for n in state.answer.notes)
             if state.answer else (),
             missing_conditions=state.checked.missing_conditions if state.checked else (),

@@ -14,6 +14,7 @@ puede ver:
 """
 
 import json
+import logging
 import re
 import shutil
 import subprocess
@@ -1800,3 +1801,121 @@ def test_the_sentence_names_the_escalafon_when_it_decides():
     respuesta **es** la respuesta. Un solo criterio —`ambiguous_titles`—
     lo lee la repregunta y lo lee la redacción."""
     assert "para el escalafón docente" in _dice(DOS_MITADES, escalafon="Docente")
+
+
+# ----- el registro de lo que pasó, que antes sólo existía al derivar ----
+
+
+#: El `Art. 6° g)` del Régimen, que funda **dos títulos** en un inciso.
+#: `AMBIGUA` no sirve acá: sus dos hojas comparten título, así que
+#: `flow.siblings` las junta en una y no hay nada que desambiguar.
+HERMANAS = Graph(
+    {
+        "provision:ANEXO_II:6:g": {"kind": "provision"},
+        "sheet:M:63:0": {
+            "kind": "sheet", "title": "LICENCIA POR MATRIMONIO DEL AGENTE",
+            "escalafon": "Docente", "days": "Diez (10) días",
+        },
+        "sheet:M:64:0": {
+            "kind": "sheet", "title": "LICENCIA POR MATRIMONIO DE HIJOS",
+            "escalafon": "Docente", "days": "Dos (2) días",
+        },
+    },
+    (
+        Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),
+        Edge("grounded_in", "sheet:M:64:0", "provision:ANEXO_II:6:g", "l.json"),
+    ),
+)
+
+
+@pytest.fixture
+def anotado(monkeypatch, tmp_path):
+    """Apunta el registro a un archivo de este test y lo devuelve."""
+    from common.log import NAME
+
+    archivo = tmp_path / "recorrido.log"
+    monkeypatch.setenv("LOG_FILE", str(archivo))
+    logging.getLogger(NAME).handlers.clear()
+    yield archivo
+    logging.getLogger(NAME).handlers.clear()
+
+
+def test_a_query_that_is_answered_leaves_a_record(client, anotado):
+    """**Antes sólo quedaba rastro de las que se derivaban.**
+
+    `interfaces.derivation` escribe un aviso cuando la política deriva, y
+    eso es otra cosa: algo que alguien tiene que atender. De las consultas
+    que el sistema contesta no quedaba nada, así que «¿por qué el martes
+    contestó esto?» no se podía contestar. La Clase 1 lo pide por su
+    nombre: registrar «eventos relevantes, errores y ejecución del
+    pipeline», en archivos y con niveles.
+    """
+    client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"})
+    escrito = anotado.read_text(encoding="utf-8")
+    assert "normativo(top=5)" in escrito
+    assert "politica(" in escrito
+    assert "INFO" in escrito
+
+
+def test_the_record_names_the_query_without_writing_it(client, anotado, monkeypatch):
+    """`[!]` **La otra mitad de la Clase 2**, en la lámina de Protección de
+
+    registros: «evitar almacenar información sensible innecesaria en
+    prompts, logs y trazas». El `Art. 4°` del Régimen son licencias por
+    enfermedad y maternidad, así que el texto de una consulta es un dato
+    de salud de una persona identificable. Se nombra con `reference`, que
+    es el mecanismo que §F ya dejó resuelto para el aviso de derivación.
+
+    `MULTIQUERY=0` porque la consulta es larga y nueva a propósito —para
+    que haya algo que filtrar— y la reescritura está prendida por
+    omisión: sin esto el test le pide un término al modelo y lo escribe
+    en la caché versionada, o sea deja de ser un test unitario.
+    """
+    from interfaces.derivation import reference
+
+    monkeypatch.setenv("MULTIQUERY", "0")
+    consulta = "una docente con un tratamiento prolongado pide licencia"
+    client.post("/ask", json={"asked": consulta, "escalafon": "Docente"})
+    escrito = anotado.read_text(encoding="utf-8")
+    assert "tratamiento prolongado" not in escrito
+    assert "docente con" not in escrito
+    assert reference(consulta) in escrito
+
+
+def test_the_record_keeps_the_escalafon_because_it_is_not_a_person(client, anotado):
+    """Es una categoría de puesto, igual que en el aviso de derivación, y
+
+    es lo que permite leer después si el sistema se porta distinto con una
+    mitad del Manual que con la otra.
+    """
+    client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"})
+    assert "escalafon=Docente" in anotado.read_text(encoding="utf-8")
+
+
+def test_a_security_control_that_fires_is_logged_louder(anotado, monkeypatch):
+    """La Clase 2 pide registrar «resultados de los controles de seguridad»,
+
+    y un marcador del protocolo en la entrada no es una consulta más: es
+    la inyección indirecta, porque los títulos de las hojas vienen del OCR
+    del corpus. Sube a `WARNING` para poder filtrarlo sin leer el archivo
+    entero.
+    """
+    import graphs.flow as flow
+    from agents.verifier import SMUGGLED
+
+    monkeypatch.setattr(flow, "chooses", lambda q, titles: (None, SMUGGLED))  # noqa: ARG005
+    hybrid = Returning(records=[passage(6, "g")])
+    servido = TestClient(create_app(Service(graph=HERMANAS, hybrid=hybrid, verifier=True)))
+    servido.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"})
+    escrito = anotado.read_text(encoding="utf-8")
+    assert "WARNING" in escrito
+    assert SMUGGLED in escrito
+
+
+def test_an_ordinary_walk_is_not_logged_as_something_to_look_at(client, anotado):
+    """Si todo subiera a `WARNING` el nivel no separaría nada, que es el
+
+    mismo defecto que tener un solo nivel.
+    """
+    client.post("/ask", json={"asked": "matrimonio", "escalafon": "Docente"})
+    assert "WARNING" not in anotado.read_text(encoding="utf-8")

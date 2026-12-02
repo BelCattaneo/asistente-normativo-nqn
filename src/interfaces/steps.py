@@ -29,7 +29,9 @@ from collections import Counter
 
 from pydantic import BaseModel, Field
 
+from agents.verifier import BROKE, SMUGGLED
 from answer import NO_ENTRY, NOT_CLOSE, REFUSED
+from graphs.flow import NO_CHOICE, NO_MODEL, REJECTED, RESOLVED, SORTING, ended
 from kg.graph import Graph
 from policies.gate import FLOOR
 
@@ -69,7 +71,39 @@ def why_in_spanish(why: str) -> str:
 
 #: Qué hizo cada etapa, para que la interfaz pueda ponerle un ícono o un
 #: color sin parsear el texto.
-STAGES = ("corpus", "recuperacion", "grafo", "entrada", "ficha", "verificador", "politica")
+#:
+#: `[!]` **`desambiguacion` faltaba, y es la etapa que más explica.**
+#: `graphs.flow` la anotaba en la traza y la traza no la leía nadie, así
+#: que el panel mostraba el síntoma —«Llené 2 de 12 columnas»— y no la
+#: causa. Medido sobre las 60 consultas en registro real, **3 fichas
+#: quedan apoyadas en hojas de más de un título**, o sea tres veces que
+#: el recorrido no pudo separar dos licencias y el directivo recibió una
+#: repregunta sin saberlo.
+#:
+#: Va **antes** de `ficha` porque ése es el orden en que pasa: elegir una
+#: hermana vuelve a llenar la ficha (`graphs/flow.py:234`, `258-265`), así
+#: que las columnas que el paso siguiente informa son las de después de
+#: elegir.
+STAGES = ("corpus", "recuperacion", "grafo", "entrada", "desambiguacion",
+          "ficha", "verificador", "politica")
+
+#: Qué decir de cada desenlace de la desambiguación. En castellano y acá,
+#: igual que `WHY`: las claves son del dominio y la prosa es del borde.
+SORTED_OUT = {
+    RESOLVED: ("La entrada funda {cuantas} y el verificador eligió una.",
+               "La ficha sale de esa sola, así que las columnas no se mezclan."),
+    NO_CHOICE: ("La entrada funda {cuantas} y el verificador no eligió ninguna.",
+                "La ficha sale de todas, y donde discrepan queda en blanco."),
+    NO_MODEL: ("La entrada funda {cuantas} y no había con qué elegir.",
+               "El verificador está apagado, así que la ambigüedad queda sin resolver."),
+    REJECTED: ("La entrada funda {cuantas} y la elegida no se pudo usar.",
+               "El contrato de la ficha la rechazó por ser de otro escalafón."),
+    BROKE: ("La entrada funda {cuantas} y no pude preguntar cuál.",
+            "El verificador no respondió, así que esto es un instrumento caído y no un empate."),
+    SMUGGLED: ("La entrada funda {cuantas} y no le pregunté al modelo.",
+               "El texto traía un marcador del protocolo, así que el control de seguridad "
+               "frenó la llamada."),
+}
 
 
 class Step(BaseModel):
@@ -199,6 +233,43 @@ def steps_of(graph: Graph, state) -> tuple[Step, ...]:  # noqa: ANN001 — graph
         found.append(Step(stage="entrada", says=says, detail=detail))
     else:
         found.append(Step(stage="entrada", says="No encontré por dónde entrar al grafo."))
+
+    # **El paso sale de la traza y no se vuelve a deducir.** Es el único
+    # lugar del recorrido cuyo desenlace no queda escrito en el estado
+    # final: una ficha de dos hojas puede ser una ambigüedad sin resolver
+    # o una licencia que de veras se apoya en dos, y desde afuera son
+    # iguales. `graphs.flow.ended` devuelve en qué terminó el nodo.
+    sorted_out = ended(state.trace, SORTING)
+    if sorted_out is None:
+        # **No afirma una causa que no conoce**, que es la misma regla
+        # que el paso del verificador unas líneas más abajo. `disambiguate`
+        # se va sin anotar nada por tres motivos distintos
+        # (`graphs/flow.py:207-211`) y sólo uno de ellos es «hay una sola
+        # hoja»: decir eso cuando lo que pasó es que no hubo ficha es una
+        # explicación falsa en la ventana que existe para explicar.
+        if not (answer and answer.entry):
+            porque = "Sin entrada al grafo no hay hojas hermanas entre las que elegir."
+        elif not answer.ficha:
+            porque = "No hubo ficha que corregir, así que no hubo hojas que separar."
+        else:
+            porque = ""
+        found.append(Step(
+            stage="desambiguacion",
+            says=("La entrada funda una sola licencia, así que no hubo nada que elegir."
+                  if not porque else "No llegué a desambiguar."),
+            detail=porque,
+        ))
+    else:
+        # `.get` y no `[...]`, que es lo mismo que hace `why_in_spanish`
+        # con un motivo que no sabe traducir: un desenlace sin prosa
+        # sigue siendo un desenlace, y un `KeyError` acá es un 500 en la
+        # cara del directivo el día que `graphs.flow` agregue el séptimo.
+        says, detail = SORTED_OUT.get(
+            sorted_out.outcome,
+            ("La entrada funda {cuantas} y así terminó la elección.", sorted_out.outcome),
+        )
+        found.append(Step(stage="desambiguacion",
+                          says=says.format(cuantas=sorted_out.detail), detail=detail))
 
     if answer and answer.ficha and evidence:
         found.append(Step(

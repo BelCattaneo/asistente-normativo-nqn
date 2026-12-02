@@ -9,6 +9,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from agents import verifier
 from graphs import flow
 from graphs.flow import State, disambiguate, siblings
 from kg.ficha import Case
@@ -73,10 +74,15 @@ def juez(monkeypatch):
     mismo tema y la ambigüedad nunca se resolvía— es elegir viendo las
     dos juntas.
     """
-    def responder(elige):
+    def responder(elige, porque=None):
         elegido = next(iter(elige), None) if elige else None
-        monkeypatch.setattr(flow, "chooses", lambda q, titles: elegido)
+        monkeypatch.setattr(flow, "chooses", lambda q, titles: (elegido, porque))
     return responder
+
+
+def desenlaces(got):
+    """En qué terminó cada nodo, que es lo que la traza ahora guarda."""
+    return [(paso.node, paso.outcome, paso.detail) for paso in got.trace]
 
 
 def test_one_sheet_is_not_an_ambiguity():
@@ -91,14 +97,15 @@ def test_with_no_model_it_changes_nothing_and_says_so(juez):
     """La ambigüedad que no se resolvió tiene que verse en el recorrido."""
     got = disambiguate(state(), GRAPH, ask=False)
     assert got.answer.notes == ()
-    assert got.trace == ["desambigua(2 hojas, sin modelo)"]
+    assert desenlaces(got) == [("desambigua", flow.NO_MODEL, "2 hojas")]
 
 
 def test_the_chosen_sheet_becomes_the_ficha(juez):
     juez({HIJOS})
     got = disambiguate(state(), GRAPH, ask=True)
     assert got.answer.ficha.fields["days"].value == "Dos (2) días"
-    assert got.trace == ["desambigua(2 hojas → 1)"]
+    assert desenlaces(got) == [("desambigua", flow.RESOLVED, "2 hojas")]
+    assert str(got.trace[0]) == "desambigua(2 hojas, elegida)"
 
 
 def test_a_clean_choice_is_not_announced(juez):
@@ -127,7 +134,7 @@ def test_nothing_chosen_leaves_the_ambiguous_ficha_alone(juez):
     juez(set())
     got = disambiguate(state(), GRAPH, ask=True)
     assert got.answer.notes == ()
-    assert got.trace == ["desambigua(2 hojas, sin elegir)"]
+    assert desenlaces(got) == [("desambigua", flow.NO_CHOICE, "2 hojas")]
 
 
 def test_a_title_that_is_not_a_sibling_chooses_nothing(monkeypatch):
@@ -142,10 +149,11 @@ def test_a_title_that_is_not_a_sibling_chooses_nothing(monkeypatch):
     `chooses` ya lo filtra pidiendo el **número** de la lista, y esto lo
     fija también acá, donde se usa.
     """
-    monkeypatch.setattr(flow, "chooses", lambda q, titles: "LICENCIA QUE NADIE OFRECIÓ")
+    monkeypatch.setattr(flow, "chooses",
+                        lambda q, titles: ("LICENCIA QUE NADIE OFRECIÓ", None))
     got = disambiguate(state(), GRAPH, ask=True)
     assert got.answer.notes == ()
-    assert got.trace == ["desambigua(2 hojas, sin elegir)"]
+    assert desenlaces(got) == [("desambigua", flow.NO_CHOICE, "2 hojas")]
 
 
 def test_a_sheet_of_the_other_escalafon_does_not_become_a_500(juez):
@@ -154,7 +162,7 @@ def test_a_sheet_of_the_other_escalafon_does_not_become_a_500(juez):
                  GRAPH.edges)
     juez({HIJOS})
     got = disambiguate(state(), otro, ask=True)
-    assert "rechazó" in got.trace[0]
+    assert desenlaces(got) == [("desambigua", flow.REJECTED, "2 hojas")]
     assert got.answer.notes == ()
 
 
@@ -219,3 +227,52 @@ def test_the_evidence_comes_from_the_chosen_sheet_and_not_from_the_closure(juez)
     assert elegida_con_norma.answer.verdict.evidence.governing == "Ley 1"
     assert elegida_con_norma.answer.verdict.evidence.governing_held
 
+
+
+# ----- por qué no se eligió, que son tres cosas y no una --------------
+
+
+def test_the_security_control_reaches_the_trace_as_itself(juez):
+    """**El control de seguridad disparaba y no quedaba escrito.**
+
+    `chosen` rechaza la entrada que trae un marcador del protocolo —es la
+    inyección indirecta, porque los títulos vienen del OCR del corpus— y
+    devolvía el mismo `None` que un modelo indeciso. La Clase 2 pide, en
+    la lámina de Monitoreo, registrar «resultados de los controles de
+    seguridad», y acá el resultado era indistinguible de un empate.
+    """
+    juez(set(), verifier.SMUGGLED)
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert desenlaces(got) == [("desambigua", verifier.SMUGGLED, "2 hojas")]
+
+
+def test_a_verifier_that_did_not_answer_is_not_a_verifier_that_could_not_choose(juez):
+    """Un instrumento caído no es un empate, que es la misma distinción que
+
+    `judges` ya hacía con su motivo: «el verificador no respondió» pide ir
+    a mirar el servicio y «no eligió» no pide nada.
+    """
+    juez(set(), verifier.BROKE)
+    got = disambiguate(state(), GRAPH, ask=True)
+    assert desenlaces(got) == [("desambigua", verifier.BROKE, "2 hojas")]
+
+
+def test_the_published_shape_of_a_transition_does_not_change():
+    """`Reply.trace` publica `str(transición)`, así que la forma que la API
+
+    ya mostraba es parte del contrato y no un detalle del `__str__`.
+    """
+    assert str(flow.Transition("desambigua", flow.NO_MODEL, "2 hojas")) == (
+        "desambigua(2 hojas, sin modelo)")
+    assert str(flow.Transition("normativo", "top=5")) == "normativo(top=5)"
+
+
+def test_what_a_node_ended_in_is_the_last_time_it_ran():
+    """`normativo` corre de nuevo cuando el reintento tiene presupuesto, y
+
+    lo que describe al recorrido es en qué terminó y no cómo empezó.
+    """
+    recorrido = [flow.Transition("normativo", "top=5"),
+                 flow.Transition("normativo", "top=20")]
+    assert flow.ended(recorrido, "normativo").outcome == "top=20"
+    assert flow.ended(recorrido, "desambigua") is None

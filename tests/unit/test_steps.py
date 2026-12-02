@@ -6,12 +6,15 @@ sistema hizo algo que no hizo— y que ningún identificador de nodo llegue
 a la pantalla cuando el grafo tiene la cita.
 """
 
+import re
 from dataclasses import dataclass, field
+from pathlib import Path
 
 import pytest
 
-from agents.verifier import Checked
-from interfaces.steps import STAGES, cited, steps_of
+from agents.verifier import BROKE, SMUGGLED, Checked
+from graphs.flow import NO_CHOICE, NO_MODEL, REJECTED, RESOLVED, Transition
+from interfaces.steps import SORTED_OUT, STAGES, cited, steps_of
 from kg.graph import Graph
 from policies.gate import FLOOR, Evidence, Outcome, Verdict
 
@@ -55,6 +58,9 @@ class FakeState:
     answer: FakeAnswer | None = None
     checked: Checked | None = None
     verdict: Verdict | None = None
+    #: La traza, que desde que es un registro tiene lector: el paso de
+    #: desambiguación la lee en vez de deducir el desenlace del estado.
+    trace: list = field(default_factory=list)
 
 
 def verdict(rule="completa", outcome=Outcome.EMIT, **evidence):
@@ -81,7 +87,7 @@ def resolved(**kwargs):
     return FakeState(**{**base, **kwargs})
 
 
-def test_the_seven_stages_are_there_and_in_order():
+def test_every_stage_is_there_and_in_order():
     assert tuple(s.stage for s in steps_of(GRAPH, resolved())) == STAGES
 
 
@@ -285,3 +291,133 @@ def test_the_counts_are_said_as_a_person_would_say_them(looked, cited, retrieval
     )))
     assert pasos[1].says == retrieval
     assert pasos[2].says == graph, pasos[2].says
+
+
+# ----- la desambiguación, que es la etapa que el panel no tenía --------
+
+
+def sorted_out(outcome, cuantas="2 hojas", **kwargs):
+    """Un recorrido que pasó por la desambiguación y terminó así."""
+    return resolved(trace=[Transition("desambigua", outcome, cuantas)], **kwargs)
+
+
+def paso_de(state):
+    return next(s for s in steps_of(GRAPH, state) if s.stage == "desambiguacion")
+
+
+def test_the_disambiguation_step_reads_the_trace_and_does_not_re_derive_it():
+    """**Es el único desenlace que no queda escrito en el estado final.**
+
+    Una ficha apoyada en dos hojas puede ser una ambigüedad que nadie
+    resolvió o una licencia que de veras se funda en dos, y desde afuera
+    son iguales. `graphs.flow` lo anotaba y la traza no la leía nadie, así
+    que el panel mostraba el síntoma —«llené 2 de 12 columnas»— y no la
+    causa.
+    """
+    assert "no eligió ninguna" in paso_de(sorted_out(NO_CHOICE)).says
+    assert "2 hojas" in paso_de(sorted_out(NO_CHOICE)).says
+
+
+@pytest.mark.parametrize("outcome", [RESOLVED, NO_CHOICE, NO_MODEL, REJECTED, BROKE, SMUGGLED])
+def test_each_outcome_is_told_apart_and_none_is_mute(outcome):
+    """Los seis desenlaces llegaban al borde como la misma ausencia de hoja.
+
+    Que cada uno tenga su línea es lo que separa «el verificador está
+    apagado» de «miró los títulos y no pudo» de «la entrada traía un
+    marcador del protocolo», que es el control de seguridad disparando.
+    """
+    paso = paso_de(sorted_out(outcome))
+    assert paso.says and paso.detail, outcome
+    assert not paso.quoted, "nada de esto son palabras del modelo"
+
+
+def test_the_six_outcomes_say_six_different_things():
+    dichos = {paso_de(sorted_out(o)).says + paso_de(sorted_out(o)).detail
+              for o in (RESOLVED, NO_CHOICE, NO_MODEL, REJECTED, BROKE, SMUGGLED)}
+    assert len(dichos) == 6, "dos desenlaces que se cuentan igual no se distinguen"
+
+
+def test_the_security_control_is_named_as_such_and_not_as_an_undecided_model():
+    """La Clase 2 pide registrar «resultados de los controles de seguridad»,
+
+    y hasta acá el control frenaba la llamada devolviendo el mismo `None`
+    que un modelo indeciso: una inyección por el título de una hoja del
+    corpus era indistinguible de un empate.
+    """
+    paso = paso_de(sorted_out(SMUGGLED))
+    assert "marcador del protocolo" in paso.detail
+    assert "seguridad" in paso.detail
+
+
+def test_an_outcome_with_no_prose_is_shown_and_not_a_500():
+    """`.get` y no `[...]`, igual que `why_in_spanish` con un motivo que no
+
+    sabe traducir. El día que `graphs.flow` agregue un séptimo desenlace,
+    el panel tiene que mostrarlo crudo y no tirar un `KeyError`, que desde
+    el borde es un 500 en la cara del directivo.
+    """
+    paso = paso_de(sorted_out("un desenlace que todavía no existe"))
+    assert paso.says == "La entrada funda 2 hojas y así terminó la elección."
+    assert paso.detail == "un desenlace que todavía no existe"
+
+
+def test_every_outcome_the_walk_can_write_has_its_own_prose():
+    """La otra mitad de la guarda: que hoy no falte ninguno.
+
+    El `.get` evita el 500 y no avisa; esto avisa. Las claves se leen de
+    donde se escriben, así que agregar un desenlace en `graphs.flow` sin
+    darle línea pone rojo acá y no en producción.
+    """
+    fuente = Path("src/graphs/flow.py").read_text(encoding="utf-8")
+    escritos = set(re.findall(r"Transition\(SORTING, ([A-Z_]+)", fuente))
+    escritos |= set(re.findall(r"Transition\(SORTING, porque or ([A-Z_]+)", fuente))
+    constantes = {"RESOLVED": RESOLVED, "NO_MODEL": NO_MODEL,
+                  "NO_CHOICE": NO_CHOICE, "REJECTED": REJECTED}
+    faltan = [nombre for nombre in escritos
+              if constantes.get(nombre, nombre) not in SORTED_OUT]
+    assert not faltan, f"desenlaces sin línea en el panel: {faltan}"
+    # Y los dos que `chooses` devuelve, que no se escriben por nombre.
+    assert {SMUGGLED, BROKE} <= set(SORTED_OUT)
+
+
+def test_a_walk_with_one_sheet_says_there_was_nothing_to_choose():
+    """La regla 10 en la ventana de depuración: una etapa que se saltea en
+
+    silencio deja al lector creyendo que el sistema hizo algo que no hizo.
+    """
+    paso = paso_de(resolved())
+    assert paso.says == "La entrada funda una sola licencia, así que no hubo nada que elegir."
+
+
+def test_without_an_entry_it_does_not_claim_there_was_one_licence():
+    """Sin entrada no hay hermanas, y decir «funda una sola» sería afirmar
+
+    algo sobre un grafo en el que el recorrido nunca entró.
+    """
+    paso = paso_de(FakeState(verdict=verdict(affinity=0.84)))
+    assert paso.says == "No llegué a desambiguar."
+
+
+def test_the_interface_names_every_stage_it_can_receive():
+    """El panel traduce `stage` con su propio diccionario, y una etapa que
+
+    no esté ahí se dibuja con la clave cruda: `desambiguacion` en vez de
+    `Desambiguación`. Son dos listas del mismo vocabulario, así que se
+    pudren por separado.
+    """
+    página = Path("src/interfaces/index.html").read_text(encoding="utf-8")
+    declaradas = re.search(r"const STAGES = \{(.+?)\};", página, re.S).group(1)
+    faltan = [stage for stage in STAGES if f"{stage}:" not in declaradas]
+    assert not faltan, f"la interfaz no sabe cómo llamar a {faltan}"
+
+
+def test_without_a_ficha_it_does_not_claim_the_entry_founds_one_licence():
+    """**No afirma una causa que no conoce**, que es la misma regla que el
+
+    paso del verificador. `disambiguate` se va sin anotar por tres motivos
+    y sólo uno es «hay una sola hoja»: con entrada y sin ficha, decir que
+    la entrada funda una sola licencia es inventar lo que nadie miró.
+    """
+    paso = paso_de(resolved(answer=FakeAnswer(entry="provision:ANEXO_II:6:g", ficha=None)))
+    assert paso.says == "No llegué a desambiguar."
+    assert "No hubo ficha que corregir" in paso.detail
