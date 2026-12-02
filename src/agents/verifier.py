@@ -265,12 +265,9 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
     No levanta: quién llama decide qué significa que no haya respuesta, y
     para los dos es «no hubo juicio» y no «no».
     """
-    body = json.dumps({
-        "model": model,
-        "prompt": prompt,
-        "stream": False,
-        "options": {"temperature": TEMPERATURE, "num_predict": predict, "seed": SEED},
-    }).encode()
+    body, cabeceras = telemetry.asked(
+        model, prompt, temperature=TEMPERATURE, predict=predict, seed=SEED
+    )
     # La contabilidad va acá y no en los llamadores porque acá está la
     # respuesta entera: `judges` y `chooses` reciben ya la cadena, y los
     # contadores que ollama manda al lado de `response` se perdían en este
@@ -278,12 +275,10 @@ def _asked(prompt: str, model: str, predict: int = 60) -> tuple[str | None, str 
     # sistema incluye los intentos que no contestaron.
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(
-            telemetry.endpoint(), body, {"Content-Type": "application/json"}
-        )
+        request = urllib.request.Request(telemetry.endpoint(), body, cabeceras)
         with urllib.request.urlopen(request, timeout=120) as response:
             payload = json.loads(response.read())
-            said = str(payload["response"])
+            said = telemetry.answered(payload)
     except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
         telemetry.record(
             telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,

@@ -558,14 +558,14 @@ secuestrar este juicio no es la prosa normativa sino las tres palabras con las q
 **parsea** la salida; una entrada que las trae puede escribir el veredicto sin que el modelo opine.
 
 **Y cubre la inyección indirecta, que es la forma que la cátedra separa.** La guarda se aplica a
-`(question, *titles)` en los dos llamadores (`verifier.py:323-325` y `:364-366`): el segundo
+`(question, *titles)` en los dos llamadores (`verifier.py:318-320` y `:364-366`): el segundo
 elemento son títulos **del corpus**, así que un título envenenado en el Manual corre por la misma
 puerta que la pregunta del usuario.
 
 **Fail-safe y no sanitizado.** Devuelve «no hubo juicio» en vez de limpiar en silencio
-(`verifier.py:320-322`), porque una entrada editada contesta una pregunta que nadie hizo. Y **dos
+(`verifier.py:315-317`), porque una entrada editada contesta una pregunta que nadie hizo. Y **dos
 veredictos distintos no son un veredicto**: si el modelo se contradice en una respuesta —la señal
-de que algo se coló— el juicio se descarta (`verifier.py:422-427`).
+de que algo se coló— el juicio se descarta (`verifier.py:417-422`).
 
 **Validación de salida con Pydantic**, que es la otra mitad que la clase pide. `Ficha` se niega a
 construirse: `frozen` y `extra: "forbid"` (`src/kg/ficha.py:142`) más tres `model_validator`

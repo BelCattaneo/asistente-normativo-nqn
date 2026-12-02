@@ -30,6 +30,7 @@ olvidó de resetear reporta un número que crece y se ve.
 
 from __future__ import annotations
 
+import json
 import os
 import time
 from dataclasses import dataclass
@@ -53,9 +54,79 @@ NANOS = 1_000_000_000
 #: ollama**, por ejemplo uno en una máquina con GPU, y no a un servicio
 #: que hable el formato de OpenAI, que pide otro cuerpo, otro parseo y
 #: una credencial. Eso es trabajo aparte y está nombrado como tal.
+#: El nombre que Groq le da al mismo modelo que `ollama` sirve como
+#: `gemma2:9b`. **Importa decirlo**: no es el mismo artefacto servido por
+#: otro camino, así que una corrida contra Groq no reproduce los números
+#: medidos localmente. El proveedor existe para que la entrega se pueda
+#: correr sin GPU, no para repetir mediciones.
+GROQ_MODEL = "gemma2-9b-it"
+GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+OLLAMA_URL = "http://localhost:11434/api/generate"
+
+
+def provider() -> str:
+    """Cuál habla, decidido por la presencia de la clave.
+
+    Es el patrón `auto` del material de la materia: si hay clave se usa el
+    proveedor remoto y si no el local. **Por presencia y no por una
+    variable de modo** porque un modo mal escrito elegiría local en
+    silencio, y quien puso la clave esperaba lo otro.
+    """
+    return "groq" if os.environ.get("GROQ_API_KEY") else "ollama"
+
+
 def endpoint() -> str:
     """La URL del modelo, del entorno, con el local por omisión."""
-    return os.environ.get("OLLAMA_URL", "http://localhost:11434/api/generate")
+    if provider() == "groq":
+        return os.environ.get("GROQ_URL", GROQ_URL)
+    return os.environ.get("OLLAMA_URL", OLLAMA_URL)
+
+
+def asked(model: str, prompt: str, temperature: float, predict: int,
+          seed: int) -> tuple[bytes, dict[str, str]]:
+    """El cuerpo y las cabeceras del pedido, según quién atienda.
+
+    **Un solo lugar arma las dos formas.** Los dos llamadores mandan lo
+    mismo —un prompt, una temperatura, un tope de salida y una semilla— y
+    la diferencia entre el formato de `ollama` y el de OpenAI no tiene por
+    qué aparecer dos veces en el código del producto.
+
+    `[!]` **La semilla viaja en las dos y no significa lo mismo.** En
+    local fija la generación y el barrido reproduce; contra Groq es una
+    sugerencia que el servicio puede ignorar. Va igual porque omitirla
+    sería peor, pero una corrida remota **no** es reproducible y el
+    informe lo dice.
+    """
+    cabeceras = {"Content-Type": "application/json"}
+    if provider() == "groq":
+        cabeceras["Authorization"] = f"Bearer {os.environ['GROQ_API_KEY']}"
+        cuerpo = {
+            "model": os.environ.get("GROQ_MODEL", GROQ_MODEL),
+            "messages": [{"role": "user", "content": prompt}],
+            "temperature": temperature,
+            "max_tokens": predict,
+            "seed": seed,
+        }
+    else:
+        cuerpo = {
+            "model": model,
+            "prompt": prompt,
+            "stream": False,
+            "options": {"temperature": temperature, "num_predict": predict, "seed": seed},
+        }
+    return json.dumps(cuerpo).encode(), cabeceras
+
+
+def answered(payload: dict) -> str:
+    """Lo que el modelo escribió, venga del formato que venga.
+
+    Levanta `KeyError` si no está, que es lo que los dos llamadores ya
+    atrapan: una respuesta sin texto es una llamada que no contestó, y
+    devolver cadena vacía la haría pasar por contestada.
+    """
+    if "choices" in payload:
+        return str(payload["choices"][0]["message"]["content"])
+    return str(payload["response"])
 
 
 @dataclass(frozen=True)
@@ -172,6 +243,13 @@ def usage(payload: dict) -> tuple[int, int, float]:
     El cero se ve porque `spent()` reporta las llamadas que no trajeron
     tokens.
     """
+    if "usage" in payload:
+        gasto = payload["usage"]
+        return (
+            int(gasto.get("prompt_tokens") or 0),
+            int(gasto.get("completion_tokens") or 0),
+            float(gasto.get("completion_time") or 0),
+        )
     return (
         int(payload.get("prompt_eval_count") or 0),
         int(payload.get("eval_count") or 0),

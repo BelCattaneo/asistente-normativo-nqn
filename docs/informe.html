@@ -646,44 +646,68 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 sirve <code>ollama</code>, uno de embeddings multilingüe para el brazo denso, y un cross-encoder
 también multilingüe para el reordenador. Ninguno de los tres se entrenó para este proyecto, que es
 lo que la consigna pide al descartar el ajuste fino: lo que se elige es el modelo y no sus pesos.
-Y de desarrollo van <code>pytest</code>, <code>hypothesis</code> para las propiedades,
-<code>ruff</code>, y un lematizador español.</p>
+Entre las de desarrollo se cuentan <code>pytest</code>, <code>hypothesis</code> para las
+pruebas de propiedades, <code>ruff</code> y un lematizador español.</p>
 
-<h5>Tres decisiones que la lista no muestra</h5>
+<h5>Cuatro decisiones que la lista no muestra</h5>
 
-<p>El modelo generativo corre en la máquina y no en un servicio. No es preferencia técnica: el
-corpus es normativa provincial y las consultas traen casos de personas con nombre, así que nada
-sale de donde el sistema corre. El precio es que desplegarlo exige el modelo disponible, y por eso
-la dirección donde se lo busca se lee del entorno en vez de estar fija en el código.</p>
+<p>El modelo generativo se ejecuta en la propia máquina, y la razón corresponde a la etapa de
+desarrollo antes que al diseño del sistema: sin credenciales, sin cuotas y sin dependencia de red,
+la iteración resulta más simple y una medición puede repetirse sin depender de la disponibilidad de
+un servicio. Que la información no abandone el equipo es una consecuencia de esa elección y no su
+motivo, aunque no sea una consecuencia menor tratándose de normativa provincial. La decisión
+deliberada fue no fijar su ubicación en el código: la dirección donde se busca el modelo se lee del
+entorno, de modo que dirigirlo a otra máquina no exige modificación alguna. Emplear un proveedor
+externo requeriría además otro formato de pedido y otra lectura de la respuesta, y queda consignado
+como trabajo pendiente.</p>
 
-<p>El recorrido está escrito dos veces. A mano, para que el corte de ciclo se pueda leer en tres
-líneas seguidas, y con <code>langgraph</code>, porque la consigna lo nombra. Un test fija que las
-dos versiones den el mismo estado, que es más honesto que elegir una y hacer como si la otra no
-existiera.</p>
+<p>La secuencia que conduce una consulta desde la interfaz hasta la decisión final, atravesando los
+dos agentes, está implementada dos veces. Una de ellas de forma manual, porque así la condición que
+acota el ciclo queda en tres líneas consecutivas y puede leerse, en lugar de distribuirse entre la
+configuración de un framework. La otra con <code>langgraph</code>, dado que la consigna lo menciona
+por nombre. Un test verifica que ambas terminen en el mismo estado, lo que resulta preferible a
+elegir una de las dos y omitir la existencia de la otra.</p>
 
-<p>Y el lematizador español está entre las dependencias de desarrollo aunque el sistema no lo use.
-Se midió que costaba un caso por dilución y se retiró del brazo léxico, pero sin él la medición que
-lo rechazó deja de poder correrse. Una dependencia de algo descartado se conserva cuando es lo que
-sostiene el descarte.</p>
+<p>El grafo normativo no figura en la tabla porque no se construyó sobre una base de grafos, y la
+omisión requiere justificación, dado que el material de la materia presenta Neo4j para este uso
+preciso. Tres consideraciones operan en contra. La primera es la escala: el grafo tiene centenares
+de nodos y aristas, no millones, de modo que entra en memoria y en un único archivo. La segunda es
+la naturaleza de la consulta, que es siempre la misma: dado un artículo, qué alcanza en cuatro
+saltos siguiendo las relaciones que portan necesidad. Eso constituye un recorrido en amplitud y no
+una consulta de patrones, que es donde un motor de grafos aporta su ventaja. La tercera es la más
+determinante: al ser un archivo, el grafo se compara en el control de versiones, de manera que cada
+arista incorporada resulta visible junto al artefacto que la produjo. Alojado en un servidor, ese
+rastro deja de ser observable, y la trazabilidad constituye el argumento central del trabajo.</p>
 
-<h5>Dos que entraron por un hallazgo y no por diseño</h5>
+<p>La decisión se consigna como tal y no como regla general. Con un corpus de alcance provincial
+completo, o ante consultas que exigieran patrones en lugar de alcance, la evaluación se
+invertiría.</p>
 
-<p>Una venía de arrastre con otra biblioteca y funcionaba en esta máquina sin estar declarada. La
-encontró un test que mira la dirección contraria a la habitual, lo que el código importa y el
-proyecto no declara. La otra se ejecuta por línea de comandos y no aparece en ningún
-<code>import</code>, así que ninguna herramienta la habría detectado, y está declarada igual.</p>
+<p>El lematizador español figura entre las dependencias de desarrollo pese a que el sistema no lo
+utiliza. Se midió que su incorporación costaba un caso por dilución y se retiró del brazo léxico,
+pero sin él la medición que lo rechazó deja de ser reproducible. La dependencia de un componente
+descartado se conserva cuando es la que sostiene el descarte.</p>
 
-<h5>De dónde sale cada decisión</h5>
+<h5>Dos dependencias incorporadas a partir de un hallazgo</h5>
 
-<p>El material de la materia sostiene las piezas una por una, y conviene decir cuál sostiene qué en
-vez de reclamar el respaldo en general. La recuperación por dos brazos y la rúbrica de cobertura de
-contexto vienen de la primera clase. La validación tipada en la frontera entre lo parseado y lo
-confiable, el portón de política y la aprobación humana, de la segunda. El patrón sobre
-<code>langgraph</code> y la escalera que va de un proceso fijo a uno con herramientas, de la
-tercera. La recomendación de preferir arquitecturas simples, de la cuarta. El bucle de productor y
-crítico con autocrítica, y las reglas codificadas en vez de supervisión manual, de la quinta. El
-criterio de qué es un sistema multiagente y la advertencia de que un grafo no sustituye a la
-recuperación, de la sexta. Y explicar una decisión trazando sus justificativos, de la séptima.</p>
+<p>La primera llegaba de forma transitiva a través de otra biblioteca y funcionaba en el equipo de
+desarrollo sin estar declarada. La detectó un test que examina la dirección inversa a la habitual,
+esto es, lo que el código importa y el proyecto no declara. La segunda se ejecuta por línea de
+comandos y no aparece en ninguna sentencia de importación, de modo que ninguna herramienta de
+análisis podría haberla detectado, y se declara de todas formas.</p>
+
+<h5>Procedencia de las decisiones</h5>
+
+<p>El material de la materia sostiene las piezas de manera individual, y conviene precisar cuál
+sostiene cada una en lugar de invocar el respaldo de forma general. La recuperación mediante dos
+brazos y la rúbrica de cobertura de contexto proceden de la primera clase. La validación tipada en
+la frontera entre lo parseado y lo confiable, el portón de política y la aprobación humana, de la
+segunda. El patrón sobre <code>langgraph</code> y la progresión que va de un proceso fijo a uno
+provisto de herramientas, de la tercera. La recomendación de preferir arquitecturas simples, de la
+cuarta. El bucle de productor y crítico con autocrítica, junto con las reglas codificadas en lugar
+de supervisión manual, de la quinta. El criterio sobre qué constituye un sistema multiagente y la
+advertencia de que un grafo no sustituye a la recuperación, de la sexta. Y la explicación de una
+decisión mediante el trazado de sus justificativos, de la séptima.</p>
 
 <h3>3.2. Módulos</h3>
 

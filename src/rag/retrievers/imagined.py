@@ -210,20 +210,15 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
         telemetry.cached(model)
         return held[key]
 
-    body = json.dumps({
-        "model": model,
-        "prompt": TERSE.format(question=question),
-        "stream": False,
-        "options": {"temperature": 0.2, "num_predict": 200, "seed": 7},
-    }).encode()
+    body, cabeceras = telemetry.asked(
+        model, TERSE.format(question=question), temperature=0.2, predict=200, seed=7
+    )
     started = telemetry.timed()
     try:
-        request = urllib.request.Request(
-            telemetry.endpoint(), body, {"Content-Type": "application/json"}
-        )
+        request = urllib.request.Request(telemetry.endpoint(), body, cabeceras)
         with urllib.request.urlopen(request, timeout=120) as answer:
             payload = json.loads(answer.read())
-            written = payload["response"].strip()
+            written = telemetry.answered(payload).strip()
     except (urllib.error.URLError, TimeoutError, KeyError, OSError) as broke:
         telemetry.record(
             telemetry.Call(model, 0, 0, telemetry.timed() - started, 0.0,

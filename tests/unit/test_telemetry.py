@@ -247,3 +247,55 @@ def test_neither_list_grows_without_a_ceiling_in_a_served_process():
     assert anotadas[-1] == float(telemetry.KEEP + 49), "no quedó la última"
     assert anotadas[0] == 50.0, "no se tiraron las más viejas"
     telemetry.reset()
+
+
+def test_the_provider_is_decided_by_the_key_being_there(monkeypatch):
+    """**Para que la entrega se pueda correr sin GPU.** Es el patrón `auto`
+    del material de la materia: con clave habla el servicio remoto y sin
+    ella el local.
+
+    Por presencia de la clave y no por una variable de modo, porque un
+    modo mal escrito elegiría local en silencio y quien puso la clave
+    esperaba lo contrario.
+    """
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    monkeypatch.delenv("OLLAMA_URL", raising=False)
+    assert telemetry.provider() == "ollama"
+    assert telemetry.endpoint() == telemetry.OLLAMA_URL
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    assert telemetry.provider() == "groq"
+    assert telemetry.endpoint() == telemetry.GROQ_URL
+
+
+def test_each_provider_gets_the_body_it_speaks(monkeypatch):
+    """Un solo lugar arma las dos formas, así la diferencia entre el
+    formato local y el de OpenAI no aparece dos veces en el producto."""
+    import json as _json
+
+    monkeypatch.delenv("GROQ_API_KEY", raising=False)
+    cuerpo, cabeceras = telemetry.asked("gemma2:9b", "hola", 0.2, 200, 7)
+    local = _json.loads(cuerpo)
+    assert local["prompt"] == "hola" and local["options"]["seed"] == 7
+    assert "Authorization" not in cabeceras, "el local no lleva credencial"
+
+    monkeypatch.setenv("GROQ_API_KEY", "k-de-prueba")
+    cuerpo, cabeceras = telemetry.asked("gemma2:9b", "hola", 0.2, 200, 7)
+    remoto = _json.loads(cuerpo)
+    assert remoto["messages"] == [{"role": "user", "content": "hola"}]
+    assert remoto["model"] == telemetry.GROQ_MODEL, "el nombre del modelo cambia de proveedor"
+    assert cabeceras["Authorization"] == "Bearer k-de-prueba"
+
+
+def test_the_answer_and_the_counters_are_read_in_both_shapes():
+    """Las dos formas de respuesta, y que falte el texto siga siendo un
+    error: una llamada sin texto no contestó, y devolver cadena vacía la
+    haría pasar por contestada."""
+    assert telemetry.answered({"response": "local"}) == "local"
+    remoto = {"choices": [{"message": {"content": "remoto"}}],
+              "usage": {"prompt_tokens": 11, "completion_tokens": 3, "completion_time": 0.5}}
+    assert telemetry.answered(remoto) == "remoto"
+    assert telemetry.usage(remoto) == (11, 3, 0.5)
+    assert telemetry.usage({"prompt_eval_count": 9, "eval_count": 2,
+                            "total_duration": telemetry.NANOS}) == (9, 2, 1.0)
+    with pytest.raises(KeyError):
+        telemetry.answered({"nada": 1})
