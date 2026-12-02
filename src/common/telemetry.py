@@ -39,21 +39,6 @@ from dataclasses import dataclass
 NANOS = 1_000_000_000
 
 
-#: Dónde corre el modelo. **Una función y no una constante**, para que
-#: leer el entorno sea en cada llamada: así un test lo mueve con
-#: `monkeypatch.setenv` sin parchear atributos de módulo, que es como se
-#: hacía antes y ataba el test a la forma del código en vez de a la
-#: variable que el despliegue usa.
-#:
-#: El valor por omisión es el de siempre, así que una corrida sin la
-#: variable se comporta igual que antes de que esto existiera.
-#:
-#: `[!]` **Mueve el host y no el proveedor.** El cuerpo que esta variable
-#: supone es el de ollama —`prompt_eval_count`, `eval_count`,
-#: `response`—, así que sirve para apuntar a **otro ollama**, por ejemplo
-#: uno en una máquina con GPU. Quién atiende lo decide `provider()`.
-
-
 #: El modelo que pide el proveedor remoto. **El catálogo del servicio
 #: cambia más rápido que este archivo**: la primera versión de esto fijó
 #: `gemma2-9b-it`, que era el nombre que Groq le daba al modelo local, y
@@ -77,7 +62,17 @@ NANOS = 1_000_000_000
 #: midió no es el que juzga. El proveedor existe para que la entrega se
 #: pueda correr sin GPU, no para repetir mediciones.
 GROQ_MODEL = "openai/gpt-oss-20b"
+
+#: Dónde atiende el servicio remoto. Se lee del entorno igual que la
+#: local, para que apuntar a un intermediario compatible no pida tocar
+#: código.
 GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
+
+#: Dónde atiende el modelo local. `[!]` **Mueve el host y no el
+#: proveedor**: el cuerpo que esta variable supone es el de ollama
+#: —`prompt_eval_count`, `eval_count`, `response`—, así que sirve para
+#: apuntar a **otro ollama**, por ejemplo uno en una máquina con GPU.
+#: Quién atiende lo decide `provider()`.
 OLLAMA_URL = "http://localhost:11434/api/generate"
 
 
@@ -93,7 +88,17 @@ def provider() -> str:
 
 
 def endpoint() -> str:
-    """La URL del modelo, del entorno, con el local por omisión."""
+    """La URL del modelo, del entorno, con el local por omisión.
+
+    **Una función y no una constante**, para que leer el entorno sea en
+    cada llamada: así un test la mueve con `monkeypatch.setenv` sin
+    parchear atributos de módulo, que es como se hacía antes y ataba el
+    test a la forma del código en vez de a la variable que el despliegue
+    usa.
+
+    El valor por omisión es el de siempre, así que una corrida sin ninguna
+    variable se comporta igual que antes de que esto existiera.
+    """
     if provider() == "groq":
         return os.environ.get("GROQ_URL", GROQ_URL)
     return os.environ.get("OLLAMA_URL", OLLAMA_URL)
