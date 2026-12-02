@@ -523,7 +523,8 @@ EMITE = Graph(
     {
         **NODES,
         "sheet:M:63:0": {**NODES["sheet:M:63:0"], "ruled_by": "norm:ley:1878:-"},
-        "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
+        "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878",
+                            "rank": 3, "year": None},
     },
     GRAPH.edges,
 )
@@ -1734,7 +1735,7 @@ def test_no_class_the_body_carries_styles_its_whole_subtree_as_empty(client):
 #: a nombrar una licencia. Con eso, un test sobre la cláusula del
 #: escalafón pasaría sin haber mirado una respuesta — lo cazó escribirlo
 #: mal la primera vez.
-NORMA = {"kind": "norm", "held": True, "citation": "Ley 1878"}
+NORMA = {"kind": "norm", "held": True, "citation": "Ley 1878", "rank": 3, "year": None}
 CON_NORMA = Graph(
     {**NODES, "sheet:M:63:0": {**NODES["sheet:M:63:0"], "ruled_by": "norm:ley:1878:-"},
      "norm:ley:1878:-": NORMA},

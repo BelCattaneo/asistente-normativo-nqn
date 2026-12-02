@@ -202,6 +202,22 @@ def test_a_value_that_differs_from_the_sheet_is_counted_apart_from_missing():
     """Contestar mal y no contestar son fallas distintas."""
     got = columns(CON_ORO, ficha_de(days="Veinte (20) días"), "sheet:oro:1:0")
     assert got.differs == 1 and got.exact == 0 and got.missing == 2
+    assert got.resolved == 0, "veinte no es diez por mucho que se pliegue"
+
+
+def test_the_same_value_with_a_lost_accent_is_resolved_and_not_exact():
+    """Las dos preguntas sobre la misma columna, y dan distinto.
+
+    `exact` es lo que un directivo puede transcribir sin leer la hoja y
+    acá no coincide. Context Recall pregunta otra cosa —si la columna
+    quedó resuelta— y acá sí. Medido corriendo el arnés entero sobre los
+    100 derivados: 22 columnas de 727, y la métrica de 71,1% a 74,1%.
+    """
+    got = columns(CON_ORO, ficha_de(days="Diez (10) dias"), "sheet:oro:1:0")
+    assert got.differs == 1 and got.exact == 0
+    assert got.resolved == 1
+    assert got.coverage > 0.0, "la columna está resuelta aunque no sea exacta"
+    assert got.fidelity == 0.0, "y la fidelidad sigue diciendo que no es la cadena"
 
 
 def test_a_column_the_sheet_does_not_have_is_spurious():

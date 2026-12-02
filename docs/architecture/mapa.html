@@ -13,7 +13,7 @@
   <p class="sub">Qué archivo hace qué, en qué orden corren y qué escribe cada uno · <a href="recorrido.html">recorrido del código</a> · <a href="un-caso.html">un caso paso a paso</a> · <a href="arquitectura.html">arquitectura</a> · <a href="epica-1.html">épica ①</a> · <a href="epica-2.html">épica ②</a></p>
 </header>
 
-<p class="lead"><b>44 archivos de código, 16.951 líneas, 1.193 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
+<p class="lead"><b>44 archivos de código, 17.110 líneas, 1.193 tests.</b> Esta página es solo el mapa: para qué existe cada cosa y cómo se conectan. El <i>por qué</i> de cada decisión está en <code>docs/ESTADO.md</code> §D, medición por medición.</p>
 
 <h2><span class="n">§1</span>La cadena, de punta a punta</h2>
 
@@ -220,10 +220,10 @@ un directivo que va a firmar, ése es el canje correcto — pero es un canje, no
 <thead><tr><th>bloque</th><th>archivos</th><th>qué hace</th></tr></thead>
 <tbody>
 <tr><td><b>① Ingesta</b><br><span class="muted">leer los PDF</span></td><td><code>src/rag/ingestion/</code><br>15 archivos · 5.766 líneas</td><td>Convierte 104 PDF en <b>1.667 pasajes citables</b> —1.922 registros contando las 86 hojas, las 92 entradas del índice y los 77 carriles, que no son pasajes—. Cada registro sabe su artículo, su inciso, su página y su escalafón.</td></tr>
-<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>7 archivos · 2.675 líneas</td><td>Une los registros en <b>602 nodos y 438 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
+<tr><td><b>② Grafo</b><br><span class="muted">qué más aplica</span></td><td><code>src/kg/</code><br>7 archivos · 2.714 líneas</td><td>Une los registros en <b>602 nodos y 438 aristas</b>. Contesta «dado este artículo, qué lo condiciona, qué hoja lo tramita, qué formulario pide».</td></tr>
 <tr><td><b>③ Recuperación</b><br><span class="muted">dónde lo dice</span></td><td><code>src/rag/retrievers/</code><br>3 archivos · 1.394 líneas</td><td>Busca entre los <b>1.667 pasajes</b> con dos motores —palabras y significado— y los fusiona.</td></tr>
-<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>762 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
-<tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>4 archivos · 1.647 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
+<tr><td><b>④ Respuesta</b><br><span class="muted">la junta de las dos</span></td><td><code>src/answer.py</code><br>806 líneas</td><td>Recupera → camina el grafo → llena la ficha. <b>No es la pieza más grande y es la que más decide:</b> por qué nodo entrar a la clausura vale 11 fichas equivocadas de 38 contra 3 (§M17).</td></tr>
+<tr><td><b>⑤ Decisión</b><br><span class="muted">emitir, preguntar o derivar</span></td><td><code>src/policies/</code> · <code>src/agents/</code> · <code>src/graphs/</code> · <code>src/tools/</code><br>4 archivos · 1.669 líneas</td><td>El <b>Verificador</b> produce evidencia y <b>la política decide</b>: 11 reglas declarativas, primera que matchea gana, abstención primero y omisión cerrada. <b>Sin modelo en el camino de decidir</b> (§M28, §M29).</td></tr>
 <tr><td><b>⑥ Borde</b><br><span class="muted">lo que ve el directivo</span></td><td><code>src/interfaces/</code><br>5 archivos · 1.502 líneas</td><td>La API, el chat, y <b>lo que sale del sistema cuando el sistema se niega a contestar</b>: el aviso a Dirección de Personal con el caso, la regla y el sello de vigencia.</td></tr>
 </tbody></table></div>
 
@@ -279,12 +279,12 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <thead><tr><th>archivo</th><th>líneas</th><th>qué hace</th></tr></thead>
 <tbody>
 <tr><td><code>src/rag/retrievers/hybrid.py</code></td><td>975</td><td><b>Dos motores de búsqueda fusionados.</b> BM25 cuenta palabras; el denso compara significados. Se combinan por posición y después las capas <i>se turnan</i> para que las páginas largas no coman la ventana.</td></tr>
-<tr><td><code>src/answer.py</code></td><td>762</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
+<tr><td><code>src/answer.py</code></td><td>806</td><td><b>La pieza que junta todo.</b> Recupera con el filtro de escalafón, mapea los pasajes a nodos del grafo, elige por dónde entrar y llena la ficha. Vive arriba de todo porque depende de las dos mitades.</td></tr>
 <tr><td><code>src/evaluation/cases.py</code></td><td>378</td><td><b>Genera el set de evaluación</b> desde el grafo: 100 preguntas derivadas, con su respuesta esperada, sin que nadie las escriba a mano.</td></tr>
-<tr><td><code>src/evaluation/metrics.py</code></td><td>319</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
+<tr><td><code>src/evaluation/metrics.py</code></td><td>327</td><td>Las cuatro métricas de la rúbrica —Recall@k, nDCG, MRR, Precision@k— <b>copiadas</b> de <code>raglib/metrics.py</code> de la cátedra y no reimplementadas.</td></tr>
 <tr><td><code>src/evaluation/sample.py</code></td><td>180</td><td><b>De dónde sale una muestra y qué cuenta como su objetivo.</b> Vivía duplicado en los scripts de medición —una copia cruzaba el objetivo por artículo e inciso y contaba hasta 17 pasajes ajenos como respuesta— y por eso §M10 y §M11 se contradecían. Acá con tests y guardas que disparan.</td></tr>
-<tr><td><code>src/evaluation/scoring.py</code></td><td>659</td><td><b>El veredicto de una ficha</b>, en un solo lugar: acierta · licencia errada · <b>otro escalafón</b> · sin hoja · sin entrada. Las dos copias anteriores cruzaban por prefijo y así una ficha del escalafón Docente puntuaba acierto en un caso General — justo el fallo que la ficha existe para impedir.</td></tr>
-<tr><td><code>src/evaluation/rubric.py</code></td><td>419</td><td>Las <b>otras cuatro</b> métricas de la rúbrica, las que la lámina 44 nombra y estaban sin nombre: cobertura de contexto, citación correcta, abstención correcta y formato/contrato (§M31).</td></tr>
+<tr><td><code>src/evaluation/scoring.py</code></td><td>696</td><td><b>El veredicto de una ficha</b>, en un solo lugar: acierta · licencia errada · <b>otro escalafón</b> · sin hoja · sin entrada. Las dos copias anteriores cruzaban por prefijo y así una ficha del escalafón Docente puntuaba acierto en un caso General — justo el fallo que la ficha existe para impedir.</td></tr>
+<tr><td><code>src/evaluation/rubric.py</code></td><td>428</td><td>Las <b>otras cuatro</b> métricas de la rúbrica, las que la lámina 44 nombra y estaban sin nombre: cobertura de contexto, citación correcta, abstención correcta y formato/contrato (§M31).</td></tr>
 <tr><td><code>src/evaluation/ranking.py</code></td><td>223</td><td>Cómo se <b>nombra</b> un pasaje y cuáles son los relevantes de un caso. Vivía en <code>scripts/sweep.py</code> y decidía el denominador de todas las métricas <b>sin un solo test</b>; ahora tiene 24.</td></tr>
 <tr><td><code>scripts/sweep.py</code></td><td>463</td><td><b>Corre el set entero</b> por cada brazo y saca las métricas por forma de pregunta. De acá salen los números del informe.</td></tr>
 </tbody></table></div>
@@ -297,7 +297,7 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tr><td><code>src/policies/gate.py</code></td><td>396</td><td><b>La política: 11 reglas declarativas y ningún modelo.</b> Primera que matchea gana, las de abstención van primero y la omisión es cerrada. El orden está medido (§M29); lo primero que midió fue <b>contra sí misma</b>, y encontró que una regla matchearía siempre.</td></tr>
 <tr><td><code>src/agents/verifier.py</code></td><td>612</td><td>El <b>Verificador</b>: juzga el trabajo del Normativo y <b>no se lo cree</b>. Es el único lugar donde corre un LLM, y donde está el guardia de inyección: la entrada va delimitada y declarada como dato, y un veredicto contradictorio <b>no es veredicto</b> (§M34).</td></tr>
 <tr><td><code>src/tools/licences.py</code></td><td>379</td><td>Lo que la norma <b>calcula</b>, calculado y no generado: días y antigüedad, en los dos escalafones. Con property-based tests.</td></tr>
-<tr><td><code>src/graphs/flow.py</code></td><td>260</td><td>El recorrido: Normativo → Verificador → Política. <b>Sin supervisor</b>, y el docstring explica por qué el plan lo pedía y la medición lo sacó.</td></tr>
+<tr><td><code>src/graphs/flow.py</code></td><td>282</td><td>El recorrido: Normativo → Verificador → Política. <b>Sin supervisor</b>, y el docstring explica por qué el plan lo pedía y la medición lo sacó.</td></tr>
 </tbody></table></div>
 
 <h3>⑥ — el borde</h3>

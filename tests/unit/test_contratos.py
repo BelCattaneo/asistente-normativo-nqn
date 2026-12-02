@@ -180,16 +180,19 @@ def test_the_two_coverages_of_evaluation_are_the_same_number():
     from evaluation.rubric import Coverage
     from evaluation.scoring import Columns
 
-    # `answered` distinto de `exact` a propósito: con los dos iguales el
-    # test pasa aunque la propiedad mida la columna equivocada, que es
+    # Los cuatro números distintos entre sí a propósito: con dos iguales
+    # el test pasa aunque la propiedad mida la columna equivocada, que es
     # exactamente el pase vacío que esta sección existe para evitar.
-    # Medido: con `answered=exact` el mutante sobrevivía.
-    for expected, answered, exact in ((12, 10, 7), (0, 0, 0), (3, 3, 3), (9, 4, 0)):
+    # Medido: con `answered=exact` el mutante sobrevivía. Y `resolved`
+    # entre `exact` y `answered`, que es el único rango que puede tener.
+    for expected, answered, exact, resolved in (
+        (12, 10, 5, 8), (0, 0, 0, 0), (3, 3, 3, 3), (9, 4, 0, 2),
+    ):
         columns = Columns(
-            expected=expected, answered=answered, exact=exact,
+            expected=expected, answered=answered, exact=exact, resolved=resolved,
             differs=answered - exact, missing=expected - exact, spurious=0,
         )
-        assert columns.coverage == Coverage(expected=expected, resolved=exact).rate
+        assert columns.coverage == Coverage(expected=expected, resolved=resolved).rate
 
 
 #: Los pares reales del Manual, como los escribe: la hoja Docente es la

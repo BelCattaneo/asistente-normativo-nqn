@@ -369,7 +369,7 @@ def test_a_norm_node_without_its_citation_breaks_instead_of_lying():
             "sheet:M:63:0": {
                 "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:ley:1878:-",
             },
-            "norm:ley:1878:-": {"kind": "norm", "held": False},
+            "norm:ley:1878:-": {"kind": "norm", "held": False, "rank": 3, "year": None},
         },
         (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
     )
@@ -387,7 +387,8 @@ def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
             "sheet:M:63:0": {
                 "kind": "sheet", "days": "Diez (10) días", "ruled_by": "norm:ley:1878:-",
             },
-            "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878"},
+            "norm:ley:1878:-": {"kind": "norm", "held": True, "citation": "Ley 1878",
+                                "rank": 3, "year": None},
         },
         (Edge("grounded_in", "sheet:M:63:0", "provision:ANEXO_II:6:g", "l.json"),),
     )
@@ -396,6 +397,74 @@ def test_a_thin_ficha_is_withheld_and_the_count_comes_from_the_ficha():
     assert len(got.ficha.fields) < 3, "la hoja solo tiene una columna con dato"
     assert got.verdict is not None and not got.verdict.emits
     assert got.verdict.rule == "ficha_demasiado_fina"
+
+
+def dos_hojas_con_normas_distintas() -> Graph:
+    """Una licencia partida en dos filas que se fundan en normas distintas.
+
+    El decreto está en el corpus y la ley no, y **la hoja del decreto
+    ordena primero por id**, que es lo que hacía ganar al decreto. Las
+    columnas dicen lo mismo en las dos filas para que lo único en juego
+    sea la norma y no un desacuerdo de `_settle`.
+    """
+    fila = {
+        "kind": "sheet", "escalafon": "Docente", "title": "LICENCIA PARTIDA",
+        "days": "Diez (10) días", "paid": "Con sueldo", "day_kind": "Hábiles",
+    }
+    return Graph(
+        {
+            "provision:ANEXO_II:6:g": {"kind": "provision", "escalafon": "Docente"},
+            "sheet:M:10:0": {**fila, "ruled_by": "norm:decreto:1429:1973"},
+            "sheet:M:11:0": {**fila, "ruled_by": "norm:ley:1429:-"},
+            "norm:decreto:1429:1973": {
+                "kind": "norm", "citation": "Decreto 1429/73",
+                "rank": 2, "year": 1973, "held": True,
+            },
+            "norm:ley:1429:-": {
+                "kind": "norm", "citation": "Ley 1429",
+                "rank": 3, "year": None, "held": False,
+            },
+        },
+        (
+            Edge("grounded_in", "sheet:M:10:0", "provision:ANEXO_II:6:g", "t"),
+            Edge("grounded_in", "sheet:M:11:0", "provision:ANEXO_II:6:g", "t"),
+        ),
+    )
+
+
+def test_the_norm_that_governs_several_sheets_is_the_one_that_outranks():
+    """Entre hojas que nombran normas distintas decidía el id de la hoja.
+
+    `kg.build` resuelve la precedencia **dentro** de una hoja y nadie la
+    resolvía **entre** las hojas de una clausura, así que ganaba la
+    primera por orden alfabético: medido sobre el grafo guardado, 28
+    entradas alcanzan hojas con `ruled_by` distinto y en 26 el decreto le
+    ganaba a la ley.
+    """
+    graph = dos_hojas_con_normas_distintas()
+    got = resolve(Case(asked="x", escalafon="Docente"), graph,
+                  Returning([passage(6, "g")]))
+    assert got.verdict is not None
+    assert got.verdict.evidence.governing == "Ley 1429", (
+        "la ley supera al decreto, y la hoja del decreto ordena primero"
+    )
+
+
+def test_a_norm_the_corpus_lacks_adds_the_caveat_even_when_a_sibling_holds_one():
+    """Y es la mitad que se lee: `governing_held` decide la salvedad.
+
+    La hoja del decreto se funda en algo que el corpus **sí** tiene, así
+    que elegirla por id afirmaba vigencia sin salvedad sobre una licencia
+    cuya norma de mayor rango falta. Da vuelta en 16 de esas 26 entradas,
+    y 10 de los 100 casos derivados entran por una de ellas.
+    """
+    graph = dos_hojas_con_normas_distintas()
+    got = resolve(Case(asked="x", escalafon="Docente"), graph,
+                  Returning([passage(6, "g")]))
+    assert got.verdict is not None
+    assert not got.verdict.evidence.governing_held
+    assert got.verdict.rule == "norma_ausente"
+    assert got.verdict.caveat, "califica la respuesta, no la cancela"
 
 
 def test_the_answer_records_how_many_it_looked_at_and_not_how_many_it_cites():

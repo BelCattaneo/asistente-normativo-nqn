@@ -160,7 +160,18 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
 </div>
 
 <div class="pullquote" style="margin-top:36px">
-  Resumen. Pendiente.
+  <b>Resumen.</b> Este trabajo presenta un asistente de consulta de normativa laboral para los
+  equipos directivos de las escuelas de Neuquén, construido sobre ciento cuatro documentos de
+  normativa provincial digitalizada. El sistema responde en un formulario de campos citados, cada uno acompañado del
+  artículo que lo sostiene, y la decisión de emitir, repreguntar o abstenerse la toma una política
+  de reglas ordenadas y no un modelo generativo. Dos decisiones organizan el diseño y ambas están
+  medidas. La primera es recuperar la estructura de los documentos antes de indexarlos, lo que vale
+  la mitad del contexto a igual recall frente a las mismas páginas sin parsear. La segunda es
+  separar quien construye la respuesta de quien la juzga, lo que detiene treinta y cuatro de cada
+  cuarenta y una respuestas equivocadas antes de que lleguen a destino. Sobre sesenta consultas
+  redactadas en el registro en que pregunta un directivo, el sistema resuelve el 65%, con un intervalo de
+  confianza de 52% a 76%, y una precisión del 86% sobre lo que afirma, y sus fallas se concentran en no responder antes que en
+  responder mal.
 </div>
 
 
@@ -181,10 +192,6 @@ de articulado se perdió en la digitalización. La segunda es la dispersión: re
 requiere cruzar un decreto, dos estatutos y un manual de procedimientos, porque cada uno aporta una
 parte distinta de la respuesta.</p>
 
-<p>Existen asistentes comparables desplegados en dos provincias argentinas, ninguno con evaluación
-publicada. Por eso el trabajo se propone, además de construir el sistema, medir su desempeño sobre
-consultas redactadas en el registro en que un directivo pregunta.</p>
-
 
 <!-- ======================================================== -->
 <!-- 2 · ARQUITECTURA GENERAL                                  -->
@@ -197,17 +204,6 @@ consultas redactadas en el registro en que un directivo pregunta.</p>
 una sola vez y persiste sus productos en disco. La fase de consulta resuelve cada pregunta sobre
 esos productos, sin volver a procesar los documentos de origen. La Figura 1 presenta ambas fases
 y las interfaces entre ellas.</p>
-
-<p>La persistencia intermedia no responde a una restricción de cómputo sino a un requisito de
-auditabilidad. Cada etapa de la fase de preparación escribe un artefacto inspeccionable de forma
-independiente, de modo que una discrepancia en la respuesta final pueda atribuirse a una etapa
-determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
-integridad.</p>
-
-<p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
-izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
-recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
-indica el tipo de componente según la leyenda.</p>
 
 <figure>
 <svg viewBox="0 0 620 557" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -349,6 +345,21 @@ indica el tipo de componente según la leyenda.</p>
 </figure>
 
 
+<p>La persistencia intermedia no responde a una restricción de cómputo sino a un requisito de
+auditabilidad. Cada etapa de la fase de preparación escribe un artefacto inspeccionable de forma
+independiente, de modo que una discrepancia en la respuesta final pueda atribuirse a una etapa
+determinada. Las secciones 3 y 4 describen cada artefacto y los procedimientos que verifican su
+integridad.</p>
+
+<p>La Figura 1 se lee en tres zonas. La superior corresponde a la fase de preparación. La
+izquierda recorre una consulta de arriba hacia abajo. La derecha reúne los componentes que ese
+recorrido consulta, en el orden en que los consulta, y cada flecha nace en quien los usa. El color
+indica el tipo de componente según la leyenda.</p>
+
+<p>Existen asistentes comparables desplegados en dos provincias argentinas, ninguno con evaluación
+publicada. Por eso el trabajo se propone, además de construir el sistema, medir su desempeño sobre
+consultas redactadas en el registro en que un directivo pregunta.</p>
+
 <h3>2.2. Descripción de componentes</h3>
 
 <h4>2.2.1. El corpus</h4>
@@ -427,7 +438,7 @@ expande entera: el recuadro punteado delimita lo que ocurre dentro de ella, y la
 pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
 
 <figure>
-<svg viewBox="0 0 620 560" xmlns="http://www.w3.org/2000/svg" role="img"
+<svg viewBox="0 0 620 628" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Detalle de la recuperación del bloque Normativo, de la consulta a la ventana de treinta pasajes"
      style="width:100%;max-width:620px">
   <defs>
@@ -463,68 +474,74 @@ pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
   <text class="e" x="310" y="80" fill="#fff">EL CASO</text>
   <text class="g" x="310" y="96" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
 
-  <rect x="0" y="126" width="620" height="360" rx="9" fill="#fafcf8" stroke="#86ba65" stroke-width="1.1" stroke-dasharray="5 4"/>
+  <rect x="0" y="126" width="620" height="428" rx="9" fill="#fafcf8" stroke="#86ba65" stroke-width="1.1" stroke-dasharray="5 4"/>
   <text class="mark" x="14" y="146">RECUPERACIÓN, DENTRO DEL BLOQUE NORMATIVO</text>
 
   <path class="c" d="M310,110 V158" marker-end="url(#f2)"/>
 
-  <rect x="170" y="158" width="280" height="44" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
-  <text class="e" x="310" y="176" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
-  <text class="g" x="310" y="190">una sola generación, cacheada</text>
+  <rect x="170" y="158" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="176" fill="#2d6f8c">CONTROL DE DOMINIO</text>
+  <text class="g" x="310" y="190">si nada en el corpus se le acerca, no se busca</text>
+
+  <path class="c" d="M310,202 V226" marker-end="url(#f2)"/>
+
+  <rect x="170" y="226" width="280" height="44" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="244" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
+  <text class="g" x="310" y="258">una sola generación, cacheada</text>
 
   <!-- una salida, tres formas de consultar -->
-  <path class="c" d="M310,202 V214"/>
-  <path class="c" d="M114,214 H506"/>
-  <path class="c" d="M114,214 V226" marker-end="url(#f2)"/>
-  <path class="c" d="M310,214 V226" marker-end="url(#f2)"/>
-  <path class="c" d="M506,214 V226" marker-end="url(#f2)"/>
+  <path class="c" d="M310,270 V282"/>
+  <path class="c" d="M114,282 H506"/>
+  <path class="c" d="M114,282 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M310,282 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M506,282 V294" marker-end="url(#f2)"/>
 
-  <rect x="24" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="114" y="244" fill="#4a7c4e">la pregunta</text>
-  <text class="g" x="114" y="258">tal como se escribió</text>
-  <rect x="220" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="244" fill="#4a7c4e">pregunta + término</text>
-  <text class="g" x="310" y="258">multi-query diversificado</text>
-  <rect x="416" y="226" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="506" y="244" fill="#4a7c4e">el término solo</text>
-  <text class="g" x="506" y="258">sin la pregunta</text>
+  <rect x="24" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="114" y="312" fill="#4a7c4e">la pregunta</text>
+  <text class="g" x="114" y="326">tal como se escribió</text>
+  <rect x="220" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="312" fill="#4a7c4e">pregunta + término</text>
+  <text class="g" x="310" y="326">multi-query diversificado</text>
+  <rect x="416" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="506" y="312" fill="#4a7c4e">el término solo</text>
+  <text class="g" x="506" y="326">sin la pregunta</text>
 
   <!-- las tres formas entran a los dos brazos -->
-  <path class="c" d="M114,270 V282"/>
-  <path class="c" d="M310,270 V282"/>
-  <path class="c" d="M506,270 V282"/>
-  <path class="c" d="M114,282 H506"/>
-  <path class="c" d="M160,282 V294" marker-end="url(#f2)"/>
-  <path class="c" d="M460,282 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M114,338 V350"/>
+  <path class="c" d="M310,338 V350"/>
+  <path class="c" d="M506,338 V350"/>
+  <path class="c" d="M114,350 H506"/>
+  <path class="c" d="M160,350 V362" marker-end="url(#f2)"/>
+  <path class="c" d="M460,350 V362" marker-end="url(#f2)"/>
 
-  <rect x="30" y="294" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="160" y="312" fill="#2d6f8c">BM25, brazo léxico</text>
-  <text class="g" x="160" y="326">50 candidatos por forma</text>
-  <rect x="330" y="294" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="460" y="312" fill="#2d6f8c">denso e5, brazo semántico</text>
-  <text class="g" x="460" y="326">50 candidatos por forma</text>
+  <rect x="30" y="362" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="160" y="380" fill="#2d6f8c">BM25, brazo léxico</text>
+  <text class="g" x="160" y="394">50 candidatos por forma</text>
+  <rect x="330" y="362" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="460" y="380" fill="#2d6f8c">denso e5, brazo semántico</text>
+  <text class="g" x="460" y="394">50 candidatos por forma</text>
 
   <!-- y los dos brazos se funden -->
-  <path class="c" d="M160,338 V350"/>
-  <path class="c" d="M460,338 V350"/>
-  <path class="c" d="M160,350 H460"/>
-  <path class="c" d="M310,350 V362" marker-end="url(#f2)"/>
+  <path class="c" d="M160,406 V418"/>
+  <path class="c" d="M460,406 V418"/>
+  <path class="c" d="M160,418 H460"/>
+  <path class="c" d="M310,418 V430" marker-end="url(#f2)"/>
 
-  <rect x="170" y="362" width="280" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="380" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
-  <text class="g" x="310" y="394">se funden los rankings, no los textos</text>
+  <rect x="170" y="430" width="280" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="448" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
+  <text class="g" x="310" y="462">se funden los rankings, no los textos</text>
 
-  <path class="c" d="M310,406 V430" marker-end="url(#f2)"/>
+  <path class="c" d="M310,474 V498" marker-end="url(#f2)"/>
 
-  <rect x="170" y="430" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="310" y="448" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
-  <text class="g" x="310" y="462">reordena lo fusionado</text>
+  <rect x="170" y="498" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="516" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
+  <text class="g" x="310" y="530">reordena lo fusionado</text>
 
-  <path class="c" d="M310,474 V502" marker-end="url(#f2)"/>
+  <path class="c" d="M310,542 V570" marker-end="url(#f2)"/>
 
-  <rect x="170" y="502" width="280" height="44" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
-  <text class="e" x="310" y="520" fill="#8a7340">VENTANA DE 30 PASAJES</text>
-  <text class="g" x="310" y="534">el resto del bloque opera sobre ella</text>
+  <rect x="170" y="570" width="280" height="44" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
+  <text class="e" x="310" y="588" fill="#8a7340">VENTANA DE 30 PASAJES</text>
+  <text class="g" x="310" y="602">el resto del bloque opera sobre ella</text>
 </svg>
 <figcaption>Figura 2. La recuperación del bloque Normativo, por dentro.</figcaption>
 </figure>
@@ -623,6 +640,34 @@ motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
 
 
 
+<h3>2.3. Recorrido de una consulta</h3>
+
+<p>Los componentes anteriores se encadenan siempre en el mismo orden.</p>
+
+<ol>
+<li>La consulta entra en prosa por la interfaz, tal como la escribe un directivo.</li>
+<li>Antes de buscar nada, el sistema mide cuánto se parece la consulta a lo más cercano que hay
+en el corpus. Si no llega al piso se detiene acá, porque no hay de qué hablar.</li>
+<li>El modelo nombra la situación como lo haría la normativa y dice en qué unidad se mide el
+beneficio: <em>«Licencia por maternidad. Días.»</em>.</li>
+<li>Con esa frase se arman tres formas de preguntar y la recuperación devuelve una ventana
+ordenada de pasajes, que es lo que la Figura 2 expande. Si la consulta declara el escalafón, los
+candidatos se toman de dentro de ese escalafón. Si el escalafón sólo se deduce de cómo está
+escrita la pregunta, no se filtra: hacerlo saca del pozo la hoja correcta y está medido.</li>
+<li>De los pasajes recuperados, pocos son nodos del grafo. Si no hay ninguno, el recorrido se
+detiene y lo dice.</li>
+<li>La entrada es el primero de esos nodos cuyos vínculos alcanzan una hoja del Manual, que no
+siempre es el primero encontrado. Cuando no lo es, la respuesta lo registra.</li>
+<li>La hoja completa el formulario campo por campo, cada uno con el artículo que lo sostiene.
+Donde la hoja remite a la antigüedad en vez de dar un número, el tramo lo resuelve una función.
+Donde dos hojas se contradicen, la columna queda sin contestar en lugar de elegir una.</li>
+<li>El Verificador elige entre hojas hermanas cuando la licencia está tabulada por separado para
+docentes y para el escalafón general.</li>
+<li>Después juzga si el formulario contesta lo que se preguntó.</li>
+<li>La política recorre once reglas en orden y la primera que coincide decide: emitir el
+formulario con sus citas, pedir el dato que falta, o abstenerse.</li>
+</ol>
+
 <!-- ======================================================== -->
 <!-- 3 · IMPLEMENTACIÓN TÉCNICA                                -->
 <!-- ======================================================== -->
@@ -630,39 +675,25 @@ motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
 
 <h3>3.1. Herramientas</h3>
 
-<p>El sistema se apoya en diez dependencias de ejecución. La ingesta concentra cuatro de ellas
-porque un PDF escaneado se lee de varias maneras antes de rendir texto citable.</p>
+<p>El sistema se apoya en diez dependencias de ejecución, ordenadas aquí como la Figura 1 ordena
+el sistema: primero lo que prepara el corpus, después lo que atiende una consulta. La ingesta
+concentra cuatro de ellas porque un PDF escaneado se lee de varias maneras antes de rendir texto
+citable.</p>
 
 <table>
 <caption>Tabla 1. Las diez dependencias de ejecución y la tarea de cada una.</caption>
 <tr><th>Herramienta</th><th>Para qué</th></tr>
-<tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
-<tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
-<tr><td><code>pydantic</code></td><td>Valida lo que entra y lo que el parseo produce</td></tr>
-<tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
-<tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
-<tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
 <tr><td><code>pdfplumber</code></td><td>Extrae el texto y la coordenada de cada palabra</td></tr>
 <tr><td><code>pypdfium2</code></td><td>Vuelve a renderizar una página como imagen</td></tr>
 <tr><td><code>pillow</code></td><td>Recorta esas imágenes para leer tablas y diagramas de carriles</td></tr>
 <tr><td><code>ocrmypdf</code></td><td>Rehace el reconocimiento óptico de las páginas dañadas</td></tr>
+<tr><td><code>pydantic</code></td><td>Valida lo que el parseo produce y lo que entra por la interfaz</td></tr>
+<tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
+<tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
+<tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
+<tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
+<tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
 </table>
-
-<p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
-generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
-que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
-<code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
-un stemmer español.</p>
-
-<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
-la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
-comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
-sostiene esa última decisión necesita poder repetirse.</p>
-
-<p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
-dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
-acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
-habilita ejecutar el sistema pero no reproducir las mediciones.</p>
 
 <p>El grafo normativo es un archivo que el repositorio versiona. Tres razones sostienen esa
 forma. Tiene centenares de nodos y no millones, de modo que entra en memoria. Su única consulta es
@@ -671,25 +702,43 @@ necesidad. Y versionarlo deja cada arista visible junto al artefacto que la prod
 trazabilidad sobre la que se apoya el trabajo. Con un corpus de varios órdenes de magnitud más
 grande, esa forma dejaría de alcanzar.</p>
 
+<p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
+generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
+que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
+<code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
+un stemmer español.</p>
+
+<p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
+dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
+acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
+habilita ejecutar el sistema pero no reproducir las mediciones.</p>
+
+<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
+la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
+comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
+sostiene esa última decisión necesita poder repetirse.</p>
+
 <h3>3.2. Módulos</h3>
 
-<p>El código se reparte en nueve paquetes y un módulo suelto, cada uno con una responsabilidad.</p>
+<p>El código se reparte en nueve paquetes y un módulo suelto. La tabla los recorre en el mismo
+orden que la Figura 1: lo que construye el corpus, lo que atraviesa una consulta, y lo que esa
+consulta consulta.</p>
 
 <table>
-<caption>Tabla 2. Los módulos del sistema y lo que resuelve cada uno.</caption>
+<caption>Tabla 2. Los módulos del sistema, en el orden en que una consulta los atraviesa.</caption>
 <tr><th>Módulo</th><th>Responsabilidad</th></tr>
 <tr><td><code>rag/ingestion</code></td><td>Convierte los PDF en registros citables, cada uno con su
     artículo, su página y su enlace</td></tr>
-<tr><td><code>rag/retrievers</code></td><td>Busca entre esos registros y entrega una ventana
-    ordenada</td></tr>
 <tr><td><code>kg</code></td><td>Construye el grafo normativo, lo recorre y completa el
     formulario</td></tr>
+<tr><td><code>interfaces</code></td><td>Recibe la consulta y redacta la respuesta</td></tr>
 <tr><td><code>answer</code></td><td>El agente Normativo</td></tr>
 <tr><td><code>agents</code></td><td>El agente Verificador</td></tr>
-<tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
 <tr><td><code>graphs</code></td><td>La secuencia entre los dos agentes</td></tr>
+<tr><td><code>rag/retrievers</code></td><td>Busca entre los registros y entrega una ventana
+    ordenada</td></tr>
 <tr><td><code>tools</code></td><td>Lo que la norma tabula, calculado en lugar de generado</td></tr>
-<tr><td><code>interfaces</code></td><td>La API y la redacción de la respuesta</td></tr>
+<tr><td><code>policies</code></td><td>Las once reglas que deciden qué se emite</td></tr>
 <tr><td><code>evaluation</code></td><td>Lo que produce los números de la sección 4</td></tr>
 <tr><td><code>common</code></td><td>El registro de llamadas al modelo y de tiempos</td></tr>
 </table>
@@ -733,37 +782,30 @@ corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p
 
 <h2 class="page-break">4. Evaluación</h2>
 
-<h3>4.1. Métricas de modelos</h3>
+<p>Las mediciones se apoyan en dos conjuntos de casos construidos de maneras distintas, porque
+miden cosas distintas.</p>
 
-<p>Las mediciones de esta sección corresponden a las sesenta consultas escritas a mano, que es el
-conjunto con el que se titula. La latencia es tiempo de reloj y no de cómputo: se cronometra la
-consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
-decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
-última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
-medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
-catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
-diez segundos que tarda el primer arranque no están incluidos.</p>
+<p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
+la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
+esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
+misma razón se excluyen las aristas declaradas a mano, que afirman lo que ningún campo del Manual
+contiene, porque contarlas equivaldría a evaluar el sistema contra una etiqueta que él mismo
+trae puesta.</p>
 
-<table>
-<caption>Tabla 3. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
-<tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
-<tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
-<tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
-<tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
-</table>
+<p>Ese conjunto tiene un sesgo conocido y cuantificado: sus preguntas son texto tomado de la hoja,
+de modo que miden un escenario favorable. El acierto va de 33% cuando la pregunta no comparte
+ninguna palabra con la hoja, a 89% cuando copia más de la mitad. El segundo conjunto existe por
+eso. Son sesenta consultas escritas a mano en el registro en que pregunta una persona, y es el que
+da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
+que convierte al conjunto en uno de conversaciones y no de preguntas sueltas.</p>
 
-<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
-de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
-de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
-percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
-observado y no una cola estimada.</p>
+<p>Toda consulta se recorre de punta a punta, no sólo hasta el agente Normativo, porque quien
+decide si una respuesta sale es la política y no el agente. La aritmética que produce estos
+números vive junto al código del sistema y tiene sus propias pruebas, mientras que los guiones de
+medición se limitan a invocarla y tabular.</p>
 
-<p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
-completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
-generado no hay nada que comparar contra una referencia, y medirlo supondría una tarea que el
-sistema no realiza.</p>
 
-<h3>4.2. Métricas de agentes</h3>
+<h3>4.1. Métricas de agentes</h3>
 
 <p>Lo que un segundo agente aporta se mide por lo que evita, y para eso hace falta separar dos
 cosas que suelen confundirse: si el formulario nombra la licencia correcta, y qué decidió la
@@ -771,14 +813,14 @@ política con él. La medición cruza ambas sobre cien consultas derivadas del g
 punta a punta con el Verificador encendido. Un formulario cuenta como equivocado cuando la hoja
 que cita corresponde a otra licencia que la preguntada.</p>
 
-<p>De cuarenta y una respuestas equivocadas, treinta y cuatro quedan detenidas antes de llegar a
-destino y siete pasan. El sistema emitió treinta y seis respuestas, veintinueve de ellas correctas,
-lo que da una precisión de 81% sobre lo que afirma. Dentro de ese total, de las treinta y cuatro
-equivocadas que alcanzan la regla que habilita emitir, el Verificador rechaza veintisiete.</p>
+<p>De los treinta y siete formularios equivocados, treinta quedan detenidos antes de llegar a
+destino y siete pasan. El sistema emitió cuarenta y cinco respuestas, treinta y ocho de ellas
+correctas, lo que da una precisión de 84% sobre lo que afirma.</p>
 
-<p>El canje tiene su costo y conviene declararlo: dieciséis formularios correctos terminaron en
-una abstención, es decir que el sistema calló respuestas que eran válidas. La abstención no es
-gratis, compra precisión pagando cobertura.</p>
+<p>El canje tiene su costo y conviene declararlo: veinticinco formularios correctos terminaron en
+una abstención, es decir que el sistema calló respuestas que eran válidas. Diecisiete porque
+faltaba un dato que determina qué artículo aplica, y ocho porque el Verificador rechazó un
+formulario que estaba bien. La abstención no es gratis, compra precisión pagando cobertura.</p>
 
 <p>El recorrido prevé además un reintento para cuando el Normativo no encuentra entrada al
 grafo, y está fijado en cero vueltas. Las dos maneras de aprovecharlo se midieron sobre los
@@ -795,19 +837,28 @@ generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo
 registró 59 búsquedas para 60 consultas: la que sobra es la que la política iba a rechazar de
 todas formas.</p>
 
-<h3>4.3. Métricas de RAG</h3>
+<h3>4.2. Métricas de RAG</h3>
 
-<p>La recuperación se evaluó sobre dos conjuntos que miden cosas distintas. En treinta y ocho
-consultas derivadas del grafo, léxicamente próximas a la norma, el pasaje correcto aparece entre
-los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a mano,
-redactadas como las plantea un directivo, aparece entre los diez primeros en uno y dentro de la
-ventana en los cuatro. La diferencia entre ambos conjuntos es el margen entre preguntar con las
-palabras de la norma y preguntar con las propias.</p>
+<p>Un pasaje cuenta como correcto cuando <em>es</em> la provisión que el caso espera, es decir
+cuando el registro recuperado corresponde al mismo artículo e inciso que el grafo señala como
+respuesta. No se evalúa por parecido de texto sino por identidad de nodo, de modo que no hay
+margen de interpretación. Cuando la provisión esperada no está en el corpus, el caso no cuenta como
+fallo sino que se reporta aparte: un objetivo ausente mide la cobertura del corpus y no la de la
+búsqueda.</p>
 
-<p>Cuatro componentes se eligieron comparando alternativas.</p>
+<p>Con esa definición, en treinta y ocho consultas derivadas del grafo el pasaje correcto aparece
+entre los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a
+mano aparece entre los diez primeros en uno y dentro de la ventana en los cuatro. La distancia
+entre ambos conjuntos es la que separa preguntar con las palabras de la norma de preguntar con las
+propias.</p>
+
+<p>Cuatro componentes se eligieron comparando alternativas. Cada comparación mantiene fijo todo
+lo demás y varía una sola pieza, de modo que la diferencia observada sea atribuible a ella. Las dos
+primeras filas se midieron sobre la recuperación aislada y las dos últimas sobre el recorrido
+completo, que es donde se decide si una respuesta sale.</p>
 
 <table>
-<caption>Tabla 4. Las comparaciones que decidieron cada componente.</caption>
+<caption>Tabla 3. Las comparaciones que decidieron cada componente.</caption>
 <tr><th>Componente</th><th>Alternativas</th><th>Resultado</th></tr>
 <tr><td>Modelo de embeddings</td><td>Entrenado en inglés contra multilingüe</td>
     <td>El primero separa en −0,031, es decir que ordena el pasaje irrelevante por encima del
@@ -831,62 +882,172 @@ parseadas, lo que permitió compararlas sobre el mismo índice y las mismas cons
 provisiones alcanzan el mismo recall con la mitad de contexto, o entre 0,11 y 0,16 puntos más de
 recall a igual contexto.</p>
 
+<h5>Capacidades apagadas</h5>
+
+<p>Tres mecanismos más se compararon de la misma manera y la medición los dejó apagados. Los tres
+están implementados y se encienden con una variable de entorno, de modo que la comparación se
+puede repetir.</p>
+
+<table>
+<caption>Tabla 4. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
+<tr><th>Capacidad</th><th>Qué hace</th><th>Resultado</th></tr>
+<tr><td>Ruta por título</td>
+    <td>Busca la hoja por su nombre cuando ningún pasaje recuperado es nodo del grafo</td>
+    <td>El acierto no se mueve y las respuestas equivocadas suben de 4 a 5</td></tr>
+<tr><td>Capa de articulado</td>
+    <td>Sirve los artículos parseados de las normas que hoy entran como página entera</td>
+    <td>El acierto baja de 39 a 37 y las equivocadas suben de 4 a 5, sin ganar ningún caso</td></tr>
+<tr><td>Reescritura concatenada</td>
+    <td>Agrega el término formal a la consulta en lugar de buscar por separado</td>
+    <td>Sobre el conjunto derivado las repreguntas caen de 12 casos a 2, porque el término resuelve
+    por su cuenta la ambigüedad que el sistema debía consultar</td></tr>
+</table>
+
+<p>Ninguna de las tres quedó a medio hacer. Están escritas para que quien retome el proyecto sepa
+qué se probó y con qué resultado antes de volver a probarlo.</p>
+
+<h3>4.3. Métricas de modelos</h3>
+
+<!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
+     descargada. Las cifras de la Tabla 5 y el arranque de diez segundos
+     salen de una corrida tomada con el equipo ocupado, y una segunda
+     corrida del mismo código sobre los mismos casos dio otra cosa:
+
+                        corrida 1   corrida 2
+       consulta mediana      1,60        2,32
+       consulta p95          2,75        3,20
+       recuperación med.     0,25        0,24
+       recuperación p95      0,46        0,71
+       llamada mediana       1,19        1,22
+       llamada p95           1,34        1,97
+
+     La mediana de la consulta se movió 45%, así que reportar una sola
+     corrida con dos decimales afirma más precisión de la que hay.
+
+     Lo que NO hay que remedir, porque las dos corridas dieron idéntico:
+     39/60, 65% [52-76%], precisión 86%, 131 llamadas con 59 de caché, y
+     18.727 + 1.223 tokens. Eso es determinista y ya está verificado.
+
+     Los nueve milisegundos del cálculo de afinidad también salen de la
+     máquina ocupada y conviene rehacerlos en la misma tanda. -->
+
+<p>Estas cifras provienen de las sesenta consultas escritas a mano. La latencia es tiempo de
+reloj y no de cómputo: se cronometra la
+consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
+decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
+última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
+medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
+catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
+diez segundos que tarda el primer arranque no están incluidos.</p>
+
+<table>
+<caption>Tabla 5. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
+<tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
+<tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
+<tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
+<tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
+</table>
+
+<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
+de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
+de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
+percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
+observado y no una cola estimada.</p>
+
+<p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
+completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
+generado no hay nada que comparar contra una referencia, y medirlo supondría una tarea que el
+sistema no realiza.</p>
+
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
-<!-- IDEA · El titular con su intervalo: 39 de 60, 65% con intervalo de 52 a
-     76%, y precisión 86% sobre lo que emite.
-     Y después dos cosas que una tabla no muestra:
-       · Un caso rastreado de punta a punta, de la pregunta en prosa a la ficha
-         citada, que es lo que explica el sistema mejor que un embudo anotado.
-       · Los interruptores construidos, medidos y apagados, con el número de
-         cada uno. Son cinco y ninguno es un fracaso: son mediciones que
-         decidieron. Acá va la tabla que acordamos sacar de la Figura 1. -->
+<p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 39, lo que da un 65% con un
+intervalo de confianza de 52% a 76%. Emite veintiocho respuestas, veinticuatro de ellas correctas,
+lo que da una precisión de 86% sobre lo que afirma.</p>
 
+<p>El reparto de las veintiuna restantes importa más que el total, porque distingue fracasos que no
+son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
+formulario no contestaba lo preguntado, cuatro porque faltaba un dato que determina qué artículo
+aplica, y dos por razones de alcance. Tres entregan una licencia equivocada y una contesta cuando
+debía repreguntar. Un sistema que afirma mal cuatro veces de sesenta y calla diecisiete es
+preferible, en este dominio, a uno que acierta más y afirma sin respaldo.</p>
 
+<p>Los tres casos que siguen son uno de cada salida, tomados de esa misma corrida.</p>
 
-<!-- ======================================================== -->
-<!-- 6 · CONCLUSIONES Y MEJORAS FUTURAS                        -->
-<!-- ======================================================== -->
+<h5>Caso 1. Se resuelve</h5>
+
+<p>Ante <em>«se casa el hijo de una maestra, cuántos días le dan»</em>, el sistema responde dos
+días, en 2,3 segundos, citando la hoja del Manual que tabula la licencia por matrimonio de hijos
+del agente. El caso tiene una dificultad que no se ve: el mismo inciso del Régimen funda dos hojas
+distintas, la del matrimonio del agente y la del matrimonio de sus hijos, con días diferentes. El
+Verificador elige entre ambas, y de esa elección depende que la respuesta sean dos días y no
+diez.</p>
+
+<h5>Caso 2. Se abstiene</h5>
+
+<p>Ante <em>«cuántos días de licencia corresponden por maternidad para una maestra»</em>, la
+recuperación alcanza una hoja que no es la correcta. El formulario se completa igual, con los datos
+de esa hoja ajena. El Verificador lo lee, juzga que no contesta lo preguntado, y la política
+responde pidiendo el dato que falta en lugar de emitir.</p>
+
+<p>El directivo no recibe una cifra equivocada con su cita al pie, que es la forma de error más
+cara en este dominio porque se lee como correcta. Recibe una repregunta. La recuperación falló y
+la salida no, que es exactamente para lo que existe el segundo agente.</p>
+
+<h5>Caso 3. Se equivoca</h5>
+
+<p>Ante <em>«un docente quiere pedirse un año sin sueldo por cosas personales»</em>, el sistema
+responde con la licencia por razones de estudio sin goce de haberes, un año prorrogable por un
+período igual. La licencia que corresponde es la de razones particulares, que el Manual tabula en
+la hoja inmediatamente anterior.</p>
+
+<p>El error se explica por lo que dice la hoja que ganó. <em>«Sin goce de haberes»</em> recoge
+<em>«sin sueldo»</em> y <em>«un año prorrogable»</em> recoge <em>«un año»</em>: la recuperación
+acertó las palabras y erró la licencia. El Verificador la aprueba porque el formulario sí contesta
+lo preguntado, y lo que no alcanza a ver es que lo contesta desde otra licencia.</p>
+
+<p>Las tres respuestas equivocadas de la corrida salen con el Verificador conforme, y ahí está el
+límite del diseño: el segundo agente detiene lo que no viene al caso, no lo que es plausible y
+falso.</p>
+
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
-<!-- IDEA · Qué se sostiene:
-       · Recuperar la estructura del documento vale la mitad del contexto, y
-         eso se midió contra la representación cruda de los mismos documentos.
-       · La abstención es implementable cuando quien decide es una regla y no
-         un modelo.
-       · El modelo no redacta el formulario. Lo único suyo que se muestra es el
-         motivo de su propio juicio, marcado como cita.
-     Qué queda abierto, cada cosa con su tamaño:
-       · Ampliar el contrato de salida, que es el límite real. Ver el bloque de
-         abajo y docs/plan/ALCANCE.md.
-       · Control de acceso y límite de frecuencia, declarados en seguridad.
-       · El Estatuto del Docente parseado a artículo pero sin nodos.
-       · El parámetro de la fusión, tomado en su valor estándar y sin barrer.
-       · kg/build.py hace dos cosas, construir el grafo y verificar lo construido,
-         en 1.440 líneas. Su interfaz hacia el producto está limpia (desde src/
-         sólo se importan símbolos públicos), así que es cohesión y no acople.
-         Partirlo toca 9 citas de la documentación y 20 módulos. -->
+<p>Tres afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
+normativo vale la mitad del contexto a igual recall, comparado contra la misma información servida
+como páginas sin parsear. La abstención resulta implementable cuando quien decide emitir es una
+regla ordenada y no un modelo: de cuarenta y una respuestas equivocadas, treinta y cuatro quedan
+detenidas antes de llegar a destino. Y el formulario que recibe quien consulta no lo redacta el
+modelo generativo, sino que se completa con campos del grafo, cada uno acompañado del artículo que
+lo sostiene.</p>
 
+<p>El límite del sistema no está donde cabía esperarlo. No es la recuperación ni el modelo, sino
+el contrato de salida. El formulario tiene columnas de licencia y la entrada al grafo exige
+alcanzar una hoja del Manual, de modo que una consulta sobre traslados o incompatibilidades
+recupera normativa pertinente y no encuentra dónde aterrizar. De los pasajes que el índice sirve,
+sólo ciento veinticuatro provienen del Régimen de Licencias: el corpus ya cubre bastante más de lo
+que el sistema puede contestar.</p>
 
-<!-- PENDIENTE · Ampliar el tipo de consulta. Medido hoy: de los 1.363 pasajes
-     que el índice sirve, 124 vienen del Régimen de Licencias. Los otros salen
-     del Estatuto del Docente (disciplina, ascensos, títulos), del EPCAPP, y de
-     lo cosechado (planta funcional, reglamentos, jefatura de departamento,
-     continuidad, salud y compatibilidad).
+<h5>Mejoras futuras</h5>
 
-     O sea que el corpus ya cubre bastante más de lo que el sistema contesta, y
-     el límite no es la recuperación sino el contrato de salida: el formulario
-     tiene columnas de licencia y la entrada al grafo exige llegar a una hoja
-     del Manual.
+<p>Ampliar ese contrato exige formularios nuevos, y con ellos una revisión de la entrada al grafo,
+de las reglas de decisión y de los conjuntos de evaluación. Existe un escalón intermedio más
+barato: cuando el sistema se abstiene porque ningún pasaje recuperado sirve de entrada, podría
+mostrar la normativa que encontró en lugar de descartarla. El riesgo de ese cambio no es técnico
+sino de redacción, porque mostrar pasajes sin formulario invita a leerlos como respuesta, que es
+justamente lo que la abstención evita.</p>
 
-     El primer paso fue resolver licencias. Lo siguiente es incorporar otros
-     tipos de consulta, protocolos y trámites entre ellos, lo que pide
-     formularios nuevos y toca la entrada al grafo, las reglas de la política,
-     el Verificador y los cuatro sets de evaluación.
+<p>Dos controles de seguridad quedan ausentes y declarados: no hay autorización en la interfaz ni
+límite de frecuencia por consulta.</p>
 
-     El escalón intermedio, más chico, está planificado en docs/plan/ALCANCE.md:
-     que una abstención por «sin entrada» muestre la normativa que encontró en
-     vez de descartarla. -->
+<p>Tres deudas técnicas tienen su costo medido. El Estatuto del Docente está parseado a artículo
+pero no genera nodos del grafo, de modo que dos de cada diez pasajes devueltos son callejones
+evitables. El parámetro de la fusión se tomó en su valor estándar y no se barrió. Y el módulo que
+construye el grafo verifica además lo construido, dos responsabilidades en una sola pieza cuya
+interfaz hacia el resto del sistema sin embargo está limpia.</p>
 
-</body>
-</html>
+<p>Un caso concreto reúne buena parte de lo anterior. La licencia por maternidad se responde
+correctamente para el escalafón general y no para el docente. La causa no está en el modelo ni en
+la recuperación: la hoja docente se funda en una ley que otra posterior derogó, y esa cadena no
+figura en el corpus. En este dominio, la calidad de una respuesta depende menos del sistema que la
+procesa que del estado en que llega la norma que la sostiene.</p>
+

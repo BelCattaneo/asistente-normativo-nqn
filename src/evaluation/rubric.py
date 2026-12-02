@@ -229,9 +229,18 @@ def folded(text: str) -> str:
 
 
 def coverage(graph: Graph, answer: Answer, sheet: str) -> Coverage:
-    """Context Recall de una respuesta contra la hoja que le correspondía."""
+    """Context Recall de una respuesta contra la hoja que le correspondía.
+
+    De `resolved` y no de `exact`: la pregunta es si la columna quedó
+    resuelta, y `exact` compara carácter por carácter, así que contaba
+    como no resuelta la columna que dice lo mismo con otra tilde.
+
+    `[m]` Medido corriendo el arnés entero sobre los 100 derivados: **22
+    columnas de 727**, y Context Recall de **71,1% a 74,1%**. La fidelidad
+    carácter por carácter sigue informándose, en la fila de columnas.
+    """
     got: Columns = columns(graph, answer, sheet)
-    return Coverage(expected=got.expected, resolved=got.exact)
+    return Coverage(expected=got.expected, resolved=got.resolved)
 
 
 def cited(answer: Answer, texts: dict[str, str]) -> Cited:

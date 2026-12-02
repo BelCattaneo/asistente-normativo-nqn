@@ -263,6 +263,11 @@ def arm_graph(
         "ficha": verdict(graph, emitted, case["expects"]["title"]),
         "columns": {
             "expected": cols.expected, "answered": cols.answered, "exact": cols.exact,
+            # `resolved` va en la fila y no se recalcula al tabular: es el
+            # numerador de Context Recall y la única forma de ver, leyendo
+            # el archivo, cuánto de lo que `exact` cuenta como distinto es
+            # la grafía del escáner.
+            "resolved": cols.resolved,
             "differs": cols.differs, "missing": cols.missing, "spurious": cols.spurious,
         },
         "answerable": answerable(graph, case["expects"]["provision"], case["expects"]["sheet"]),
@@ -613,9 +618,13 @@ def report(rows: list[dict], arm: str) -> str:  # noqa: C901
             # columna: cero sobre cero no es un fracaso. Este archivo
             # imprimía 0% ahí.
             tasa = "—" if medido.rate is None else f"{medido.rate:.0%}"
+            # `resueltas` al lado de `exactas`, que es lo que vuelve
+            # legible Context Recall: la brecha entre las dos es la
+            # grafía del escáner y no una columna que falte.
             lines.append(
                 f"    columnas · {etiqueta} ({medido.cases}): "
                 f"exactas {medido.exact}/{medido.expected} ({tasa}) · "
+                f"resueltas {medido.resolved} · "
                 f"contestadas {medido.answered} · difieren {medido.differs} · "
                 f"sin contestar {medido.missing} · fichas en blanco {medido.blank}"
             )
