@@ -633,3 +633,96 @@ def test_the_order_of_the_patterns_decides_two_titles_that_overlap():
     assert facets(
         "LICENCIA POR FALLECIMIENTO DEL CONYUGE O PARIENTES CONSANGUIÍNEOS DE 1” GRADO"
     ).subject == "conyuge"
+
+
+def test_the_first_word_of_the_title_says_what_instrument_it_is():
+    """El Manual ya clasifica el instrumento y lo dice en la primera palabra.
+
+    No es lo mismo pedir una licencia por razones particulares, que es un
+    año sin sueldo, que pedir que te justifiquen una inasistencia por
+    razones particulares, que son unas horas. El título las separa con su
+    primera palabra y el sistema las confunde: son dos de los casos que
+    fallan en el set a mano.
+
+    `instrument` y no `kind`: el nodo del grafo ya usa `kind` para decir
+    que es una hoja, y dos sentidos de la misma clave en el mismo
+    diccionario es el error que muerde tres meses después.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA POR RAZONES PARTICULARES").instrument == "licencia"
+    assert facets(
+        "JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES - CARGOS -"
+    ).instrument == "justificacion"
+    assert facets("FRANQUICIA POR LACTANCIA").instrument == "franquicia"
+    assert facets(
+        "NO COMPUTO DE ¡NASISTENCIA POR CURSO DE PERFECCIONAMIENTO"
+    ).instrument == "no_computo"
+
+
+def test_a_title_that_starts_with_something_else_has_no_instrument():
+    """Verificado: los 86 títulos empiezan con una de las cuatro. Que hoy
+    no falle ninguno es el motivo por el que esto tiene que poder fallar:
+    un re-OCR que coma la primera palabra lo tiene que decir, no tratarlo
+    como licencia por omisión."""
+    from rag.ingestion.record import facets
+
+    assert facets("PERMISO POR MUDANZA").instrument is None
+    assert facets("").instrument is None
+
+
+def test_the_purpose_separates_the_study_licences():
+    """Dentro de `estudio` el Manual distingue para qué, y lo escribe.
+
+    «Una preceptora tiene que rendir una materia» contesta hoy la de
+    investigaciones científicas. Las dos son `estudio` y el título dice
+    cuál es cuál.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA PARA RENDIR EXAMEN").purpose == "examen"
+    assert facets(
+        "LICENCIA PARA REALIZAR ESTUDIOS O INVESTIGACIONES CIENTIFICAS, TECNICAS O CULT"
+    ).purpose == "investigacion"
+    assert facets(
+        "NO COMPUTO DE ¡NASISTENCIA POR CURSO DE PERFECCIONAMIENTO"
+    ).purpose == "perfeccionamiento"
+    assert facets("LICENCIA POR MATERNIDAD").purpose is None
+
+
+def test_the_duration_separates_short_from_long_treatment():
+    """Las 18 hojas de `enfermedad` son el grupo más gordo, y lo que las
+    parte es cuánto dura el tratamiento.
+
+    `[!]` **Que `AFECCIONES COMUNES` sea corta es un juicio y no una
+    lectura.** El título no dice «corta»: lo dice por oposición a `LARGO
+    TRATAMIENTO`, que sí está escrito. Va declarado acá para que se
+    discuta leyendo el test, y no escondido en una expresión regular.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("LICENCIA PARA AFECCIONES O LESIONES DE LARGO TRATAMIENTO").duration == "larga"
+    assert facets("LICENCIA POR CORTO TRATAMIENTO DE SALUD").duration == "corta"
+    assert facets(
+        "LICENCIA PARA TRATAMIENTO DE AFECCIONES COMUNES POR LESIONES Y OPERACIONES QUI"
+    ).duration == "corta"
+    assert facets("LICENCIA POR ENFERMEDAD DE UN MIEMBRO DEL GRUPO FAMILIAR").duration is None
+
+
+def test_the_instrument_is_the_first_word_and_not_any_word():
+    """El ancla al principio, y lo pidió un mutante que sobrevivió.
+
+    Sacarle el `^` a `licencia` no hacía fallar ningún test, porque
+    **ningún título de los 86 contiene «licencia» sin empezar con ella**
+    —verificado sobre el grafo—. Así que el ancla estaba sin cubrir y
+    parecía cubierta.
+
+    Importa igual: el instrumento es lo que el Manual pone **adelante**, y
+    una justificación que mencione una licencia en su nombre no es una
+    licencia. Este título no existe hoy en el corpus y por eso el test lo
+    escribe a mano: es la forma que el ancla protege.
+    """
+    from rag.ingestion.record import facets
+
+    assert facets("JUSTIFICACION POR LICENCIA ESPECIAL").instrument == "justificacion"
+    assert facets("FRANQUICIA POR LICENCIA GREMIAL").instrument == "franquicia"

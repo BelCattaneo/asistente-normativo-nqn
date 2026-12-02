@@ -1453,3 +1453,77 @@ def test_a_sheet_whose_title_names_an_event_is_not_reported(tmp_path):
     }]))
     _, missing = build(tmp_path)
     assert not [m for m in missing if "title names no event" in m], missing
+
+
+def test_a_sheet_carries_the_instrument_the_purpose_and_the_duration():
+    """Las tres facetas nuevas llegan al nodo, como las tres primeras."""
+    from kg.build import _sheets
+
+    nodes: dict[str, dict] = {}
+    _sheets([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 57, "row": 0,
+        "title": "JUSTIFICACION DE INASISTENCIA POR RAZONES PARTICULARES - CARGOS -",
+        "code": "1", "paid": "Con sueldo", "days": "Seis (6)",
+        "regulation": "Art. 8° d", "supported_by": "", "citation": "pág. 57",
+    }], [], nodes)
+    sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
+    assert sheet["instrument"] == "justificacion"
+    assert sheet["event"] == "particulares"
+    assert sheet["purpose"] is None
+    assert sheet["duration"] is None
+
+
+def test_the_sheet_keeps_kind_meaning_what_it_always_meant():
+    """`kind` sigue diciendo que el nodo es una hoja.
+
+    La faceta del instrumento se llama `instrument` justamente para no
+    pisarla: dos sentidos de la misma clave en el mismo diccionario es lo
+    que muerde tres meses después, y acá el grafo entero se consulta por
+    `kind == "sheet"`.
+    """
+    from kg.build import _sheets
+
+    nodes: dict[str, dict] = {}
+    _sheets([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 57, "row": 0, "title": "LICENCIA POR MATERNIDAD",
+        "code": "1", "paid": "Con sueldo", "days": "Noventa (90)",
+        "regulation": "Art. 73", "supported_by": "", "citation": "pág. 57",
+    }], [], nodes)
+    sheet = nodes["sheet:Manual_de_procedimientos:57:0"]
+    assert sheet["kind"] == "sheet"
+    assert sheet["instrument"] == "licencia"
+
+
+def test_a_sheet_whose_title_names_no_instrument_is_reported(tmp_path):
+    """Los 86 títulos empiezan con una de las cuatro palabras, y por eso
+    mismo tiene que poder fallar: un re-OCR que coma la primera palabra lo
+    tiene que decir en vez de dejar la hoja sin instrumento, callada."""
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "PERMISO POR MUDANZA", "code": "1",
+        "paid": "x", "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
+    }]))
+    _, missing = build(tmp_path)
+    said = [m for m in missing if "title names no instrument" in m]
+    assert said, missing
+    assert "sheet:Manual_de_procedimientos:43:0" in said[0]
+
+
+def test_a_sheet_whose_title_names_an_instrument_is_not_reported(tmp_path):
+    """El control del de arriba: una guarda que reportara todas pasaría
+    igual y entonces el mensaje no distinguiría nada."""
+    import json
+
+    (tmp_path / "regimen.json").write_text(json.dumps([provision(6, "h")]))
+    (tmp_path / "licencias.json").write_text(json.dumps([{
+        "source": {"document": "Manual_de_procedimientos.pdf", "volume": "tomo I"},
+        "pdf_page": 43, "row": 0, "title": "LICENCIA POR MATERNIDAD", "code": "1",
+        "paid": "x", "days": "1", "regulation": "", "supported_by": "", "citation": "p43",
+    }]))
+    _, missing = build(tmp_path)
+    assert not [m for m in missing if "title names no instrument" in m], missing

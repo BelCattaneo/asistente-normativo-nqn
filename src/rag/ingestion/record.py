@@ -582,6 +582,60 @@ _SUBJECT_PATTERNS = (
 SUBJECT_SEPARATES = frozenset({"matrimonio", "fallecimiento", "enfermedad"})
 
 
+#: Qué instrumento es, que el Manual ya clasifica en la **primera palabra**
+#: de cada título. Verificado contra los 86: 72 licencias, 9
+#: justificaciones, 3 franquicias y 2 no cómputos, ninguna suelta.
+#:
+#: No es un matiz: pedir una `LICENCIA POR RAZONES PARTICULARES` es un año
+#: sin sueldo y pedir una `JUSTIFICACION DE INASISTENCIA POR RAZONES
+#: PARTICULARES` son unas horas. Las dos tienen el mismo evento y el mismo
+#: sujeto, y el sistema las confunde en dos de los casos del set a mano.
+INSTRUMENTS = ("licencia", "justificacion", "franquicia", "no_computo")
+
+#: Para qué, dentro de `estudio`. Siete hojas con siete títulos y el
+#: Manual escribe la diferencia: rendir examen no es realizar
+#: investigaciones. «Una preceptora tiene que rendir una materia» contesta
+#: hoy la de investigaciones científicas.
+PURPOSES = ("examen", "investigacion", "perfeccionamiento", "estudio")
+
+#: Cuánto dura, dentro de `enfermedad`, que es el grupo más grande con 18
+#: hojas.
+#:
+#: `[!]` **Que `AFECCIONES COMUNES` sea `corta` es un juicio y no una
+#: lectura.** `LARGO TRATAMIENTO` y `CORTO TRATAMIENTO` están escritos;
+#: `AFECCIONES COMUNES` lo dice por oposición al primero. Va declarado acá
+#: por la misma razón que los nueve eventos que el índice no nombra: lo
+#: que no sale del documento tiene que poder discutirse leyendo esta
+#: línea.
+DURATIONS = ("corta", "larga")
+
+_INSTRUMENT_PATTERNS = (
+    ("licencia", "^licencia"),
+    ("justificacion", "^justificacion"),
+    ("franquicia", "^franquicia"),
+    ("no_computo", "^no comput"),
+)
+
+#: `[m]` **El orden de estos cuatro no sostiene nada, y va dicho.** Un
+#: mutante que puso `investigacion` antes que `examen` **sobrevivió**, y
+#: la causa está medida: ninguno de los 86 títulos matchea los dos a la
+#: vez. Así que a diferencia de `_EVENT_PATTERNS` —donde `accidente` tiene
+#: que ir antes que `enfermedad` y hay un test que lo mata— acá el orden
+#: es una convención y no una decisión. Escrito para que nadie lea estas
+#: cuatro líneas suponiendo que los tests lo cubren.
+_PURPOSE_PATTERNS = (
+    ("examen", "rendir examen"),
+    ("perfeccionamiento", "perfeccionamiento"),
+    ("investigacion", "investigaciones|actividad cultural|estudios o"),
+    ("estudio", "razones de estudio"),
+)
+
+_DURATION_PATTERNS = (
+    ("larga", "largo tratamiento"),
+    ("corta", "corto tratamiento|afecciones comunes"),
+)
+
+
 class Facets(NamedTuple):
     """De qué trata una hoja, leído de su título.
 
@@ -599,6 +653,9 @@ class Facets(NamedTuple):
     event: str | None
     subject: str | None
     gender: str | None
+    instrument: str | None
+    purpose: str | None
+    duration: str | None
 
 
 def _folded(raw: str | None) -> str:
@@ -634,7 +691,14 @@ def facets(title: str | None) -> Facets:
         gender = "femenino"
     else:
         gender = None
-    return Facets(event=event, subject=subject, gender=gender)
+    return Facets(
+        event=event,
+        subject=subject,
+        gender=gender,
+        instrument=_first(_INSTRUMENT_PATTERNS, text),
+        purpose=_first(_PURPOSE_PATTERNS, text),
+        duration=_first(_DURATION_PATTERNS, text),
+    )
 
 
 #: The template's columns, in order, as the fields of `Licence`. Kept

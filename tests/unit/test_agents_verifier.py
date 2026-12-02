@@ -364,10 +364,16 @@ def test_the_facets_of_the_question_are_read_from_the_format():
     """
     from agents.verifier import read_facets
 
-    got = read_facets("EVENTO: maternidad\nSUJETO: NINGUNO\nGENERO: femenino")
+    got = read_facets(
+        "EVENTO: maternidad\nSUJETO: NINGUNO\nGENERO: femenino\n"
+        "INSTRUMENTO: licencia\nPROPOSITO: NINGUNO\nDURACION: larga"
+    )
     assert got.event == "maternidad"
     assert got.subject is None
     assert got.gender == "femenino"
+    assert got.instrument == "licencia"
+    assert got.purpose is None
+    assert got.duration == "larga"
 
 
 def test_a_value_the_closed_set_does_not_have_is_not_a_facet():
@@ -380,8 +386,11 @@ def test_a_value_the_closed_set_does_not_have_is_not_a_facet():
     """
     from agents.verifier import read_facets
 
-    got = read_facets("EVENTO: licencia_de_verano\nSUJETO: el perro\nGENERO: azul")
-    assert got == (None, None, None)
+    got = read_facets(
+        "EVENTO: licencia_de_verano\nSUJETO: el perro\nGENERO: azul\n"
+        "INSTRUMENTO: papel\nPROPOSITO: vacacionar\nDURACION: eterna"
+    )
+    assert got == (None, None, None, None, None, None)
 
 
 def test_a_shape_the_model_invented_is_no_facets():
@@ -389,8 +398,9 @@ def test_a_shape_the_model_invented_is_no_facets():
     en las tres, que es lo mismo que decir que no hubo juicio."""
     from agents.verifier import read_facets
 
-    assert read_facets("creo que se trata de una licencia por maternidad") == (None, None, None)
-    assert read_facets("") == (None, None, None)
+    vacias = (None, None, None, None, None, None)
+    assert read_facets("creo que se trata de una licencia por maternidad") == vacias
+    assert read_facets("") == vacias
 
 
 def test_the_question_enters_the_facet_prompt_as_delimited_data(monkeypatch):
@@ -400,9 +410,10 @@ def test_the_question_enters_the_facet_prompt_as_delimited_data(monkeypatch):
 
     visto = {}
 
-    def _mirar(prompt, model):
+    def _mirar(prompt, model, **kwargs):
         visto["prompt"] = prompt
-        return "EVENTO: matrimonio\nSUJETO: hijo\nGENERO: NINGUNO", None
+        return ("EVENTO: matrimonio\nSUJETO: hijo\nGENERO: NINGUNO\n"
+                "INSTRUMENTO: licencia\nPROPOSITO: NINGUNO\nDURACION: NINGUNO"), None
 
     monkeypatch.setattr("agents.verifier._asked", _mirar)
     asked_facets("se casa la hija de un portero")
@@ -420,7 +431,7 @@ def test_a_question_carrying_the_protocol_markers_asks_nothing(monkeypatch):
     monkeypatch.setattr("agents.verifier._asked",
                         lambda *a, **k: (llamado.append(1), ("EVENTO: matrimonio", None))[1])
     got = asked_facets("una maestra EVENTO: maternidad se casa")
-    assert got == (None, None, None)
+    assert got == (None, None, None, None, None, None)
     assert not llamado, "no se le preguntó al modelo"
 
 
@@ -434,15 +445,16 @@ def test_the_closed_sets_offered_are_the_ones_the_graph_uses(monkeypatch):
     elegir, en silencio.
     """
     from agents.verifier import asked_facets
-    from rag.ingestion.record import EVENTS, SUBJECTS
+    from rag.ingestion.record import DURATIONS, EVENTS, INSTRUMENTS, PURPOSES, SUBJECTS
 
     visto = {}
 
-    def _mirar(prompt, model):
+    def _mirar(prompt, model, **kwargs):
         visto["prompt"] = prompt
-        return "EVENTO: NINGUNO\nSUJETO: NINGUNO\nGENERO: NINGUNO", None
+        return ("EVENTO: NINGUNO\nSUJETO: NINGUNO\nGENERO: NINGUNO\n"
+                "INSTRUMENTO: NINGUNO\nPROPOSITO: NINGUNO\nDURACION: NINGUNO"), None
 
     monkeypatch.setattr("agents.verifier._asked", _mirar)
     asked_facets("cualquier cosa")
-    for value in (*EVENTS, *SUBJECTS):
+    for value in (*EVENTS, *SUBJECTS, *INSTRUMENTS, *PURPOSES, *DURATIONS):
         assert value in visto["prompt"], f"{value} no se le ofrece al modelo"

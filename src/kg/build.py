@@ -267,6 +267,21 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
             f"incomplete — sheet: {len(sin_tema)} sheets whose title names no event the "
             f"vocabulary knows ({sin_tema[0]}), so nothing can tell what they are about"
         )
+    # Los 86 títulos empiezan con una de las cuatro palabras con que el
+    # Manual nombra el instrumento, y **por eso mismo** esto tiene que
+    # poder fallar: hoy no reporta nada, así que lo que vigila es que un
+    # re-OCR que se coma la primera palabra lo diga en vez de dejar la
+    # hoja sin instrumento, callada.
+    if sin_instrumento := [
+        name
+        for name, attrs in graph.nodes.items()
+        if attrs.get("kind") == "sheet" and not attrs.get("instrument")
+    ]:
+        missing.append(
+            f"incomplete — sheet: {len(sin_instrumento)} sheets whose title names no "
+            f"instrument ({sin_instrumento[0]}), so nothing can tell a licencia from a "
+            "justificación"
+        )
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
             f"incomplete — processed_by: {len(fused)} index names are two rows the OCR "
@@ -718,6 +733,12 @@ def _sheets(
             "event": about.event,
             "subject": about.subject,
             "gender": about.gender,
+            # `instrument` y no `kind`: la clave `kind` de este mismo
+            # diccionario ya dice que el nodo es una hoja, y el grafo
+            # entero se consulta por `kind == "sheet"`.
+            "instrument": about.instrument,
+            "purpose": about.purpose,
+            "duration": about.duration,
             "citation": licence.get("citation"),
             **{column: licence.get(column) for column in LICENCE_FIELDS},
         }

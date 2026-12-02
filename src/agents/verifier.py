@@ -36,7 +36,15 @@ from dataclasses import dataclass
 from common import telemetry
 from kg.graph import Graph
 from kg.query import closure
-from rag.ingestion.record import EVENTS, GENDERS, SUBJECTS, Facets
+from rag.ingestion.record import (
+    DURATIONS,
+    EVENTS,
+    GENDERS,
+    INSTRUMENTS,
+    PURPOSES,
+    SUBJECTS,
+    Facets,
+)
 
 #: `gemma2:9b`, el que §M12 validó: con 3B el proyecto rechazó HyDE por
 #: error y lo recuperó con este. Local, por §F riesgo 2 — el corpus toca
@@ -246,7 +254,10 @@ ELIJO: <el número del título, o NINGUNO>"""
 #: podía escribir la respuesta del clasificador. Lo cazó el test del
 #: guardia sobre la llamada nueva, no una revisión: el test estaba
 #: escrito antes que la función, y por eso falló por el motivo correcto.
-PROTOCOL = ("contesta:", "motivo:", "elijo:", "evento:", "sujeto:", "genero:")
+PROTOCOL = (
+    "contesta:", "motivo:", "elijo:",
+    "evento:", "sujeto:", "genero:", "instrumento:", "proposito:", "duracion:",
+)
 
 
 def smuggles(text: str) -> str | None:
@@ -419,10 +430,9 @@ def chooses(
 #: no lo dice, `NINGUNO`, y entonces la faceta no descarta nada y el
 #: sistema sigue como hoy.
 FACETS = """Sos un clasificador. Te doy la consulta de un directivo de escuela y
-dos listas cerradas: de qué puede tratar una licencia, y a quién le puede
-ocurrir el hecho.
+unas listas cerradas que describen las licencias del Manual.
 
-Tu única tarea: decir cuál de cada lista corresponde a la consulta. No
+Tu única tarea: decir cuál valor de cada lista corresponde a la consulta. No
 expliques, no agregues valores que no estén en las listas, no elijas más
 de uno por línea.
 
@@ -441,6 +451,18 @@ A quién le ocurre:
 <<<
 {subjects}
 >>>
+Qué instrumento se pide:
+<<<
+{instruments}
+>>>
+Para qué, si es por estudio:
+<<<
+{purposes}
+>>>
+Cuánto dura, si es por enfermedad:
+<<<
+{durations}
+>>>
 
 Consulta:
 <<<
@@ -450,7 +472,10 @@ Consulta:
 Respondé exactamente en este formato, sin nada más:
 EVENTO: <uno de la primera lista, o NINGUNO>
 SUJETO: <uno de la segunda lista, o NINGUNO>
-GENERO: <femenino o masculino si la consulta lo dice, o NINGUNO>"""
+GENERO: <femenino o masculino si la consulta lo dice, o NINGUNO>
+INSTRUMENTO: <uno de la tercera lista, o NINGUNO>
+PROPOSITO: <uno de la cuarta lista, o NINGUNO>
+DURACION: <uno de la quinta lista, o NINGUNO>"""
 
 
 def read_facets(said: str) -> Facets:
@@ -461,16 +486,23 @@ def read_facets(said: str) -> Facets:
     silencio. `None` es «no se pudo decidir», que el sistema ya sabe
     tratar, y es también lo que vuelve de un formato inesperado.
     """
+    CAMPOS = {
+        "evento": ("event", EVENTS),
+        "sujeto": ("subject", SUBJECTS),
+        "genero": ("gender", GENDERS),
+        "instrumento": ("instrument", INSTRUMENTS),
+        "proposito": ("purpose", PURPOSES),
+        "duracion": ("duration", DURATIONS),
+    }
     leido: dict[str, str] = {}
     for line in said.splitlines():
         campo, _, valor = line.strip().lower().partition(":")
-        if campo in ("evento", "sujeto", "genero"):
+        if campo in CAMPOS:
             leido[campo] = valor.strip().strip(".*_ ")
-    return Facets(
-        event=leido.get("evento") if leido.get("evento") in EVENTS else None,
-        subject=leido.get("sujeto") if leido.get("sujeto") in SUBJECTS else None,
-        gender=leido.get("genero") if leido.get("genero") in GENDERS else None,
-    )
+    return Facets(**{
+        nombre: leido.get(campo) if leido.get(campo) in valores else None
+        for campo, (nombre, valores) in CAMPOS.items()
+    })
 
 
 def asked_facets(question: str, model: str = MODEL) -> Facets:
@@ -489,17 +521,22 @@ def asked_facets(question: str, model: str = MODEL) -> Facets:
     por la misma razón que `judges` y `chosen`: una etapa caída no puede
     tirar la consulta.
     """
+    vacias = Facets(None, None, None, None, None, None)
     if smuggles(question):
-        return Facets(None, None, None)
+        return vacias
     said, _ = _asked(
         FACETS.format(
             events="\n".join(f"- {e}" for e in EVENTS),
             subjects="\n".join(f"- {s}" for s in SUBJECTS),
+            instruments="\n".join(f"- {i}" for i in INSTRUMENTS),
+            purposes="\n".join(f"- {p}" for p in PURPOSES),
+            durations="\n".join(f"- {d}" for d in DURATIONS),
             question=question,
         ),
         model,
+        predict=90,
     )
-    return Facets(None, None, None) if said is None else read_facets(said)
+    return vacias if said is None else read_facets(said)
 
 
 def read(said: str) -> tuple[bool | None, str | None]:

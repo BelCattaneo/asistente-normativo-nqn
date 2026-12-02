@@ -2893,7 +2893,7 @@ hizo legible**. Es lo que una lectura de la respuesta destapa y el veredicto esc
 identifica a sí mismo**: 0 apariciones de «1974» en sus 194 registros, y su página 1 es
 `ESTATUTO DEL PERSONAL CIVIL DE LA ADMINISTRACION PUBLICA DE LA PROVINCIA DEL NEUQUEN` ·
 `Artículo único`, sin número de ley. Que las 24 hojas impriman «EPCAPP Ley 1974 Decreto 1853/58»
-juntos es una **lectura nuestra** —así está escrita en `build.py:618-621`— y no un dato del corpus.
+juntos es una **lectura nuestra** —así está escrita en `build.py:1377-1381`— y no un dato del corpus.
 La causa mecánica del `held=False` es anterior y sigue en pie: `corpus` se arma sólo desde
 `cosechadas` (`build.py:257`), y el EPCAPP entra por `epcapp.json`, así que una norma cuyo texto
 llega por ahí no puede dar `held=True` nunca.
@@ -5199,7 +5199,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:242-247`, aplicado en `verifier.py:322` y `verifier.py:365`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:257-266`, aplicado en `verifier.py:340`, `verifier.py:383` y `verifier.py:525`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |
