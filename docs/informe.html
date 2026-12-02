@@ -765,21 +765,35 @@ sistema no realiza.</p>
 
 <h3>4.2. Métricas de agentes</h3>
 
-<p>Lo que un segundo agente aporta se mide por lo que evita. Sobre el conjunto donde se comparó,
-el Verificador detecta 27 de 34 formularios equivocados, y el acierto pasa de 53% con el agente
-Normativo solo a 87% con los dos. Esa diferencia es la autoevaluación en términos de resultado y
-no de descripción.</p>
+<p>Lo que un segundo agente aporta se mide por lo que evita, y para eso hace falta separar dos
+cosas que suelen confundirse: si el formulario nombra la licencia correcta, y qué decidió la
+política con él. La medición cruza ambas sobre cien consultas derivadas del grafo, recorridas de
+punta a punta con el Verificador encendido. Un formulario cuenta como equivocado cuando la hoja
+que cita corresponde a otra licencia que la preguntada.</p>
 
-<p>El recorrido prevé además un reintento cuando el Normativo no encuentra entrada al grafo, y
-está fijado en cero vueltas. Las dos maneras de aprovecharlo se midieron y ambas pierden: ampliar
-el corte rescata tres respuestas correctas y produce catorce equivocadas, y volver a buscar una
-norma que no está en el corpus no puede funcionar. Un reintento aporta cuando la segunda vuelta
-dispone de información que la primera no tenía, y no es el caso.</p>
+<p>De cuarenta y una respuestas equivocadas, treinta y cuatro quedan detenidas antes de llegar a
+destino y siete pasan. El sistema emitió treinta y seis respuestas, veintinueve de ellas correctas,
+lo que da una precisión de 81% sobre lo que afirma. Dentro de ese total, de las treinta y cuatro
+equivocadas que alcanzan la regla que habilita emitir, el Verificador rechaza veintisiete.</p>
 
-<p>El trabajo redundante se evita en dos lugares, ambos medibles. La reescritura de la consulta se
-guarda por el resumen criptográfico de la pregunta, lo que resolvió 59 de las 131 llamadas sin
-costo. Y una consulta ajena al dominio se rechaza antes de buscar, en 0,07 segundos frente a los
-1,60 de una consulta completa.</p>
+<p>El canje tiene su costo y conviene declararlo: dieciséis formularios correctos terminaron en
+una abstención, es decir que el sistema calló respuestas que eran válidas. La abstención no es
+gratis, compra precisión pagando cobertura.</p>
+
+<p>El recorrido prevé además un reintento para cuando el Normativo no encuentra entrada al
+grafo, y está fijado en cero vueltas. Las dos maneras de aprovecharlo se midieron sobre los
+veintidós casos que no llegan al grafo, y ambas pierden. Ampliar el corte para mirar más abajo
+entre los pasajes ya recuperados rescata tres respuestas correctas y produce catorce equivocadas.
+Y volver a buscar la norma faltante no puede funcionar, porque en más de la mitad de las hojas esa
+norma no está en el corpus. Un reintento aporta cuando la segunda vuelta dispone de información
+que la primera no tenía, y no es el caso.</p>
+
+<p>El trabajo redundante se evita en dos lugares, y ambos dejaron rastro en la corrida
+instrumentada de las sesenta consultas. La reescritura se guarda indexada por el resumen
+criptográfico de la pregunta, lo que resolvió 59 de las 131 llamadas al modelo sin costo de
+generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo que esa corrida
+registró 59 búsquedas para 60 consultas: la que sobra es la que la política iba a rechazar de
+todas formas.</p>
 
 <h3>4.3. Métricas de RAG</h3>
 
