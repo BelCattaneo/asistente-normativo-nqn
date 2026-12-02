@@ -287,6 +287,10 @@ class Exactness:
 
     cases: int
     exact: int
+    #: Las que coinciden al plegar: el numerador de Context Recall. Va al
+    #: lado de `exact` y no en su lugar, porque la brecha entre las dos
+    #: **es** cuánto de lo que difiere es la grafía del escáner del 95.
+    resolved: int
     expected: int
     answered: int
     differs: int
@@ -311,6 +315,10 @@ def exactness(rows: list[dict]) -> Exactness:
     return Exactness(
         cases=len(cols),
         exact=sum(c["exact"] for c in cols),
+        # `.get` y no `[...]`: las corridas guardadas antes de que este
+        # campo existiera no lo traen, y leerlas tiene que seguir siendo
+        # posible. Cero es la verdad ahí: no se midió lo resuelto.
+        resolved=sum(c.get("resolved", 0) for c in cols),
         expected=sum(c["expected"] for c in cols),
         answered=sum(c["answered"] for c in cols),
         differs=sum(c["differs"] for c in cols),

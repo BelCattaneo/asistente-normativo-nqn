@@ -154,11 +154,32 @@ class Columns:
     `exact` es duro a propósito: el valor tiene que ser el de la hoja,
     carácter por carácter salvo espacios. Un parecido no sirve para un
     directivo que transcribe días a una resolución.
+
+    `[!]` **Y `resolved` es la otra pregunta, que no es un `exact` más
+    blando: es la que la lámina 44 hace.** Context Recall pregunta *«si
+    el soporte necesario está completo en el contexto final»*, o sea si
+    la columna **quedó resuelta**, y contestarla con `exact` la vuelve
+    una medición de fidelidad con otro nombre — castiga la grafía del
+    escáner del 95. Medido entrando por la provisión esperada en los 100
+    casos: de 56 columnas que `exact` cuenta como distintas, **43 son el
+    mismo valor con otra tilde o otro punto**. Y lo que decide cuál de
+    las dos grafías contesta la ficha es `_settle`, o sea que el sistema
+    elegía una entre dos que acuerdan y la medición después se la
+    cobraba.
+
+    Las dos se informan y ninguna reemplaza a la otra: `exact` es lo que
+    un directivo puede transcribir sin leer la hoja, `resolved` es lo que
+    la rúbrica llama recall de contexto. Pliega con `folded`, que es el
+    mismo criterio que `conflicts` usa unas líneas más abajo y por la
+    misma razón.
     """
 
     expected: int
     answered: int
     exact: int
+    #: Las que coinciden al plegar tildes y puntuación: el denominador de
+    #: Context Recall, no una versión indulgente de `exact`.
+    resolved: int
     differs: int
     missing: int
     spurious: int
@@ -170,8 +191,12 @@ class Columns:
 
     @property
     def coverage(self) -> float:
-        """De lo que la hoja tiene, cuánto contestó."""
-        return self.exact / self.expected if self.expected else 0.0
+        """De lo que la hoja tiene, cuánto resolvió.
+
+        De `resolved` y no de `exact`, porque la palabra que nombra esta
+        razón es la de la rúbrica y la rúbrica pregunta por lo resuelto.
+        """
+        return self.resolved / self.expected if self.expected else 0.0
 
 
 def columns(graph: Graph, answer: Answer, sheet: str) -> Columns:
@@ -195,6 +220,7 @@ def columns(graph: Graph, answer: Answer, sheet: str) -> Columns:
         expected=len(gold),
         answered=len(got),
         exact=sum(1 for f, v in got.items() if f in gold and v == gold[f]),
+        resolved=sum(1 for f, v in got.items() if f in gold and folded(v) == folded(gold[f])),
         differs=sum(1 for f, v in got.items() if f in gold and v != gold[f]),
         missing=sum(1 for f in gold if f not in got),
         spurious=sum(1 for f in got if f not in gold),

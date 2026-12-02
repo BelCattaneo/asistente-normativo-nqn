@@ -4916,7 +4916,7 @@ rojo: no fija el número —el corpus crece— sino la identidad, que el corpus 
 la suma de sus capas.
 
 Las diecinueve son diez en `src/` (`answer.py:248` y `:295`, `hybrid.py:479`, `manual.py:220`,
-`build.py:127`, `ranking.py:29` y `:178`, `rubric.py:240`, `api.py:434`, `derivation.py:75`), cinco
+`build.py:127`, `ranking.py:29` y `:178`, `rubric.py:249`, `api.py:434`, `derivation.py:75`), cinco
 en `tests/` y cuatro en `scripts/`. **No se arreglan con un sed**: varias hacen cuentas con el total
 —«399 de los 1.667», «744 of the 1.667», «763 de sus 1.667»— y cambiar el divisor sin volver a medir
 el dividendo deja afirmada una proporción que nadie verificó. Es una pasada con su medición.
