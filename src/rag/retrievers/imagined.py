@@ -221,6 +221,9 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     En local `served` devuelve el nombre pelado, así que el archivo es el
     mismo de siempre y las seis cachés que ya están siguen aciertando.
     """
+    # Una sola lectura del proveedor por llamada: el archivo, la anotación
+    # de la cacheada y la de la llamada son el mismo quién, y tres lecturas
+    # eran tres oportunidades de que dijeran cosas distintas.
     quien = telemetry.served(model)
     stamp = hashlib.sha256((quien + TERSE).encode()).hexdigest()[:12]
     path = cache / f"{_filename(quien)}.{stamp}.json"
@@ -235,13 +238,12 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
         # por consulta» sobre un denominador que no incluye las que no
         # costaron nada. `telemetry.cached` existe para que el número
         # lleve su propia salvedad.
-        telemetry.cached(telemetry.served(model))
+        telemetry.cached(quien)
         return held[key]
 
     body, cabeceras = telemetry.asked(
         model, TERSE.format(question=question), temperature=0.2, predict=200, seed=7
     )
-    quien = telemetry.served(model)
     started = telemetry.timed()
     try:
         request = urllib.request.Request(telemetry.endpoint(), body, cabeceras)
