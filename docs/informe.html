@@ -628,86 +628,46 @@ corpus llega nunca al modelo, y ninguna respuesta que un directivo lea está red
 
 <h3>3.1. Herramientas</h3>
 
-<p>Once dependencias de ejecución y cuatro de desarrollo, agrupadas por lo que resuelven.</p>
+<p>Once dependencias de ejecución y cuatro de desarrollo.</p>
 
 <table>
-<caption>Tabla 1. Las dependencias de ejecución, por la parte del sistema que sostienen.</caption>
-<tr><th>Qué resuelve</th><th>Con qué</th></tr>
-<tr><td>La interfaz que recibe la consulta y devuelve la respuesta</td>
-    <td><code>fastapi</code>, <code>uvicorn</code>, <code>pydantic</code></td></tr>
-<tr><td>Los dos brazos de recuperación y sus vectores</td>
-    <td><code>rank-bm25</code>, <code>sentence-transformers</code>, <code>numpy</code></td></tr>
-<tr><td>La lectura de los PDF y la recuperación de su estructura</td>
-    <td><code>pdfplumber</code>, <code>pypdfium2</code>, <code>pillow</code>, <code>ocrmypdf</code></td></tr>
-<tr><td>El recorrido entre los dos agentes</td><td><code>langgraph</code></td></tr>
+<caption>Tabla 1. Las once dependencias de ejecución y la tarea de cada una.</caption>
+<tr><th>Herramienta</th><th>Para qué</th></tr>
+<tr><td><code>fastapi</code></td><td>Expone la interfaz por la que entra una consulta</td></tr>
+<tr><td><code>uvicorn</code></td><td>Sirve esa interfaz</td></tr>
+<tr><td><code>pydantic</code></td><td>Valida lo que entra y lo que el parseo produce</td></tr>
+<tr><td><code>rank-bm25</code></td><td>El brazo léxico de la recuperación</td></tr>
+<tr><td><code>sentence-transformers</code></td><td>El brazo denso y el reordenador</td></tr>
+<tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
+<tr><td><code>pdfplumber</code></td><td>Extrae el texto y las coordenadas de cada palabra</td></tr>
+<tr><td><code>pypdfium2</code></td><td>Vuelve a renderizar una página como imagen</td></tr>
+<tr><td><code>pillow</code></td><td>Recorta esas imágenes para leer tablas y diagramas de carriles</td></tr>
+<tr><td><code>ocrmypdf</code></td><td>Rehace el reconocimiento óptico de las páginas dañadas</td></tr>
+<tr><td><code>langgraph</code></td><td>Declara la secuencia entre los dos agentes</td></tr>
 </table>
 
-<p>Los tres modelos no figuran ahí porque no son dependencias, se descargan: uno generativo que
-sirve <code>ollama</code>, uno de embeddings multilingüe para el brazo denso, y un cross-encoder
-también multilingüe para el reordenador. Ninguno de los tres se entrenó para este proyecto, que es
-lo que la consigna pide al descartar el ajuste fino: lo que se elige es el modelo y no sus pesos.
-Entre las de desarrollo se cuentan <code>pytest</code>, <code>hypothesis</code> para las
-pruebas de propiedades, <code>ruff</code> y un lematizador español.</p>
+<p>Los tres modelos se descargan, así que no figuran como dependencias: uno generativo, uno de
+embeddings y un cross-encoder, los dos últimos multilingües. Ninguno se entrenó, que es lo que la
+consigna exige al descartar el ajuste fino. Entre las de desarrollo van <code>pytest</code>,
+<code>hypothesis</code>, <code>ruff</code> y un stemmer español.</p>
 
-<h5>Cuatro decisiones que la lista no muestra</h5>
+<p>Casi ninguna de estas elecciones tuvo alternativa que comparar. Cuatro sí. El modelo de
+embeddings y el reordenador se cambiaron por versiones multilingües, porque los que el material
+propone invierten el orden sobre texto en español. El brazo léxico se eligió entre tres variantes
+con sus parámetros barridos. Y el stemmer se retiró por costar un caso, aunque su dependencia queda
+porque sin ella esa medición no se reproduce. La sección 4 da los números.</p>
 
-<p>El modelo generativo se ejecuta en la propia máquina, y la razón corresponde a la etapa de
-desarrollo antes que al diseño del sistema: sin credenciales, sin cuotas y sin dependencia de red,
-la iteración resulta más simple y una medición puede repetirse sin depender de la disponibilidad de
-un servicio. Que la información no abandone el equipo es una consecuencia de esa elección y no su
-motivo, aunque no sea una consecuencia menor tratándose de normativa provincial. La decisión
-deliberada fue no fijar su ubicación en el código: la dirección donde se busca el modelo se lee del
-entorno, de modo que dirigirlo a otra máquina no exige modificación alguna. Emplear un proveedor
-externo requeriría además otro formato de pedido y otra lectura de la respuesta, y queda consignado
-como trabajo pendiente.</p>
+<p>El modelo generativo corre en la máquina, lo que simplifica el desarrollo. Como eso exige poder
+alojarlo, el sistema admite también un proveedor remoto, que se activa con la sola presencia de su
+clave. Ese proveedor sirve otro modelo bajo otro nombre, de modo que habilita ejecutar el sistema
+pero no reproducir las mediciones.</p>
 
-<p>La secuencia que conduce una consulta desde la interfaz hasta la decisión final, atravesando los
-dos agentes, está implementada dos veces. Una de ellas de forma manual, porque así la condición que
-acota el ciclo queda en tres líneas consecutivas y puede leerse, en lugar de distribuirse entre la
-configuración de un framework. La otra con <code>langgraph</code>, dado que la consigna lo menciona
-por nombre. Un test verifica que ambas terminen en el mismo estado, lo que resulta preferible a
-elegir una de las dos y omitir la existencia de la otra.</p>
-
-<p>El grafo normativo no figura en la tabla porque no se construyó sobre una base de grafos, y la
-omisión requiere justificación, dado que el material de la materia presenta Neo4j para este uso
-preciso. Tres consideraciones operan en contra. La primera es la escala: el grafo tiene centenares
-de nodos y aristas, no millones, de modo que entra en memoria y en un único archivo. La segunda es
-la naturaleza de la consulta, que es siempre la misma: dado un artículo, qué alcanza en cuatro
-saltos siguiendo las relaciones que portan necesidad. Eso constituye un recorrido en amplitud y no
-una consulta de patrones, que es donde un motor de grafos aporta su ventaja. La tercera es la más
-determinante: al ser un archivo, el grafo se compara en el control de versiones, de manera que cada
-arista incorporada resulta visible junto al artefacto que la produjo. Alojado en un servidor, ese
-rastro deja de ser observable, y la trazabilidad constituye el argumento central del trabajo.</p>
-
-<p>La decisión se consigna como tal y no como regla general. Con un corpus de alcance provincial
-completo, o ante consultas que exigieran patrones en lugar de alcance, la evaluación se
-invertiría.</p>
-
-<p>El lematizador español figura entre las dependencias de desarrollo pese a que el sistema no lo
-utiliza. Se midió que su incorporación costaba un caso por dilución y se retiró del brazo léxico,
-pero sin él la medición que lo rechazó deja de ser reproducible. La dependencia de un componente
-descartado se conserva cuando es la que sostiene el descarte.</p>
-
-<h5>Dos dependencias incorporadas a partir de un hallazgo</h5>
-
-<p>La primera llegaba de forma transitiva a través de otra biblioteca y funcionaba en el equipo de
-desarrollo sin estar declarada. La detectó un test que examina la dirección inversa a la habitual,
-esto es, lo que el código importa y el proyecto no declara. La segunda se ejecuta por línea de
-comandos y no aparece en ninguna sentencia de importación, de modo que ninguna herramienta de
-análisis podría haberla detectado, y se declara de todas formas.</p>
-
-<h5>Procedencia de las decisiones</h5>
-
-<p>El material de la materia sostiene las piezas de manera individual, y conviene precisar cuál
-sostiene cada una en lugar de invocar el respaldo de forma general. La recuperación mediante dos
-brazos y la rúbrica de cobertura de contexto proceden de la primera clase. La validación tipada en
-la frontera entre lo parseado y lo confiable, el portón de política y la aprobación humana, de la
-segunda. El patrón sobre <code>langgraph</code> y la progresión que va de un proceso fijo a uno
-provisto de herramientas, de la tercera. La recomendación de preferir arquitecturas simples, de la
-cuarta. El bucle de productor y crítico con autocrítica, junto con las reglas codificadas en lugar
-de supervisión manual, de la quinta. El criterio sobre qué constituye un sistema multiagente y la
-advertencia de que un grafo no sustituye a la recuperación, de la sexta. Y la explicación de una
-decisión mediante el trazado de sus justificativos, de la séptima.</p>
+<p>El grafo no se construyó sobre una base de grafos, y el material presenta Neo4j para este uso.
+Tres razones lo desaconsejan. Tiene centenares de nodos y no millones. Su única consulta es de
+alcance y no de patrones, que es donde un motor de grafos aporta ventaja. Y al ser un archivo se
+compara en el control de versiones, de manera que cada arista queda visible junto al artefacto que
+la produjo, cosa que en un servidor se pierde. Ante un corpus mayor o consultas de patrones, la
+evaluación se invertiría.</p>
 
 <h3>3.2. Módulos</h3>
 
