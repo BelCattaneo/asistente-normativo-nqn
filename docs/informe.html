@@ -1026,6 +1026,12 @@ un sexto de una consulta, de modo que el costo está en las llamadas al modelo y
 El percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor
 caso observado y no una cola estimada.</p>
 
+<p>Esas cifras son las de un banco con las cachés calientes, y conviene leerlas así. La caché
+viaja versionada porque lo generado es parte de la evidencia de las mediciones, de modo que
+cincuenta y tres de las sesenta consultas entraron con al menos dos de sus llamadas ya resueltas
+y la mediana publicada incluye una generación real y no tres. Una consulta nueva falla las tres
+cachés y paga tres generaciones a la mediana por llamada de la tabla.</p>
+
 <p>Las llamadas y los tokens son deterministas y se leen de las corridas versionadas. Los segundos
 no: dependen de la máquina y de su carga, y dos corridas del mismo código sobre los mismos casos
 movieron la mediana de la consulta un 45%. Por eso el costo se compara en llamadas y la latencia se
@@ -1069,14 +1075,17 @@ diez.</p>
 
 <h5>Caso 2. Se abstiene</h5>
 
-<p>Ante <em>«cuántos días de licencia corresponden por maternidad para una maestra»</em>, la
-recuperación alcanza una hoja que no es la correcta. El formulario se completa igual, con los datos
-de esa hoja ajena. El Verificador lo lee, juzga que no contesta lo preguntado, y la política
-responde pidiendo el dato que falta en lugar de emitir.</p>
+<p>Ante <em>«cuántos días de licencia corresponden por maternidad para una maestra»</em>, el
+sistema identifica bien la licencia y aun así no emite. El Manual tabula la maternidad en dos
+hojas, una por escalafón, y no dicen lo mismo: la del escalafón general exige diez meses continuos
+de antigüedad y la docente no exige ninguna. La que el recorrido alcanza es la general, porque la
+docente se funda en una norma que el corpus no tiene, mientras que la consulta habla de una
+maestra. La política pide el dato en lugar de emitir desde una hoja que contradice al escalafón
+preguntado.</p>
 
 <p>El directivo no recibe una cifra equivocada con su cita al pie, que es la forma de error más
-cara en este dominio porque se lee como correcta. Recibe una repregunta. La recuperación falló y
-la salida no, que es exactamente para lo que existe el segundo agente.</p>
+cara en este dominio porque se lee como correcta. Contestar desde la hoja que el recorrido tiene a
+mano le diría a una maestra que necesita diez meses de antigüedad cuando no necesita ninguno.</p>
 
 <h5>Caso 3. Se equivoca</h5>
 
