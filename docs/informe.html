@@ -134,6 +134,7 @@ table{width:100%;border-collapse:collapse;margin:12px 0 18px;font-size:10pt;
 th{background:var(--navy);color:white;font-weight:500;padding:7px 10px;text-align:left;
    font-family:-apple-system,sans-serif}
 td{padding:6px 10px;border-bottom:1px solid var(--grey-light);vertical-align:top}
+table.firme td:first-child, table.firme td:nth-child(2){white-space:nowrap}
 caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
         font-style:italic;text-align:center;padding:4px 0}
 
@@ -145,6 +146,9 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
      distinguir artefacto, código determinista y modelo. */
   *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
   body{padding:0; font-size:10pt; max-width:none}
+  th{padding:4px 8px}
+  td{padding:3px 8px}
+  table{margin:9px 0 13px}
   .pendiente{display:none}
 }
 </style>
@@ -459,7 +463,7 @@ expande entera: el recuadro punteado delimita lo que ocurre dentro de ella, y la
 pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
 
 <figure>
-<svg viewBox="0 0 620 628" xmlns="http://www.w3.org/2000/svg" role="img"
+<svg viewBox="0 0 620 548" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Detalle de la recuperación del bloque Normativo, de la consulta a la ventana de treinta pasajes"
      style="width:100%;max-width:620px">
   <defs>
@@ -491,78 +495,78 @@ pasajes que queda fuera es lo que le entrega al resto del bloque.</p>
   </g>
   <line x1="0" y1="38" x2="620" y2="38" stroke="#e6eaed" stroke-width="1.3"/>
 
-  <rect x="0" y="60" width="620" height="50" rx="7" fill="#2d3f4b"/>
-  <text class="e" x="310" y="80" fill="#fff">EL CASO</text>
-  <text class="g" x="310" y="96" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
+  <rect x="0" y="56" width="620" height="42" rx="7" fill="#2d3f4b"/>
+  <text class="e" x="310" y="74" fill="#fff">EL CASO</text>
+  <text class="g" x="310" y="88" fill="#a9bccb">el mismo bloque con que abre la fase de consulta en la Figura 1</text>
 
-  <rect x="0" y="126" width="620" height="428" rx="9" fill="#fafcf8" stroke="#86ba65" stroke-width="1.1" stroke-dasharray="5 4"/>
-  <text class="mark" x="14" y="146">RECUPERACIÓN, DENTRO DEL BLOQUE NORMATIVO</text>
+  <rect x="0" y="110" width="620" height="370" rx="9" fill="#fafcf8" stroke="#86ba65" stroke-width="1.1" stroke-dasharray="5 4"/>
+  <text class="mark" x="14" y="128">RECUPERACIÓN, DENTRO DEL BLOQUE NORMATIVO</text>
 
-  <path class="c" d="M310,110 V158" marker-end="url(#f2)"/>
+  <path class="c" d="M310,98 V140" marker-end="url(#f2)"/>
 
-  <rect x="170" y="158" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="310" y="176" fill="#2d6f8c">CONTROL DE DOMINIO</text>
-  <text class="g" x="310" y="190">si nada en el corpus se le acerca, no se busca</text>
+  <rect x="170" y="140" width="280" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="157" fill="#2d6f8c">CONTROL DE DOMINIO</text>
+  <text class="g" x="310" y="170">si nada en el corpus se le acerca, no se busca</text>
 
-  <path class="c" d="M310,202 V226" marker-end="url(#f2)"/>
+  <path class="c" d="M310,178 V198" marker-end="url(#f2)"/>
 
-  <rect x="170" y="226" width="280" height="44" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
-  <text class="e" x="310" y="244" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
-  <text class="g" x="310" y="258">una sola generación, cacheada</text>
+  <rect x="170" y="198" width="280" height="38" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="215" fill="#6b4a7c">REESCRITURA AL TÉRMINO FORMAL</text>
+  <text class="g" x="310" y="228">una sola generación, cacheada</text>
 
   <!-- una salida, tres formas de consultar -->
-  <path class="c" d="M310,270 V282"/>
-  <path class="c" d="M114,282 H506"/>
-  <path class="c" d="M114,282 V294" marker-end="url(#f2)"/>
-  <path class="c" d="M310,282 V294" marker-end="url(#f2)"/>
-  <path class="c" d="M506,282 V294" marker-end="url(#f2)"/>
+  <path class="c" d="M310,236 V246"/>
+  <path class="c" d="M114,246 H506"/>
+  <path class="c" d="M114,246 V256" marker-end="url(#f2)"/>
+  <path class="c" d="M310,246 V256" marker-end="url(#f2)"/>
+  <path class="c" d="M506,246 V256" marker-end="url(#f2)"/>
 
-  <rect x="24" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="114" y="312" fill="#4a7c4e">la pregunta</text>
-  <text class="g" x="114" y="326">tal como se escribió</text>
-  <rect x="220" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="312" fill="#4a7c4e">pregunta + término</text>
-  <text class="g" x="310" y="326">multi-query diversificado</text>
-  <rect x="416" y="294" width="180" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="506" y="312" fill="#4a7c4e">el término solo</text>
-  <text class="g" x="506" y="326">sin la pregunta</text>
+  <rect x="24" y="256" width="180" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="114" y="273" fill="#4a7c4e">la pregunta</text>
+  <text class="g" x="114" y="286">tal como se escribió</text>
+  <rect x="220" y="256" width="180" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="273" fill="#4a7c4e">pregunta + término</text>
+  <text class="g" x="310" y="286">multi-query diversificado</text>
+  <rect x="416" y="256" width="180" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="506" y="273" fill="#4a7c4e">el término solo</text>
+  <text class="g" x="506" y="286">sin la pregunta</text>
 
   <!-- las tres formas entran a los dos brazos -->
-  <path class="c" d="M114,338 V350"/>
-  <path class="c" d="M310,338 V350"/>
-  <path class="c" d="M506,338 V350"/>
-  <path class="c" d="M114,350 H506"/>
-  <path class="c" d="M160,350 V362" marker-end="url(#f2)"/>
-  <path class="c" d="M460,350 V362" marker-end="url(#f2)"/>
+  <path class="c" d="M114,294 V304"/>
+  <path class="c" d="M310,294 V304"/>
+  <path class="c" d="M506,294 V304"/>
+  <path class="c" d="M114,304 H506"/>
+  <path class="c" d="M160,304 V314" marker-end="url(#f2)"/>
+  <path class="c" d="M460,304 V314" marker-end="url(#f2)"/>
 
-  <rect x="30" y="362" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="160" y="380" fill="#2d6f8c">BM25, brazo léxico</text>
-  <text class="g" x="160" y="394">50 candidatos por forma</text>
-  <rect x="330" y="362" width="260" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="460" y="380" fill="#2d6f8c">denso e5, brazo semántico</text>
-  <text class="g" x="460" y="394">50 candidatos por forma</text>
+  <rect x="30" y="314" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="160" y="331" fill="#2d6f8c">BM25, brazo léxico</text>
+  <text class="g" x="160" y="344">50 candidatos por forma</text>
+  <rect x="330" y="314" width="260" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="460" y="331" fill="#2d6f8c">denso e5, brazo semántico</text>
+  <text class="g" x="460" y="344">50 candidatos por forma</text>
 
   <!-- y los dos brazos se funden -->
-  <path class="c" d="M160,406 V418"/>
-  <path class="c" d="M460,406 V418"/>
-  <path class="c" d="M160,418 H460"/>
-  <path class="c" d="M310,418 V430" marker-end="url(#f2)"/>
+  <path class="c" d="M160,352 V362"/>
+  <path class="c" d="M460,352 V362"/>
+  <path class="c" d="M160,362 H460"/>
+  <path class="c" d="M310,362 V372" marker-end="url(#f2)"/>
 
-  <rect x="170" y="430" width="280" height="44" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
-  <text class="e" x="310" y="448" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
-  <text class="g" x="310" y="462">se funden los rankings, no los textos</text>
+  <rect x="170" y="372" width="280" height="38" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="389" fill="#4a7c4e">FUSIÓN RRF Y TEJIDO POR CAPA</text>
+  <text class="g" x="310" y="402">se funden los rankings, no los textos</text>
 
-  <path class="c" d="M310,474 V498" marker-end="url(#f2)"/>
+  <path class="c" d="M310,410 V430" marker-end="url(#f2)"/>
 
-  <rect x="170" y="498" width="280" height="44" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
-  <text class="e" x="310" y="516" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
-  <text class="g" x="310" y="530">reordena lo fusionado</text>
+  <rect x="170" y="430" width="280" height="38" rx="7" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="310" y="447" fill="#2d6f8c">CROSS-ENCODER, DECIDE EL ORDEN</text>
+  <text class="g" x="310" y="460">reordena lo fusionado</text>
 
-  <path class="c" d="M310,542 V570" marker-end="url(#f2)"/>
+  <path class="c" d="M310,468 V496" marker-end="url(#f2)"/>
 
-  <rect x="170" y="570" width="280" height="44" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
-  <text class="e" x="310" y="588" fill="#8a7340">VENTANA DE 30 PASAJES</text>
-  <text class="g" x="310" y="602">el resto del bloque opera sobre ella</text>
+  <rect x="170" y="496" width="280" height="38" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
+  <text class="e" x="310" y="513" fill="#8a7340">VENTANA DE 30 PASAJES</text>
+  <text class="g" x="310" y="526">el resto del bloque opera sobre ella</text>
 </svg>
 <figcaption>Figura 2. La recuperación del bloque Normativo, por dentro.</figcaption>
 </figure>
@@ -918,7 +922,7 @@ recall, y la precisión queda como el costo de contexto que se paga por alcanzar
 <p>Las cuatro métricas siguientes no miden el ranking sino la respuesta, y se calculan sobre las
 sesenta consultas escritas a mano. El intervalo es de Wilson.</p>
 
-<table>
+<table class="firme">
 <caption>Tabla 4. Métricas de la respuesta sobre las sesenta consultas escritas a mano.</caption>
 <tr><th>Métrica</th><th>Valor</th><th>Qué cuenta</th></tr>
 <tr><td>Context Recall</td><td>100% [99-100]</td>
@@ -1121,7 +1125,7 @@ Son dos clases de error distintas dentro de la misma restricción, y mientras el
 como un solo número la regla aceptaba el intercambio sin verlo. Separadas, la regla deja de poder
 ordenar las dos configuraciones: ninguna es mejor o igual que la otra en todo.</p>
 
-<table>
+<table class="firme">
 <caption>Tabla 8. Las dos configuraciones sobre las sesenta consultas escritas a mano.</caption>
 <tr><th></th><th>resuelve</th><th>emite</th><th>emitidas y mal</th><th>fuera de alcance contestadas</th><th>precisión</th></tr>
 <tr><td>sin el índice de facetas</td><td>39</td><td>28</td><td>4</td><td>0</td><td>86%</td></tr>
