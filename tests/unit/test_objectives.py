@@ -20,6 +20,7 @@ from evaluation.objectives import (
     EMITS,
     NEUTRAL,
     REJECTED,
+    UNORDERED,
     Scored,
     decides,
     dominates,
@@ -27,6 +28,7 @@ from evaluation.objectives import (
     scored,
 )
 from evaluation.real_cases import (
+    BASE_RUN,
     LICENCIA_EQUIVOCADA,
     NO_PREGUNTA,
     NO_RESPONDE,
@@ -265,6 +267,67 @@ def test_the_committed_run_scores_what_the_module_documents():
     got = scored(read(RUN))
     assert (got.cases, got.emitted, got.wrong, got.right) == (60, 31, 4, 41)
     assert (got.asked_well, got.conversations) == (5, 6)
+
+
+def test_the_other_side_of_the_front_is_committed_too():
+    """`[!]` **La mitad «antes» del canje de §M75 no tenía archivo.**
+
+    `RUN` ata el brazo con facetas y nada ataba el otro, así que el
+    vector `28 · C1 4 · O1 39` que §M75 compara salía de una corrida en
+    `/tmp` que no quedó. Media comparación verificable es una
+    comparación que no se puede verificar: lo que §M52 instauró es que
+    el número viva en el archivo, no en la prosa.
+    """
+    if not BASE_RUN.exists():
+        pytest.skip("no hay corrida base — correr `FACETS=0 make check-handwritten`")
+    got = scored(read(BASE_RUN))
+    assert (got.cases, got.emitted, got.wrong, got.right) == (60, 28, 4, 39)
+    assert (got.asked_well, got.conversations) == (5, 6)
+
+
+def test_the_committed_pair_is_the_trade_that_m75_declares():
+    """Y la decisión entera, reproducida de los dos archivos.
+
+    Es la guarda que cierra §M75: que el canje sea **real** —ninguna
+    domina— y que la regla diga que no lo ordena. Si alguien cambia la
+    regla, el sistema o cualquiera de las dos corridas y el veredicto
+    deja de ser ése, la declaración de §M75 pasa a afirmar algo que el
+    repositorio no sostiene, y esto se pone rojo.
+    """
+    if not (RUN.exists() and BASE_RUN.exists()):
+        pytest.skip("falta alguna de las dos corridas")
+    decision = decides(read(BASE_RUN), read(RUN))
+    assert decision.verdict == UNORDERED
+    assert (decision.before.unabstained, decision.after.unabstained) == (0, 1)
+    assert not dominates(decision.after, decision.before)
+    assert not dominates(decision.before, decision.after)
+
+
+def test_what_the_facets_arm_costs_is_read_from_the_two_files():
+    """`[!]` **El costo se citó tres veces distinto y ninguna cifra tenía
+    archivo.**
+
+    «Consulta entera» pasó por 4,06 s, 1,20 s y 1,48 s en tres rondas.
+    Dos cosas la hacían imposible de fijar: `segundos` **no** es la
+    consulta entera —`telemetry.spent` suma el reloj de las llamadas al
+    modelo **no cacheadas**, sin recuperación, reordenador ni clausura— y
+    el reloj de la consulta entera, que `handwritten.ran` sí mide, no se
+    guarda en la fila.
+
+    Lo que no se mueve ni con la máquina ni con la caché son las
+    **llamadas**, y están en las dos filas. Así que el costo se cita de
+    acá: el brazo agrega 52 sitios de llamada y, con la caché caliente,
+    **cero generaciones** — 72 reales contra 71.
+    """
+    if not (RUN.exists() and BASE_RUN.exists()):
+        pytest.skip("falta alguna de las dos corridas")
+
+    def costo(filas: list[dict]) -> tuple[int, int]:
+        llamadas = sum(row["llamadas"] for row in filas)
+        return llamadas, llamadas - sum(row["cacheadas"] for row in filas)
+
+    assert costo(read(BASE_RUN)) == (131, 72)
+    assert costo(read(RUN)) == (183, 71)
 
 
 # ----- el canje que el proyecto eligió dos veces -----------------------
