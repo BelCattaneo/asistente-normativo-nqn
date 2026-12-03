@@ -31,6 +31,8 @@ Verificador con su helper `_dice`, los de `answer` inyectando
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 
 
@@ -47,3 +49,18 @@ def _sin_conexion(monkeypatch: pytest.MonkeyPatch) -> None:
         "agents.verifier._asked",
         lambda *a, **k: (None, "sin modelo: test unitario"),
     )
+
+
+@pytest.fixture(autouse=True)
+def _sin_escribir_en_el_repo(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
+    """Y la caché de facetas tampoco va al directorio de trabajo.
+
+    `asked_facets` guarda lo que el modelo contestó en
+    `data/interim/facetas/`, que es un directorio **del repositorio** —el
+    de `imagined` va versionado a propósito—. Un test que la llama sin
+    decir dónde lo escribía ahí, y además se contaminaban entre sí: el
+    segundo acertaba la caché del primero y no veía el prompt que venía
+    a mirar. Es la misma regla que `tests/conftest.py` ya aplica al
+    registro del recorrido.
+    """
+    monkeypatch.setattr("agents.verifier.FACET_CACHE", tmp_path / "facetas")

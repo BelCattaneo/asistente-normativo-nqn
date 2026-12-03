@@ -10,11 +10,11 @@ generaciones de otro prompt haciéndolas pasar por las de éste.
 import json
 
 from common import telemetry
+from common.remembered import key_for as asked_as
 from rag.retrievers.imagined import (
     CACHE,
     GENERATOR,
     TERSE,
-    asked_as,
     imagined,
     imagining_on,
 )
@@ -347,7 +347,7 @@ def test_the_cache_file_is_named_after_who_answers_and_not_who_was_asked(tmp_pat
 
 def test_two_remote_names_that_collapse_to_one_filename_still_get_two_files(tmp_path, monkeypatch):
     """**El nombre del archivo no es la identidad, el digest de al lado lo
-    es.** `_filename` reemplaza `:` y `/`, así que dos modelos que difieran
+    es.** `remembered.path_for` reemplaza `:` y `/`, así que dos modelos que difieran
     sólo en eso —`a/b` y `a_b`— darían el mismo nombre, y sin el digest
     serían el mismo archivo: el mismo defecto que esto vino a arreglar, un
     nivel más abajo.

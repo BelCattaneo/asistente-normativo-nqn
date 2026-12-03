@@ -29,14 +29,13 @@ describe lo que corre.
 
 from __future__ import annotations
 
-import hashlib
 import json
 import os
 import urllib.error
 import urllib.request
 from pathlib import Path
 
-from common import telemetry
+from common import remembered, telemetry
 
 #: `gemma2:9b` y no menos, y **no es un modelo más grande elegido a dedo**.
 #: §M12 midió que la capacidad aparece entre 4B y 9B, y que por debajo la
@@ -127,74 +126,7 @@ def imagining_on() -> bool:
     return os.environ.get("IMAGINED") == "1"
 
 
-def asked_as(question: str) -> str:
-    """La clave con que una consulta entra a la caché: su digest, no ella.
 
-    `[!]` **La caché guardaba la pregunta del directivo como clave de un
-    JSON versionado en git.** `.gitignore:18` exceptúa `data/interim/hyde/`
-    a propósito —para que una medición reproduzca sin el modelo— así que
-    seis archivos con hasta 190 consultas **viajan en el repositorio**. Es
-    el riesgo ① de §M36 —el `Art. 4°` son licencias de salud, así que el
-    texto de un caso real es un dato de salud de una persona
-    identificable— en un sumidero que §M36 no lista y que, a diferencia
-    del registro de derivaciones, **sí entra al control de versiones**.
-    El propio §M36 escribe «que el archivo esté gitignoreado no es
-    protección»; acá ni eso.
-
-    Con el digest la caché hace exactamente lo mismo —la misma pregunta
-    da la misma clave, así que una re-corrida sigue sin costar— y lo que
-    queda escrito es el **término generado**, que es texto de la norma y
-    no de nadie. Sigue sin ser anonimato: con una lista de preguntas
-    candidatas se confirma una sospecha, igual que en
-    `derivation.reference`. Lo que sí garantiza es que el contenido del
-    caso no quede escrito.
-
-    Pliega espacios y mayúsculas para que la misma consulta escrita
-    distinto acierte la misma entrada.
-    """
-    plain = " ".join(question.split()).lower()
-    return hashlib.sha256(plain.encode("utf-8")).hexdigest()[:16]
-
-
-def _held(path: Path) -> dict[str, str]:
-    """Lo que la caché tiene, o nada si el archivo no se puede leer.
-
-    `[!]` **Leer esto sin guarda convertía una consulta en un 500
-    permanente.** Un JSON truncado —lo que deja una corrida interrumpida,
-    o dos pedidos pisándose, porque los endpoints son `def` y Starlette
-    los corre en un threadpool— hacía levantar `JSONDecodeError` acá, y
-    subía por `resolve` → `run` → `/ask` hasta el handler global. Cada
-    consulta siguiente devolvía 500 hasta que alguien borrara el archivo
-    a mano, que es justo lo contrario del contrato que este módulo
-    declara: *«una etapa de recuperación caída no puede tirar la
-    consulta»*.
-
-    Una caché ilegible es una caché vacía: se pierde la velocidad, no la
-    respuesta. Y se reescribe entera en el próximo acierto, así que el
-    archivo roto se repara solo.
-    """
-    if not path.exists():
-        return {}
-    try:
-        read = json.loads(path.read_text(encoding="utf-8"))
-    except (json.JSONDecodeError, OSError, UnicodeDecodeError):
-        return {}
-    return read if isinstance(read, dict) else {}
-
-
-def _filename(quien: str) -> str:
-    """El nombre de quien contesta, servible como nombre de archivo.
-
-    Los dos proveedores traen caracteres que no van en un nombre: `:` en
-    `gemma2:9b` y la barra de `groq:openai/gpt-oss-20b`. El reemplazo deja
-    el nombre legible, que es lo que importa cuando alguien abre el
-    directorio para ver de qué corrida es cada archivo.
-
-    No es la identidad: la identidad es el digest de al lado, que se saca
-    del nombre entero. Así dos proveedores que colapsaran al mismo nombre
-    siguen teniendo dos archivos.
-    """
-    return quien.replace(":", "_").replace("/", "_")
 
 
 def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
@@ -225,13 +157,12 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
     # de la cacheada y la de la llamada son el mismo quién, y tres lecturas
     # eran tres oportunidades de que dijeran cosas distintas.
     quien = telemetry.served(model)
-    stamp = hashlib.sha256((quien + TERSE).encode()).hexdigest()[:12]
-    path = cache / f"{_filename(quien)}.{stamp}.json"
-    held = _held(path)
+    path = remembered.path_for(cache, quien, TERSE)
+    held = remembered.held(path)
     # La clave es el digest y `question` sigue siendo la pregunta: el
     # prompt de abajo la necesita entera, y pisarla mandaría el hash al
     # modelo. El primer intento de esto hacía exactamente eso.
-    key = asked_as(question)
+    key = remembered.key_for(question)
     if key in held:
         # Se anota igual, con cero: una corrida de medición acierta la
         # caché en todas, así que sin esta línea el informe diría «0,4 s
@@ -262,14 +193,5 @@ def imagined(question: str, cache: Path = CACHE, model: str = GENERATOR) -> str:
                        telemetry.timed() - started, generating)
     )
 
-    held[key] = written
-    # Escritura atómica: dos pedidos concurrentes —los endpoints son
-    # `def`, así que Starlette los corre en un threadpool— hacían
-    # read-modify-write sobre el mismo archivo y podían dejarlo a
-    # medias. Un `replace` sobre el mismo sistema de archivos no deja
-    # un archivo parcial: o está el viejo entero o el nuevo entero.
-    path.parent.mkdir(parents=True, exist_ok=True)
-    medio = path.with_suffix(f".{os.getpid()}.tmp")
-    medio.write_text(json.dumps(held, ensure_ascii=False, indent=1), encoding="utf-8")
-    medio.replace(path)
+    remembered.remember(path, held, key, written)
     return written

@@ -600,3 +600,84 @@ def test_only_the_untrusted_text_goes_inside_the_fence(monkeypatch):
     assert len(cercados) == 1, "un solo cercado, y es el de la consulta"
     assert cercados[0].startswith("una maestra tuvo un bebe")
     assert "maternidad" in visto["prompt"], "el vocabulario sigue estando, afuera"
+
+
+def test_the_facets_of_a_question_are_asked_once(tmp_path, monkeypatch):
+    """`[!]` **La llamada se repetía y la de al lado no.**
+
+    `imagined` cachea desde siempre —por eso una corrida de medición la
+    acierta en todas y no cuesta— y `asked_facets`, que es la misma forma
+    de llamada y corre en la misma consulta, no tenía nada. Se ve en el
+    número: sobre las 60, `cacheadas` queda en 59 mientras `llamadas` va
+    de 131 a 183.
+
+    La segunda vez no se le pregunta al modelo y la respuesta es la
+    misma.
+    """
+    from agents.verifier import asked_facets
+
+    veces = []
+    monkeypatch.setattr(
+        "agents.verifier._asked",
+        lambda *a, **k: (veces.append(1), ("EVENTO: matrimonio\nSUJETO: hijo", None))[1],
+    )
+    primera, _ = asked_facets("se casa la hija de un portero", cache=tmp_path)
+    segunda, _ = asked_facets("se casa la hija de un portero", cache=tmp_path)
+    assert primera == segunda
+    assert primera.event == "matrimonio"
+    assert len(veces) == 1, "la segunda sale de la caché"
+
+
+def test_the_cached_hit_is_counted_as_cached(tmp_path, monkeypatch):
+    """Y se anota, con cero. Una corrida de medición acierta la caché en
+    casi todas, así que sin esto el informe diría un costo por consulta
+    sobre un denominador que no incluye las que no costaron nada. Es lo
+    que `imagined` ya hace y la razón por la que `telemetry.cached`
+    existe."""
+    from agents.verifier import asked_facets
+    from common import telemetry
+
+    monkeypatch.setattr(
+        "agents.verifier._asked",
+        lambda *a, **k: ("EVENTO: matrimonio", None),
+    )
+    asked_facets("una portera se casa", cache=tmp_path)
+    telemetry.reset()
+    asked_facets("una portera se casa", cache=tmp_path)
+    gastado = telemetry.spent()
+    assert gastado.cached == 1
+    assert gastado.calls == 1, "la cacheada cuenta como llamada, con cero costo"
+
+
+def test_what_the_model_could_not_read_is_not_remembered(tmp_path, monkeypatch):
+    """Un formato inesperado no se cachea: sería fijar el fallo.
+
+    La caché existe para no repetir una **generación válida**; guardar
+    las seis vacías haría que un hipo del modelo se volviera permanente
+    para esa consulta, y sin nada que lo diga.
+    """
+    from agents.verifier import asked_facets
+
+    veces = []
+    monkeypatch.setattr(
+        "agents.verifier._asked",
+        lambda *a, **k: (veces.append(1), (None, "URLError"))[1],
+    )
+    asked_facets("x", cache=tmp_path)
+    asked_facets("x", cache=tmp_path)
+    assert len(veces) == 2, "el modelo caído se vuelve a intentar"
+
+
+def test_the_question_is_not_written_to_the_cache(tmp_path, monkeypatch):
+    """La misma razón que en `imagined`: `data/interim/` va versionado a
+    propósito, así que lo que se escribe es el digest y no la consulta
+    del directivo."""
+    from agents.verifier import asked_facets
+
+    monkeypatch.setattr(
+        "agents.verifier._asked", lambda *a, **k: ("EVENTO: maternidad", None))
+    asked_facets("una maestra con una enfermedad de la que no quiere hablar", cache=tmp_path)
+    escrito = "".join(p.read_text(encoding="utf-8") for p in tmp_path.rglob("*.json"))
+    assert escrito, "algo se escribió"
+    assert "enfermedad de la que" not in escrito
+    assert "maternidad" in escrito, "lo generado sí"

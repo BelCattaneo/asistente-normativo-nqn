@@ -32,8 +32,9 @@ import json
 import urllib.error
 import urllib.request
 from dataclasses import dataclass
+from pathlib import Path
 
-from common import telemetry
+from common import remembered, telemetry
 from kg.graph import Graph
 from kg.query import closure
 from rag.ingestion.record import (
@@ -460,6 +461,11 @@ def chooses(
 #: así que el dato que hace falta es el que la consulta **dice**. Cuando
 #: no lo dice, `NINGUNO`, y entonces la faceta no descarta nada y el
 #: sistema sigue como hoy.
+#: Dónde viven las facetas ya leídas. Al lado de las reescrituras de
+#: `imagined` y por la misma razón: que una medición reproduzca sin el
+#: modelo cargado, y que una re-corrida no cueste nada.
+FACET_CACHE = Path("data/interim/facetas")
+
 #: Los valores cuyo mapeo **el modelo no puede adivinar del nombre**.
 #:
 #: `_EVENT_PATTERNS` manda *enfermedad profesional* a `accidente`, y eso
@@ -557,7 +563,9 @@ def read_facets(said: str) -> Facets:
     return Facets(**leidas)
 
 
-def asked_facets(question: str, model: str = MODEL) -> tuple[Facets, str | None]:
+def asked_facets(
+    question: str, model: str = MODEL, cache: Path | None = None
+) -> tuple[Facets, str | None]:
     """De qué trata la consulta, en el mismo vocabulario que las hojas.
 
     **El modelo y no una tabla de patrones, y es una decisión declarada.**
@@ -572,6 +580,18 @@ def asked_facets(question: str, model: str = MODEL) -> tuple[Facets, str | None]
     Sin modelo devuelve las seis vacías y el sistema sigue como antes,
     por la misma razón que `judges` y `chosen`: una etapa caída no puede
     tirar la consulta.
+
+    `[!]` **Cacheado, y antes no lo estaba.** `imagined` cachea desde
+    siempre —por eso una corrida de medición la acierta en todas y no
+    cuesta— y esto, que es la misma forma de llamada y corre en la misma
+    consulta, no tenía nada: sobre las 60, `cacheadas` quedaba en 59
+    mientras `llamadas` iba de 131 a 183. Lo marcó una revisión. La
+    maquinaria es la de `common.remembered`, compartida y no copiada.
+
+    **Lo que no se guarda es lo que no se pudo leer.** La caché existe
+    para no repetir una generación válida; guardar las seis vacías haría
+    que un hipo del modelo se vuelva permanente para esa consulta y sin
+    nada que lo diga.
     """
     vacias = Facets(None, (), None, None, None, None)
     # **Y con motivo, que un contrabando no es un modelo caído.** Los dos
@@ -580,6 +600,24 @@ def asked_facets(question: str, model: str = MODEL) -> tuple[Facets, str | None]
     # un instrumento roto.
     if mark := smuggles(question):
         return vacias, f"la consulta trae el marcador «{mark}» del protocolo"
+
+    # `None` y no `FACET_CACHE` como default: **el default liga en el
+    # `def`**, así que apuntarlo a otro lado desde afuera sería un no-op
+    # —es la lección del `H.WINDOW` de la regla 6, que habría dado seis
+    # filas idénticas indistinguibles de un hallazgo—. Resuelto acá, un
+    # test puede mandarlo a un temporal y no escribir en el repo.
+    quien = telemetry.served(model)
+    path = remembered.path_for(cache or FACET_CACHE, quien, FACETS)
+    known = remembered.held(path)
+    key = remembered.key_for(question)
+    if key in known:
+        # Se anota igual, con cero, por lo mismo que en `imagined`: una
+        # corrida de medición acierta casi todas, así que sin esta línea
+        # el costo por consulta saldría sobre un denominador que no
+        # incluye las que no costaron nada.
+        telemetry.cached(quien)
+        return read_facets(known[key]), None
+
     said, broke = _asked(
         FACETS.format(
             events="\n".join(
@@ -598,6 +636,7 @@ def asked_facets(question: str, model: str = MODEL) -> tuple[Facets, str | None]
     )
     if said is None:
         return vacias, f"el clasificador no respondió: {broke}"
+    remembered.remember(path, known, key, said)
     return read_facets(said), None
 
 
