@@ -46,9 +46,9 @@ porque 60 casos no sostienen más precisión que ésta:
 
 | | | |
 |---|---|---|
-| Context Recall | **100%** [98-100] | 225/225 columnas, de los casos con hoja patrón que aciertan |
+| Context Recall | **100%** [99-100] | 256/256 columnas, de los casos con hoja patrón que aciertan |
 | Citación correcta | **68%** [56-78] | 43/63 valores con número hallados en lo que el campo cita |
-| Abstención correcta | **31%** [18-49] | 10/32 **no-afirmaciones** caen en una pregunta fuera de alcance — y desde §M64 son **3 rechazos y 7 preguntas**, porque la métrica mide `not emits` y un `ASK` no emite |
+| Abstención correcta | **31%** [17-49] | 9/29 **no-afirmaciones** caen en una pregunta fuera de alcance — y desde §M64 son **3 rechazos y 7 preguntas**, porque la métrica mide `not emits` y un `ASK` no emite |
 | Formato/contrato | **100%** [94-100] | 59/59 fichas que el contrato dejó pasar |
 
 **Y de las 28 respuestas que emite, 15 son completas y 13 llevan la salvedad de vigencia**: el

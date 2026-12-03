@@ -875,12 +875,49 @@ mano aparece entre los diez primeros en uno y dentro de la ventana en los cuatro
 entre ambos conjuntos es la que separa preguntar con las palabras de la norma de preguntar con las
 propias.</p>
 
+<p>Las métricas de ranking se calculan sobre los cien casos derivados, que son los que traen su
+provisión esperada, y promedian el valor por caso. nDCG y MRR premian que el pasaje correcto esté
+arriba y no sólo que esté dentro del corte.</p>
+
+<table>
+<caption>Tabla 3. Métricas de ranking sobre los cien casos derivados del grafo.</caption>
+<tr><th>k</th><th>Recall@k</th><th>Precision@k</th><th>nDCG@k</th></tr>
+<tr><td>5</td><td>0,49</td><td>0,10</td><td>0,42</td></tr>
+<tr><td>10</td><td>0,63</td><td>0,06</td><td>0,47</td></tr>
+<tr><td>20</td><td>0,65</td><td>0,03</td><td>0,47</td></tr>
+</table>
+
+<p>El MRR es 0,42. La precisión cae con k porque cada caso tiene una sola provisión esperada, de
+modo que a partir del acierto todo lo demás cuenta como ruido: lo que informa sobre la tarea es el
+recall, y la precisión queda como el costo de contexto que se paga por alcanzarlo.</p>
+
+<p>Las cuatro métricas siguientes no miden el ranking sino la respuesta, y se calculan sobre las
+sesenta consultas escritas a mano. El intervalo es de Wilson.</p>
+
+<table>
+<caption>Tabla 4. Métricas de la respuesta sobre las sesenta consultas escritas a mano.</caption>
+<tr><th>Métrica</th><th>Valor</th><th>Qué cuenta</th></tr>
+<tr><td>Context Recall</td><td>100% [99-100]</td>
+    <td>256 de 256 columnas resueltas, sobre los casos con hoja patrón que aciertan</td></tr>
+<tr><td>Citación correcta</td><td>68% [56-78]</td>
+    <td>43 de 63 valores con número hallados en lo que el campo cita</td></tr>
+<tr><td>Abstención correcta</td><td>31% [17-49]</td>
+    <td>9 de 29 abstenciones caen en una pregunta que no se debía contestar</td></tr>
+<tr><td>Formato/contrato</td><td>100% [94-100]</td>
+    <td>59 de 59 fichas que el contrato dejó pasar</td></tr>
+</table>
+
+<p>La abstención correcta es baja y el motivo está en qué cuenta como acierto: sólo la abstención
+que cae en una pregunta fuera de alcance. La mayoría de las abstenciones del sistema caen en
+preguntas que sí están en alcance y que no pudo resolver, de modo que la métrica mide algo
+distinto de lo que su nombre sugiere y se informa con esa salvedad.</p>
+
 <p>Cuatro componentes se eligieron comparando alternativas, variando una pieza por vez. Las dos
 primeras filas se midieron sobre la recuperación aislada y las dos últimas sobre el recorrido
 completo, que es donde se decide si una respuesta sale.</p>
 
 <table>
-<caption>Tabla 3. Las comparaciones que decidieron cada componente.</caption>
+<caption>Tabla 5. Las comparaciones que decidieron cada componente.</caption>
 <tr><th>Componente</th><th>Alternativas</th><th>Resultado</th></tr>
 <tr><td>Modelo de embeddings</td><td>Entrenado en inglés contra multilingüe</td>
     <td>El primero separa en −0,031, es decir que ordena el pasaje irrelevante por encima del
@@ -911,7 +948,7 @@ están implementados y se encienden con una variable de entorno, de modo que la 
 puede repetir.</p>
 
 <table>
-<caption>Tabla 4. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
+<caption>Tabla 6. Capacidades construidas cuya medición desaconsejó activarlas.</caption>
 <tr><th>Capacidad</th><th>Qué hace</th><th>Resultado</th></tr>
 <tr><td>Ruta por título</td>
     <td>Busca la hoja por su nombre cuando ningún pasaje recuperado es nodo del grafo</td>
@@ -935,7 +972,7 @@ qué la decisión se declara en lugar de calcularse.</p>
 <h3>4.3. Métricas de modelos</h3>
 
 <!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
-     descargada. Las cifras de la Tabla 5 y el arranque de once segundos
+     descargada. Las cifras de la Tabla 7 y el arranque de once segundos
      salen de una corrida tomada con el equipo ocupado, y una segunda
      corrida del mismo código sobre los mismos casos dio otra cosa:
 
@@ -974,7 +1011,7 @@ la interfaz los carga al levantarse en vez de hacerlo en la primera consulta. Es
 está medida, pero la paga el arranque del servicio y no quien pregunta.</p>
 
 <table>
-<caption>Tabla 5. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
+<caption>Tabla 7. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
 <tr><th>Etapa</th><th>Mediana</th><th>p95</th></tr>
 <tr><td>Consulta completa</td><td>1,60</td><td>2,75</td></tr>
 <tr><td>Recuperación</td><td>0,25</td><td>0,46</td></tr>
@@ -1073,7 +1110,7 @@ como un solo número la regla aceptaba el intercambio sin verlo. Separadas, la r
 ordenar las dos configuraciones: ninguna es mejor o igual que la otra en todo.</p>
 
 <table>
-<caption>Tabla 6. Las dos configuraciones sobre las sesenta consultas escritas a mano.</caption>
+<caption>Tabla 8. Las dos configuraciones sobre las sesenta consultas escritas a mano.</caption>
 <tr><th></th><th>resuelve</th><th>emite</th><th>emitidas y mal</th><th>fuera de alcance contestadas</th><th>precisión</th></tr>
 <tr><td>sin el índice de facetas</td><td>39</td><td>28</td><td>4</td><td>0</td><td>86%</td></tr>
 <tr><td>con el índice de facetas</td><td>41</td><td>31</td><td>4</td><td>1</td><td>87%</td></tr>
@@ -1117,7 +1154,7 @@ que el sistema puede contestar.</p>
 <p>El resultado que más se repitió no es sobre el dominio sino sobre cómo se mide. Once veces a lo
 largo del trabajo la elección de la métrica, y no el cambio que se evaluaba, decidió la
 conclusión: la misma modificación resultaba mejora o retroceso según qué pregunta se le hiciera a
-la corrida. El caso de la Tabla 3 es uno, y el más incómodo es otro, donde la métrica que se eligió
+la corrida. El caso de la Tabla 5 es uno, y el más incómodo es otro, donde la métrica que se eligió
 era la que favorecía el cambio propuesto. De ahí salen dos prácticas que el proyecto adoptó y que
 valen más que cualquiera de sus componentes: escribir la regla de decisión antes de medir, y
 repetir sobre el recorrido completo toda medición tomada sobre una etapa aislada.</p>
