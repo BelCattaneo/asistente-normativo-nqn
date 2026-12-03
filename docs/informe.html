@@ -145,7 +145,7 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
      esto Chrome imprime las cajas en blanco y la leyenda deja de
      distinguir artefacto, código determinista y modelo. */
   *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
-  body{padding:0; font-size:10pt; max-width:none}
+  body{padding:0; font-size:10pt; max-width:none; line-height:1.40}
   th{padding:5px 9px}
   td{padding:4px 9px}
   table{margin:9px 0 13px}
@@ -646,7 +646,8 @@ pregunta, y se reacomodó dos veces contra medición.</p>
 
 <p>El sistema usa un solo modelo generativo, local, y lo consulta en cuatro lugares: para nombrar la
 situación antes de buscar, para leer la consulta en el vocabulario de las hojas, para elegir entre
-dos hojas hermanas, y para juzgar si el formulario contesta. Las tres llamadas reciben la pregunta y a lo sumo una lista de títulos. Ningún pasaje del
+dos hojas hermanas, y para juzgar si el formulario contesta. Ninguna recibe texto del corpus: la pregunta, a lo sumo una lista de títulos, y en la lectura de
+facetas los vocabularios cerrados. Ningún pasaje del
 corpus llega nunca al modelo, y el formulario que el directivo recibe no lo redacta él: cada campo
 proviene del grafo con el artículo que lo sostiene. Lo único suyo que llega a la pantalla es el
 motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
@@ -665,12 +666,12 @@ en el corpus. Si no llega al piso se detiene acá, porque no hay de qué hablar.
 beneficio: <em>«Licencia por maternidad. Días.»</em>.</li>
 <li>Con esa frase se arman tres formas de preguntar y la recuperación devuelve una ventana
 ordenada de pasajes, que es lo que la Figura 2 expande. Si la consulta declara el escalafón, los
-candidatos se toman de dentro de ese escalafón. Si el escalafón sólo se deduce de cómo está
-escrita la pregunta, no se filtra: hacerlo saca del pozo la hoja correcta y está medido.</li>
+candidatos se toman de dentro de él. Si sólo se deduce de cómo está escrita la pregunta, no se
+filtra, porque hacerlo saca del pozo la hoja correcta.</li>
 <li>De los pasajes recuperados, pocos son nodos del grafo. Si no hay ninguno, el recorrido se
 detiene y lo dice.</li>
 <li>La entrada es el primero de esos nodos cuyos vínculos alcanzan una hoja del Manual, que no
-siempre es el primero encontrado. Cuando no lo es, la respuesta lo registra.</li>
+siempre es el primero encontrado, y la respuesta lo registra cuando no lo es.</li>
 <li>La hoja completa el formulario campo por campo, cada uno con el artículo que lo sostiene.
 Donde la hoja remite a la antigüedad en vez de dar un número, el tramo lo resuelve una función.
 Donde dos hojas se contradicen, la columna queda sin contestar en lugar de elegir una.</li>
@@ -988,9 +989,6 @@ puede repetir.</p>
     por su cuenta la ambigüedad que el sistema debía consultar</td></tr>
 </table>
 
-<p>Ninguna de las tres quedó a medio hacer. Están escritas para que quien retome el proyecto sepa
-qué se probó y con qué resultado antes de volver a probarlo.</p>
-
 <p>Un cuarto mecanismo corrió la misma comparación y terminó al revés: se entrega activo aunque la
 regla no haya podido ordenarlo. Es el índice de facetas, y la sección 5.1 explica el canje y por
 qué la decisión se declara en lugar de calcularse.</p>
@@ -1034,9 +1032,8 @@ y la mediana publicada incluye una generación real y no tres. Una consulta nuev
 cachés y paga tres generaciones a la mediana por llamada de la tabla.</p>
 
 <p>Las llamadas y los tokens son deterministas y se leen de las corridas versionadas. Los segundos
-no: dependen de la máquina y de su carga, y dos corridas del mismo código sobre los mismos casos
-movieron la mediana de la consulta un 45%. Por eso el costo se compara en llamadas y la latencia se
-reporta como orden de magnitud.</p>
+no: dependen de la máquina y de su carga,. Por eso el costo se compara en llamadas y la latencia se reporta
+con la salvedad de arriba.</p>
 
 <p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
 completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
@@ -1147,31 +1144,26 @@ versionadas para que la comparación se pueda rehacer sin volver a medir.</p>
 
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
-<p>Tres afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
+<p>Dos afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
 normativo vale la mitad del contexto a igual recall que servir las mismas páginas sin parsear. La abstención resulta implementable cuando quien decide emitir es una
 regla ordenada y no un modelo: de treinta y siete formularios equivocados, treinta quedan
-detenidos antes de llegar a destino. Y el formulario que recibe quien consulta no lo redacta el
-modelo generativo, sino que se completa con campos del grafo, cada uno acompañado del artículo que
-lo sostiene.</p>
+detenidos antes de llegar a destino.</p>
 
 <p>El sistema tiene dos límites y el conjunto apartado midió el segundo. El primero es el contrato
-de salida. El formulario tiene columnas de licencia y la entrada al grafo exige
-alcanzar una hoja del Manual, de modo que una consulta sobre traslados o incompatibilidades
-recupera normativa pertinente y no encuentra dónde aterrizar. De los pasajes que el índice sirve,
-sólo ciento veinticuatro provienen del Régimen de Licencias: lo parseado ya cubre bastante más de
-lo que el sistema puede contestar.</p>
+de salida: el formulario tiene columnas de licencia y la entrada al grafo exige alcanzar una hoja
+del Manual, de modo que una consulta sobre traslados recupera normativa pertinente y no encuentra
+dónde aterrizar. De los pasajes que el índice sirve, sólo ciento veinticuatro provienen del
+Régimen de Licencias.</p>
 
 <p>El segundo límite no se ve desde adentro de la muestra y es el que explica el 5 de 20. El
 sistema funciona sobre la mitad bien conectada del Manual: de las catorce hojas que el conjunto
 apartado esperaba, nueve no tienen ninguna provisión que las funde y ninguna de esas nueve fue
-alcanzada. No son preguntas fuera de alcance ni mal escritas, son licencias que el Manual tabula y
-que ninguna norma del corpus sostiene. El techo lo pone el estado en que llegó la fuente, no la
-recuperación.</p>
+alcanzada. No son preguntas fuera de alcance ni mal escritas, son licencias que el Manual tabula y que
+ninguna norma del corpus sostiene: el techo lo pone el estado en que llegó la fuente.</p>
 
-<p>Y ese mismo conjunto es la mejor evidencia de la segunda afirmación, porque está medida fuera
-de la muestra con la que se decidió: de las veinte el sistema emite una sola y el Verificador
-detiene catorce. Cae a un cuarto de aciertos sobre preguntas que no vio nunca y aun así entrega
-una respuesta equivocada en lugar de catorce.</p>
+<p>Ese mismo conjunto es la mejor evidencia de la segunda afirmación, porque está medida fuera de
+la muestra con la que se decidió: cae a un cuarto de aciertos sobre preguntas que no vio nunca y
+aun así emite una sola de las veinte, con el Verificador deteniendo catorce.</p>
 
 <p>El resultado que más se repitió no es sobre el dominio sino sobre cómo se mide. Once veces a lo
 largo del trabajo la elección de la métrica, y no el cambio que se evaluaba, decidió la
@@ -1198,12 +1190,9 @@ mostrar la normativa que encontró en lugar de descartarla. El riesgo de ese cam
 sino de redacción, porque mostrar pasajes sin formulario invita a leerlos como respuesta, que es
 justamente lo que la abstención evita.</p>
 
-<p>Dos controles de seguridad quedan ausentes y declarados: no hay autorización en la interfaz ni
-límite de frecuencia por consulta.</p>
-
-<p>Tres deudas técnicas tienen su costo medido. El Estatuto del Docente está parseado a artículo
+<p>Dos deudas técnicas tienen su costo medido. El Estatuto del Docente está parseado a artículo
 pero no genera nodos del grafo, de modo que dos de cada diez pasajes devueltos son callejones
-evitables. El parámetro de la fusión se tomó en su valor estándar y no se barrió. Y el módulo que
+evitables. Y el módulo que
 construye el grafo verifica además lo construido, dos responsabilidades en una sola pieza cuya
 interfaz hacia el resto del sistema sin embargo está limpia.</p>
 
@@ -1212,6 +1201,6 @@ correctamente para el escalafón general y no para el docente. La causa no es el
 docente se funda en una ley que otra posterior derogó, y esa cadena está parseada y unida en el
 grafo. Lo que la deja fuera de alcance es que la capa que sirve esos artículos se entrega apagada,
 porque prenderla gana ese caso y pierde otros dos. Es el mismo canje de la sección 5.1, resuelto
-esta vez para el otro lado. En este dominio, la calidad de una respuesta depende menos del sistema que la
-procesa que del estado en que llega la norma que la sostiene.</p>
+esta vez para el otro lado, y el sistema sabe contestar esa pregunta el día que la regla lo
+ordene.</p>
 
