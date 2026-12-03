@@ -762,7 +762,10 @@ sistema que ya cambió es peor que no tener documento.</p>
 
 <h3>3.3. Seguridad</h3>
 
-<p>Dos clases de texto ajeno llegan al modelo: la consulta que escribe un directivo y los títulos
+<p>La revisión se encuadra en el OWASP Top 10 para aplicaciones con modelos de lenguaje y en el
+NIST AI RMF. De esa lista, dos riesgos alcanzan a este sistema.</p>
+
+<p>El primero es la inyección de prompt. Dos clases de texto ajeno llegan al modelo: la consulta que escribe un directivo y los títulos
 de las hojas que la recuperación alcanzó, que provienen del corpus. Ambos entran por la misma
 puerta, de modo que una hoja con el título alterado tendría el mismo poder que una pregunta
 maliciosa.</p>
@@ -780,7 +783,8 @@ corresponde, si queda sin soporte o si mezcla escalafones, y es inmutable una ve
 decisión de emitirlo no la toma el modelo sino las once reglas, cuyo valor por omisión es derivar:
 si ninguna regla coincide, el sistema no responde.</p>
 
-<p>Cada consulta deja un renglón en el registro, con niveles y en archivo: por qué nodos pasó, en
+<p>El segundo es la divulgación de información sensible, y aparece en el registro. Cada
+consulta deja un renglón, con niveles y en archivo: por qué nodos pasó, en
 qué terminó cada uno y con qué regla decidió la política. Sube de aviso a advertencia en los dos
 desenlaces que alguien tiene que ir a mirar, el marcador del protocolo que frenó una llamada al
 modelo y el modelo que no respondió. Lo que se anota es el recorrido y no la consulta: el dominio
@@ -792,7 +796,8 @@ caracteres con que la nombra el aviso de derivación. Correlaciona entre corrida
 interfaz, de manera que quien alcance el puerto consulta y deriva. Y no hay límite de frecuencia,
 aunque cada consulta cueste un cálculo de embeddings y treinta pares evaluados por el reordenador.
 Quedan además dos áreas sin revisar: las vulnerabilidades de las dependencias, sobre las que no se
-corrió ningún análisis, y la exposición del servicio que aloja el modelo.</p>
+corrió ningún análisis, y la exposición del servicio que aloja el modelo. Declarar lo que queda
+sin cubrir, en vez de retirarlo de la lista, es la parte de gestión que el segundo marco pide.</p>
 
 <h2 class="page-break">4. Evaluación</h2>
 
