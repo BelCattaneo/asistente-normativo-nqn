@@ -25,7 +25,15 @@ from pathlib import Path
 sys.path.insert(0, "src")
 
 from evaluation.metrics import paired
-from evaluation.objectives import NEUTRAL, REJECTED, decides, dominates, read, scored
+from evaluation.objectives import (
+    NEUTRAL,
+    REJECTED,
+    UNORDERED,
+    decides,
+    dominates,
+    read,
+    scored,
+)
 from evaluation.real_cases import RUN
 
 
@@ -65,9 +73,15 @@ def main() -> int:
         decision.after, decision.before
     ) and not dominates(decision.before, decision.after):
         print("  (ninguna domina a la otra: el canje es real y la regla es la que eligió)")
-    # Sale distinto de cero sólo cuando la regla rechaza, para que esto
-    # se pueda poner en un `make` o en CI sin leer la salida.
-    return 1 if decision.verdict == REJECTED else 0
+    # Sale distinto de cero cuando la regla rechaza, para que esto se
+    # pueda poner en un `make` o en CI sin leer la salida — y **también**
+    # cuando no ordena, con otro código: un canje que la regla no puede
+    # ordenar no es un rechazo, pero tampoco puede pasar en silencio. Es
+    # el caso que pide una decisión declarada, así que lo que no se
+    # quiere es que un verde lo tape.
+    if decision.verdict == REJECTED:
+        return 1
+    return 2 if decision.verdict == UNORDERED else 0
 
 
 if __name__ == "__main__":
