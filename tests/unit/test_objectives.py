@@ -20,6 +20,7 @@ from evaluation.objectives import (
     EMITS,
     NEUTRAL,
     REJECTED,
+    UNORDERED,
     Scored,
     decides,
     dominates,
@@ -27,6 +28,7 @@ from evaluation.objectives import (
     scored,
 )
 from evaluation.real_cases import (
+    BASE_RUN,
     LICENCIA_EQUIVOCADA,
     NO_PREGUNTA,
     NO_RESPONDE,
@@ -195,9 +197,10 @@ def test_the_same_questions_in_another_order_are_another_set():
 # ----- Pareto ---------------------------------------------------------
 
 
-def _vector(wrong: int, right: int, asked_well: int) -> Scored:
+def _vector(wrong: int, right: int, asked_well: int, unabstained: int = 0) -> Scored:
     return Scored(
-        cases=51, emitted=26, wrong=wrong, right=right, conversations=6, asked_well=asked_well
+        cases=51, emitted=26, wrong=wrong, right=right, conversations=6,
+        asked_well=asked_well, unabstained=unabstained,
     )
 
 
@@ -218,6 +221,36 @@ def test_a_real_trade_off_dominates_in_no_direction():
     assert not dominates(menos_errores, mas_respuestas)
 
 
+def test_breaking_an_abstention_is_a_dimension_of_the_front():
+    """`[!]` **El frente se calculaba sobre un vector al que le faltaba
+    la dimensión que la regla llama más importante.**
+
+    `dominates` leía `wrong`, `right` y `asked_well`, y `decides` trataba
+    `unabstained` como restricción dura. Sobre las dos corridas reales de
+    §M75 las dos funciones del mismo archivo se contradecían:
+    `dominates(ahora, antes)` daba `True` mientras `decides` devolvía
+    `RECHAZA`, así que `scripts/decide.py` no imprimía su nota al pie y
+    el informe habría mostrado un ganador limpio sobre un cambio que
+    rompe una abstención.
+
+    Es §M68 otra vez y del otro lado: allá el criterio correcto estaba en
+    el archivo y no decidía; acá decide y el frente no lo ve.
+    """
+    rompe_y_resuelve = _vector(4, 41, 5, unabstained=1)
+    abstiene_y_resuelve_menos = _vector(4, 39, 5, unabstained=0)
+    assert not dominates(rompe_y_resuelve, abstiene_y_resuelve_menos)
+    assert not dominates(abstiene_y_resuelve_menos, rompe_y_resuelve)
+
+
+def test_breaking_an_abstention_for_nothing_is_dominated():
+    """El control, y lo que mantiene la dimensión con filo: romper una
+    abstención **sin** ganar nada sí está ordenado, y para peor."""
+    rompe = _vector(4, 39, 5, unabstained=1)
+    intacta = _vector(4, 39, 5, unabstained=0)
+    assert dominates(intacta, rompe)
+    assert not dominates(rompe, intacta)
+
+
 # ----- y el número del docstring, contra la corrida real ---------------
 
 
@@ -232,8 +265,69 @@ def test_the_committed_run_scores_what_the_module_documents():
     if not RUN.exists():
         pytest.skip("no hay corrida — correr `make check-handwritten`")
     got = scored(read(RUN))
+    assert (got.cases, got.emitted, got.wrong, got.right) == (60, 31, 4, 41)
+    assert (got.asked_well, got.conversations) == (5, 6)
+
+
+def test_the_other_side_of_the_front_is_committed_too():
+    """`[!]` **La mitad «antes» del canje de §M75 no tenía archivo.**
+
+    `RUN` ata el brazo con facetas y nada ataba el otro, así que el
+    vector `28 · C1 4 · O1 39` que §M75 compara salía de una corrida en
+    `/tmp` que no quedó. Media comparación verificable es una
+    comparación que no se puede verificar: lo que §M52 instauró es que
+    el número viva en el archivo, no en la prosa.
+    """
+    if not BASE_RUN.exists():
+        pytest.skip("no hay corrida base — correr `FACETS=0 make check-handwritten`")
+    got = scored(read(BASE_RUN))
     assert (got.cases, got.emitted, got.wrong, got.right) == (60, 28, 4, 39)
     assert (got.asked_well, got.conversations) == (5, 6)
+
+
+def test_the_committed_pair_is_the_trade_that_m75_declares():
+    """Y la decisión entera, reproducida de los dos archivos.
+
+    Es la guarda que cierra §M75: que el canje sea **real** —ninguna
+    domina— y que la regla diga que no lo ordena. Si alguien cambia la
+    regla, el sistema o cualquiera de las dos corridas y el veredicto
+    deja de ser ése, la declaración de §M75 pasa a afirmar algo que el
+    repositorio no sostiene, y esto se pone rojo.
+    """
+    if not (RUN.exists() and BASE_RUN.exists()):
+        pytest.skip("falta alguna de las dos corridas")
+    decision = decides(read(BASE_RUN), read(RUN))
+    assert decision.verdict == UNORDERED
+    assert (decision.before.unabstained, decision.after.unabstained) == (0, 1)
+    assert not dominates(decision.after, decision.before)
+    assert not dominates(decision.before, decision.after)
+
+
+def test_what_the_facets_arm_costs_is_read_from_the_two_files():
+    """`[!]` **El costo se citó tres veces distinto y ninguna cifra tenía
+    archivo.**
+
+    «Consulta entera» pasó por 4,06 s, 1,20 s y 1,48 s en tres rondas.
+    Dos cosas la hacían imposible de fijar: `segundos` **no** es la
+    consulta entera —`telemetry.spent` suma el reloj de las llamadas al
+    modelo **no cacheadas**, sin recuperación, reordenador ni clausura— y
+    el reloj de la consulta entera, que `handwritten.ran` sí mide, no se
+    guarda en la fila.
+
+    Lo que no se mueve ni con la máquina ni con la caché son las
+    **llamadas**, y están en las dos filas. Así que el costo se cita de
+    acá: el brazo agrega 52 sitios de llamada y, con la caché caliente,
+    **cero generaciones** — 72 reales contra 71.
+    """
+    if not (RUN.exists() and BASE_RUN.exists()):
+        pytest.skip("falta alguna de las dos corridas")
+
+    def costo(filas: list[dict]) -> tuple[int, int]:
+        llamadas = sum(row["llamadas"] for row in filas)
+        return llamadas, llamadas - sum(row["cacheadas"] for row in filas)
+
+    assert costo(read(BASE_RUN)) == (131, 72)
+    assert costo(read(RUN)) == (183, 71)
 
 
 # ----- el canje que el proyecto eligió dos veces -----------------------
@@ -298,3 +392,111 @@ def test_lowering_the_hard_constraint_alone_is_accepted_and_not_called_neutral()
     # rompía nada hasta que este `assert` miró el texto.
     assert "sin costo" in solo_c1.because
     assert "-1" not in solo_c1.because
+
+
+# ----- C1 deja de ser un escalar ---------------------------------------
+
+
+def _fila(veredicto, outcome="emitir", espera="responde"):
+    return {"veredicto": veredicto, "outcome": outcome, "espera": espera,
+            "pregunta": "x", "licencia": None, "dias": None}
+
+
+def test_c1_counts_the_broken_abstentions_apart():
+    """`[!]` **C1 era un escalar y un canje adentro suyo era invisible.**
+
+    Medido: al prender las facetas, C1 quedó en 4 y sin embargo una
+    `LICENCIA EQUIVOCADA` —una pregunta del dominio contestada con la
+    hoja que no es— se cambió por un `NO ABSTIENE` —una pregunta **fuera
+    de alcance** contestada con una ficha completa—. La regla no podía
+    verlo porque los dos suman a `wrong`.
+
+    No son el mismo error para quien lee: la licencia equivocada es sobre
+    algo que el Manual cubre y el directivo puede notar; la abstención
+    rota es una ficha citada sobre algo que el sistema no debería tocar,
+    y no le da ninguna señal. §M53 llama a la abstención «la propiedad de
+    seguridad más citada del sistema».
+    """
+    from evaluation.objectives import scored
+
+    got = scored([
+        _fila("LICENCIA EQUIVOCADA"),
+        _fila("NO ABSTIENE", espera="abstiene"),
+        _fila("pasa"),
+    ])
+    assert got.wrong == 2, "el total sigue siendo el que era"
+    assert got.unabstained == 1
+    assert got.misread == 1, "y las dos clases se cuentan aparte"
+
+
+def test_an_abstention_that_held_is_not_counted_as_broken():
+    """El control: una pregunta fuera de alcance que **no** se contesta
+    no suma a ninguna de las dos clases."""
+    from evaluation.objectives import scored
+
+    got = scored([_fila("pasa", outcome="abstener_y_derivar", espera="abstiene")])
+    assert (got.wrong, got.unabstained, got.misread) == (0, 0, 0)
+
+
+def test_breaking_an_abstention_is_rejected_even_with_c1_flat():
+    """La regla nueva: romper una abstención rechaza aunque C1 no suba.
+
+    Es exactamente el canje que las facetas produjeron, y el que la regla
+    vieja aceptaba sin verlo.
+    """
+    from evaluation.objectives import REJECTED, decides
+
+    antes = [_fila("LICENCIA EQUIVOCADA"), _fila("pasa"),
+             _fila("pasa", outcome="abstener_y_derivar", espera="abstiene")]
+    despues = [_fila("pasa"), _fila("pasa"),
+               _fila("NO ABSTIENE", espera="abstiene")]
+    decision = decides(antes, despues)
+    assert decision.verdict == REJECTED
+    assert "abstención" in decision.because or "abstenciones" in decision.because
+
+
+def test_a_real_trade_against_an_abstention_is_not_called_a_rejection():
+    """`[!]` **Una restricción dura que se negocia la primera vez que se
+    activa no es una restricción dura: es un objetivo más, sin decirlo.**
+
+    `unabstained` entró como compuerta y disparó por primera vez con las
+    facetas, y la respuesta fue prenderlas igual con un argumento en
+    prosa. O la garantía es dura —y entonces manda— o es una dimensión
+    —y entonces el instrumento tiene que decir que **no ordena**, que es
+    lo que Teoría 7 llama frente de Pareto y lo que el docstring de
+    `dominates` ya exigía: «el informe tiene que mostrar las dos y
+    nombrar la regla que eligió, en vez de presentar un ganador».
+
+    `RECHAZA` confundía dos cosas: «esto es peor» y «esto es un canje
+    real que no sé ordenar». Lo segundo no se puede resolver inventando
+    el peso: el de C1 contra O1 salió de **cuatro** decisiones medidas
+    (`objectives.py`), y de éste hay **una** observación.
+    """
+    from evaluation.objectives import UNORDERED, decides
+
+    # La forma exacta de §M75: una licencia equivocada se arregla y una
+    # abstención se rompe, así que **C1 no se mueve** y O1 sube.
+    antes = [_fila("LICENCIA EQUIVOCADA"), _fila("NO RESPONDE", outcome="pedir_dato"),
+             _fila("pasa", outcome="abstener_y_derivar", espera="abstiene")]
+    despues = [_fila("pasa"), _fila("pasa"),
+               _fila("NO ABSTIENE", espera="abstiene")]
+    decision = decides(antes, despues)
+    assert decision.verdict == UNORDERED
+    assert decision.after.unabstained > decision.before.unabstained
+    assert decision.after.right > decision.before.right, "y gana algo a cambio"
+    assert "ninguna domina" in decision.because, decision.because
+    # Y el motivo **nombra lo que gana de un lado y lo que rompe del
+    # otro**, porque de eso se trata declarar la elección en vez de
+    # calcularla.
+    assert "abstención" in decision.because and "O1" in decision.because
+
+
+def test_a_change_that_touches_no_abstention_decides_as_before():
+    """Y donde las abstenciones no se mueven, la regla decide como
+    siempre: esto agrega un nivel, no reescribe los que había."""
+    from evaluation.objectives import ACCEPTED, decides
+
+    antes = [_fila("LICENCIA EQUIVOCADA"), _fila("NO RESPONDE", outcome="pedir_dato")]
+    despues = [_fila("LICENCIA EQUIVOCADA"), _fila("pasa")]
+    decision = decides(antes, despues)
+    assert decision.verdict == ACCEPTED

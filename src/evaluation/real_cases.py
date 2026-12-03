@@ -57,6 +57,23 @@ CASES = Path("data/evaluation/cases_handwritten.jsonl")
 #: `scripts/` es la dependencia al revés.
 RUN = Path("data/evaluation/runs/handwritten.jsonl")
 
+#: El **otro lado del frente** de §M75, con `FACETS=0`, y está comiteado
+#: por la misma razón que `RUN`: sin archivo no hay barra de error.
+#:
+#: `[!]` **Faltaba, y la comparación de §M75 se apoyaba en una corrida
+#: que no quedó.** El vector de «antes» —28 · C1 4 · O1 39— y el costo
+#: citado salían de un `/tmp` de la sesión en que se midió, así que la
+#: única mitad verificable del canje era la de después. Peor con la
+#: latencia: la misma rama, el mismo código y dos corridas seguidas dan
+#: 1,52 s y 1,49 s de «consulta entera», que es un número que depende de
+#: la máquina y que además **no se persiste** —`handwritten.ran` lo mide
+#: y `cost_of` no lo guarda—, así que la cifra se citó tres veces
+#: distinta sin que nada pudiera contradecirla.
+#:
+#: Con el par en disco, la decisión entera se reproduce sin volver a
+#: correr nada: `python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl`.
+BASE_RUN = Path("data/evaluation/runs/handwritten-sin-facetas.jsonl")
+
 #: Los tres desenlaces que un caso puede esperar. Cerrado a propósito: un
 #: `espera` que no esté acá es un error de tipeo en el archivo, y dejarlo
 #: pasar haría que el caso no se chequee y el set parezca más verde.

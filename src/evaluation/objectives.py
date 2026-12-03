@@ -28,6 +28,26 @@ empatan, el que resuelve más conversaciones.
     O1                     casos que terminan bien
     O2                     conversaciones que terminan bien
 
+**Y una cuarta dimensión adentro de C1**: `unabstained`, las preguntas
+fuera de alcance que el sistema contesta igual. Se mira antes que el
+total porque un canje adentro de C1 —una licencia equivocada por una
+abstención rota— deja el total quieto, y la regla lo aceptaba sin verlo.
+
+`[!]` **Entró como restricción dura y no podía serlo.** La primera vez
+que disparó, el cambio que la activó se prendió igual con un argumento
+en prosa, y una garantía que se negocia la primera vez que se activa no
+es una garantía: es un objetivo más, sin decirlo. Peor: `dominates` no
+leía la dimensión, así que sobre ese mismo par de corridas las dos
+funciones de este archivo se contradecían —el frente decía que la nueva
+**domina** y la regla decía `RECHAZA`—.
+
+Resuelto como Teoría 7 prescribe y no aflojando el umbral: `unabstained`
+es una dimensión del frente, y donde ninguna corrida domina la regla
+devuelve `UNORDERED` en vez de `RECHAZA`. El canje queda nombrado y la
+elección **declarada**, que es lo que `dominates` pedía desde su
+docstring. Lo que no se hace es inventarle el peso: el de C1 contra O1
+salió de cuatro decisiones medidas, y de éste hay una sola observación.
+
 **O2 está dentro de O1**, así que el tercer nivel se alcanza sólo con un
 canje que compensa: una conversación que se gana y una respuesta que se
 pierde. Es estrecho a propósito —si gana una conversación y nada más, O1
@@ -36,12 +56,13 @@ existe: preguntar bien antes que contestar uno más.
 
 `[m]` **El punto de partida, medido sobre `runs/handwritten.jsonl`**:
 
-    60 casos · emite 28 · C1 = 4 · O1 = 39 · O2 = 5 de 6 · precisión 86%
+    60 casos · emite 31 · C1 = 4 · O1 = 41 · O2 = 5 de 6 · precisión 87%
 
-`[m]` **El `O1 = 39` tiene dos pasos**: fundar cada hoja en el artículo que
-la concede llevó 36 → 38 (§M60) y preguntar en vez de derivar cuando la ficha
-es de otra licencia llevó 38 → 39 (§M64), el segundo con `C1` intocable por
-construcción —un `ASK` no emite—. Del primero: la regla aceptó +2 con C1 quieto en 4. El test
+`[m]` **El `O1 = 41` tiene tres pasos**: fundar cada hoja en el artículo que
+la concede llevó 36 → 38 (§M60), preguntar en vez de derivar cuando la ficha
+es de otra licencia llevó 38 → 39 (§M64) —con `C1` intocable por
+construcción, un `ASK` no emite— y las facetas del título llevaron 39 → 41,
+con `C1` quieto en 4. Del primero: la regla aceptó +2 con C1 quieto en 4. El test
 apareado da gana 3 · pierde 1, **p = 0,625**, que con cuatro discordantes
 es lo más que se puede decir —el `p` más chico alcanzable con cuatro es
 0,125— así que el cambio se acepta y la generalización queda declarada
@@ -75,7 +96,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from evaluation.real_cases import PASA, PREGUNTA
+from evaluation.real_cases import ABSTIENE, NO_ABSTIENE, PASA, PREGUNTA
 
 #: El desenlace en que el sistema **afirma algo**. Lo que no emite no
 #: puede estar mal para quien pregunta: es el mismo condicionamiento que
@@ -85,6 +106,26 @@ EMITS = "emitir"
 ACCEPTED = "acepta"
 REJECTED = "RECHAZA"
 NEUTRAL = "sin efecto medible"
+
+#: El canje es real y la regla **no lo ordena**: ninguna de las dos
+#: corridas domina a la otra y no hay tasa medida para pesar la
+#: diferencia.
+#:
+#: `[!]` **Existe porque `RECHAZA` confundía dos cosas.** Decir «esto es
+#: peor» y decir «esto es un canje que no sé ordenar» no es lo mismo, y
+#: mientras fueron el mismo veredicto la única salida para el segundo era
+#: pasar la regla por arriba en prosa. Una restricción dura que se
+#: negocia la primera vez que se activa no es una restricción dura: es un
+#: objetivo más, sin decirlo.
+#:
+#: Es lo que Teoría 7 llama **frente de Pareto** —mostrar lo que no se
+#: puede ordenar, contra escalarizar— y lo que el docstring de
+#: `dominates` ya pedía: «el informe tiene que mostrar las dos y nombrar
+#: la regla que eligió, en vez de presentar un ganador».
+#:
+#: **No es una vía de escape.** Sólo sale donde ninguna domina. Romper
+#: una abstención sin ganar nada queda dominado y sigue siendo `RECHAZA`.
+UNORDERED = "NO ORDENA"
 
 
 @dataclass(frozen=True)
@@ -97,6 +138,18 @@ class Scored:
     right: int
     conversations: int
     asked_well: int
+    #: Las dos clases de `wrong`, que suman `wrong` y se miran aparte.
+    #:
+    #: `[!]` **C1 era un escalar y un canje adentro suyo era invisible.**
+    #: Al prender las facetas quedó en 4 y sin embargo una licencia
+    #: equivocada se cambió por una abstención rota, que no es el mismo
+    #: error: la primera es una pregunta del dominio contestada con la
+    #: hoja que no es, y el directivo la puede notar; la segunda es una
+    #: ficha completa y citada sobre algo **fuera de alcance**, y no le
+    #: da ninguna señal. §M53 llama a la abstención «la propiedad de
+    #: seguridad más citada del sistema».
+    unabstained: int = 0
+    misread: int = 0
 
     @property
     def precision(self) -> float | None:
@@ -126,13 +179,18 @@ def scored(rows: list[dict]) -> Scored:
     """
     emitted = [row for row in rows if row["outcome"] == EMITS]
     conversations = [row for row in rows if row["espera"] == PREGUNTA]
+    fallidas = [row for row in emitted if row["veredicto"] != PASA]
+    rotas = [row for row in fallidas
+             if row["veredicto"] == NO_ABSTIENE or row["espera"] == ABSTIENE]
     return Scored(
         cases=len(rows),
         emitted=len(emitted),
-        wrong=sum(1 for row in emitted if row["veredicto"] != PASA),
+        wrong=len(fallidas),
         right=sum(1 for row in rows if row["veredicto"] == PASA),
         conversations=len(conversations),
         asked_well=sum(1 for row in conversations if row["veredicto"] == PASA),
+        unabstained=len(rotas),
+        misread=len(fallidas) - len(rotas),
     )
 
 
@@ -158,14 +216,28 @@ def dominates(after: Scored, before: Scored) -> bool:
     Es la pregunta de Pareto, y existe para poder **decir que no**: donde
     ninguna de las dos domina, el informe tiene que mostrar las dos y
     nombrar la regla que eligió, en vez de presentar un ganador.
+
+    `[!]` **Le faltaba `unabstained`, que es la dimensión que la regla
+    llama más importante.** Medido sobre las dos corridas de §M75, las
+    dos funciones de este archivo se contradecían: `dominates(ahora,
+    antes)` daba `True` mientras `decides` devolvía `RECHAZA`. O sea que
+    el frente se calculaba sobre un vector incompleto y
+    `scripts/decide.py` no imprimía su nota al pie, así que el informe
+    habría mostrado un ganador limpio sobre un cambio que **rompe una
+    abstención**.
+
+    Es §M68 otra vez y espejado: allá el criterio correcto estaba en el
+    archivo y no decidía; acá decidía y el frente no lo veía.
     """
     at_least = (
         after.wrong <= before.wrong
+        and after.unabstained <= before.unabstained
         and after.right >= before.right
         and after.asked_well >= before.asked_well
     )
     return at_least and (
         after.wrong < before.wrong
+        or after.unabstained < before.unabstained
         or after.right > before.right
         or after.asked_well > before.asked_well
     )
@@ -186,6 +258,44 @@ def decides(before: list[dict], after: list[dict]) -> Decision:
             f"contra {len(asked_after)}, y la regla sólo compara dentro de un set"
         )
     was, now = scored(before), scored(after)
+    # **Primero las abstenciones, y antes del total.** Un canje adentro de
+    # C1 —una licencia equivocada por una abstención rota— deja el total
+    # quieto y la regla lo aceptaba sin verlo. Contestar una pregunta
+    # fuera de alcance con una ficha completa es peor que errarle a la
+    # licencia de una que sí lo está, porque el directivo no tiene de
+    # dónde sospechar.
+    if now.unabstained > was.unabstained:
+        # **Y acá se separa «es peor» de «no lo sé ordenar».** Si la
+        # corrida vieja domina —rompe una abstención y no gana nada a
+        # cambio— eso está ordenado y se rechaza. Si ninguna domina, el
+        # canje es real y la regla **no lo ordena**: decir `RECHAZA` ahí
+        # era afirmar un orden que no existe, y la única salida que
+        # dejaba era pasarla por arriba en prosa.
+        #
+        # Lo que **no** se hace es inventar el peso. El de C1 contra O1
+        # salió de cuatro decisiones medidas, enumeradas más abajo; de
+        # éste hay una sola observación, y una tasa elegida con un punto
+        # es la ponderación que me elijo yo — exactamente lo que el
+        # encabezado de este archivo dice que sería peor que nada.
+        if dominates(was, now):
+            return Decision(
+                REJECTED,
+                f"se rompe una abstención y no se gana nada a cambio: "
+                f"{was.unabstained} preguntas fuera de alcance contestadas pasan a "
+                f"{now.unabstained}, aunque C1 quede en {now.wrong}",
+                was,
+                now,
+            )
+        return Decision(
+            UNORDERED,
+            f"se rompe una abstención "
+            f"({was.unabstained} → {now.unabstained} preguntas fuera de alcance "
+            f"contestadas) y a cambio O1 va {was.right} → {now.right} con C1 en "
+            f"{now.wrong} — ninguna domina a la otra y no hay tasa medida para "
+            f"pesarlas, así que la elección se declara y no se calcula",
+            was,
+            now,
+        )
     if now.wrong > was.wrong:
         return Decision(
             REJECTED,

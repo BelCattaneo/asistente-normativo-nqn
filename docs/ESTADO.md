@@ -2735,7 +2735,7 @@ FICHA EQUIVOCADA              34           1           6
 llegan a `completa`, el Verificador caza 27. O sea: la regla retenía 14 respuestas buenas para
 evitar 6 malas que otro filtro ya ataja.
 
-`[!]` **Así que emite, llevando la salvedad.** `kg/build.py:738-745` ya tenía escrito qué
+`[!]` **Así que emite, llevando la salvedad.** `kg/build.py:300-301` ya tenía escrito qué
 corresponde —*«desde la tabulación del Manual se puede contestar —para eso está el Manual— pero no
 se puede chequear que la norma siga diciendo lo que el Manual dice, y una respuesta que no lleva esa
 distinción afirma más de lo que sabe»*— y hasta ahora la regla **se negaba** en vez de llevarla. La
@@ -2856,7 +2856,7 @@ en un conjunto de uno. La pregunta abierta que el ticket se dejó anotada —«n
 más datos o desambiguar entre licencias parecidas»— se resuelve del segundo lado.
 
 Y el conjunto preguntable, medido entero: `ambiguous_titles` da **6 títulos / 5 licencias** (§M43),
-todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:632`,
+todas de escalafón, y `Evidence.decisive_gaps` tiene **un solo productor** —`answer.py:660`,
 fijo en `("escalafon",)`—. O sea que el corpus sostiene **un** dato preguntable, no varios.
 
 **Por eso `OPTIONS` no se mueve al grafo.** El ticket pedía que el conjunto saliera del grafo y no
@@ -2893,7 +2893,7 @@ hizo legible**. Es lo que una lectura de la respuesta destapa y el veredicto esc
 identifica a sí mismo**: 0 apariciones de «1974» en sus 194 registros, y su página 1 es
 `ESTATUTO DEL PERSONAL CIVIL DE LA ADMINISTRACION PUBLICA DE LA PROVINCIA DEL NEUQUEN` ·
 `Artículo único`, sin número de ley. Que las 24 hojas impriman «EPCAPP Ley 1974 Decreto 1853/58»
-juntos es una **lectura nuestra** —así está escrita en `build.py:618-621`— y no un dato del corpus.
+juntos es una **lectura nuestra** —así está escrita en `build.py:1377-1381`— y no un dato del corpus.
 La causa mecánica del `held=False` es anterior y sigue en pie: `corpus` se arma sólo desde
 `cosechadas` (`build.py:257`), y el EPCAPP entra por `epcapp.json`, así que una norma cuyo texto
 llega por ahí no puede dar `held=True` nunca.
@@ -3190,7 +3190,7 @@ esos 35. ¿Qué los tapa?
 
 `[!]` **Esa clasificación tiene una etiqueta falsa y la segunda fila no es una pérdida.** Clasifica
 por «primera falla de la cadena», y la cadena no es una cadena: el producto **busca la entrada
-sobre la ventana de 30** y recién corta las citas en 5 (`answer.py:297-303`, que es `#101` ya
+sobre la ventana de 30** y recién corta las citas en 5 (`answer.py:514-520`, que es `#101` ya
 implementado). Así que «entra en 20 y no en 5» no pierde nada por sí mismo. Clasificado por
 **resultado**, sobre la corrida de hoy:
 
@@ -4124,10 +4124,10 @@ métrica: por una guarda que dejaría de poder fallar.**
 Medido antes de correr nada. Hoy **10 de los 11** incisos del `Art. 7°` alcanzan **cero** hojas
 —§M60 movió las hojas al `Art. 6°`— y con `both` ocho pasan a alcanzar 1 o 2, así que el
 ensanchamiento está acotado y es muy distinto de expandir a incisos hermanos (que da 8 a 13). El
-upside era real: `resolve` **saltea** los nodos que no alcanzan hoja (`answer.py:320`), así que hoy
+upside era real: `resolve` **saltea** los nodos que no alcanzan hoja (`answer.py:331`), así que hoy
 un `7:x` bien rankeado se descarta y entra uno peor.
 
-Lo que lo mata es esto (`agents/verifier.py:143-144`):
+Lo que lo mata es esto (`agents/verifier.py:153-154`):
 
 ```python
 reached = set(closure(graph, answer.entry).of("provision")) | set(answer.ficha.supports)
@@ -4368,7 +4368,7 @@ lo que esto midió es «sobre este corpus y estas 60 preguntas», no «BM25 no s
 sostiene.** La propuesta era que `weave` optimiza una ventana que el producto no lee —*«denso puesto
 1-3 → tejido 5, 6, 14 → nunca entra al top 5»*—. Pero `resolve` **no** lee los primeros cinco del
 orden tejido: recorre los **30** de la ventana ya reordenados por el cross-encoder juntando cada
-nodo del grafo, y la entrada es el primero de ésos (`answer.py:297-301`); `top` sólo decide **qué se
+nodo del grafo, y la entrada es el primero de ésos (`answer.py:514-518`); `top` sólo decide **qué se
 cita** (`passages = hallados[:top]`). Así que el orden tejido decide quién **entra** a los 30 y no
 quién sale primero, y un pasaje en posición tejida 14 compite igual. De las 14 fallas, lo que un
 reordenamiento del tejido podría alcanzar son las 2 que caen **fuera** de la ventana, no las 3 de
@@ -5004,6 +5004,13 @@ vigente, se equivoca una vez menos y acierta dos veces menos. Si lo que se defie
 una demo, eso es mejor producto; si lo que se publica es el titular, manda la regla. Las dos
 lecturas están acá con su número y la elección es de quien entrega.
 
+`[v]` **Y la decisión salió para el otro lado en §M75, que es coherente y no una contradicción.**
+Acá lo que mejora al prender es `O2` y lo que empeora son dos aciertos; allá lo que empeora es una
+abstención rota y lo que mejora son tres licencias que pasan de equivocadas a correctas. Lo que
+separa los dos casos no es el veredicto de la regla —rechaza en los dos— sino **qué se rompe**, y
+en esta la corrida de control mide **0 veredictos distintos** con la capa apagada: apagar no cuesta
+nada. Prender §M75 sí cambia lo que el producto contesta.
+
 ### M73 — Cien casos más dieron menos evidencia, y la razón es el hallazgo
 
 **Pregunta**: §M72 rechazó la capa articulada con **6 pares discordantes** sobre 60 casos —2 a favor, 4
@@ -5132,6 +5139,166 @@ correctas— y esto es una de las 34, con su frase.
 es cero: 0 pares discordantes sobre los 60. Contesta algo que el Manual no puede contestar, con la
 cita del artículo que lo fija, y dispara en cuatro de seis redacciones probadas.
 
+### M75 — Seis facetas sacadas del título separan las licencias que ninguna etiqueta separaba, y la regla igual rechaza
+
+**Pregunta**: «una maestra tuvo un bebé, ¿cuántos días le corresponden?» contestaba `LICENCIA POR
+NACIMIENTO DE HIJOS DEL AGENTE VARON` —2 días, la del padre—. No es un caso raro: la entrada al
+grafo es **el primer candidato cuya clausura alcanza una hoja**, y el recuperador ordena por
+parecido de texto, donde «nacimiento» pesa más que «maternidad». ¿Alcanza con poner sobre las hojas
+un índice simbólico de qué describen, y pedirle al modelo lo mismo de la consulta?
+
+`[v]` **Las seis facetas salen del título y no de una anotación nueva.** `rag.ingestion.record`
+deriva de cada título `event`, `subjects`, `gender`, `instrument`, `purpose` y `duration`
+(`record.py:726`), y `kg.build` las escribe en el nodo de la hoja. De los 86 títulos, **85 dan
+evento** y los 86 dan instrumento, así que el índice existe sin pedirle nada al corpus. Lo que
+decide no es la igualdad sino `contradict` (`record.py:790`): dos campos vetan siempre —`VETOING =
+("event", "gender")`, `record.py:776`— y dos sólo adentro de su evento —`SCOPED`, `record.py:787`—,
+porque un propósito de estudio no dice nada sobre una enfermedad. El sujeto separa en tres eventos
+y no en todos (`record.py:614`): en matrimonio, fallecimiento y enfermedad, el Manual parte la
+licencia por de quién se trata, y en maternidad no.
+
+`[v]` **Y el género separa dentro de un evento, que es el caso que lo motivó.** `maternidad` quedó
+como **un** evento que cubre embarazo, lactancia y nacimiento de hijos, porque lo que distingue la
+hoja de la madre de la del padre no es de qué se trata sino de quién la pide. Partirlas por evento
+habría hecho que el extractor tuviera que adivinar la palabra del corpus en vez de el hecho.
+
+`[v]` **El mapeo de la consulta lo hace el modelo, y es una decisión declarada.** `asked_facets`
+(`verifier.py:566`) le pide las mismas seis con el vocabulario cerrado adentro del prompt. Escribir
+patrones habría sido escribirlos mirando las 60 preguntas con las que después se mide, así que el
+número saldría inflado y no habría con qué desinflarlo. Los valores que el modelo no puede inferir
+del token llevan glosa (`verifier.py:481`).
+
+`[v]` **Corrido por el recorrido entero, sobre los 60:**
+
+```
+antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · precisión 86%
+ahora   60 casos · emite 31 · C1 4 · O1 41 · O2 5 de 6 · precisión 87%
+
+NO ORDENA: se rompe una abstención (0 → 1 preguntas fuera de alcance contestadas)
+           y a cambio O1 va 39 → 41 con C1 en 4 — ninguna domina a la otra y no
+           hay tasa medida para pesarlas
+pares discordantes: gana 3 · pierde 1 — McNemar exacto p = 0,625
+```
+
+El caso que lo motivó contesta `LICENCIA POR MATERNIDAD`, 90 días, sin requisito. Los otros dos que
+gana son el mismo problema con otro par: `MATRIMONIO DEL AGENTE` contra `DE HIJOS DEL AGENTE`, que
+comparten casi todas las palabras y a los que **ninguna etiqueta del corpus separaba**. El tercero
+es «hubo un temporal», que antes emitía `RAZONES PARTICULARES` con regla `completa` —o sea afirmado
+y sin salvedad— y ahora se abstiene.
+
+`[!]` **El hallazgo de método está acá y no en el switch: C1 cambió de clase sin cambiar de
+número.** Los 4 de antes eran 3 licencias equivocadas y 1 «no pregunta»; los 4 de ahora son 2, 1 y
+**una abstención rota** —«un alumno faltó un mes entero», donde el extractor le saca `particulares`
+a una pregunta que es sobre un alumno y no sobre el personal—. Mientras `C1` era un entero, la
+regla veía `4 → 4` y aceptaba un canje que nunca evaluó: cambiar una licencia equivocada por una
+respuesta a algo fuera de alcance. `objectives.decides` ahora mira `unabstained` **antes** que el
+total, y lo primero que hizo fue frenar el cambio que la había motivado. Esto rige para todas las
+mediciones de acá en adelante, no sólo para ésta.
+
+`[!]` **Y la primera versión de esa guarda estaba mal de método, que es el hallazgo más caro de la
+medición.** Entró como **restricción dura** —`decides` devolvía `RECHAZA` antes de mirar el total—
+y la primera vez que disparó, este mismo PR la pasó por arriba con un párrafo en prosa. Una
+restricción dura que se negocia la primera vez que se activa no es una restricción dura: es un
+objetivo más, sin decirlo, y el precedente que queda no es la guarda sino la excepción.
+
+Peor, y verificado sobre las dos corridas de arriba: `dominates` leía `wrong`, `right` y
+`asked_well` y **no** `unabstained`, así que las dos funciones del mismo archivo se contradecían.
+
+```
+dominates(ahora, antes) = True      el frente dice que la nueva DOMINA
+decides(antes, ahora)   = RECHAZA   la regla dice que rompe la garantía
+```
+
+O sea que el frente de Pareto se calculaba sobre un vector al que le faltaba justo la dimensión que
+la regla trata como la más importante, y la nota al pie de `scripts/decide.py` —la que existe para
+decir «ninguna domina»— **nunca se imprimía**: el informe habría mostrado un ganador limpio sobre un
+cambio que rompe una abstención. Es §M68 otra vez y espejado: allá el criterio correcto estaba en el
+archivo y no decidía, acá decide y el frente no lo ve.
+
+`[v]` **Resuelto como la Teoría 7 prescribe, sin aflojar el umbral.** `unabstained` pasa a ser una
+dimensión del frente (`objectives.py:232-243`) y `decides` gana un cuarto veredicto,
+`UNORDERED`, para el caso en que ninguna corrida domina y no hay tasa medida para pesar el canje
+(`objectives.py:267-298`). La distinción que faltaba es entre «esto es peor» y «esto es un canje que
+no sé ordenar»: romper una abstención **sin ganar nada** queda dominado y sigue siendo `RECHAZA`, y
+sólo el canje real sale sin orden. `scripts/decide.py` sale con código 2 ahí, para que no pase en
+silencio por un verde.
+
+Lo que **no** se hizo es inventar el peso entre `unabstained` y `O1`. El de C1 contra O1 salió de
+cuatro decisiones medidas que una sola desigualdad reproduce (§M68); de éste hay **una** observación,
+y una tasa elegida con un punto es la ponderación que me elijo yo — que es exactamente lo que el
+encabezado de `objectives.py` dice que sería peor que nada.
+
+`[!]` **Dos defectos míos que una revisión encontró y que habrían ensuciado el número.** El primero:
+el bloque pisaba `found` con la entrada elegida, lo que borraba el reparo `SUBSTITUTED` y ponía
+`by_elimination=False` en el brazo entero —la señal que §M17 midió como la más filosa del
+pipeline—, así que un A/B habría comparado contra un sistema al que se le silenció un aviso. El
+segundo: `_evidence` recalculaba `governing` desde la clausura de la hoja elegida, y la clausura de
+una hoja **vuelve a alcanzar a su hermana** por la provisión que las funda, así que la ficha salía
+de maternidad y la política decidía con la norma de adopción. Los dos están verificados con un
+grafo de prueba y tienen test.
+
+`[i]` **Lo que cuesta, leído de las dos corridas, que ahora están las dos en el repositorio.**
+
+```
+                llamadas  de caché  reales   segundos (reloj del modelo)
+sin facetas          131        59      72   82,9  mediana 1,214
+con facetas          183       112      71   81,7  mediana 1,204
+```
+
+El brazo agrega **52 sitios de llamada** y, con la caché caliente, **cero generaciones**: las reales
+van de 72 a 71 porque todas las de facetas pegan en `common.remembered`, igual que las de
+`imagined`. En frío cada una es una generación de verdad, y ése es el precio de la primera vez que
+se hace cada pregunta. Una compuerta local (`answer.py:331`) evita preguntar cuando todas las hojas
+alcanzables tienen las mismas facetas: la escribí creyendo que ahorraba 57 de 60 y **ahorra 4 de
+59**, porque que la faceta no cambie la entrada no es lo mismo que no pueda cambiarla.
+
+`[!]` **Y el costo se citó tres veces distinto porque ninguna de las tres cifras tenía archivo.**
+«Mediana de la consulta entera» pasó por **4,06 s → 1,20 s → 1,48 s** en tres rondas, y nada podía
+contradecirla. Dos cosas lo permitían:
+
+- **`segundos` no es la consulta entera.** `telemetry.spent` suma el reloj de pared de las llamadas
+  al modelo **no cacheadas** (`telemetry.py:390`) y nada más: sin recuperación, sin reordenador y
+  sin clausura. Llamarlo «la consulta entera» afirma de más, y encima en la dirección cómoda,
+  porque la caché lo baja mientras el costo en frío sube.
+- **El reloj de la consulta entera no se persiste.** `handwritten.ran` lo mide
+  (`handwritten.py:88-90`) y `cost_of` no lo escribe en la fila, así que no hay con qué diferirlo. Y
+  depende de la máquina —el propio `cost_of` lo declara—: dos corridas seguidas del **mismo** brazo
+  con el **mismo** código dieron 1,52 s y 1,49 s.
+
+Lo que no se mueve ni con la máquina ni con la caché son las **llamadas**, y están en las dos filas.
+Por eso el costo se cita de ahí y `test_what_the_facets_arm_costs_is_read_from_the_two_files` lo ata
+al archivo, que es lo que §M52 instauró para el vector y lo que a esto le faltaba.
+
+`[v]` **El par queda comiteado**, `runs/handwritten-sin-facetas.jsonl` al lado de
+`runs/handwritten.jsonl`. El vector de «antes» también salía de un `/tmp` que no quedó, así que la
+única mitad verificable del canje era la de después. Ahora la decisión entera se reproduce sin
+volver a correr nada:
+
+```
+python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl
+```
+
+y dos guardas la fijan: una pone el vector de la base en rojo si cambia, y la otra afirma que sobre
+el par comiteado la regla devuelve `NO ORDENA` y **ninguna domina**.
+
+`[m]` **Estado: la regla no ordena el canje, la elección se declara y el interruptor queda
+prendido. Y esto no es §M72 otra vez.** Allá
+lo que empeoraba era C1 **emitiendo**: el sistema afirmaba más licencias equivocadas, que es el
+fallo más peligroso del proyecto, y apagarlo no costaba nada porque la corrida de control daba 0
+veredictos distintos. Acá lo que empeora es que una pregunta fuera de alcance recibe respuesta —el
+mismo renglón de la regla, no el mismo daño— y del otro lado hay **tres fichas que pasan de
+equivocadas a correctas sobre preguntas que el directivo sí hace**, incluida la licencia que abrió
+esta medición. La regla no pesa esa diferencia y no debería: pesarla es la decisión, y queda
+declarada acá en vez de escondida en un umbral — que es literalmente lo que el docstring de
+`dominates` pide: «el informe tiene que mostrar las dos y nombrar la regla que eligió, en vez de
+presentar un ganador». `FACETS=0` reproduce el otro lado del frente, igual que `MULTIQUERY=0` el
+suyo.
+
+`[!]` **Y la significancia no acompaña** —p = 0,625 con 4 discordantes—, así que esto decide sobre
+estos casos y este sistema. Las 60 son además el set con el que se tomaron las decisiones: su 68% es
+una estimación optimista y las 20 apartadas son lo que lo diría.
+
+
 ## Las épicas ①–⑤ quedan cerradas
 
 Al 25 de noviembre de 2026, con el tracker puesto al día: **57 issues cerrados, 14 abiertos** — y de esos 14, **5 son el alcance condicional de la épica ⑧** y 5 son la entrega. El trabajo de construcción abierto son **dos issues**, los dos de la épica ⑥.
@@ -5199,7 +5366,7 @@ una épica sin defectos conocidos, y escribirlo al revés fue lo que hizo sonar 
 | `#46` interfaz mínima | ✅ un chat, `src/interfaces/index.html` — sin un solo campo para elegir |
 | `#47` human-in-the-loop | ✅ nada sale sin que el directivo lo pida: el aviso se arma al resolver y se entrega en un segundo acto |
 | `#48` la acción que sale del sistema | ✅ `ToWebhook` **cruza el borde**, con el sello de vigencia y registro previo al POST |
-| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:242-247`, aplicado en `verifier.py:322` y `verifier.py:365`) |
+| `#49` guardia de inyección | ✅ §M34 — entrada delimitada y declarada como dato, marcadores del protocolo rechazados (`smuggles`, `agents/verifier.py:258-266`, aplicado en `verifier.py:349`, `verifier.py:392` y `verifier.py:601`) |
 | `#52` medir el detector en español | ✅ §M34, y lo que midió fue que **el canal era el protocolo y no el corpus** |
 | `#50` autenticación y autorización | 🔴 **abierto** |
 | `#51` event-sourcing con replay | 🔴 **abierto** |
@@ -5229,7 +5396,7 @@ entrar en los días que quedan.
 
 **Y cómo entra la opinión del reordenador** (M35, M37): **decidiendo el orden**, `RERANKER_DECIDES = True`. Es la cuarta cosa del punto de operación y estuvo implícita hasta que §M35 encontró que `search` ordenaba por el logit del cross-encoder descartando el orden fundido y tejido. Eso contradice lo que `fuse` tiene escrito —las escalas no tienen unidades comunes— y **se elige igual**, con el número: decidir deja **8 fichas equivocadas** y opinar **15**, y sobre las 52 preguntas que no copian el título de la hoja opinar compra 6 correctas por 6 equivocadas. La contradicción queda elegida y escrita en vez de accidental, y la otra conducta queda implementada y testeada para que volver atrás sea cambiar una constante.
 
-**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. `[!]` **Esta decisión quedó corregida por §M19 y el texto anterior decía lo contrario.** §M10 eligió `e5-large` y §M11 dejó el reordenador apagado, las dos veces por **cuántos casos caen dentro de la ventana de 30**. §M19 remidió ambas contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y las dos se dieron vuelta. Lo que manda el código hoy: **`intfloat/multilingual-e5-base`** para el brazo denso (`rag/retrievers/hybrid.py:69`) y el **reordenador prendido** en el pipeline de respuesta (`answer.py:84`), `mmarco-mMiniLMv2-L12-H384-v1`. `Hybrid` lo sigue trayendo apagado por omisión (`hybrid.py:329`), que es lo correcto: quien use el recuperador solo no paga el cross-encoder, y quien arma una ficha sí. El valor de la etapa no es reordenar sino **elegir k de entre muchos**: con `window=5, top=5` reordena 5 y devuelve 5, y da exactamente la precisión de no tenerlo (66%). Por eso §M11 no lo vio — medía si el objetivo entraba en la ventana, que es justo lo que el reordenador no hace. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
+**Cambio de embedder y reranker a multilingües.** Es selección de modelo, no ajuste fino, así que queda dentro de la consigna. Es obligatorio por partida doble: con 0,446 de separación el cross-encoder vuelve la abstención inimplementable (M4/M5), y el embedder de la cátedra **está invertido** en español —separación −0,031, el irrelevante por encima del relevante (M10)—. `[!]` **Esta decisión quedó corregida por §M19 y el texto anterior decía lo contrario.** §M10 eligió `e5-large` y §M11 dejó el reordenador apagado, las dos veces por **cuántos casos caen dentro de la ventana de 30**. §M19 remidió ambas contra lo que el sistema produce —cuántas fichas vuelven de otra licencia— y las dos se dieron vuelta. Lo que manda el código hoy: **`intfloat/multilingual-e5-base`** para el brazo denso (`rag/retrievers/hybrid.py:69`) y el **reordenador prendido** en el pipeline de respuesta (`answer.py:266`), `mmarco-mMiniLMv2-L12-H384-v1`. `Hybrid` lo sigue trayendo apagado por omisión (`hybrid.py:329`), que es lo correcto: quien use el recuperador solo no paga el cross-encoder, y quien arma una ficha sí. El valor de la etapa no es reordenar sino **elegir k de entre muchos**: con `window=5, top=5` reordena 5 y devuelve 5, y da exactamente la precisión de no tenerlo (66%). Por eso §M11 no lo vio — medía si el objetivo entraba en la ventana, que es justo lo que el reordenador no hace. **Y el lematizado español se retiró del brazo léxico** por la misma vía: costaba un caso de 24 por dilución de IDF, y §M10 lo había dado por bueno sin separarlo del plegado.
 
 **El corpus base pasa de cuatro documentos a cinco** (M15). El quinto es el **EPCAPP**, el estatuto del escalafón general, que estuvo en `data/raw/rrhh/` desde la cosecha de #58 mientras `sources.py` seguía diciendo que el corpus no lo tenía. Se lee por artículo —160, capítulo VI el de licencias— y es lo que le da al escalafón general provisiones recuperables y 17 de sus 24 hojas fundadas. Los tres decretos de 1958-1960 anexados a su archivo son su reglamentación y **no se leen**, declarado en cada corrida.
 

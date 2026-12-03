@@ -16,6 +16,12 @@ data/interim/*
 # evidencia de la medición: que el generador conteste «Vacaciones» a una
 # pregunta sobre matrimonio ES el hallazgo, y son 20 KB.
 !data/interim/hyde/
+# Y las facetas leídas de cada consulta, por la misma razón y con el
+# mismo argumento: que el clasificador conteste «adopción» a «a un
+# auxiliar le nació un hijo» ES el hallazgo, y son 8 KB. La clave es el
+# digest de la consulta y no la consulta, así que lo que viaja en el
+# repositorio es lo generado (`common/remembered.key_for`).
+!data/interim/facetas/
 data/processed/*
 
 # `logs/` lo escribe `derivation.py`, que lo crea antes de anotar

@@ -32,17 +32,21 @@ know the procedure.
 
 from __future__ import annotations
 
+import os
+from collections.abc import Callable
 from dataclasses import dataclass
 
 from pydantic import ValidationError
 
-from agents.verifier import chosen
+from agents import verifier
+from agents.verifier import asked_facets, chosen
 from kg.build import ambiguous_titles, node_of
 from kg.ficha import Case, Ficha, escalafon_of, fill
 from kg.graph import Graph
 from kg.norms import precedence
 from kg.query import closure
 from policies.gate import FLOOR, Evidence, Verdict, decide
+from rag.ingestion.record import Facets, contradict
 from rag.retrievers.hybrid import RERANKER, WINDOW, Hybrid, Retrieved, serves
 from rag.retrievers.imagined import imagined, imagining_on, multiquery_on
 from rag.retrievers.sheets import by_title, by_title_on, closest
@@ -92,6 +96,90 @@ CONSIDERED = 5
 #: decisión**, solo accidentes de `node_of` no encontrando nodo.
 AFFINITY = FLOOR
 
+
+def facets_on() -> bool:
+    """Si las facetas del título deciden la entrada. **Prendida por omisión.**
+
+    `[m]` **La regla de §M52 NO ORDENA este canje, y por eso la elección
+    se declara.** Con el código revisado tres veces:
+
+        antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · 86%
+        ahora   60 casos · emite 31 · C1 4 · O1 41 · O2 5 de 6 · 87%
+
+        NO ORDENA: se rompe una abstención (0 → 1) y a cambio O1 va
+        39 → 41 con C1 en 4 — ninguna domina y no hay tasa medida
+        gana 3 · pierde 1 — McNemar exacto p = 0,625
+
+    **C1 cambió de clase sin cambiar de número, y eso lo descubrió la
+    regla recién después de que la partiéramos.** Los 4 de antes eran 3
+    licencias equivocadas y 1 «no pregunta»; los 4 de ahora son 2, 1 y
+    **una abstención rota**. Mientras C1 era un entero la regla aceptaba
+    el canje sin verlo, así que el hallazgo no es de este switch: es de
+    la regla, y por eso `objectives.decides` mira `unabstained` antes
+    que el total.
+
+    `[!]` **Y la primera versión de esa guarda era una restricción dura
+    que esta misma medición negociaba.** Devolvía `RECHAZA` y acá decía
+    «se prende igual» con un párrafo, que es un objetivo disfrazado de
+    garantía. Peor: `dominates` no leía `unabstained`, así que sobre
+    este par de corridas afirmaba que la nueva **domina** mientras la
+    regla la rechazaba. Arreglado como Teoría 7 prescribe —la dimensión
+    entra al frente de Pareto y la regla dice que no ordena— y entonces
+    esto deja de ser una excepción encima de una guarda y pasa a ser la
+    elección que la regla pide que se declare.
+
+    Los tres que gana son los pares que **ninguna etiqueta del corpus
+    separaba**: `MATRIMONIO DEL AGENTE` contra `DE HIJOS DEL AGENTE` dos
+    veces, y el temporal que antes emitía `RAZONES PARTICULARES` con
+    regla `completa` —afirmado y sin salvedad—. El que pierde es «un
+    alumno faltó un mes entero», donde el extractor le saca
+    `particulares` a una pregunta que es sobre un alumno y no sobre el
+    personal.
+
+    `[!]` **Qué elige esto, y qué la distingue de §M72.** La capa
+    articuladas se apagó porque lo que empeoraba era
+    **C1 emitiendo**: el sistema afirmaba más cosas equivocadas. Acá lo
+    que empeora es que una pregunta fuera de alcance recibe respuesta,
+    que es el mismo renglón de la regla pero no el mismo daño —y del
+    otro lado hay tres fichas que pasan de equivocadas a correctas sobre
+    preguntas que el directivo sí hace—. La regla no pesa esa diferencia
+    y no debería, porque pesarla con una sola observación sería elegir
+    yo la ponderación: la decisión queda **declarada acá y en el
+    informe** en vez de escondida en un umbral. `FACETS=0` reproduce el
+    otro lado del frente.
+
+    `[!]` **La significancia no acompaña** —p = 0,625 con 4
+    discordantes— así que esto decide sobre estos casos y este sistema.
+    Y las 60 son el set con el que se tomaron las decisiones, así que su
+    68% es una estimación optimista: las 20 apartadas son lo que lo
+    diría.
+
+    `[!]` **Lo que cuesta, leído de las dos corridas comiteadas.** El
+    brazo agrega **52 sitios de llamada**, 131 -> 183 sobre las 60, y con
+    la caché caliente **cero generaciones**: las reales van de 72 a 71,
+    porque todas las de facetas pegan en `common.remembered` igual que
+    las de `imagined`. En frío cada una es una generación de verdad, y
+    ése es el precio de la primera vez que se hace cada pregunta.
+
+    **En llamadas y no en segundos, y es una corrección.** Acá se citó
+    tres veces una «mediana de la consulta entera» —4,06 s, 1,20 s,
+    1,48 s— que no tenía archivo detrás: `segundos`, el único reloj que
+    la fila guarda, **no es la consulta entera** sino la suma de las
+    llamadas al modelo **no cacheadas** (`telemetry.spent`), sin
+    recuperación, reordenador ni clausura. El reloj de la consulta
+    entera sí se mide (`handwritten.ran`) y no se persiste, y depende de
+    la máquina: dos corridas seguidas del mismo brazo dan 1,52 s y
+    1,49 s. Las llamadas están en las dos filas y no se mueven ni con la
+    máquina ni con la caché, así que el costo se cita de ahí y
+    `test_what_the_facets_arm_costs_is_read_from_the_two_files` lo ata.
+
+    `FACETS=0` la apaga, como `MULTIQUERY=0` apaga la suya: medir el
+    brazo sin facetas tiene que seguir siendo una variable de entorno y
+    no revertir un commit.
+    """
+    return os.environ.get("FACETS") != "0"
+
+
 #: Cómo empieza el `why` de una ficha que **el contrato rechazó**, y no de
 #: una que no se pudo armar por otra razón. Es una constante y no una
 #: cadena suelta porque la métrica Formato/contrato de la rúbrica
@@ -127,6 +215,21 @@ BY_TITLE = (
     "la ficha salió de buscar por el título de la hoja ({entry}) y no por "
     "los pasajes de la norma: ninguna provisión del corpus la funda"
 )
+
+#: Que la entrada la decidió el vocabulario de facetas y no el orden del
+#: ranking. Va como reparo y no en silencio, por la misma razón que
+#: `BY_TITLE`: es un camino distinto y el directivo tiene derecho a saber
+#: por dónde se llegó.
+BY_FACETS = (
+    "la entrada la eligieron las facetas del título ({entry}) y no el orden "
+    "del ranking: el primer candidato decía de otra cosa que la consulta"
+)
+
+#: Que la consulta traía un marcador del protocolo con el que el sistema
+#: lee las respuestas del modelo, así que no se le preguntó de qué trata.
+#: Va como reparo y no en silencio: es lo único que distingue un intento
+#: de contrabando de un modelo que no contestó.
+SMUGGLED = "no se leyeron las facetas de la consulta: {why}"
 
 NO_SHEET_REACHED = (
     "no closure from the retrieved passages reaches a sheet of the Manual, "
@@ -187,6 +290,29 @@ class Answer:
     ficha: Ficha | None
     entry: str | None = None
     found: str | None = None
+    #: Whether the ficha is about a **different** provision than the one
+    #: found, **because the found one grounds no sheet**.
+    #:
+    #: `entry` is where the ficha came from and `found` is the first node
+    #: the retriever ranked. They differ when the found provision has no
+    #: sheet of the Manual grounded in it, so `resolve` walked on to one
+    #: that does — and then the ficha is **not about the passage the
+    #: question matched**.
+    #:
+    #: It is the difference between «this sheet grounds this article» and
+    #: «this sheet is the closest I got», and measured over the 38 cases
+    #: of §M17 it is the sharpest signal there is, with no constant to
+    #: tune: answering from the provision that was found is right **25 of
+    #: 26** times, and answering from a substitute **5 of 7**.
+    #:
+    #: `[!]` **Era `entry != found` calculado acá, y dejó de alcanzar.**
+    #: Mientras lo único que movía la entrada era no encontrar hoja, las
+    #: dos formulaciones coincidían. Desde que las facetas también la
+    #: mueven —y ahí `found` **sí** funda hoja— `entry != found` empezó a
+    #: marcar como sustitución una elección, que es justo lo que §M17 no
+    #: midió. Lo decide `resolve`, que es quien tiene el grafo para
+    #: preguntarse si `found` alcanza una hoja, y acá se guarda.
+    by_elimination: bool = False
     considered: tuple[str, ...] = ()
     passages: tuple[Retrieved, ...] = ()
     #: Cuántos pasajes se **miraron** buscando por dónde entrar al grafo,
@@ -209,23 +335,81 @@ class Answer:
     #: construir» y es otra cosa que «no se debe emitir».
     verdict: Verdict | None = None
 
-    @property
-    def by_elimination(self) -> bool:
-        """Whether the ficha is about a **different** provision than the one found.
 
-        `entry` is where the ficha came from and `found` is the first node
-        the retriever ranked. They differ when the found provision has no
-        sheet of the Manual grounded in it, so `resolve` walked on to one
-        that does — and then the ficha is **not about the passage the
-        question matched**.
 
-        It is the difference between «this sheet grounds this article» and
-        «this sheet is the closest I got», and measured over the 38 cases
-        of §M17 it is the sharpest signal there is, with no constant to
-        tune: answering from the provision that was found is right **25 of
-        26** times, and answering from a substitute **5 of 7**.
-        """
-        return bool(self.entry and self.found and self.entry != self.found)
+def _facets_could_decide(graph: Graph, considered: list[str]) -> bool:
+    """Si vale la pena preguntarle al modelo de qué trata la consulta.
+
+    **Local y antes de la llamada**, que es lo que la vuelve gratis. Si
+    todas las hojas que los candidatos alcanzan tienen las **mismas**
+    facetas, `contradict` no puede separarlas: o son todas compatibles
+    con lo que se pregunte —y `_by_facets` devuelve el primer candidato,
+    que es la entrada de siempre— o ninguna lo es, y devuelve `None`,
+    que la deja donde estaba. En los dos casos el resultado es idéntico
+    y la generación es gasto puro.
+
+    `[!]` **La escribí creyendo que ahorraba 57 de 60, y ahorra 4.**
+    Contada sobre las 60, la compuerta se alcanza 59 veces y evita la
+    llamada en **4**: en las otras 55 los candidatos sí alcanzan hojas
+    con facetas distintas. El razonamiento que daba 57 era «el cambio
+    mueve 3 outcomes, así que las otras 57 no lo necesitaban», y eso
+    confunde **que la faceta no cambie la entrada con que no pueda
+    cambiarla** — son las mismas 55 consultas donde el modelo sí tenía
+    algo que desempatar y resolvió a favor de lo que ya estaba. Lo que
+    bajó el costo de verdad fue la caché, no esto.
+
+    Queda igual: 4 generaciones de menos no cuestan nada y la compuerta
+    es local, determinista y sin un umbral que tocar. Lo que no se puede
+    es venderla como la acotación que el costo pedía.
+    """
+    vistas: set[Facets] = set()
+    for name in considered:
+        for sheet in closure(graph, name).of("sheet"):
+            vistas.add(Facets.of_node(graph.nodes[sheet]))
+            if len(vistas) > 1:
+                return True
+    return False
+
+
+def _by_facets(graph: Graph, considered: list[str], asked: Facets) -> str | None:
+    """Por dónde entrar, según lo que la consulta dice de sí misma.
+
+    Recorre los mismos candidatos de siempre, en el mismo orden, y
+    devuelve el primero que sirve. **No resta nada del pozo**: si ninguno
+    sirve devuelve `None` y quien llama se queda con el criterio de hoy,
+    porque preguntar algo que ninguna hoja de la ventana describe no
+    puede dejar la entrada en blanco.
+
+    Tres casos por candidato, y el del medio es el que costó una
+    medición equivocada:
+
+    * **todas sus hojas sirven** → se entra por la provisión, que es lo
+      de siempre. Bajar a una hoja perdería el `_settle` que funde las
+      filas que el Manual parte por región.
+    * **sirve una sola de varias** → se entra por **esa hoja**. Elegir la
+      provisión y dejar que `fill` reciba la clausura entera era el
+      defecto: `EPCAPP:73:-` funda maternidad y adopción, así que una
+      consulta de adopción entraba por ahí —porque *alguna* servía— y
+      contestaba los noventa días de maternidad.
+    * **sirven varias pero no todas** → no se decide y se sigue de largo.
+      Más de una significa que las facetas no desambiguaron, y quedarse
+      con la primera sería inventar la decisión que no se tomó — es la
+      misma regla que `flow.disambiguate` aplica a sus hermanas.
+    """
+    for name in considered:
+        hojas = sorted(closure(graph, name).of("sheet"))
+        if not hojas:
+            continue
+        sirven = [h for h in hojas if not contradict(Facets.of_node(graph.nodes[h]), asked)]
+        # Sin `if not sirven: continue`, que era un no-op: con cero
+        # compatibles las dos condiciones de abajo son falsas y el bucle
+        # sigue igual. Lo destapó un mutante que **sobrevivió** — borrarlo
+        # no rompía nada, que es la definición de línea que no decide.
+        if len(sirven) == len(hojas):
+            return name
+        if len(sirven) == 1:
+            return sirven[0]
+    return None
 
 
 def resolve(
@@ -236,6 +420,10 @@ def resolve(
     # tres meses después.
     title_index: Hybrid | None = None,
     window: int = WINDOW,
+    # Inyectable para que un test fije qué dice el modelo sin llamarlo —
+    # el mismo movimiento que `title_index`. El valor real es
+    # `agents.verifier.asked_facets`.
+    facets_for: Callable[[str], tuple[Facets, str | None]] = asked_facets,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
 
@@ -356,8 +544,61 @@ def resolve(
         )
 
     found = considered[0]
-    entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
     notes: list[str] = []
+    entry = next((name for name in considered if closure(graph, name).of("sheet")), None)
+    # `[!]` **Las facetas del título, como criterio de entrada y no como
+    # filtro.** No se resta nada del pozo: entre los mismos candidatos de
+    # siempre, se prefiere el primero que **no contradice** lo que la
+    # consulta dice de sí misma. El caso que lo pidió: «una maestra tuvo
+    # un bebé» entra hoy por `NACIMIENTO DE HIJOS DEL AGENTE VARON`
+    # —masculino, primero en el ranking— y nunca por `MATERNIDAD»
+    # —femenino, segunda—, porque la entrada es «el primero que alcanza
+    # una hoja» y «alcanzar una hoja» no distingue de qué hoja se trata.
+    #
+    # **Y si todos contradicen, se vuelve al criterio de siempre.** Cero
+    # no es un valor: preguntar algo que ninguna hoja de la ventana
+    # describe no puede dejar la entrada en blanco, porque eso es peor
+    # que entrar por la que hoy entra — es la misma regla que
+    # `by_title_on` aplica a su propio respaldo.
+    if facets_on() and _facets_could_decide(graph, considered):
+        asked_about, sin_juicio = facets_for(case.asked)
+        # **El contrabando se dice y no se traga.** `asked_facets`
+        # distingue «la consulta trae un marcador del protocolo» de «el
+        # modelo no contestó», y los dos devuelven las seis vacías: sin
+        # subir el primero al reparo, un intento sobre esta ruta no
+        # dejaría nada que mirar. El modelo caído no sube, que es ruido
+        # para el directivo y ya se ve en la telemetría.
+        if sin_juicio and sin_juicio.startswith(verifier.SMUGGLED):
+            notes.append(SMUGGLED.format(why=sin_juicio))
+        elegido = _by_facets(graph, considered, asked_about)
+        # `!= entry` y no `is not None`, y es una corrección. `_by_facets`
+        # devuelve el **mismo** nodo que la entrada de siempre cuando las
+        # facetas no discriminan —el caso común: con el modelo caído
+        # vuelven las seis en `None`, `contradict` no veta nada y gana el
+        # primer candidato con hoja—. Pisando `found` ahí se borraba el
+        # reparo `SUBSTITUTED` y se ponía `by_elimination=False` **en todo
+        # el brazo**, que es la señal que §M17 midió como la más filosa
+        # del pipeline. Un A/B de ese brazo habría comparado contra un
+        # sistema al que se le silenció un aviso.
+        if elegido is not None and elegido != entry:
+            # **Sólo `entry`, y `found` no se toca.** `found` es un hecho
+            # de la recuperación —«el primer nodo que el recuperador
+            # rankeó»— y no una consecuencia de por dónde se entró.
+            #
+            # Pisarlo tapaba una sustitución **verdadera**: con el primer
+            # candidato sin hoja, el sistema sí está contestando desde
+            # otro lado y `by_elimination` —la señal que §M17 midió como
+            # la más filosa— tiene que decirlo. Tardé tres vueltas en
+            # verlo: la primera versión pisaba siempre, la segunda sólo
+            # cuando la entrada cambiaba, y recién la tercera notó que el
+            # caso que faltaba era justo el que la señal existe para
+            # avisar.
+            #
+            # Lo que sí hacía falta es que el reparo diga la verdad, y de
+            # eso se encarga la rama de más abajo mirando si `found`
+            # alcanza una hoja.
+            entry = elegido
+            notes.append(BY_FACETS.format(entry=elegido))
     # `[!]` **La ruta por título, como respaldo y no como reemplazo.**
     #
     # Se consulta sólo en los dos casos donde la de pasajes falló de una
@@ -397,13 +638,14 @@ def resolve(
             if elegida:
                 notes.append(BY_TITLE.format(entry=elegida))
                 entry, found = elegida, elegida
+    sustituida = False
     if entry is None:
         # Answer from the law alone rather than not at all. The ficha
         # comes back with every column saying no sheet documents this,
         # which is a different thing from a licence with no conditions.
         entry = found
         notes.append(NO_SHEET_REACHED)
-    elif entry != found:
+    elif entry != found and not closure(graph, found).of("sheet"):
         # The thing the question matched has no sheet, so the ficha is
         # about a neighbour. Measured in §M17: three of the four questions
         # written the way a director writes them land on a provision no
@@ -411,6 +653,13 @@ def resolve(
         # corpus does not hold (§M9) — and substituting silently is how
         # «un profesor convocado a un torneo» came back with the form for
         # scientific research, complete and wrong.
+        #
+        # `and not closure(...)`: el texto afirma que **ninguna hoja se
+        # funda** en lo que se encontró, y desde que las facetas pueden
+        # mover la entrada eso dejó de ser lo único que las separa. Si
+        # `found` sí alcanzaba una hoja, moverse no es sustituir sino
+        # elegir, y quien movió ya dejó su propio reparo.
+        sustituida = True
         notes.append(SUBSTITUTED.format(found=found, entry=entry))
 
     try:
@@ -427,6 +676,7 @@ def resolve(
             ficha=None,
             entry=entry,
             found=found,
+            by_elimination=sustituida,
             considered=tuple(considered),
             passages=passages,
             looked=len(hallados),
@@ -442,12 +692,29 @@ def resolve(
         ficha=ficha,
         entry=entry,
         found=found,
+        by_elimination=sustituida,
         considered=tuple(considered),
         passages=passages,
         looked=len(hallados),
         notes=tuple(notes),
         verdict=decide(
-            _evidence(graph, case, ficha, entry, close, by_elimination=entry != found)
+            _evidence(
+                graph, case, ficha, entry, close,
+                by_elimination=sustituida,
+                # **La hoja elegida y no su clausura**, cuando se entró
+                # por una hoja. La clausura de una hoja vuelve a alcanzar
+                # a su hermana por la provisión que las funda, así que
+                # `_evidence` recalculaba `governing` y `decisive_gaps`
+                # desde la hermana que las facetas acababan de vetar:
+                # verificado, la ficha salía de maternidad y la política
+                # decidía con la norma de adopción, que es la que dice si
+                # la respuesta lleva la salvedad de vigencia.
+                #
+                # Es el mismo arreglo que `flow.disambiguate` ya tenía
+                # escrito: quien eligió una hermana sabe cuál es y la
+                # clausura no.
+                sheets=[entry] if entry.startswith("sheet:") else None,
+            )
         ),
     )
 

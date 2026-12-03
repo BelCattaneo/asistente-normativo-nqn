@@ -37,6 +37,26 @@ modelo bajo otro nombre, así que habilita correr el sistema pero no reproducir 
 `VERIFIER=0 make run-api` levanta la interfaz sin modelo: el recorrido funciona y la
 desambiguación queda sin resolver, que es lo que el panel informa.
 
+### Una decisión que el proyecto declara en vez de calcular
+
+El sistema se entrega con el **índice de facetas** activo: las hojas del Manual llevan de qué
+tratan, derivado de su título, y la consulta se lee en ese mismo vocabulario para elegir por dónde
+entrar al grafo. Sin él, «una maestra tuvo un bebé, cuántos días le corresponden» contesta la
+licencia del padre.
+
+Lo que hay que saber antes de tocarlo es que **la regla de decisión del proyecto no ordena el
+canje**: recupera tres consultas de las sesenta y rompe una abstención, y ninguna de las dos
+configuraciones es mejor o igual que la otra en todo. Se entrega prendido por un juicio sobre el
+dominio que está escrito en la sección 5.1 del informe, no por un número.
+
+    FACETS=0 make check-handwritten         # la otra configuración
+
+    # y el canje entero, sin volver a medir, porque las dos corridas están versionadas
+    python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl
+
+Cuesta una llamada al modelo por consulta —183 contra 131 sobre las sesenta— y ninguna generación
+nueva, porque todas caen en la caché de `data/interim/facetas/`.
+
 ## Qué trae el clon y qué hay que construir
 
 | viene en el clon | hay que construirlo |
@@ -44,7 +64,7 @@ desambiguación queda sin resolver, que es lo que el panel informa.
 | `data/graph/normativa.json`, el grafo entero | `data/raw/*.pdf`, los 4 documentos base |
 | `data/evaluation/cases_*.jsonl`, los cuatro conjuntos de evaluación | `data/raw/rrhh/*.pdf`, las normas cosechadas |
 | `data/evaluation/runs/*.jsonl`, las corridas de los cuatro brazos | `data/processed/*.json`, los pasajes citables |
-| `data/interim/hyde/`, las generaciones de §M12 | `data/interim/`, las dos pasadas de OCR |
+| `data/interim/hyde/`, las generaciones de §M12, y `data/interim/facetas/`, las facetas leídas de cada consulta | `data/interim/`, las dos pasadas de OCR |
 | `data/transcriptions/`, lo que una persona leyó de la hoja | |
 
 El grafo está versionado y el corpus no, y es a propósito: los errores del grafo son silenciosos, y
@@ -113,13 +133,15 @@ Dos clases de texto ajeno llegan al modelo, la consulta del directivo y los tít
 que la recuperación alcanzó, y entran por la misma puerta. Cuatro medidas la cierran.
 
 Los prompts delimitan esa entrada y la declaran dato y no instrucción
-(`src/agents/verifier.py:79-81`, `:206-208`). Antes del modelo, `smuggles` rechaza el texto que
-traiga alguno de los marcadores con que el sistema lee la respuesta (`verifier.py:242`, `:245`), y
+(`src/agents/verifier.py:89-91`, `:216-218`, `:507-509`). Antes del modelo, `smuggles` rechaza el
+texto que traiga alguno de los marcadores con que el sistema lee la respuesta
+(`verifier.py:258-262`, `:264`), y
 ése fue el hallazgo de §M34: el canal de ataque es el protocolo y no la prosa normativa. La guarda
-se aplica a la pregunta y a los títulos en los dos llamadores (`verifier.py:321-322`, `:364-365`),
+se aplica a la pregunta y a los títulos en los tres llamadores (`verifier.py:349-351`,
+`:392-394`, `:601`),
 que es la inyección indirecta. Y cuando algo se rechaza la llamada devuelve que no hubo juicio en
 vez de limpiar el texto, porque una entrada corregida contesta una pregunta que nadie hizo
-(`verifier.py:318-320`).
+(`verifier.py:337-339`).
 
 La salida se valida con tipos: la ficha es inmutable y rechaza campos que no corresponden, sin
 soporte o de otro escalafón (`src/kg/ficha.py:142`). Y la decisión de emitir no la toma el modelo

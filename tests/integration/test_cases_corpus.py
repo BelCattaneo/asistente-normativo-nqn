@@ -95,17 +95,25 @@ def test_the_runs_on_disk_cover_the_same_cases_as_the_set(committed):
     es la convención del arnés —`cases_X.jsonl` deja su corrida en
     `runs/X.jsonl`— así que un set nuevo no necesita tocar este test, y
     un archivo que no corresponde a ningún set **sí** lo rompe.
+
+    `[!]` **Y la convención creció una vez más: un set puede tener más de
+    un brazo.** §M75 compara `FACETS=0` contra `FACETS=1` sobre el mismo
+    set a mano, y las dos corridas tienen que estar en disco o la mitad
+    «antes» del canje no se puede verificar. `X-<brazo>.jsonl` es otro
+    brazo de `cases_X.jsonl`, así que se excluye de acá —no corrió el set
+    derivado— y la guarda de abajo lo chequea contra **su** set. Lo que
+    no cambia es lo que esto cuida: un archivo que no corresponde a
+    ningún set sigue poniéndolo rojo.
     """
     from pathlib import Path
 
-    de_otros_sets = {
-        Path("data/evaluation/runs") / f"{s.stem.removeprefix('cases_')}.jsonl"
-        for s in Path("data/evaluation").glob("cases_*.jsonl")
+    nombres = {
+        s.stem.removeprefix("cases_") for s in Path("data/evaluation").glob("cases_*.jsonl")
     }
     runs = [
         run
         for run in sorted(Path("data/evaluation/runs").glob("*.jsonl"))
-        if run not in de_otros_sets
+        if not any(run.stem == n or run.stem.startswith(f"{n}-") for n in nombres)
     ]
     if not runs:
         pytest.skip("no runs — run `make sweep`")
@@ -131,6 +139,12 @@ def test_every_handwritten_run_covers_the_same_questions_as_its_set():
     Recorre **todos** los `cases_*.jsonl` que el arnés sabe correr, así
     que el set que se agregue mañana entra sin tocar esto — y el
     held-out, que se mide una vez, también queda cubierto.
+
+    Y **todos los brazos de cada uno**: `X.jsonl` y `X-<brazo>.jsonl`.
+    Un canje se decide difiriendo dos corridas caso por caso
+    (`objectives.decides` se niega si no cubren el mismo set), así que un
+    brazo al que le falta una pregunta no da un número peor sino un
+    número que no significa nada.
     """
     from pathlib import Path
 
@@ -138,16 +152,28 @@ def test_every_handwritten_run_covers_the_same_questions_as_its_set():
             if s.stem != "cases_derived"]
     assert sets, "no hay ningún set del arnés: esta guarda no estaría mirando nada"
     for set_path in sets:
-        run = Path("data/evaluation/runs") / f"{set_path.stem.removeprefix('cases_')}.jsonl"
-        if not run.exists():
-            continue
-        with run.open(encoding="utf-8") as handle:
-            asked = [json.loads(line)["pregunta"] for line in handle if line.strip()]
-        wanted = [case.pregunta for case in load_handwritten(set_path)]
-        assert asked == wanted, (
-            f"{run.name} cubre {len(asked)} preguntas y {set_path.name} tiene "
-            f"{len(wanted)}, o están en otro orden: rehacer la corrida"
+        nombre = set_path.stem.removeprefix("cases_")
+        carpeta = Path("data/evaluation/runs")
+        brazos = sorted(
+            run
+            for run in {carpeta / f"{nombre}.jsonl", *carpeta.glob(f"{nombre}-*.jsonl")}
+            if run.exists()
         )
+        if not brazos:
+            # **Y el set no se carga.** `load_handwritten` se niega sobre
+            # un archivo que no es del arnés, y hay `cases_*.jsonl` que no
+            # lo son: calcular esto antes de saber si hay algo que
+            # comparar rompía la guarda con un error de formato en vez de
+            # saltear el set como siempre hizo.
+            continue
+        wanted = [case.pregunta for case in load_handwritten(set_path)]
+        for run in brazos:
+            with run.open(encoding="utf-8") as handle:
+                asked = [json.loads(line)["pregunta"] for line in handle if line.strip()]
+            assert asked == wanted, (
+                f"{run.name} cubre {len(asked)} preguntas y {set_path.name} tiene "
+                f"{len(wanted)}, o están en otro orden: rehacer la corrida"
+            )
 
 
 def test_every_expected_licence_is_one_some_sheet_can_produce(graph):

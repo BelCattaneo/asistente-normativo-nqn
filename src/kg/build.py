@@ -25,7 +25,12 @@ from pathlib import Path
 from kg.graph import Graph
 from kg.norms import read, rules
 from kg.vocabulary import UNPOPULATED, Edge, EdgeKind, node_id
-from rag.ingestion.record import LICENCE_FIELDS, STATED_BY_THE_NORM, situaciones
+from rag.ingestion.record import (
+    LICENCE_FIELDS,
+    STATED_BY_THE_NORM,
+    facets,
+    situaciones,
+)
 from rag.ingestion.sources import ALL as SOURCES
 from rag.ingestion.sources import MANUAL_I, MANUAL_II, escalafon
 
@@ -247,6 +252,35 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
         missing.append(
             f"incomplete — sheet: {len(ciegas)} sheets whose situación de revista the scan "
             f"left unreadable ({ciegas[0]}), so nothing can filter or ask for it"
+        )
+    # Y lo mismo para el título. **Un vocabulario que no cubre una hoja no
+    # se nota**: esa hoja queda sin `event` y deja de competir, en
+    # silencio, en toda consulta de ese tema. Dicho acá, agregar una hoja
+    # al Manual o cambiar el OCR dispara en vez de encogerse — que es la
+    # regla 2 y la 10 en el mismo lugar. Es 1 de las 86 hojas hoy.
+    if sin_tema := [
+        name
+        for name, attrs in graph.nodes.items()
+        if attrs.get("kind") == "sheet" and not attrs.get("event")
+    ]:
+        missing.append(
+            f"incomplete — sheet: {len(sin_tema)} sheets whose title names no event the "
+            f"vocabulary knows ({sin_tema[0]}), so nothing can tell what they are about"
+        )
+    # Los 86 títulos empiezan con una de las cuatro palabras con que el
+    # Manual nombra el instrumento, y **por eso mismo** esto tiene que
+    # poder fallar: hoy no reporta nada, así que lo que vigila es que un
+    # re-OCR que se coma la primera palabra lo diga en vez de dejar la
+    # hoja sin instrumento, callada.
+    if sin_instrumento := [
+        name
+        for name, attrs in graph.nodes.items()
+        if attrs.get("kind") == "sheet" and not attrs.get("instrument")
+    ]:
+        missing.append(
+            f"incomplete — sheet: {len(sin_instrumento)} sheets whose title names no "
+            f"instrument ({sin_instrumento[0]}), so nothing can tell a licencia from a "
+            "justificación"
         )
     if fused := {entry["name"] for entry in index if welded(entry["name"])}:
         missing.append(
@@ -664,6 +698,11 @@ def _sheets(
     for licence in licences:
         document, page = licence["source"]["document"], licence["pdf_page"]
         sheet = sheet_id(document, page, licence["row"])
+        # De qué trata la licencia, leído del título. Las seis claves van
+        # sueltas y no anidadas porque el nodo se serializa y se difiere a
+        # ojo: seis campos que están siempre se leen en el diff, y un
+        # diccionario que a veces trae dos y a veces seis no.
+        about = facets(licence["title"])
         # Every column of the template, not a chosen few. A ficha built
         # from a node missing a column cannot tell «the sheet leaves it
         # blank» from «nobody carried it here», and it reports the first.
@@ -683,6 +722,26 @@ def _sheets(
             # vuelve como lista y el grafo deja de ser el mismo. Lo que
             # importaba era el **orden** fijo, que la lista conserva.
             "situaciones": list(situaciones(licence.get("status"))),
+            # El título normalizado a los conjuntos cerrados de
+            # `record.EVENTS`, `SUBJECTS` y `GENDERS`, al lado del crudo y
+            # por la misma razón que `situaciones`: comparar el crudo es
+            # comparar el impreso del 95, y son 69 títulos distintos en 86
+            # hojas. Medido: las licencias que el sistema confunde
+            # **coinciden** en escalafón, nivel, con o sin sueldo, norma
+            # que las rige y situación de revista, y el título es el único
+            # campo que las separa.
+            "event": about.event,
+            # `list` y no la tupla, por lo mismo que `situaciones`: el nodo
+            # va a JSON y vuelve, y el test de round-trip compara lo
+            # construido contra lo leído.
+            "subjects": list(about.subjects),
+            "gender": about.gender,
+            # `instrument` y no `kind`: la clave `kind` de este mismo
+            # diccionario ya dice que el nodo es una hoja, y el grafo
+            # entero se consulta por `kind == "sheet"`.
+            "instrument": about.instrument,
+            "purpose": about.purpose,
+            "duration": about.duration,
             "citation": licence.get("citation"),
             **{column: licence.get(column) for column in LICENCE_FIELDS},
         }

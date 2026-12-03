@@ -19,9 +19,10 @@ them would make the records harder to check against the decree.
 
 from __future__ import annotations
 
+import re
 import unicodedata
 from datetime import date
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from pydantic import BaseModel, Field, HttpUrl, field_validator, model_validator
 
@@ -484,10 +485,344 @@ def situaciones(raw: str | None) -> tuple[str, ...]:
     cuando no reconoce ninguna, que es un hallazgo y no un cero: el
     llamador lo reporta en vez de tratarlo como «todas».
     """
-    folded = unicodedata.normalize("NFKD", (raw or "").lower())
-    text = "".join(c for c in folded if not unicodedata.combining(c))
+    text = _folded(raw)
     return tuple(name for name in SITUACIONES if _ROOTS[name] in text)
 
+
+#: De qué trata una licencia, como conjunto cerrado.
+#:
+#: **Los nueve primeros son del Manual y los ocho últimos no, y la
+#: diferencia va escrita porque es la regla 3.** El índice del Manual ya
+#: agrupa sus licencias: los 76 nodos `licence` traen `topic` con catorce
+#: valores, y de ahí salen `maternidad`, `matrimonio`, `enfermedad`,
+#: `estudio`, `fallecimiento`, `cargo`, `politica`, `gremial` y
+#: `vacaciones`. Eso es buscar.
+#:
+#: Los otros ocho **no los nombra el índice** y salen de leer los 69
+#: títulos distintos. Eso es construir, y por eso están declarados acá y
+#: no escondidos en un `if`: lo que el Manual no clasifica, lo clasifica
+#: este archivo y se puede discutir leyendo esta lista.
+#:
+#: `[!]` **Y el índice está un nivel arriba de donde duele.** Medido sobre
+#: el grafo: `LICENCIAS POR MATRIMONIO` cubre la del agente y la de sus
+#: hijos, y `LICENCIAS POR ESTUDIO` cubre rendir examen y realizar
+#: investigaciones. Las confusiones del sistema son **dentro** del tema,
+#: así que el tema solo no alcanza y por eso existe `subject`.
+#:
+#: `[m]` **«Nacimiento de hijos del agente varón» no es un evento aparte
+#: de `maternidad`, y era el primer intento.** Nace un hijo es un solo
+#: hecho; el Manual lo tabula en dos hojas por **el género de quién lo
+#: pide**, no por dos hechos distintos — es la misma idea que ya tenía
+#: escrita el docstring de `GENDERS`, dos párrafos más abajo, sin
+#: aplicarla acá. Separarlos en dos valores de `EVENTS` hacía que
+#: `contradict` descartara la hoja correcta **por evento**, antes de que
+#: el género tuviera oportunidad de decidir: «una maestra tuvo un bebé»
+#: entraba por la hoja del agente varón —masculino, primera en el
+#: ranking— y nunca por la de maternidad, porque el evento solo ya las
+#: separaba. Medido sobre el caso que lo encontró: unido, el género
+#: decide y la entrada pasa a la hoja correcta; separado, nunca llega.
+EVENTS = (
+    # Los que el `topic` del índice del Manual nombra.
+    "maternidad", "matrimonio", "enfermedad", "estudio", "fallecimiento",
+    "cargo", "politica", "gremial", "vacaciones",
+    # Los que no, leídos de los títulos.
+    "adopcion", "accidente", "militar", "deportiva",
+    "donacion", "fuerza_mayor", "traslado_conyuge", "particulares",
+)
+
+#: A quién le ocurre el hecho que la licencia cubre. **No es quién la
+#: pide**: la pide siempre el agente. Es de quién es el matrimonio, el
+#: fallecimiento o la enfermedad, que es lo que el Manual tabula en hojas
+#: distintas bajo el mismo tema.
+#:
+#: `[!]` **Un título puede nombrar varios, y guardar sólo el primero
+#: elegía al revés.** `FALLECIMIENTO DEL CONYUGE O PARIENTES` nombra los
+#: dos y paga cinco días; su hermana `DE PARIENTES AFINES` paga dos.
+#: Quedándose con `conyuge`, una consulta por el padre de alguien extrae
+#: `familiar`, **veta la hoja de cinco días** y se queda con la de dos.
+#: Por eso `facets` devuelve una tupla de todos los que caza, igual que
+#: `situaciones` con la columna de al lado y por la misma razón.
+SUBJECTS = ("agente", "hijo", "conyuge", "familiar")
+
+#: El género, **de la norma y no de la persona**. El Manual escribe dos
+#: hojas por el mismo hecho —nace un hijo— porque las normas que las
+#: conceden son distintas, y las separa ahí. Fuera de ese par el título no
+#: lo dice y la faceta no lo inventa.
+GENDERS = ("femenino", "masculino")
+
+#: Cómo se reconoce cada evento en el título. El orden importa: el primero
+#: que caza gana, y por eso `accidente` va antes que `enfermedad` —
+#: `LICENCIA POR ENFERMEDAD PROFESIONAL O ACCIDENTE DE TRABAJO` es un
+#: accidente de trabajo y contiene la palabra «enfermedad».
+#:
+#: `maternidad` caza también «nacimiento de hijos»: es el mismo hecho que
+#: el Manual separa por género y no dos eventos, por la razón que
+#: `EVENTS` ya tiene escrita.
+_EVENT_PATTERNS = (
+    ("maternidad", "maternidad|embarazo|lactancia|nacimiento de hijos"),
+    ("adopcion", "adopcion"),
+    ("matrimonio", "matrimonio"),
+    ("fallecimiento", "fallecimiento"),
+    ("accidente", "accidente de trabajo|enfermedad profesional"),
+    ("enfermedad",
+     "afecciones|tratamiento de salud|enfermedad|familiar enfermo|cambio de funciones"),
+    ("militar", "servicio militar|fuerzas armadas|ffaa|reservista"),
+    ("estudio",
+     "rendir examen|estudios|razones de estudio|actividad cultural|perfeccionamiento"
+     "|investigaciones"),
+    ("vacaciones", "descanso anual|vacaciones"),
+    ("gremial", "gremial"),
+    ("politica", "cargos electivos|representacion politica|junta electoral|municipios"),
+    ("deportiva", "deportiva"),
+    ("donacion", "donacion de sangre"),
+    ("fuerza_mayor", "fuerza mayor|meteorolog|razones atendibles"),
+    ("traslado_conyuge", "acompanando a su conyuge"),
+    ("cargo",
+     "ocupar cargo|designa|incompatibilidad|ascenso|cubrir un cargo|integrar la junta"
+     "|desempenar"),
+    ("particulares", "razones particulares|asuntos particulares"),
+)
+
+#: Cómo se reconoce el sujeto. `hijo` antes que `familiar` porque
+#: `MATRIMONIO DE HIJOS DEL AGENTE` no es un pariente cualquiera, y
+#: `conyuge` antes también: `FALLECIMIENTO DEL CONYUGE O PARIENTES` nombra
+#: a los dos y la hoja es la del cónyuge.
+#: `[!]` **`del agente` lleva un «no precedido por hijos», y lo pidió el
+#: multi-match.** Mientras se guardaba sólo el primero que cazaba, el
+#: orden tapaba el problema: `MATRIMONIO DE HIJOS DEL AGENTE` daba `hijo`
+#: y nadie miraba más. Cazando todos, el `del agente` de adentro de «de
+#: hijos **del agente**» —que es un posesivo de «hijos», no otro sujeto—
+#: sumaba `agente` y la hoja pasaba a servir a las dos consultas.
+#:
+#: Y `agente varon` sale de acá: eso es el **género** y ya lo lee
+#: `facets`; tenerlo en los dos lados hacía que la hoja del padre
+#: declarara sujeto `agente` además de `hijo`.
+_SUBJECT_PATTERNS = (
+    ("hijo", "hijos del agente"),
+    ("conyuge", "del conyuge|su conyuge"),
+    ("familiar", "parientes|grupo familiar|familiar enfermo"),
+    ("agente", "(?<!hijos )del agente"),
+)
+
+#: Los eventos donde el sujeto **separa dos licencias** y no es decoración.
+#: En nacimiento y maternidad el hijo es el objeto del hecho y la licencia
+#: es siempre del agente, así que «de hijos» no nombra otro sujeto: lo que
+#: separa esas dos hojas es el género. Es la misma forma que la literatura
+#: de slot filling le da a la relación entre intención y slots — la
+#: intención decide qué slots son válidos — y acá salió de leer los
+#: títulos y no de la literatura.
+SUBJECT_SEPARATES = frozenset({"matrimonio", "fallecimiento", "enfermedad"})
+
+
+#: Qué instrumento es, que el Manual ya clasifica en la **primera palabra**
+#: de cada título. Verificado contra los 86: 72 licencias, 9
+#: justificaciones, 3 franquicias y 2 no cómputos, ninguna suelta.
+#:
+#: No es un matiz: pedir una `LICENCIA POR RAZONES PARTICULARES` es un año
+#: sin sueldo y pedir una `JUSTIFICACION DE INASISTENCIA POR RAZONES
+#: PARTICULARES` son unas horas. Las dos tienen el mismo evento y el mismo
+#: sujeto, y el sistema las confunde en dos de los casos del set a mano.
+INSTRUMENTS = ("licencia", "justificacion", "franquicia", "no_computo")
+
+#: Para qué, dentro de `estudio`. Siete hojas con siete títulos y el
+#: Manual escribe la diferencia: rendir examen no es realizar
+#: investigaciones. «Una preceptora tiene que rendir una materia» contesta
+#: hoy la de investigaciones científicas.
+PURPOSES = ("examen", "investigacion", "perfeccionamiento", "estudio")
+
+#: Cuánto dura, dentro de `enfermedad`, que es el grupo más grande con 18
+#: hojas.
+#:
+#: `[!]` **Que `AFECCIONES COMUNES` sea `corta` es un juicio y no una
+#: lectura.** `LARGO TRATAMIENTO` y `CORTO TRATAMIENTO` están escritos;
+#: `AFECCIONES COMUNES` lo dice por oposición al primero. Va declarado acá
+#: por la misma razón que los nueve eventos que el índice no nombra: lo
+#: que no sale del documento tiene que poder discutirse leyendo esta
+#: línea.
+DURATIONS = ("corta", "larga")
+
+_INSTRUMENT_PATTERNS = (
+    ("licencia", "^licencia"),
+    ("justificacion", "^justificacion"),
+    ("franquicia", "^franquicia"),
+    ("no_computo", "^no comput"),
+)
+
+#: `[m]` **El orden de estos cuatro no sostiene nada, y va dicho.** Un
+#: mutante que puso `investigacion` antes que `examen` **sobrevivió**, y
+#: la causa está medida: ninguno de los 86 títulos matchea los dos a la
+#: vez. Así que a diferencia de `_EVENT_PATTERNS` —donde `accidente` tiene
+#: que ir antes que `enfermedad` y hay un test que lo mata— acá el orden
+#: es una convención y no una decisión. Escrito para que nadie lea estas
+#: cuatro líneas suponiendo que los tests lo cubren.
+_PURPOSE_PATTERNS = (
+    ("examen", "rendir examen"),
+    ("perfeccionamiento", "perfeccionamiento"),
+    ("investigacion", "investigaciones|actividad cultural|estudios o"),
+    ("estudio", "razones de estudio"),
+)
+
+_DURATION_PATTERNS = (
+    ("larga", "largo tratamiento"),
+    ("corta", "corto tratamiento|afecciones comunes"),
+)
+
+
+class Facets(NamedTuple):
+    """De qué trata una hoja, leído de su título.
+
+    Campos fijos y no un diccionario porque esto termina en un nodo del
+    grafo que se serializa y se difiere: seis claves que están siempre se
+    leen en el diff, y un diccionario que a veces trae dos y a veces seis
+    no.
+
+    Cada campo es `None` —o la tupla vacía, en `subjects`— cuando el
+    título no lo dice, y eso es un hallazgo y no un valor por omisión.
+    Rellenar `subjects` con «agente» haría que una hoja que no nombra a
+    nadie pase cualquier chequeo de sujeto, que es el mismo modo de falla
+    que tratar una situación de revista ilegible como «todas».
+    """
+
+    event: str | None
+    #: Tupla y no un valor: un título puede nombrar varios (ver `SUBJECTS`).
+    subjects: tuple[str, ...]
+    gender: str | None
+    instrument: str | None
+    purpose: str | None
+    duration: str | None
+
+    @classmethod
+    def of_node(cls, node: dict) -> Facets:
+        """Las seis facetas que `_sheets` ya puso en un nodo del grafo.
+
+        **Leídas y no recalculadas.** `_sheets` ya corrió `facets(title)`
+        al construir el grafo; volver a correrla acá sobre el mismo
+        título sería la lección de `derived()` otra vez — dos lugares que
+        pueden terminar diciendo cosas distintas el día que uno se
+        corrige y el otro no se toca.
+
+        `.get` y no `[...]`: un nodo que no pasó por esta tanda —o uno
+        armado a mano en un test— no tiene las seis claves, y eso es
+        «no se sabe» y no un `KeyError` que tira abajo la consulta.
+        """
+        leido = {f: node.get(f) for f in cls._fields}
+        # El nodo va a JSON y vuelve, así que la tupla de sujetos regresa
+        # como lista: se normaliza acá y no en el llamador, porque
+        # `contradict` compara tuplas y una lista rompería la igualdad.
+        leido["subjects"] = tuple(leido.get("subjects") or ())
+        return cls(**leido)
+
+
+def _folded(raw: str | None) -> str:
+    """Minúsculas y sin tildes, que es como se compara contra un escaneo."""
+    folded = unicodedata.normalize("NFKD", (raw or "").lower())
+    return "".join(c for c in folded if not unicodedata.combining(c))
+
+
+def _first(patterns: tuple[tuple[str, str], ...], text: str) -> str | None:
+    return next((name for name, pattern in patterns if re.search(pattern, text)), None)
+
+
+def facets(title: str | None) -> Facets:
+    """De qué trata la licencia que ese título nombra.
+
+    El mismo movimiento que `situaciones` sobre otra columna: normalizar
+    lo que el impreso del 95 escribe a un conjunto cerrado, al lado de la
+    cadena cruda. Ahí son 35 formas de seis conceptos; acá son 69 títulos
+    distintos de los que el sistema solo sabe comparar cadenas.
+
+    `[!]` **Y no es una columna decorativa.** Medido sobre las 60
+    preguntas a mano, las licencias que el sistema confunde difieren en el
+    título y **coinciden** en escalafón, nivel, con o sin sueldo, norma
+    que las rige y situación de revista. El título es el único campo que
+    las separa, y compararlo como cadena es comparar el impreso.
+    """
+    text = _folded(title)
+    event = _first(_EVENT_PATTERNS, text)
+    subjects = tuple(n for n, pattern in _SUBJECT_PATTERNS if re.search(pattern, text))
+    if re.search("agente varon", text):
+        gender = "masculino"
+    elif event == "maternidad":
+        gender = "femenino"
+    else:
+        gender = None
+    return Facets(
+        event=event,
+        subjects=subjects,
+        gender=gender,
+        instrument=_first(_INSTRUMENT_PATTERNS, text),
+        purpose=_first(_PURPOSE_PATTERNS, text),
+        duration=_first(_DURATION_PATTERNS, text),
+    )
+
+
+
+#: Las facetas que vetan una hoja. `subjects` no está porque su regla es
+#: condicional (`SUBJECT_SEPARATES`).
+#:
+#: Constante y no un literal adentro de `contradict`: cuál faceta puede
+#: descartar una hoja es **la** decisión de esta regla, y medir una
+#: variante tiene que ser cambiar esta línea y correr las 60, no editar un
+#: `if`.
+#:
+#: `[!]` **`instrument` no veta, y eso es una corrección.** «Licencia» es
+#: la palabra genérica con la que un directivo pide cualquier permiso, así
+#: que `asked.instrument == "licencia"` descartaría las **14 hojas de 86**
+#: que no lo son —9 justificaciones, 3 franquicias, 2 no cómputos— cada
+#: vez que alguien usa la palabra común. Y el respaldo de «si todas
+#: contradicen, gana la de siempre» no lo ataja: siempre queda alguna
+#: licencia compatible, aunque sea la equivocada. Queda en el nodo para
+#: decir qué se encontró, no para descartar.
+VETOING = ("event", "gender")
+
+#: Las facetas que **sólo valen adentro de su evento**, y el evento donde
+#: valen. `PURPOSES` ya decía «dentro de estudio» y `DURATIONS` «dentro de
+#: enfermedad», pero los dos vetaban sin condicionar.
+#:
+#: `[!]` **Medido, hoy es inofensivo y nada lo sostenía**: cero hojas con
+#: `purpose` fuera de `estudio` y cero con `duration` fuera de
+#: `enfermedad`. Pero un título nuevo con «perfeccionamiento» bajo
+#: `cargo`, o un re-OCR, prendía un veto cruzado en silencio. Es el mismo
+#: tratamiento que `SUBJECT_SEPARATES` ya le daba al sujeto.
+SCOPED = {"purpose": "estudio", "duration": "enfermedad"}
+
+
+def contradict(sheet: Facets, asked: Facets) -> bool:
+    """Si la hoja y la consulta dicen cosas distintas sobre lo mismo.
+
+    **Contradecir y no coincidir**, que es toda la diferencia: `None` es
+    desconocido y no un valor, así que una hoja que no nombra sujeto no
+    contradice a una consulta que sí. Es lo que sostiene la regla entera:
+    71 de las 86 hojas no nombran sujeto y 79 no nombran género, y si lo
+    desconocido contradijera se descartaría casi todo el Manual en cada
+    consulta.
+
+    El sujeto veta **sólo donde separa dos licencias**. En nacimiento el
+    hijo es el objeto del hecho y la licencia es del agente igual, así que
+    un sujeto distinto ahí no dice nada; en matrimonio el del agente y el
+    de sus hijos son dos hojas. Es la misma forma que la literatura de
+    slot filling le da a la relación entre intención y slots.
+    """
+    for field in VETOING:
+        mine, theirs = getattr(sheet, field), getattr(asked, field)
+        if mine and theirs and mine != theirs:
+            return True
+    for field, dentro_de in SCOPED.items():
+        if dentro_de not in (sheet.event, asked.event):
+            continue
+        mine, theirs = getattr(sheet, field), getattr(asked, field)
+        if mine and theirs and mine != theirs:
+            return True
+    separa = sheet.event in SUBJECT_SEPARATES or asked.event in SUBJECT_SEPARATES
+    # **Intersección y no igualdad.** La hoja que cubre cónyuge *y*
+    # parientes sirve a una consulta por cualquiera de los dos; exigir que
+    # los conjuntos coincidan la descartaría en las dos.
+    return bool(
+        separa
+        and sheet.subjects
+        and asked.subjects
+        and not (set(sheet.subjects) & set(asked.subjects))
+    )
 
 #: The template's columns, in order, as the fields of `Licence`. Kept
 #: beside the model and not in whatever builds it: the mapping from the
