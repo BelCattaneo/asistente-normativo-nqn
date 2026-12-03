@@ -357,10 +357,25 @@ def judges(
     return read(said)
 
 
+#: Por qué no se eligió, cuando la razón **no** es que el modelo haya
+#: mirado los títulos y no haya podido. Claves y no prosa: `graphs.flow`
+#: las anota en la traza y `interfaces.steps` las traduce, que es el
+#: mismo reparto que ya tienen los motivos de la ficha.
+#:
+#: `[!]` **`SMUGGLED` es el control de seguridad y no se registraba.** La
+#: Clase 2 pide, en la lámina de Monitoreo, *«registrar llamadas a
+#: herramientas, decisiones de agentes, errores y resultados de los
+#: controles de seguridad»*, y acá el control disparaba devolviendo el
+#: mismo `None` que «el modelo no eligió»: una inyección por el título de
+#: una hoja del corpus era indistinguible de un modelo indeciso.
+SMUGGLED = "marcador del protocolo en la entrada"
+BROKE = "el verificador no respondió"
+
+
 def chosen(
     question: str, titles: list[str] | tuple[str, ...], model: str = MODEL
-) -> int | None:
-    """**La posición** del título que corresponde a la pregunta, o `None`.
+) -> tuple[int | None, str | None]:
+    """**La posición** del título que corresponde a la pregunta, y por qué no.
 
     **Una llamada con todos juntos y no una por título.** `disambiguate`
     preguntaba sí/no por cada hermana con `judges` y exigía una sola
@@ -376,6 +391,13 @@ def chosen(
     que se le ofreció y no se acepta lo que el modelo escriba, porque un
     título inventado elegiría una hoja que nadie le propuso.
 
+    `[!]` **Y ahora dice cuál de los tres**, como `judges` ya hacía con
+    su motivo. Devolver `None` pelado metía en la misma bolsa el control
+    de seguridad que rechaza la entrada, el modelo que no está, y el
+    modelo que miró y no pudo: los tres son recorridos distintos y el
+    segundo es un instrumento roto. El tercero devuelve `(None, None)`,
+    porque ahí no hubo falla que reportar.
+
     `[!]` **Devuelve la posición, y antes devolvía el título.** Dos
     llamadores quieren cosas distintas: `disambiguate` mira hermanas
     **de títulos distintos** —`flow.siblings` las junta por título, así
@@ -390,12 +412,12 @@ def chosen(
     """
     for text in (question, *titles):
         if smuggles(text):
-            return None
+            return None, SMUGGLED
 
     numerados = "\n".join(f"{i}. {t}" for i, t in enumerate(titles, 1))
     said, _ = _asked(CHOICE.format(question=question, titles=numerados), model)
     if said is None:
-        return None
+        return None, BROKE
     for line in said.splitlines():
         stripped = line.strip()
         if not stripped.lower().startswith("elijo:"):
@@ -404,14 +426,14 @@ def chosen(
         # El número indexa la lista que se le dio: fuera de rango o no
         # numérico es «no se eligió», no un título cualquiera.
         if not dicho.isdigit() or not 1 <= int(dicho) <= len(titles):
-            return None
-        return int(dicho) - 1
-    return None
+            return None, None
+        return int(dicho) - 1, None
+    return None, None
 
 
 def chooses(
     question: str, titles: list[str] | tuple[str, ...], model: str = MODEL
-) -> str | None:
+) -> tuple[str | None, str | None]:
     """El título elegido, para quien tiene títulos únicos que resolver.
 
     Envoltorio de `chosen` y no una segunda implementación: lo que
@@ -420,8 +442,8 @@ def chooses(
     lugares que piden lo mismo al modelo y lo leen distinto se separan en
     silencio, que es la lección de `derived()`.
     """
-    where = chosen(question, titles, model)
-    return None if where is None else titles[where]
+    where, why = chosen(question, titles, model)
+    return (None if where is None else titles[where]), why
 
 
 #: Lo que se le pide al modelo para leer las facetas de una consulta.

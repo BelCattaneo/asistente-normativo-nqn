@@ -13,7 +13,7 @@ condiciones y con qué fundamento normativo, citando artículo e inciso.
 | 1 | API funcional | `src/interfaces/api.py` — FastAPI, cuatro endpoints; la interfaz en `src/interfaces/index.html` | ✅ |
 | 2 | ≥ 2 agentes con comunicación dinámica | `src/agents/verifier.py` juzga lo que resuelve `src/answer.py`, y el recorrido entre los dos está en `src/graphs/flow.py` | ✅ **sin supervisor**, con su medición (§M28) |
 | 3 | RAG retriever-ranker con trazabilidad | `src/rag/retrievers/hybrid.py` — BM25 + denso, RRF, tejido por capa, cross-encoder. La trazabilidad es el contrato de `src/kg/ficha.py`: **un campo sin soporte no existe** | ✅ |
-| 4 | Seguridad | [**Seguridad**](#seguridad) mapea el OWASP LLM y el NIST AI RMF de la Clase 2 contra el código: separación instrucción/dato, `smuggles` contra los marcadores del protocolo —**también sobre los títulos del corpus**, que es la inyección indirecta—, validación de salida con Pydantic, el Policy Gateway como paquete propio, privilegios mínimos con guarda por AST, y el texto de la consulta que **no se persiste** | 🟡 **dos ausencias declaradas**: control de acceso (`#50`) y límite de frecuencia |
+| 4 | Seguridad | [**Seguridad**](#seguridad) mapea el OWASP LLM y el NIST AI RMF de la Clase 2 contra el código: separación instrucción/dato, `smuggles` contra los marcadores del protocolo —**también sobre los títulos del corpus**, que es la inyección indirecta—, validación de salida con Pydantic, el Policy Gateway como paquete propio, privilegios mínimos con guarda por AST, el **registro por consulta** de la lámina de Monitoreo —con el recorrido y sin el texto— y el texto de la consulta que **no se persiste** | 🟡 **dos ausencias declaradas**: control de acceso (`#50`) y límite de frecuencia |
 | 5 | Flujo de datos completo y modular | la cadena pasa por disco: cada etapa deja su archivo y se corre sola desde `src/rag/ingestion/cli.py` | ✅ |
 | 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
 | 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, sobre **dos** sets —`make check-handwritten` las 60 en registro real, `make sweep` los 100 derivados— con intervalo de confianza y una **regla de decisión** escrita antes de medir (§M52) | ✅ con **dos resultados negativos declarados** |
@@ -604,7 +604,7 @@ consulta más larga del set son 200 caracteres.
 **XSS en la interfaz**, que no es LLM01 pero entra por el mismo borde: todo lo que se interpola va
 por `escaped()` (`src/interfaces/index.html:343-346`), y lo que lo sostiene es un test que **lee la
 página y exige que ninguna interpolación a `innerHTML` se saltee la guarda**
-(`tests/unit/test_interfaces_api.py:714`) — un `escaped()` vaciado no alcanza para romperlo, por eso
+(`tests/unit/test_interfaces_api.py:745`) — un `escaped()` vaciado no alcanza para romperlo, por eso
 el test mira las llamadas y no el resultado.
 
 ### LLM02 — Divulgación de información sensible
@@ -635,6 +635,32 @@ sale nada. Es la razón por la que está nombrado para **poder entregar sin GPU*
 son patrones regulares, pero el texto legal está lleno de números —decretos `1429/73`, artículos,
 conteos de días— y un patrón que los pise borra la respuesta. La regla 6bis ya cobró eso una vez
 (32 falsos positivos de 35), así que queda nombrado y sin correr.
+
+### Monitoreo — logging y trazabilidad
+
+La misma Clase 2 pide, en la lámina de Monitoreo, *«registrar llamadas a herramientas, decisiones de
+agentes, errores y resultados de los controles de seguridad»*, y la Clase 1 lo pide con niveles y en
+archivo. **Hasta acá `logging` no se importaba en ningún archivo de `src/`.** Lo único que el
+sistema escribía era el aviso de derivación, que sólo existe cuando la política deriva, así que de
+las consultas que **contesta** no quedaba nada y «¿por qué el martes contestó esto?» no se podía
+responder.
+
+`src/common/log.py` configura el registro —niveles, archivo y rotación— y `_audit`
+(`src/interfaces/api.py:464`) escribe una línea por consulta con el recorrido entero: por qué nodo
+pasó, en qué terminó cada uno y con qué regla decidió la política. Sube a `WARNING` en los dos
+desenlaces que alguien tiene que ir a mirar —el marcador del protocolo que frenó una llamada y el
+verificador que no respondió— y queda en `INFO` en los demás, porque un nivel que se dispara con
+todo no separa nada.
+
+`[!]` **Y el control de seguridad ahora se registra como tal.** `chosen` rechazaba la entrada con el
+marcador devolviendo el mismo `None` que un modelo indeciso, así que una inyección por el título de
+una hoja del corpus era indistinguible de un empate. Devuelve el motivo como `judges` ya hacía
+(`verifier.py:413-415`), la traza lo anota y el panel lo nombra.
+
+`[i]` **Lo que se anota es el recorrido y no la consulta**, que es la otra lámina de la misma clase
+—*«evitar almacenar información sensible innecesaria en prompts, logs y trazas»*—. La consulta se
+nombra con `derivation.reference`, el mismo digest de ocho caracteres del aviso y con el mismo
+límite declarado: correlaciona, no anonimiza.
 
 ### Lo que no está, y es una ausencia declarada
 

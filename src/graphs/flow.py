@@ -51,6 +51,73 @@ RETRIES = 0
 #: Con cuántos pasajes reintenta, si se le da presupuesto.
 WIDER = 20
 
+#: Los nodos que anotan su paso. Declarados y no escritos en cada
+#: `append` porque son **la clave con que se busca en la traza**:
+#: `interfaces.steps` pide `SORTING` y una cadena suelta escrita en dos
+#: lugares se separa en silencio. Los otros tres hoy sólo se escriben,
+#: y van declarados igual para que el vocabulario esté en un solo lugar.
+NORMATIVE, SORTING, VERIFIER, POLICY = "normativo", "desambigua", "verificador", "politica"
+
+#: Cómo puede terminar la desambiguación. **Seis desenlaces y no uno**:
+#: hasta acá los seis llegaban al borde como la misma ausencia de hoja
+#: elegida, así que el panel no podía distinguir «el verificador está
+#: apagado» de «miró los títulos y no pudo elegir» ni de «la entrada
+#: traía un marcador del protocolo», que es el control de seguridad
+#: disparando. Acá van los cuatro que decide este módulo; los otros dos
+#: los nombra `agents.verifier`, que es donde ocurren: `SMUGGLED` y
+#: `BROKE`.
+RESOLVED = "elegida"
+NO_MODEL = "sin modelo"
+NO_CHOICE = "sin elegir"
+REJECTED = "el contrato rechazó la elegida"
+
+
+@dataclass(frozen=True)
+class Transition:
+    """Una transición del recorrido: qué nodo corrió y en qué terminó.
+
+    `[!]` **Un registro y no una cadena formateada.** La traza eran
+    `f"..."` y **nadie las leía**: el único lector del repo era un test
+    que pedía que no estuvieran vacías. El panel que el directivo abre se
+    arma aparte, en `interfaces.steps`, derivándolo otra vez del estado
+    final. Dos escrituras del mismo recorrido, que es lo que la regla 9
+    cobró en `derived()`, y la que se podía leer no se leía.
+
+    Con el desenlace en un campo, `steps` lo lee en vez de volver a
+    deducirlo y el registro de auditoría lo escribe sin parsear prosa. La
+    Clase 5 lo pide con ese nombre, en la fila «Logging / Trazabilidad»
+    de las preguntas de diseño de statecharts: *«¿Cómo representar
+    transiciones en un grafo histórico?»*.
+
+    `__str__` conserva **la forma** que la API ya publicaba —
+    `nodo(detalle, desenlace)`— así que `Reply.trace` se sigue leyendo
+    igual. Un texto sí cambió y va dicho: la elección limpia era
+    `desambigua(2 hojas → 1)` y ahora es `desambigua(2 hojas, elegida)`,
+    porque la flecha describía el efecto y no el desenlace, y era la
+    única de las seis que no se podía nombrar con una palabra.
+    """
+
+    #: Qué nodo del recorrido, de los cuatro declarados arriba.
+    node: str
+    #: En qué terminó. **Es la clave y no la prosa**: lo que el directivo
+    #: lee se traduce en el borde, igual que los motivos de la ficha.
+    outcome: str
+    #: El número que acompaña al desenlace, cuando hay uno.
+    detail: str = ""
+
+    def __str__(self) -> str:
+        return f"{self.node}({', '.join(x for x in (self.detail, self.outcome) if x)})"
+
+
+def ended(trace: list[Transition], node: str) -> Transition | None:
+    """En qué terminó ese nodo, o `None` si no corrió.
+
+    **La última y no la primera.** `normativo` corre de nuevo cuando el
+    reintento tiene presupuesto, y lo que describe al recorrido es en qué
+    terminó y no cómo empezó.
+    """
+    return next((paso for paso in reversed(trace) if paso.node == node), None)
+
 
 @dataclass
 class State:
@@ -67,7 +134,7 @@ class State:
     verdict: Verdict | None = None
     #: Cuántas veces se volvió a buscar. El halting se lee de acá.
     tries: int = 0
-    trace: list[str] = field(default_factory=list)
+    trace: list[Transition] = field(default_factory=list)
 
 
 def normative(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDERED) -> State:
@@ -77,7 +144,7 @@ def normative(state: State, graph: Graph, hybrid: Hybrid, *, top: int = CONSIDER
     código nuevo: es el nombre que el plan le da a esta etapa.
     """
     state.answer = resolve(state.case, graph, hybrid, top=top)
-    state.trace.append(f"normativo(top={top})")
+    state.trace.append(Transition(NORMATIVE, f"top={top}"))
     return state
 
 
@@ -142,8 +209,9 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
     hermanas = siblings(graph, answer.entry)
     if not hermanas:
         return state
+    cuantas = f"{len(hermanas)} hojas"
     if not ask:
-        state.trace.append(f"desambigua({len(hermanas)} hojas, sin modelo)")
+        state.trace.append(Transition(SORTING, NO_MODEL, cuantas))
         return state
 
     # **Elegir y no preguntar sí/no por cada una.** Esto era
@@ -154,7 +222,7 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
     # fallecimiento de familiares»— así que nunca había una sola y la
     # ambigüedad quedaba sin resolver. `chooses` las ve juntas y elige, y
     # cuesta una llamada en vez de una por hermana.
-    elegido = chooses(answer.case.asked, list(hermanas))
+    elegido, porque = chooses(answer.case.asked, list(hermanas))
     # `.get` y no `[...]`: lo que vuelve se **busca** entre las hermanas.
     # `chooses` ya lo garantiza pidiendo el número de la lista, y acá no se
     # depende de eso en silencio — con el índice directo, un título que la
@@ -162,7 +230,10 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
     # directivo en vez de una ambigüedad sin resolver.
     sheet = hermanas.get(elegido) if elegido else None
     if sheet is None:
-        state.trace.append(f"desambigua({len(hermanas)} hojas, sin elegir)")
+        # **Por qué no se eligió, y no sólo que no se eligió.** `porque`
+        # es `None` cuando el modelo miró los títulos y no pudo, que es
+        # el único de los tres desenlaces que no es una falla.
+        state.trace.append(Transition(SORTING, porque or NO_CHOICE, cuantas))
         return state
 
     try:
@@ -171,7 +242,7 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
         # El contrato se niega: la hoja elegida es del otro escalafón. Es
         # la misma red que `resolve` tiene, y acá la ambigüedad se queda
         # sin resolver en vez de volverse un 500.
-        state.trace.append(f"desambigua({len(hermanas)} hojas, el contrato rechazó la elegida)")
+        state.trace.append(Transition(SORTING, REJECTED, cuantas))
         return state
 
     # **Y no lo anota.** Una elección limpia no es un supuesto: el
@@ -198,7 +269,7 @@ def disambiguate(state: State, graph: Graph, *, ask: bool = True) -> State:
             by_elimination=answer.by_elimination, sheets=[sheet],
         )),
     )
-    state.trace.append(f"desambigua({len(hermanas)} hojas → 1)")
+    state.trace.append(Transition(SORTING, RESOLVED, cuantas))
     return state
 
 
@@ -211,10 +282,11 @@ def verifier(state: State, graph: Graph, *, ask: bool = True) -> State:
     produce es evidencia, y decidir es de la política.
     """
     state.checked = check(graph, state.answer, ask=ask)
-    state.trace.append(
-        "verificador(" + ("contesta" if state.checked.answers else
-                          "no contesta" if state.checked.answers is False else "sin juicio") + ")"
-    )
+    state.trace.append(Transition(
+        VERIFIER,
+        "contesta" if state.checked.answers else
+        "no contesta" if state.checked.answers is False else "sin juicio",
+    ))
     return state
 
 
@@ -227,7 +299,7 @@ def policy(state: State) -> State:
             answers_the_question=state.checked.answers if state.checked else None,
         )
     )
-    state.trace.append(f"politica({state.verdict.rule})")
+    state.trace.append(Transition(POLICY, state.verdict.rule))
     return state
 
 

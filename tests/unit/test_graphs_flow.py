@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from graphs import flow
 from graphs.flow import RETRIES, State, policy, retries, run
 from kg.ficha import Case
 from kg.graph import Graph
@@ -120,9 +121,9 @@ def test_the_verificador_never_sends_back_to_redraft():
     """Punto de decisión 2 del plan: «No manda a re-draft: el Normativo ya
     agotó la búsqueda». Así que su arista es incondicional."""
     state = run(Case(asked="x"), GRAPH, Returning(records=[passage(6, "g")]), ask=False)
-    assert state.trace.count("normativo(top=5)") == 1
-    assert state.trace[-2].startswith("verificador")
-    assert state.trace[-1].startswith("politica")
+    assert [paso.node for paso in state.trace].count(flow.NORMATIVE) == 1
+    assert state.trace[-2].node == flow.VERIFIER
+    assert state.trace[-1].node == flow.POLICY
 
 
 def test_the_policy_decides_last_and_sees_the_verificador():
@@ -219,9 +220,7 @@ def test_what_the_retry_brings_back_also_gets_disambiguated():
 
     def juez(asked, titles):  # noqa: ANN001, ANN202
         elegidos.append(sorted(titles))
-        return "LICENCIA POR MATRIMONIO DEL AGENTE"
-
-    import graphs.flow as flow
+        return "LICENCIA POR MATRIMONIO DEL AGENTE", None
 
     antes = flow.chooses
     flow.chooses = juez
@@ -236,7 +235,7 @@ def test_what_the_retry_brings_back_also_gets_disambiguated():
 
     assert state.tries == 1, "la primera búsqueda no trajo nada, así que reintentó"
     assert elegidos, "el reintento entró al grafo y nadie desambiguó lo que trajo"
-    assert any(paso.endswith("→ 1)") for paso in state.trace), state.trace
+    assert any(paso.outcome == flow.RESOLVED for paso in state.trace), state.trace
 
 
 @pytest.mark.parametrize("budget", [0, 1, 2])
