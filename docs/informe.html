@@ -930,7 +930,7 @@ qué se probó y con qué resultado antes de volver a probarlo.</p>
 <h3>4.3. Métricas de modelos</h3>
 
 <!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
-     descargada. Las cifras de la Tabla 5 y el arranque de diez segundos
+     descargada. Las cifras de la Tabla 5 y el arranque de once segundos
      salen de una corrida tomada con el equipo ocupado, y una segunda
      corrida del mismo código sobre los mismos casos dio otra cosa:
 
@@ -958,8 +958,11 @@ consulta completa alrededor del recorrido entero, desde que entra el caso hasta 
 decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
 última cifra deja fuera el cálculo de afinidad que corre antes, que son nueve milisegundos
 medidos aparte. Las corridas se hicieron sobre un equipo portátil con procesador Apple M4 Pro de
-catorce núcleos y veinticuatro gigabytes de memoria, con el modelo ya cargado, de modo que los
-diez segundos que tarda el primer arranque no están incluidos.</p>
+catorce núcleos y veinticuatro gigabytes de memoria, con los codificadores ya cargados.</p>
+
+<p>Cargarlos cuesta once segundos la primera vez, 8,4 el del brazo denso y 3,0 el reordenador, y
+la interfaz los carga al levantarse en vez de hacerlo en la primera consulta. Esa espera existe y
+está medida, pero la paga el arranque del servicio y no quien pregunta.</p>
 
 <table>
 <caption>Tabla 5. Latencia por etapa, en segundos, sobre las sesenta consultas.</caption>
