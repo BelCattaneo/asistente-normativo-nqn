@@ -100,14 +100,14 @@ AFFINITY = FLOOR
 def facets_on() -> bool:
     """Si las facetas del título deciden la entrada. **Prendida por omisión.**
 
-    `[m]` **Y la regla de §M52 la RECHAZA**, con el código revisado tres
-    veces. Está prendida igual, y ese desacuerdo es la parte que importa:
+    `[m]` **La regla de §M52 NO ORDENA este canje, y por eso la elección
+    se declara.** Con el código revisado tres veces:
 
         antes   60 casos · emite 28 · C1 4 · O1 39 · O2 5 de 6 · 86%
         ahora   60 casos · emite 31 · C1 4 · O1 41 · O2 5 de 6 · 87%
 
-        RECHAZA: se rompe una abstención — las fuera de alcance
-        contestadas van de 0 a 1, aunque C1 quede en 4
+        NO ORDENA: se rompe una abstención (0 → 1) y a cambio O1 va
+        39 → 41 con C1 en 4 — ninguna domina y no hay tasa medida
         gana 3 · pierde 1 — McNemar exacto p = 0,625
 
     **C1 cambió de clase sin cambiar de número, y eso lo descubrió la
@@ -118,6 +118,16 @@ def facets_on() -> bool:
     la regla, y por eso `objectives.decides` mira `unabstained` antes
     que el total.
 
+    `[!]` **Y la primera versión de esa guarda era una restricción dura
+    que esta misma medición negociaba.** Devolvía `RECHAZA` y acá decía
+    «se prende igual» con un párrafo, que es un objetivo disfrazado de
+    garantía. Peor: `dominates` no leía `unabstained`, así que sobre
+    este par de corridas afirmaba que la nueva **domina** mientras la
+    regla la rechazaba. Arreglado como Teoría 7 prescribe —la dimensión
+    entra al frente de Pareto y la regla dice que no ordena— y entonces
+    esto deja de ser una excepción encima de una guarda y pasa a ser la
+    elección que la regla pide que se declare.
+
     Los tres que gana son los pares que **ninguna etiqueta del corpus
     separaba**: `MATRIMONIO DEL AGENTE` contra `DE HIJOS DEL AGENTE` dos
     veces, y el temporal que antes emitía `RAZONES PARTICULARES` con
@@ -126,16 +136,17 @@ def facets_on() -> bool:
     `particulares` a una pregunta que es sobre un alumno y no sobre el
     personal.
 
-    `[!]` **Por qué queda prendida contra la regla, y qué la distingue
-    de §M72.** La capa articuladas se apagó porque lo que empeoraba era
+    `[!]` **Qué elige esto, y qué la distingue de §M72.** La capa
+    articuladas se apagó porque lo que empeoraba era
     **C1 emitiendo**: el sistema afirmaba más cosas equivocadas. Acá lo
     que empeora es que una pregunta fuera de alcance recibe respuesta,
     que es el mismo renglón de la regla pero no el mismo daño —y del
     otro lado hay tres fichas que pasan de equivocadas a correctas sobre
     preguntas que el directivo sí hace—. La regla no pesa esa diferencia
-    y no debería: pesarla es la decisión, y queda **declarada acá y en
-    el informe** en vez de escondida en un umbral. `FACETS=0` reproduce
-    el brazo que la regla prefiere.
+    y no debería, porque pesarla con una sola observación sería elegir
+    yo la ponderación: la decisión queda **declarada acá y en el
+    informe** en vez de escondida en un umbral. `FACETS=0` reproduce el
+    otro lado del frente.
 
     `[!]` **La significancia no acompaña** —p = 0,625 con 4
     discordantes— así que esto decide sobre estos casos y este sistema.
