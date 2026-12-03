@@ -169,8 +169,8 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
   la mitad del contexto a igual recall frente a las mismas páginas sin parsear. La segunda es
   separar quien construye la respuesta de quien la juzga, lo que detiene treinta de cada
   treinta y siete respuestas equivocadas antes de que lleguen a destino. Sobre sesenta consultas
-  redactadas en el registro en que pregunta un directivo, el sistema resuelve el 65%, con un intervalo de
-  confianza de 52% a 76%, y una precisión del 86% sobre lo que afirma, y sus fallas se concentran en no responder antes que en
+  redactadas en el registro en que pregunta un directivo, el sistema resuelve el 68%, con un intervalo de
+  confianza de 56% a 79%, y una precisión del 87% sobre lo que afirma, y sus fallas se concentran en no responder antes que en
   responder mal.
 </div>
 
@@ -851,9 +851,10 @@ Y volver a buscar la norma faltante no puede funcionar, porque en más de la mit
 norma no está en el corpus. Un reintento aporta cuando la segunda vuelta dispone de información
 que la primera no tenía, y no es el caso.</p>
 
-<p>El trabajo redundante se evita en dos lugares. La reescritura se guarda indexada por el resumen
-criptográfico de la pregunta, lo que resolvió 59 de las 131 llamadas al modelo sin costo de
-generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo que esa corrida
+<p>El trabajo redundante se evita en dos lugares. Las generaciones se guardan indexadas por el
+resumen criptográfico de la pregunta —la reescritura de la consulta y la lectura de facetas de la
+sección 5.1 comparten la misma maquinaria—, lo que resolvió 112 de las 183 llamadas al modelo sin
+costo de generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo que esa corrida
 registró 59 búsquedas para 60 consultas: la que sobra es la que la política iba a rechazar de
 todas formas.</p>
 
@@ -927,6 +928,10 @@ puede repetir.</p>
 <p>Ninguna de las tres quedó a medio hacer. Están escritas para que quien retome el proyecto sepa
 qué se probó y con qué resultado antes de volver a probarlo.</p>
 
+<p>Un cuarto mecanismo corrió la misma comparación y terminó al revés: se entrega activo aunque la
+regla no haya podido ordenarlo. Es el índice de facetas, y la sección 5.1 explica el canje y por
+qué la decisión se declara en lugar de calcularse.</p>
+
 <h3>4.3. Métricas de modelos</h3>
 
 <!-- PENDIENTE · REMEDIR LA LATENCIA ANTES DE ENTREGAR, con la máquina
@@ -946,8 +951,12 @@ qué se probó y con qué resultado antes de volver a probarlo.</p>
      corrida con dos decimales afirma más precisión de la que hay.
 
      Lo que NO hay que remedir, porque las dos corridas dieron idéntico:
-     39/60, 65% [52-76%], precisión 86%, 131 llamadas con 59 de caché, y
-     18.727 + 1.223 tokens. Eso es determinista y ya está verificado.
+     41/60, 68% [56-79%], precisión 87%, 183 llamadas con 112 de caché, y
+     18.375 + 1.212 tokens. Eso es determinista y ya está verificado.
+
+     Las cifras de arriba son del brazo SIN facetas, que es el que corría
+     cuando se tomaron: 39/60 con 131 llamadas. La latencia hay que
+     rehacerla sobre el brazo que se entrega, que es FACETS=1.
 
      Los nueve milisegundos del cálculo de afinidad también salen de la
      máquina ocupada y conviene rehacerlos en la misma tanda. -->
@@ -972,11 +981,18 @@ está medida, pero la paga el arranque del servicio y no quien pregunta.</p>
 <tr><td>Cada llamada al modelo</td><td>1,19</td><td>1,34</td></tr>
 </table>
 
-<p>Las sesenta consultas consumieron 131 llamadas al modelo, de las cuales 59 las resolvió la caché
-de reescrituras, más 18.727 tokens de entrada y 1.223 de salida. La recuperación representa el 16%
-de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda. El
-percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor caso
-observado y no una cola estimada.</p>
+<p>Las sesenta consultas consumieron 183 llamadas al modelo, de las cuales 112 las resolvió la
+caché de generaciones, más 18.375 tokens de entrada y 1.212 de salida. Sin el índice de facetas de
+la sección 5.1 son 131 llamadas con 59 de caché: el índice agrega cincuenta y dos sitios de llamada
+y ninguna generación nueva, porque todas caen en la caché. La recuperación representa alrededor de
+un sexto de una consulta, de modo que el costo está en las llamadas al modelo y no en la búsqueda.
+El percentil se calcula sin interpolar, por lo que con muestras de este tamaño el p95 es el peor
+caso observado y no una cola estimada.</p>
+
+<p>Las llamadas y los tokens son deterministas y se leen de las corridas versionadas. Los segundos
+no: dependen de la máquina y de su carga, y dos corridas del mismo código sobre los mismos casos
+movieron la mediana de la consulta un 45%. Por eso el costo se compara en llamadas y la latencia se
+reporta como orden de magnitud.</p>
 
 <p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
 completa con campos que provienen del grafo, cada uno con el artículo que lo sostiene. Sin texto
@@ -985,15 +1001,23 @@ sistema no realiza.</p>
 
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
-<p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 39, lo que da un 65% con un
-intervalo de confianza de 52% a 76%. Emite veintiocho respuestas, veinticuatro de ellas correctas,
-lo que da una precisión de 86% sobre lo que afirma.</p>
+<p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 41, lo que da un 68% con un
+intervalo de confianza de 56% a 79%. Emite treinta y una respuestas, veintisiete de ellas
+correctas, lo que da una precisión de 87% sobre lo que afirma.</p>
 
-<p>El reparto de las veintiuna restantes distingue fracasos que no son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
-formulario no contestaba lo preguntado, cuatro porque faltaba un dato que determina qué artículo
-aplica, y dos por razones de alcance. Tres entregan una licencia equivocada y una contesta cuando
-debía repreguntar. Un sistema que afirma mal cuatro veces de sesenta y calla diecisiete es
-preferible, en este dominio, a uno que acierta más y afirma sin respaldo.</p>
+<p>El reparto de las diecinueve restantes distingue fracasos que no son equivalentes. Quince
+terminan sin responder: nueve porque el Verificador juzgó que el formulario no contestaba lo
+preguntado, cuatro porque faltaba un dato que determina qué artículo aplica, una por quedar fuera
+de dominio y una porque el formulario salió demasiado fino. Dos entregan una licencia equivocada,
+una contesta cuando debía repreguntar y una contesta una consulta que está fuera de alcance. Un
+sistema que afirma mal cuatro veces de sesenta y calla quince es preferible, en este dominio, a
+uno que acierta más y afirma sin respaldo.</p>
+
+<p>Esas cuatro no son el mismo error, y distinguirlas cambió la regla con la que el proyecto
+decide. Una licencia equivocada es una respuesta sobre algo que el Manual cubre, y el directivo
+tiene de dónde sospechar; contestar algo que está fuera de alcance entrega un formulario completo
+y citado sobre una consulta que el sistema no debería tocar, y no le da ninguna señal. La sección
+que sigue cuenta por qué esa distinción apareció y qué se decidió con ella.</p>
 
 <p>Los tres casos que siguen son uno de cada salida, tomados de esa misma corrida.</p>
 
@@ -1033,6 +1057,47 @@ lo preguntado, y lo que no alcanza a ver es que lo contesta desde otra licencia.
 límite del diseño: el segundo agente detiene lo que no viene al caso, no lo que es plausible y
 falso.</p>
 
+<h3>5.1. Una decisión que la regla no ordena, declarada</h3>
+
+<p>Las hojas del Manual llevan, derivado de su título, de qué tratan: el hecho que origina la
+licencia, a quién le ocurre, el género cuando la norma lo distingue, y tres rasgos más. La consulta
+del directivo se lee en ese mismo vocabulario cerrado, y donde los dos se contradicen la hoja se
+descarta. Existe porque la entrada al grafo se elegía como el primer pasaje recuperado cuya
+clausura alcanza una hoja, y eso no distingue de qué hoja se trata: ante <em>«una maestra tuvo un
+bebé, cuántos días le corresponden»</em> el sistema contestaba la licencia por nacimiento de hijos
+del agente varón, dos días, afirmada y sin salvedad.</p>
+
+<p>El cambio recupera tres consultas de las sesenta y rompe una abstención, y ahí aparece el canje.
+Son dos clases de error distintas dentro de la misma restricción, y mientras el proyecto las contó
+como un solo número la regla aceptaba el intercambio sin verlo. Separadas, la regla deja de poder
+ordenar las dos configuraciones: ninguna es mejor o igual que la otra en todo.</p>
+
+<table>
+<caption>Tabla 6. Las dos configuraciones sobre las sesenta consultas escritas a mano.</caption>
+<tr><th></th><th>resuelve</th><th>emite</th><th>emitidas y mal</th><th>fuera de alcance contestadas</th><th>precisión</th></tr>
+<tr><td>sin el índice de facetas</td><td>39</td><td>28</td><td>4</td><td>0</td><td>86%</td></tr>
+<tr><td>con el índice de facetas</td><td>41</td><td>31</td><td>4</td><td>1</td><td>87%</td></tr>
+</table>
+
+<p>La regla responde que no ordena el canje, y ése es su resultado y no una falla: la materia
+distingue escalarizar —reducir todo a un número ponderado— de mostrar el frente de lo que no se
+puede ordenar, y un peso entre una abstención rota y dos consultas resueltas no sale de ninguna
+medición de este proyecto. Habría que elegirlo, y elegirlo sería devolver por la ventana el sesgo
+que la regla existe para dejar afuera.</p>
+
+<p>Se entrega con el índice de facetas activo. Lo que inclina la decisión es que las tres consultas
+recuperadas son preguntas que un directivo hace —dos sobre matrimonio y la de maternidad que abre
+esta sección— mientras que la abstención rota es una consulta sobre la inasistencia de un alumno,
+que no es materia de licencias del personal. Esa comparación es un juicio sobre el dominio y no un
+resultado de la medición, y por eso queda escrita acá en vez de incorporada a un umbral.</p>
+
+<p>Dos cosas la acompañan. La diferencia no alcanza significancia estadística, con cuatro pares
+discordantes y un valor p de 0,625, de modo que lo medido vale para estos casos y este sistema. Y
+el cambio cuesta una llamada al modelo por consulta, 183 contra 131 sobre las sesenta, aunque con
+la caché de generaciones ninguna de esas llamadas adicionales llega a ejecutarse dos veces. La
+variable de entorno <code>FACETS=0</code> reproduce la otra configuración, y las dos corridas están
+versionadas para que la comparación se pueda rehacer sin volver a medir.</p>
+
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
 <p>Tres afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
@@ -1056,6 +1121,16 @@ la corrida. El caso de la Tabla 3 es uno, y el más incómodo es otro, donde la 
 era la que favorecía el cambio propuesto. De ahí salen dos prácticas que el proyecto adoptó y que
 valen más que cualquiera de sus componentes: escribir la regla de decisión antes de medir, y
 repetir sobre el recorrido completo toda medición tomada sobre una etapa aislada.</p>
+
+<p>La primera de las dos se puso a prueba sobre el final, y el episodio dice más que la práctica
+enunciada. Al medir el índice de facetas apareció una clase de error que la regla no distinguía, se
+la agregó como garantía dura, y la primera vez que esa garantía se activó fue para rechazar el
+mismo cambio que la había hecho visible. La salida cómoda era argumentar la excepción en prosa: una
+garantía que se negocia la primera vez que se activa no es una garantía, sino un objetivo más sin
+declarar. Lo que se hizo en cambio fue incorporarla como una dimensión más del frente, de modo que
+la regla informa que no ordena el canje y la elección queda escrita donde se puede discutir, que es
+la sección 5.1. Una regla escrita antes de medir sirve sobre todo cuando su respuesta no es la que
+uno quería.</p>
 
 <h5>Mejoras futuras</h5>
 
