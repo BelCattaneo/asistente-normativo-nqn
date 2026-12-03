@@ -76,9 +76,16 @@ def why_in_spanish(why: str) -> str:
 #: `graphs.flow` la anotaba en la traza y la traza no la leía nadie, así
 #: que el panel mostraba el síntoma —«Llené 2 de 12 columnas»— y no la
 #: causa. Medido sobre las 60 consultas en registro real, **3 fichas
-#: quedan apoyadas en hojas de más de un título**, o sea tres veces que
-#: el recorrido no pudo separar dos licencias y el directivo recibió una
-#: repregunta sin saberlo.
+#: quedan apoyadas en hojas de más de un título**, y en las tres se le
+#: preguntó al modelo y no se pudo elegir.
+#:
+#: `[i]` **Y las tres son el mismo par de hojas, con preguntas que no
+#: tratan de eso**: las dos justificaciones por fallecimiento, alcanzadas
+#: por un traslado del cónyuge y por dos consultas fuera del alcance del
+#: Manual. O sea que el número mide un problema de recuperación y no de
+#: elección. Va dicho porque leerlo al revés convierte tres fallas de
+#: otra etapa en tres ambigüedades genuinas, que es la clase de lectura
+#: que esta etapa existe para evitar.
 #:
 #: Va **antes** de `ficha` porque ése es el orden en que pasa: elegir una
 #: hermana vuelve a llenar la ficha (`graphs/flow.py:234`, `258-265`), así
