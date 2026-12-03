@@ -804,6 +804,11 @@ sin cubrir, en vez de retirarlo de la lista, es la parte de gestión que el segu
 <p>Las mediciones se apoyan en dos conjuntos de casos construidos de maneras distintas, porque
 miden cosas distintas.</p>
 
+<p>Hay además un tercero que no se usa para iterar. Veinte consultas quedaron apartadas desde el
+principio y no se miraron mientras se tomaban decisiones, de modo que ningún cambio pudo ajustarse
+a ellas. Existen para una sola medición al cierre, que es la única manera de saber cuánto de lo
+medido sobrevive fuera de los casos con los que se trabajó.</p>
+
 <p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
 la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
 esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
@@ -1046,6 +1051,14 @@ alcanzar una hoja del Manual, de modo que una consulta sobre traslados o incompa
 recupera normativa pertinente y no encuentra dónde aterrizar. De los pasajes que el índice sirve,
 sólo ciento veinticuatro provienen del Régimen de Licencias: el corpus ya cubre bastante más de lo
 que el sistema puede contestar.</p>
+
+<p>El resultado que más se repitió no es sobre el dominio sino sobre cómo se mide. Once veces a lo
+largo del trabajo la elección de la métrica, y no el cambio que se evaluaba, decidió la
+conclusión: la misma modificación resultaba mejora o retroceso según qué pregunta se le hiciera a
+la corrida. El caso de la Tabla 3 es uno, y el más incómodo es otro, donde la métrica que se eligió
+era la que favorecía el cambio propuesto. De ahí salen dos prácticas que el proyecto adoptó y que
+valen más que cualquiera de sus componentes: escribir la regla de decisión antes de medir, y
+repetir sobre el recorrido completo toda medición tomada sobre una etapa aislada.</p>
 
 <h5>Mejoras futuras</h5>
 
