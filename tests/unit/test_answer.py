@@ -12,6 +12,7 @@ from dataclasses import dataclass
 
 import pytest
 
+from agents import verifier
 from answer import AFFINITY, facets_on, resolve
 from kg.ficha import Case
 from kg.graph import Graph
@@ -1058,3 +1059,167 @@ def test_the_model_is_asked_when_the_sheets_differ(monkeypatch):
     )
     assert llamado, "las dos hojas difieren: hay algo que decidir"
     assert answer.entry == "provision:EPCAPP:73:-"
+
+
+def _grafo_tres(con_hoja_en_el_primero: bool) -> Graph:
+    """Tres candidatos: el primero con o sin hoja, el segundo contradice,
+    el tercero sirve."""
+    def hoja(titulo, event, dias):
+        return {"kind": "sheet", "escalafon": "Docente", "title": titulo, "event": event,
+                "subjects": [], "gender": None, "instrument": "licencia", "purpose": None,
+                "duration": None, "days": dias, "paid": "Con sueldo"}
+
+    nodes = {
+        "provision:A": {"kind": "provision", "escalafon": "Docente"},
+        "provision:B": {"kind": "provision", "escalafon": "Docente"},
+        "provision:C": {"kind": "provision", "escalafon": "Docente"},
+        "sheet:B": hoja("LICENCIA POR MATRIMONIO DEL AGENTE", "matrimonio", "Diez (10)"),
+        "sheet:C": hoja("LICENCIA POR MATERNIDAD", "maternidad", "Noventa (90)"),
+    }
+    edges = [
+        Edge("grounded_in", "sheet:B", "provision:B", "t"),
+        Edge("grounded_in", "sheet:C", "provision:C", "t"),
+    ]
+    if con_hoja_en_el_primero:
+        nodes["sheet:A"] = hoja("LICENCIA POR VACACIONES", "vacaciones", "Treinta (30)")
+        edges.append(Edge("grounded_in", "sheet:A", "provision:A", "t"))
+    return Graph(nodes, tuple(edges))
+
+
+def _tres_pasajes():
+    return Returning([passage(1, node="provision:A"),
+                      passage(2, node="provision:B"),
+                      passage(3, node="provision:C")])
+
+
+_MATERNA = Facets(event="maternidad", subjects=(), gender=None,
+                  instrument=None, purpose=None, duration=None)
+
+
+def test_a_real_substitution_survives_the_facets_choosing(monkeypatch):
+    """`[!]` **Tercera vuelta sobre la misma línea, y esta vez es la
+    sustitución verdadera la que se borraba.**
+
+    La ronda anterior arregló el **falso positivo**: que las facetas se
+    atribuyeran una elección cuando devolvían la entrada de siempre. Pero
+    cuando sí la mueven y además el primer candidato **no funda hoja**,
+    pisar `found` borra una sustitución que es cierta: el recuperador
+    rankeó primero algo desde lo que no se puede caminar, y la respuesta
+    sale de otro lado.
+
+    `found` es un hecho de la recuperación —«el primer nodo que el
+    recuperador rankeó»— y no una consecuencia de por dónde se entró. Así
+    que no se toca.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_tres(con_hoja_en_el_primero=False)
+    answer = resolve(Case(asked="x"), graph, _tres_pasajes(),
+                     facets_for=lambda q: (_MATERNA, None))
+    assert answer.entry == "provision:C"
+    assert answer.found == "provision:A", "lo que el recuperador rankeó primero"
+    assert answer.by_elimination, "A no funda hoja: la sustitución es real"
+    assert [n for n in answer.notes if "is grounded in" in n], "y se dice"
+
+
+def test_the_facets_moving_the_entry_is_not_called_a_substitution(monkeypatch):
+    """Y el otro lado: si el primer candidato **sí** fundaba hoja, moverse
+    no es sustituir — es elegir, y el reparo que corresponde es el de las
+    facetas y no el que dice «ninguna hoja se funda en lo que encontró»,
+    que ahí sería falso."""
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_tres(con_hoja_en_el_primero=True)
+    answer = resolve(Case(asked="x"), graph, _tres_pasajes(),
+                     facets_for=lambda q: (_MATERNA, None))
+    assert answer.entry == "provision:C"
+    assert not [n for n in answer.notes if "is grounded in" in n]
+    assert [n for n in answer.notes if "faceta" in n]
+    assert not answer.by_elimination
+    # **Y la política tiene que leer lo mismo que el campo dice.** Son
+    # dos lugares y el `Answer` ya estaba cubierto, así que poner
+    # `entry != found` de vuelta en la llamada a `_evidence` pasaba
+    # verde: la ficha contaba una historia y la regla decidía con otra.
+    # §M17 midió `by_elimination` sobre lo que decide, no sobre lo que
+    # se muestra.
+    assert not answer.verdict.evidence.by_elimination, (
+        "la política lee el mismo hecho que la respuesta reporta"
+    )
+
+
+def test_the_vetoed_sibling_does_not_decide_the_policy(monkeypatch):
+    """`[!]` **La ficha salía de una hoja y la política decidía con la
+    otra.**
+
+    Cuando una provisión funda dos hojas y sólo una sirve, `_by_facets`
+    baja a esa hoja y `fill` la respeta. Pero `_evidence` recalculaba sus
+    señales desde `closure(entry)`, y la clausura de una hoja **vuelve a
+    alcanzar a su hermana** por la provisión que las funda. Verificado:
+    la ficha salía de maternidad y `governing` nombraba la norma de
+    adopción, que es la que decide si la respuesta lleva la salvedad de
+    vigencia.
+
+    Es el mismo arreglo que `flow.disambiguate` ya tenía: quien eligió
+    una hermana sabe cuál es y la clausura no.
+    """
+    monkeypatch.setenv("FACETS", "1")
+
+    def hoja(titulo, event, rige):
+        return {"kind": "sheet", "escalafon": "Docente", "title": titulo, "event": event,
+                "subjects": [], "gender": None, "instrument": "licencia", "purpose": None,
+                "duration": None, "days": "Noventa (90)", "paid": "Con sueldo",
+                "ruled_by": rige}
+
+    graph = Graph(
+        {
+            "provision:P": {"kind": "provision", "escalafon": "Docente"},
+            "sheet:MAT": hoja("LICENCIA POR MATERNIDAD", "maternidad", "norm:tenida"),
+            "sheet:ADO": hoja("LICENCIA POR ADOPCION", "adopcion", "norm:ausente"),
+            "norm:tenida": {"kind": "norm", "held": True, "citation": "Ley 1974",
+                            "rank": "ley", "year": 1974},
+            "norm:ausente": {"kind": "norm", "held": False, "citation": "Ley 9999",
+                             "rank": "ley", "year": 9999},
+        },
+        (
+            Edge("grounded_in", "sheet:MAT", "provision:P", "t"),
+            Edge("grounded_in", "sheet:ADO", "provision:P", "t"),
+        ),
+    )
+    answer = resolve(
+        Case(asked="una maestra tuvo un bebe"), graph,
+        Returning([passage(1, node="provision:P")]),
+        facets_for=lambda q: (_MATERNA, None),
+    )
+    assert answer.entry == "sheet:MAT"
+    assert answer.verdict.evidence.governing == "Ley 1974", (
+        "la norma de la hoja elegida, no la de la hermana vetada"
+    )
+    assert answer.verdict.evidence.governing_held
+
+
+def test_a_down_model_is_not_reported_as_an_injection(monkeypatch):
+    """**Dos motivos con el mismo síntoma, y sólo uno se le dice al
+    directivo.**
+
+    `asked_facets` devuelve las seis vacías tanto cuando la consulta trae
+    un marcador del protocolo —el control de seguridad disparando— como
+    cuando el modelo no contestó. El primero sube al reparo porque es lo
+    único que deja ver el intento; el segundo no, porque es ruido para
+    quien lee y ya está en la telemetría.
+
+    Lo separaba un `"marcador" in motivo` sobre prosa en español, que es
+    una guarda que cualquier reescritura del mensaje rompe en silencio.
+    Hoy lo separa `verifier.SMUGGLED`, que es la clave que esa ruta
+    devuelve.
+    """
+    monkeypatch.setenv("FACETS", "1")
+    graph = _grafo_tres(con_hoja_en_el_primero=True)
+    vacias = Facets(None, (), None, None, None, None)
+
+    caido = resolve(Case(asked="x"), graph, _tres_pasajes(),
+                    facets_for=lambda q: (vacias, "el clasificador no respondió: timeout"))
+    assert not [n for n in caido.notes if "no se leyeron las facetas" in n]
+
+    contrabando = resolve(
+        Case(asked="x"), graph, _tres_pasajes(),
+        facets_for=lambda q: (vacias, f"{verifier.SMUGGLED}: «evento:»"),
+    )
+    assert [n for n in contrabando.notes if "no se leyeron las facetas" in n]
