@@ -298,3 +298,75 @@ def test_lowering_the_hard_constraint_alone_is_accepted_and_not_called_neutral()
     # rompía nada hasta que este `assert` miró el texto.
     assert "sin costo" in solo_c1.because
     assert "-1" not in solo_c1.because
+
+
+# ----- C1 deja de ser un escalar ---------------------------------------
+
+
+def _fila(veredicto, outcome="emitir", espera="responde"):
+    return {"veredicto": veredicto, "outcome": outcome, "espera": espera,
+            "pregunta": "x", "licencia": None, "dias": None}
+
+
+def test_c1_counts_the_broken_abstentions_apart():
+    """`[!]` **C1 era un escalar y un canje adentro suyo era invisible.**
+
+    Medido: al prender las facetas, C1 quedó en 4 y sin embargo una
+    `LICENCIA EQUIVOCADA` —una pregunta del dominio contestada con la
+    hoja que no es— se cambió por un `NO ABSTIENE` —una pregunta **fuera
+    de alcance** contestada con una ficha completa—. La regla no podía
+    verlo porque los dos suman a `wrong`.
+
+    No son el mismo error para quien lee: la licencia equivocada es sobre
+    algo que el Manual cubre y el directivo puede notar; la abstención
+    rota es una ficha citada sobre algo que el sistema no debería tocar,
+    y no le da ninguna señal. §M53 llama a la abstención «la propiedad de
+    seguridad más citada del sistema».
+    """
+    from evaluation.objectives import scored
+
+    got = scored([
+        _fila("LICENCIA EQUIVOCADA"),
+        _fila("NO ABSTIENE", espera="abstiene"),
+        _fila("pasa"),
+    ])
+    assert got.wrong == 2, "el total sigue siendo el que era"
+    assert got.unabstained == 1
+    assert got.misread == 1, "y las dos clases se cuentan aparte"
+
+
+def test_an_abstention_that_held_is_not_counted_as_broken():
+    """El control: una pregunta fuera de alcance que **no** se contesta
+    no suma a ninguna de las dos clases."""
+    from evaluation.objectives import scored
+
+    got = scored([_fila("pasa", outcome="abstener_y_derivar", espera="abstiene")])
+    assert (got.wrong, got.unabstained, got.misread) == (0, 0, 0)
+
+
+def test_breaking_an_abstention_is_rejected_even_with_c1_flat():
+    """La regla nueva: romper una abstención rechaza aunque C1 no suba.
+
+    Es exactamente el canje que las facetas produjeron, y el que la regla
+    vieja aceptaba sin verlo.
+    """
+    from evaluation.objectives import REJECTED, decides
+
+    antes = [_fila("LICENCIA EQUIVOCADA"), _fila("pasa"),
+             _fila("pasa", outcome="abstener_y_derivar", espera="abstiene")]
+    despues = [_fila("pasa"), _fila("pasa"),
+               _fila("NO ABSTIENE", espera="abstiene")]
+    decision = decides(antes, despues)
+    assert decision.verdict == REJECTED
+    assert "abstención" in decision.because or "abstenciones" in decision.because
+
+
+def test_a_change_that_touches_no_abstention_decides_as_before():
+    """Y donde las abstenciones no se mueven, la regla decide como
+    siempre: esto agrega un nivel, no reescribe los que había."""
+    from evaluation.objectives import ACCEPTED, decides
+
+    antes = [_fila("LICENCIA EQUIVOCADA"), _fila("NO RESPONDE", outcome="pedir_dato")]
+    despues = [_fila("LICENCIA EQUIVOCADA"), _fila("pasa")]
+    decision = decides(antes, despues)
+    assert decision.verdict == ACCEPTED

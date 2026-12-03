@@ -773,7 +773,18 @@ def facets(title: str | None) -> Facets:
 #: contradicen, gana la de siempre» no lo ataja: siempre queda alguna
 #: licencia compatible, aunque sea la equivocada. Queda en el nodo para
 #: decir qué se encontró, no para descartar.
-VETOING = ("event", "gender", "purpose", "duration")
+VETOING = ("event", "gender")
+
+#: Las facetas que **sólo valen adentro de su evento**, y el evento donde
+#: valen. `PURPOSES` ya decía «dentro de estudio» y `DURATIONS` «dentro de
+#: enfermedad», pero los dos vetaban sin condicionar.
+#:
+#: `[!]` **Medido, hoy es inofensivo y nada lo sostenía**: cero hojas con
+#: `purpose` fuera de `estudio` y cero con `duration` fuera de
+#: `enfermedad`. Pero un título nuevo con «perfeccionamiento» bajo
+#: `cargo`, o un re-OCR, prendía un veto cruzado en silencio. Es el mismo
+#: tratamiento que `SUBJECT_SEPARATES` ya le daba al sujeto.
+SCOPED = {"purpose": "estudio", "duration": "enfermedad"}
 
 
 def contradict(sheet: Facets, asked: Facets) -> bool:
@@ -793,6 +804,12 @@ def contradict(sheet: Facets, asked: Facets) -> bool:
     slot filling le da a la relación entre intención y slots.
     """
     for field in VETOING:
+        mine, theirs = getattr(sheet, field), getattr(asked, field)
+        if mine and theirs and mine != theirs:
+            return True
+    for field, dentro_de in SCOPED.items():
+        if dentro_de not in (sheet.event, asked.event):
+            continue
         mine, theirs = getattr(sheet, field), getattr(asked, field)
         if mine and theirs and mine != theirs:
             return True

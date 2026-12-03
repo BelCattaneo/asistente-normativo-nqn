@@ -730,7 +730,7 @@ def test_with_facets_on_a_contradicting_first_candidate_is_skipped(monkeypatch):
                                  instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="una maestra tuvo un bebe"), graph, hybrid,
-        facets_for=lambda asked: femenino_maternidad,
+        facets_for=lambda asked: (femenino_maternidad, None),
     )
     assert answer.entry == "provision:EPCAPP:73:-"
 
@@ -748,7 +748,7 @@ def test_when_every_candidate_contradicts_the_old_behaviour_wins(monkeypatch):
                          instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="x"), graph, hybrid,
-        facets_for=lambda asked: otro_evento,
+        facets_for=lambda asked: (otro_evento, None),
     )
     assert answer.entry == "provision:EPCAPP:78:c", "ninguna sirve, gana el criterio de siempre"
     # `[!]` **Y por el mismo camino de siempre, no por el de emergencia.**
@@ -770,8 +770,8 @@ def test_the_model_is_not_consulted_when_the_switch_is_off(monkeypatch):
     llamado = []
     resolve(
         Case(asked="x"), graph, hybrid,
-        facets_for=lambda asked: (llamado.append(asked), Facets(
-            None, (), None, None, None, None))[1],
+        facets_for=lambda asked: (Facets(None, (), None, None, None, None), None)
+        if llamado.append(asked) is None else None,
     )
     assert not llamado, "el switch está apagado: no hay que leer la consulta"
 
@@ -825,7 +825,7 @@ def test_only_the_compatible_sibling_is_entered_and_not_the_whole_closure(monkey
                       instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="una auxiliar está adoptando"), graph, hybrid,
-        facets_for=lambda asked: adopcion,
+        facets_for=lambda asked: (adopcion, None),
     )
     assert answer.entry == "sheet:M:59:0", "entra por la hoja compatible, no por la provisión"
     assert answer.ficha and answer.ficha.fields["days"].value == "Sesenta (60) días"
@@ -839,7 +839,7 @@ def test_when_every_sibling_is_compatible_the_provision_is_kept(monkeypatch):
     hybrid = Returning([passage(1, node="provision:EPCAPP:73:-")])
     nada = Facets(None, (), None, None, None, None)
     answer = resolve(
-        Case(asked="x"), graph, hybrid, facets_for=lambda asked: nada,
+        Case(asked="x"), graph, hybrid, facets_for=lambda asked: (nada, None),
     )
     assert answer.entry == "provision:EPCAPP:73:-"
 
@@ -862,7 +862,7 @@ def test_the_facets_choice_is_not_reported_as_a_substitution(monkeypatch):
                      instrument=None, purpose=None, duration=None)
     answer = resolve(
         Case(asked="una maestra tuvo un bebe"), graph, hybrid,
-        facets_for=lambda asked: materna,
+        facets_for=lambda asked: (materna, None),
     )
     assert not answer.by_elimination, "las facetas eligieron, no sustituyeron"
     assert not [n for n in answer.notes if "is grounded in" in n]
@@ -925,7 +925,7 @@ def test_several_compatible_siblings_are_not_disambiguated(monkeypatch):
     particulares = Facets(event="particulares", subjects=(), gender=None,
                           instrument=None, purpose=None, duration=None)
     answer = resolve(
-        Case(asked="x"), graph, hybrid, facets_for=lambda asked: particulares,
+        Case(asked="x"), graph, hybrid, facets_for=lambda asked: (particulares, None),
     )
     # No decide, así que la entrada queda la de siempre: el primer
     # candidato que alcanza una hoja. Lo que este test fija no es a dónde
@@ -959,7 +959,7 @@ def test_facets_that_change_nothing_leave_the_substitution_signal_alone(monkeypa
     nada = Facets(None, (), None, None, None, None)
     answer = resolve(
         Case(asked="x", escalafon="Docente"), graph, hybrid,
-        facets_for=lambda asked: nada,
+        facets_for=lambda asked: (nada, None),
     )
     assert answer.entry == "provision:ANEXO_II:7:h"
     assert answer.found == "provision:ANEXO_II:3:-", "las facetas no eligieron nada"
@@ -1008,3 +1008,53 @@ def test_the_facets_can_still_be_turned_off(monkeypatch):
     """
     monkeypatch.setenv("FACETS", "0")
     assert not facets_on()
+
+
+def test_the_model_is_not_asked_when_no_facet_could_discriminate(monkeypatch):
+    """`[!]` **La llamada corría también donde no podía cambiar nada.**
+
+    Medido sobre las 60: el cambio movió **3 outcomes** y las otras 57
+    consultas pagaron una generación que no podía decidir nada. Son 131
+    → 189 llamadas al modelo.
+
+    La compuerta es local y no cuesta: si **todas** las hojas que los
+    candidatos alcanzan tienen las mismas facetas, `contradict` no puede
+    separarlas. O son todas compatibles con lo que se pregunte —y
+    `_by_facets` devuelve el primer candidato, que es la entrada de
+    siempre— o ninguna lo es, y devuelve `None`, que deja la entrada
+    donde estaba. En los dos casos el resultado es idéntico, así que la
+    llamada es gasto puro.
+
+    Acá hay un solo candidato con una sola hoja, que es el caso más
+    común del corpus.
+    """
+    graph = grafo(with_sheet_on="provision:ANEXO_II:7:h")
+    hybrid = Returning([passage(3), passage(7, "h")])
+    llamado = []
+    answer = resolve(
+        Case(asked="x", escalafon="Docente"), graph, hybrid,
+        facets_for=lambda asked: (Facets(None, (), None, None, None, None), None)
+        if llamado.append(asked) is None else None,
+    )
+    assert answer.entry == "provision:ANEXO_II:7:h"
+    assert not llamado, "ninguna faceta podía discriminar: no se pregunta"
+
+
+def test_the_model_is_asked_when_the_sheets_differ(monkeypatch):
+    """El control del de arriba: con hojas que difieren, sí se pregunta.
+
+    Sin esto, una compuerta que nunca dejara pasar apagaría la feature
+    entera y la suite seguiría verde.
+    """
+    graph = _grafo_dos_hojas()
+    hybrid = Returning([passage(1, node="provision:EPCAPP:78:c"),
+                        passage(2, node="provision:EPCAPP:73:-")])
+    llamado = []
+    materna = Facets(event="maternidad", subjects=(), gender="femenino",
+                     instrument=None, purpose=None, duration=None)
+    answer = resolve(
+        Case(asked="una maestra tuvo un bebe"), graph, hybrid,
+        facets_for=lambda asked: (materna, None) if llamado.append(asked) is None else None,
+    )
+    assert llamado, "las dos hojas difieren: hay algo que decidir"
+    assert answer.entry == "provision:EPCAPP:73:-"

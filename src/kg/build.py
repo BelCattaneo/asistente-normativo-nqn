@@ -257,7 +257,7 @@ def build(corpus: Path = CORPUS) -> tuple[Graph, list[str]]:
     # se nota**: esa hoja queda sin `event` y deja de competir, en
     # silencio, en toda consulta de ese tema. Dicho acá, agregar una hoja
     # al Manual o cambiar el OCR dispara en vez de encogerse — que es la
-    # regla 2 y la 10 en el mismo lugar. Son 2 de los 69 títulos hoy.
+    # regla 2 y la 10 en el mismo lugar. Es 1 de las 86 hojas hoy.
     if sin_tema := [
         name
         for name, attrs in graph.nodes.items()

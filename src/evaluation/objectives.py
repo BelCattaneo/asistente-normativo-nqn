@@ -76,7 +76,7 @@ import json
 from dataclasses import dataclass
 from pathlib import Path
 
-from evaluation.real_cases import PASA, PREGUNTA
+from evaluation.real_cases import ABSTIENE, NO_ABSTIENE, PASA, PREGUNTA
 
 #: El desenlace en que el sistema **afirma algo**. Lo que no emite no
 #: puede estar mal para quien pregunta: es el mismo condicionamiento que
@@ -98,6 +98,18 @@ class Scored:
     right: int
     conversations: int
     asked_well: int
+    #: Las dos clases de `wrong`, que suman `wrong` y se miran aparte.
+    #:
+    #: `[!]` **C1 era un escalar y un canje adentro suyo era invisible.**
+    #: Al prender las facetas quedó en 4 y sin embargo una licencia
+    #: equivocada se cambió por una abstención rota, que no es el mismo
+    #: error: la primera es una pregunta del dominio contestada con la
+    #: hoja que no es, y el directivo la puede notar; la segunda es una
+    #: ficha completa y citada sobre algo **fuera de alcance**, y no le
+    #: da ninguna señal. §M53 llama a la abstención «la propiedad de
+    #: seguridad más citada del sistema».
+    unabstained: int = 0
+    misread: int = 0
 
     @property
     def precision(self) -> float | None:
@@ -127,13 +139,18 @@ def scored(rows: list[dict]) -> Scored:
     """
     emitted = [row for row in rows if row["outcome"] == EMITS]
     conversations = [row for row in rows if row["espera"] == PREGUNTA]
+    fallidas = [row for row in emitted if row["veredicto"] != PASA]
+    rotas = [row for row in fallidas
+             if row["veredicto"] == NO_ABSTIENE or row["espera"] == ABSTIENE]
     return Scored(
         cases=len(rows),
         emitted=len(emitted),
-        wrong=sum(1 for row in emitted if row["veredicto"] != PASA),
+        wrong=len(fallidas),
         right=sum(1 for row in rows if row["veredicto"] == PASA),
         conversations=len(conversations),
         asked_well=sum(1 for row in conversations if row["veredicto"] == PASA),
+        unabstained=len(rotas),
+        misread=len(fallidas) - len(rotas),
     )
 
 
@@ -187,6 +204,20 @@ def decides(before: list[dict], after: list[dict]) -> Decision:
             f"contra {len(asked_after)}, y la regla sólo compara dentro de un set"
         )
     was, now = scored(before), scored(after)
+    # **Primero las abstenciones, y antes del total.** Un canje adentro de
+    # C1 —una licencia equivocada por una abstención rota— deja el total
+    # quieto y la regla lo aceptaba sin verlo. Contestar una pregunta
+    # fuera de alcance con una ficha completa es peor que errarle a la
+    # licencia de una que sí lo está, porque el directivo no tiene de
+    # dónde sospechar.
+    if now.unabstained > was.unabstained:
+        return Decision(
+            REJECTED,
+            f"se rompe una abstención: {was.unabstained} preguntas fuera de alcance "
+            f"contestadas pasan a {now.unabstained}, aunque C1 quede en {now.wrong}",
+            was,
+            now,
+        )
     if now.wrong > was.wrong:
         return Decision(
             REJECTED,

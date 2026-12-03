@@ -181,6 +181,12 @@ BY_FACETS = (
     "del ranking: el primer candidato decía de otra cosa que la consulta"
 )
 
+#: Que la consulta traía un marcador del protocolo con el que el sistema
+#: lee las respuestas del modelo, así que no se le preguntó de qué trata.
+#: Va como reparo y no en silencio: es lo único que distingue un intento
+#: de contrabando de un modelo que no contestó.
+SMUGGLED = "no se leyeron las facetas de la consulta: {why}"
+
 NO_SHEET_REACHED = (
     "no closure from the retrieved passages reaches a sheet of the Manual, "
     "so the ficha says what the law says and nothing about the procedure"
@@ -281,6 +287,32 @@ class Answer:
         return bool(self.entry and self.found and self.entry != self.found)
 
 
+def _facets_could_decide(graph: Graph, considered: list[str]) -> bool:
+    """Si vale la pena preguntarle al modelo de qué trata la consulta.
+
+    **Local y antes de la llamada**, que es lo que la vuelve gratis. Si
+    todas las hojas que los candidatos alcanzan tienen las **mismas**
+    facetas, `contradict` no puede separarlas: o son todas compatibles
+    con lo que se pregunte —y `_by_facets` devuelve el primer candidato,
+    que es la entrada de siempre— o ninguna lo es, y devuelve `None`,
+    que la deja donde estaba. En los dos casos el resultado es idéntico
+    y la generación es gasto puro.
+
+    `[!]` **Y el gasto era casi todo.** Medido sobre las 60: el cambio
+    mueve **3 outcomes** y las otras 57 consultas pagaban una llamada
+    que no podía decidir nada —131 → 189 llamadas al modelo—. Lo marcó
+    una revisión: la regla de §M52 es C1, O1 y O2, no tiene término de
+    costo, así que aceptó un canje que no evaluó.
+    """
+    vistas: set[Facets] = set()
+    for name in considered:
+        for sheet in closure(graph, name).of("sheet"):
+            vistas.add(Facets.of_node(graph.nodes[sheet]))
+            if len(vistas) > 1:
+                return True
+    return False
+
+
 def _by_facets(graph: Graph, considered: list[str], asked: Facets) -> str | None:
     """Por dónde entrar, según lo que la consulta dice de sí misma.
 
@@ -333,7 +365,7 @@ def resolve(
     # Inyectable para que un test fije qué dice el modelo sin llamarlo —
     # el mismo movimiento que `title_index`. El valor real es
     # `agents.verifier.asked_facets`.
-    facets_for: Callable[[str], Facets] = asked_facets,
+    facets_for: Callable[[str], tuple[Facets, str | None]] = asked_facets,
 ) -> Answer:
     """One case in, one ficha out, with everything it rests on named.
 
@@ -470,8 +502,16 @@ def resolve(
     # describe no puede dejar la entrada en blanco, porque eso es peor
     # que entrar por la que hoy entra — es la misma regla que
     # `by_title_on` aplica a su propio respaldo.
-    if facets_on():
-        asked_about = facets_for(case.asked)
+    if facets_on() and _facets_could_decide(graph, considered):
+        asked_about, sin_juicio = facets_for(case.asked)
+        # **El contrabando se dice y no se traga.** `asked_facets`
+        # distingue «la consulta trae un marcador del protocolo» de «el
+        # modelo no contestó», y los dos devuelven las seis vacías: sin
+        # subir el primero al reparo, un intento sobre esta ruta no
+        # dejaría nada que mirar. El modelo caído no sube, que es ruido
+        # para el directivo y ya se ve en la telemetría.
+        if sin_juicio and "marcador" in sin_juicio:
+            notes.append(SMUGGLED.format(why=sin_juicio))
         elegido = _by_facets(graph, considered, asked_about)
         # `!= entry` y no `is not None`, y es una corrección. `_by_facets`
         # devuelve el **mismo** nodo que la entrada de siempre cuando las

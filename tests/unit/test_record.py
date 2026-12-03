@@ -920,3 +920,32 @@ def test_the_designation_sheet_is_classified_and_not_reported_as_a_gap():
     assert facets(
         "LICENCIA POR DESIGNACION PARA OCUPAR CARGO DE PROSECRETARIO"
     ).event == "cargo"
+
+
+def test_the_purpose_only_vetoes_inside_its_own_event():
+    """`[!]` **`purpose` y `duration` vetaban cruzando eventos.**
+
+    `PURPOSES` dice «dentro de estudio» y `DURATIONS` dice «dentro de
+    enfermedad», pero los dos estaban en `VETOING` sin condicionar, igual
+    que `subjects` antes de `SUBJECT_SEPARATES`. Medido sobre el grafo de
+    hoy es inofensivo —cero hojas con `purpose` fuera de estudio, cero
+    con `duration` fuera de enfermedad— y **nada lo sostenía**: un título
+    nuevo con «perfeccionamiento» bajo `cargo`, o un re-OCR, prendía un
+    veto cruzado en silencio.
+    """
+    from rag.ingestion.record import Facets, contradict
+
+    def con(event, purpose=None, duration=None):
+        return Facets(event=event, subjects=(), gender=None,
+                      instrument=None, purpose=purpose, duration=duration)
+
+    assert contradict(con("estudio", purpose="examen"),
+                      con("estudio", purpose="investigacion"))
+    assert not contradict(con("cargo", purpose="examen"),
+                          con("cargo", purpose="investigacion")), (
+        "fuera de estudio el propósito no dice nada"
+    )
+    assert contradict(con("enfermedad", duration="larga"),
+                      con("enfermedad", duration="corta"))
+    assert not contradict(con("cargo", duration="larga"),
+                          con("cargo", duration="corta"))
