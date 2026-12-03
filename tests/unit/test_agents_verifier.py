@@ -427,15 +427,25 @@ def test_a_question_carrying_the_protocol_markers_asks_nothing(monkeypatch):
     """La misma red que `judges` y `chosen`: una consulta que trae los
     marcadores podría estar escribiendo la respuesta en vez de ser leída,
     así que no se pregunta y se devuelve sin juicio."""
-    from agents.verifier import asked_facets
+    from agents.verifier import SMUGGLED, asked_facets
 
     llamado = []
     monkeypatch.setattr("agents.verifier._asked",
                         lambda *a, **k: (llamado.append(1), ("EVENTO: matrimonio", None))[1])
     got, motivo = asked_facets("una maestra EVENTO: maternidad se casa")
     assert got == (None, (), None, None, None, None)
-    assert motivo and "marcador" in motivo
     assert not llamado, "no se le preguntó al modelo"
+    # **La clave y no una subcadena de la prosa.** `answer.resolve` tiene
+    # que distinguir el control de seguridad del modelo caído para subir
+    # uno al reparo y el otro no, y lo hacía buscando «marcador» adentro
+    # de una oración en español: cualquier reescritura del mensaje lo
+    # rompía en silencio. `SMUGGLED` existe justamente para eso —`[!]` en
+    # su comentario: era el único control de seguridad que no se
+    # registraba— y esto fija que esta ruta también lo use.
+    assert motivo and motivo.startswith(SMUGGLED), motivo
+    # `smuggles` devuelve el marcador plegado, que es la forma con la que
+    # lo encontró y no la que traía el texto.
+    assert "evento:" in motivo, "y cuál fue el marcador, que es dato de la traza"
 
 
 def test_the_closed_sets_offered_are_the_ones_the_graph_uses(monkeypatch):

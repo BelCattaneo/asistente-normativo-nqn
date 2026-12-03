@@ -599,7 +599,12 @@ def asked_facets(
     # ruta no dejaba qué mirar. Son dos cosas distintas y una de ellas es
     # un instrumento roto.
     if mark := smuggles(question):
-        return vacias, f"la consulta trae el marcador «{mark}» del protocolo"
+        # **La clave y no la prosa**, que es lo que `SMUGGLED` existe para
+        # ser: quien lee esto tiene que poder distinguir el control de
+        # seguridad del modelo caído sin buscar una subcadena en una
+        # oración en español. Cuál fue el marcador va de sufijo, que es
+        # dato para la traza y no la condición.
+        return vacias, f"{SMUGGLED}: «{mark}»"
 
     # `None` y no `FACET_CACHE` como default: **el default liga en el
     # `def`**, así que apuntarlo a otro lado desde afuera sería un no-op
