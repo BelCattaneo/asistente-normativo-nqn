@@ -414,11 +414,10 @@ normativa y diga en qué unidad se mide el beneficio, en diez palabras como máx
 pregunta sobre un embarazo responde «Licencia por maternidad. Días.». Después consulta de tres
 maneras a la vez, con la pregunta tal como se escribió, con la pregunta más esa frase, y con la
 frase sola, que es lo que la Figura 2 expande. Algunos de los pasajes que encuentra son artículos
-que el grafo conoce, o sea que sabe a qué licencia pertenecen y dónde la tabula el Manual. Desde
-ahí llega a esa hoja y la usa para completar el formulario de respuesta, que hoy tiene la forma de
-una licencia: los días, si es con goce de sueldo, qué documentación presentar. Si la hoja remite a la antigüedad en vez de dar un número,
-el dato lo calcula una función y no el modelo. Y si nada de lo encontrado está en el grafo, se
-detiene y lo dice.</p>
+que el grafo conoce, con su licencia y la hoja del Manual que la tabula. Desde ahí llega a esa
+hoja y con ella completa el formulario, que hoy tiene forma de licencia: los días, si es con goce
+de sueldo, qué documentación presentar. Si la hoja remite a la antigüedad en vez de dar un número,
+el dato lo calcula una función y no el modelo. Y si nada de lo encontrado está en el grafo, se detiene y lo dice.</p>
 
 <h5>Verificador</h5>
 
@@ -438,8 +437,8 @@ pueda atribuirse a una etapa determinada. Cada nodo anota en qué terminó, y la
 esas anotaciones junto a la respuesta: son los pasos que enumera la sección 2.3, cada uno con su
 desenlace.</p>
 
-<p>De esos desenlaces, el de la elección entre hojas hermanas es el que conviene mirar, porque es
-el único que no queda escrito en la respuesta: un formulario apoyado en dos hojas puede ser una
+<p>De esos desenlaces, el de la elección entre hojas hermanas es el único que no queda escrito en
+la respuesta: un formulario apoyado en dos hojas puede ser una
 ambigüedad que nadie resolvió o una licencia que de veras se funda en dos, y desde afuera se ven
 igual. Sobre las sesenta consultas en registro de directivo hay tres apoyadas en hojas de títulos
 distintos, y en las tres se consultó al modelo y en las tres no se pudo elegir. Las tres caen
@@ -595,8 +594,7 @@ Cada parte conserva su propio orden interno y ninguna se queda con la lista.</p>
 
 <h5>Reordenador</h5>
 
-<p>El último paso reordena con un cross-encoder, y ahí hay algo que vale más que el componente: se
-midió dos veces con resultados opuestos, y lo que cambió no fue el instrumento sino la pregunta. La
+<p>El último paso reordena con un cross-encoder, y se midió dos veces con resultados opuestos, y lo que cambió no fue el instrumento sino la pregunta. La
 primera preguntó si el pasaje correcto entra entre los primeros, que es una pregunta de recall, y
 en cuatro corridas el reordenador no ganó un solo caso. La segunda preguntó cuál es el primer
 pasaje que alcanza una hoja del Manual, que es lo que decide un formulario, y ahí baja los
@@ -792,7 +790,7 @@ son licencias por enfermedad y maternidad, de modo que el texto de un caso es un
 una persona identificable, y la consulta se nombra con el mismo resumen criptográfico de ocho
 caracteres con que la nombra el aviso de derivación. Correlaciona entre corridas y no la vuelve irrecuperable.</p>
 
-<p>Dos controles no están, y conviene decirlo antes que omitirlo. No hay autorización en la
+<p>Dos controles no están. No hay autorización en la
 interfaz, de manera que quien alcance el puerto consulta y deriva. Y no hay límite de frecuencia,
 aunque cada consulta cueste un cálculo de embeddings y treinta pares evaluados por el reordenador.
 Quedan además dos áreas sin revisar: las vulnerabilidades de las dependencias, sobre las que no se
@@ -831,8 +829,7 @@ medición se limitan a invocarla y tabular.</p>
 
 <h3>4.1. Métricas de agentes</h3>
 
-<p>Lo que un segundo agente aporta se mide por lo que evita, y para eso hace falta separar dos
-cosas que suelen confundirse: si el formulario nombra la licencia correcta, y qué decidió la
+<p>Lo que un segundo agente aporta se mide por lo que evita, y eso exige separar dos cosas: si el formulario nombra la licencia correcta, y qué decidió la
 política con él. La medición cruza ambas sobre cien consultas derivadas del grafo, recorridas de
 punta a punta con el Verificador encendido. Un formulario cuenta como equivocado cuando la hoja
 que cita corresponde a otra licencia que la preguntada.</p>
@@ -841,7 +838,7 @@ que cita corresponde a otra licencia que la preguntada.</p>
 destino y siete pasan. El sistema emitió cuarenta y cinco respuestas, treinta y ocho de ellas
 correctas, lo que da una precisión de 84% sobre lo que afirma.</p>
 
-<p>El canje tiene su costo y conviene declararlo: veinticinco formularios correctos terminaron en
+<p>El canje tiene su costo: veinticinco formularios correctos terminaron en
 una abstención, es decir que el sistema calló respuestas que eran válidas. Diecisiete porque
 faltaba un dato que determina qué artículo aplica, y ocho porque el Verificador rechazó un
 formulario que estaba bien. La abstención no es gratis, compra precisión pagando cobertura.</p>
@@ -854,8 +851,7 @@ Y volver a buscar la norma faltante no puede funcionar, porque en más de la mit
 norma no está en el corpus. Un reintento aporta cuando la segunda vuelta dispone de información
 que la primera no tenía, y no es el caso.</p>
 
-<p>El trabajo redundante se evita en dos lugares, y ambos dejaron rastro en la corrida
-instrumentada de las sesenta consultas. La reescritura se guarda indexada por el resumen
+<p>El trabajo redundante se evita en dos lugares. La reescritura se guarda indexada por el resumen
 criptográfico de la pregunta, lo que resolvió 59 de las 131 llamadas al modelo sin costo de
 generación. Y una consulta ajena al dominio se rechaza antes de buscar, de modo que esa corrida
 registró 59 búsquedas para 60 consultas: la que sobra es la que la política iba a rechazar de
@@ -901,7 +897,7 @@ completo, que es donde se decide si una respuesta sale.</p>
 su propia métrica degradó el conjunto. Por eso la normalización quedó en su valor por omisión, y
 por eso toda medición de una etapa se repite sobre el recorrido completo antes de adoptarse.</p>
 
-<p>Queda una comparación más, que es la que da su forma al corpus. Los documentos que concentran
+<p>Una comparación más da su forma al corpus. Los documentos que concentran
 las respuestas están presentes en dos representaciones, como páginas crudas y como provisiones
 parseadas, lo que permitió compararlas sobre el mismo índice y las mismas consultas. Las
 provisiones alcanzan el mismo recall con la mitad de contexto, o entre 0,11 y 0,16 puntos más de
@@ -990,8 +986,7 @@ sistema no realiza.</p>
 intervalo de confianza de 52% a 76%. Emite veintiocho respuestas, veinticuatro de ellas correctas,
 lo que da una precisión de 86% sobre lo que afirma.</p>
 
-<p>El reparto de las veintiuna restantes importa más que el total, porque distingue fracasos que no
-son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
+<p>El reparto de las veintiuna restantes distingue fracasos que no son equivalentes. Diecisiete terminan sin responder: once porque el Verificador juzgó que el
 formulario no contestaba lo preguntado, cuatro porque faltaba un dato que determina qué artículo
 aplica, y dos por razones de alcance. Tres entregan una licencia equivocada y una contesta cuando
 debía repreguntar. Un sistema que afirma mal cuatro veces de sesenta y calla diecisiete es
@@ -1045,8 +1040,7 @@ detenidas antes de llegar a destino. Y el formulario que recibe quien consulta n
 modelo generativo, sino que se completa con campos del grafo, cada uno acompañado del artículo que
 lo sostiene.</p>
 
-<p>El límite del sistema no está donde cabía esperarlo. No es la recuperación ni el modelo, sino
-el contrato de salida. El formulario tiene columnas de licencia y la entrada al grafo exige
+<p>El límite del sistema no es la recuperación ni el modelo, sino el contrato de salida. El formulario tiene columnas de licencia y la entrada al grafo exige
 alcanzar una hoja del Manual, de modo que una consulta sobre traslados o incompatibilidades
 recupera normativa pertinente y no encuentra dónde aterrizar. De los pasajes que el índice sirve,
 sólo ciento veinticuatro provienen del Régimen de Licencias: el corpus ya cubre bastante más de lo
@@ -1078,7 +1072,7 @@ evitables. El parámetro de la fusión se tomó en su valor estándar y no se ba
 construye el grafo verifica además lo construido, dos responsabilidades en una sola pieza cuya
 interfaz hacia el resto del sistema sin embargo está limpia.</p>
 
-<p>Un caso concreto reúne buena parte de lo anterior. La licencia por maternidad se responde
+<p>La licencia por maternidad se responde
 correctamente para el escalafón general y no para el docente. La causa no está en el modelo ni en
 la recuperación: la hoja docente se funda en una ley que otra posterior derogó, y esa cadena no
 figura en el corpus. En este dominio, la calidad de una respuesta depende menos del sistema que la
