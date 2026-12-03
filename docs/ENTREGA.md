@@ -7,7 +7,7 @@
 | 3 | RAG retriever-ranker con trazabilidad | `src/rag/retrievers/hybrid.py` — BM25 + denso, RRF, tejido por capa, cross-encoder. La trazabilidad es el contrato de `src/kg/ficha.py`: **un campo sin soporte no existe** | ✅ |
 | 4 | Seguridad | [**Seguridad**](#seguridad) mapea el OWASP LLM y el NIST AI RMF de la Clase 2 contra el código: separación instrucción/dato, `smuggles` contra los marcadores del protocolo —**también sobre los títulos del corpus**, que es la inyección indirecta—, validación de salida con Pydantic, el Policy Gateway como paquete propio, privilegios mínimos con guarda por AST, el **registro por consulta** de la lámina de Monitoreo —con el recorrido y sin el texto— y el texto de la consulta que **no se persiste** | 🟡 **dos ausencias declaradas**: control de acceso (`#50`) y límite de frecuencia |
 | 5 | Flujo de datos completo y modular | la cadena pasa por disco: cada etapa deja su archivo y se corre sola desde `src/rag/ingestion/cli.py` | ✅ |
-| 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo del reordenador —~1,5 s— se declara en vez de esconderse |
+| 6 | Optimización de costos/latencia | §M32: recuperar la estructura vale **la mitad del contexto a igual recall**; el caché de vectores por posición; el corte en 5 pasajes de §M19 | ✅ y el costo de cada etapa se declara en vez de esconderse |
 | 7 | Evaluación y métricas | las siete de la rúbrica: `src/evaluation/metrics.py` y `src/evaluation/rubric.py`, sobre **dos** sets —`make check-handwritten` las 60 en registro real, `make sweep` los 100 derivados— con intervalo de confianza y una **regla de decisión** escrita antes de medir (§M52) | ✅ con **dos resultados negativos declarados** |
 
 **Lo que el sistema contesta hoy** se mide con **dos instrumentos, y la diferencia entre ellos es
@@ -18,10 +18,10 @@ el resultado principal del proyecto** (§M50):
 | **60 preguntas en registro de directivo** | contestarle a quien pregunta | **41/60 · 68%** [56-79%] | **87%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
-`[!]` **De esos 39, diez son preguntas fuera de alcance que el sistema no contesta**, y cuentan
+`[!]` **De esos 41, diez son preguntas fuera de alcance y el sistema contesta una sola**, y cuentan
 porque no contestarlas **es** la respuesta correcta —sueldos, jubilación, concursos: el Manual no
-los trata—. De las diez, **3 son un rechazo y 7 son una repregunta** (§M64). Si sólo contara el
-rechazo, el titular sería **32 de 60 · 53%**. Va acá y no sólo en la fila de la rúbrica porque es el
+los trata—. De las nueve que no contesta, **3 son un rechazo y 6 son una repregunta** (§M64). Si sólo contara
+el rechazo, el titular sería **35 de 60 · 58%**. Va acá y no sólo en la fila de la rúbrica porque es el
 número que se lee primero.
 
 `[!]` **La fila de abajo es de §M56 y no se volvió a correr, a propósito.** El set derivado se
@@ -51,7 +51,7 @@ porque 60 casos no sostienen más precisión que ésta:
 | Abstención correcta | **31%** [17-49] | 9/29 **no-afirmaciones** caen en una pregunta fuera de alcance — y desde §M64 son **3 rechazos y 7 preguntas**, porque la métrica mide `not emits` y un `ASK` no emite |
 | Formato/contrato | **100%** [94-100] | 59/59 fichas que el contrato dejó pasar |
 
-**Y de las 28 respuestas que emite, 15 son completas y 13 llevan la salvedad de vigencia**: el
+**Y de las 31 respuestas que emite, 16 son completas y 15 llevan la salvedad de vigencia**: el
 Manual funda esas hojas en una norma que el corpus no tiene (48 de 86, §M9). Contesta y lo avisa,
 que es la diferencia entre una respuesta y una afirmación sin fuente.
 
@@ -65,9 +65,9 @@ repositorio no es lugar para las credenciales de nadie. El modelo CNN/ViT preexi
 afuera**: se evaluó para los diagramas de carriles y la medición lo descartó (ver abajo).
 
 `[!]` **Lo que no se alcanzó, que va como resultado y no como omisión**: la meta de `Recall@20 ≥ 0,85`
-quedó en **0,71**; la **abstención correcta no se podía medir con el set derivado**, porque sus 100
+quedó en **0,65**; la **abstención correcta no se podía medir con el set derivado**, porque sus 100
 casos son contestables por construcción (§M31) —se mide desde §M53 con 10 preguntas fuera de
-alcance, y da 22%—; y la **capa procedimiento de las licencias de salud está
+alcance, y da 31%—; y la **capa procedimiento de las licencias de salud está
 superada por el corpus** — el Manual de 1995 manda un formulario en papel donde el CPE hoy pide SISO
 y la Resolución 0411/26 (§F riesgo 1). Las tres están medidas y las tres están escritas.
 
@@ -78,6 +78,6 @@ la da la firma de la función**, y está verificado por AST que en `src/tools/` 
 alcanzar (§M30). MCP defendería un ataque que acá no es posible, y agregaría un servidor al borde.
 Desde ahora lo sostiene una guarda y no una medición: `tests/unit/test_tools_surface.py`. Y un
 **vector store**: `chromadb` salió de las dependencias junto con otras siete que no se importaban en
-ninguna parte (`pyproject.toml:29-37`). Son 1.667 pasajes y los vectores entran en memoria —el
+ninguna parte (`pyproject.toml:29-37`). Son 1.713 pasajes en el índice, 1.363 de los que el recuperador sirve, y los vectores entran en memoria —el
 brazo denso es un producto de matrices, `src/rag/retrievers/hybrid.py:801`—, así que un servicio
 aparte sería latencia e instalación sin nada que comprar.

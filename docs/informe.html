@@ -807,6 +807,23 @@ principio y no se miraron mientras se tomaban decisiones, de modo que ningún ca
 a ellas. Existen para una sola medición al cierre, que es la única manera de saber cuánto de lo
 medido sobrevive fuera de los casos con los que se trabajó.</p>
 
+<p>Esa medición se hizo y el resultado es malo: resuelve 5 de las 20, y de las catorce que esperan
+una respuesta no acierta ninguna. El intervalo apenas se superpone con el del conjunto de sesenta,
+de modo que la diferencia es real y no ruido de muestra.</p>
+
+<p>La causa no es sobreajuste, y averiguarlo expuso un defecto del propio diseño de la prueba. Las
+veinte se muestrearon al azar entre las hojas que el conjunto de sesenta no usa, y esa cola del
+Manual es otra población: de las catorce hojas esperadas, nueve no tienen ninguna provisión que
+las funde, que es la relación por la que se entra al grafo. Ninguna de esas nueve fue alcanzada, y
+de las cinco restantes se alcanzaron dos. Esas hojas son prácticamente incontestables por
+construcción, y la estadística de que treinta y ocho de las ochenta y seis no tienen norma que las
+funde deja de ser una propiedad del corpus para volverse una consecuencia medida de punta a
+punta.</p>
+
+<p>Lo que el sistema hace con eso es lo que se esperaba de él: de las veinte emite una sola y el
+Verificador detiene catorce, de modo que entrega una respuesta equivocada y no catorce. No sirve
+para esas preguntas y tampoco miente sobre ellas.</p>
+
 <p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
 la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
 esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
@@ -873,7 +890,8 @@ escritas a mano. En las treinta y ocho el pasaje correcto aparece
 entre los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a
 mano aparece entre los diez primeros en uno y dentro de la ventana en los cuatro. La distancia
 entre ambos conjuntos es la que separa preguntar con las palabras de la norma de preguntar con las
-propias.</p>
+propias. Esas treinta y ocho son la muestra con que se armó el banco y no los cien de la tabla
+siguiente, de modo que sus cifras no se comparan con las de abajo.</p>
 
 <p>Las métricas de ranking se calculan sobre los cien casos derivados, que son los que traen su
 provisión esperada, y promedian el valor por caso. nDCG y MRR premian que el pasaje correcto esté
@@ -906,6 +924,10 @@ sesenta consultas escritas a mano. El intervalo es de Wilson.</p>
 <tr><td>Formato/contrato</td><td>100% [94-100]</td>
     <td>59 de 59 fichas que el contrato dejó pasar</td></tr>
 </table>
+
+<p>El intervalo de la primera fila cuenta columnas y no casos, y las columnas vienen anidadas en
+treinta y cuatro fichas, de modo que son menos independientes de lo que el cálculo supone y el
+intervalo sale más angosto de lo que la muestra sostiene.</p>
 
 <p>La abstención correcta es baja y el motivo está en qué cuenta como acierto: sólo la abstención
 que cae en una pregunta fuera de alcance. La mayoría de las abstenciones del sistema caen en

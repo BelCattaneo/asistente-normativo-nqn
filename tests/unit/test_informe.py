@@ -112,3 +112,81 @@ def test_the_switch_the_product_ships_with_is_named_in_the_deliverable(pagina):
     assert "5.1" in pagina and "índice de facetas" in pagina
     readme = Path("README.md").read_text(encoding="utf-8")
     assert "FACETS=0" in readme, "quien corre el proyecto no se entera del interruptor"
+
+
+#: Las cifras de las tablas 3 y 4 y de la caché no las miraba nada, y son
+#: las que más se movieron al prender el índice de facetas. Es el mismo
+#: modo de falla que este archivo ya cuida arriba, un escalón más abajo.
+DERIVADAS = Path("data/evaluation/runs/D-estructura+grafo.jsonl")
+APARTADAS = Path("data/evaluation/runs/holdout.jsonl")
+
+#: Sólo las que el informe escribe con letras hoy. Un valor nuevo rompe
+#: el `KeyError` a propósito: que alguien lo agregue mirando la corrida.
+EN_LETRAS = {51: "cincuenta y una", 52: "cincuenta y dos", 53: "cincuenta y tres",
+             54: "cincuenta y cuatro", 55: "cincuenta y cinco"}
+
+
+def _filas(path: Path) -> list[dict]:
+    import json
+
+    if not path.exists():
+        pytest.skip(f"no hay corrida en {path}")
+    crudo = path.read_text(encoding="utf-8").splitlines()
+    return [json.loads(linea) for linea in crudo if linea.strip()]
+
+
+def test_the_ranking_table_quotes_the_derived_run(pagina):
+    """Las diez celdas de la Tabla 3, contra el brazo que las produce."""
+    import statistics
+
+    filas = _filas(DERIVADAS)
+    def media(clave: str) -> float:
+        return statistics.mean(f[clave] for f in filas)
+
+    for k in (5, 10, 20):
+        fila = _unico(
+            pagina,
+            rf"<tr><td>{k}</td><td>0,(\d\d)</td><td>0,(\d\d)</td><td>0,(\d\d)</td></tr>",
+        )
+        claves = (f"recall@{k}", f"precision@{k}", f"ndcg@{k}")
+        for dicho, clave in zip(fila.groups(), claves, strict=True):
+            assert int(dicho) == round(media(clave) * 100), f"{clave}: el informe dice 0,{dicho}"
+    mrr = _unico(pagina, r"El MRR es 0,(\d\d)\.")
+    assert int(mrr.group(1)) == round(media("mrr") * 100)
+
+
+def test_the_answer_table_quotes_the_committed_run(pagina):
+    """Las cuatro filas de la Tabla 4, con su numerador y su denominador."""
+    from evaluation.rubric import rubric
+
+    c = rubric(_filas(RUN), right="pasa", key="veredicto")
+    esperado = {
+        "Context Recall": (c.coverage.resolved, c.coverage.expected),
+        "Citación correcta": (c.cited.grounded, c.cited.checkable),
+        "Abstención correcta": (c.abstained.unanswerable, c.abstained.abstentions),
+        "Formato/contrato": (c.contract.built, c.contract.asked),
+    }
+    for nombre, (parte, total) in esperado.items():
+        fila = _unico(pagina, rf"<tr><td>{re.escape(nombre)}</td><td>(\d+)%")
+        assert int(fila.group(1)) == round(100 * parte / total), nombre
+        assert _unico(pagina, rf"<td>{parte} de {total} ")
+
+
+def test_the_cache_sentence_counts_the_committed_run(pagina):
+    """Las 53 que entraron con la caché caliente, que es la salvedad de la latencia."""
+    cuantas = sum(1 for f in _filas(RUN) if f["cacheadas"] >= 2)
+    assert f"{EN_LETRAS[cuantas]} de las sesenta consultas entraron" in pagina, (
+        f"son {cuantas} y el informe dice otra cosa"
+    )
+
+
+def test_the_held_out_set_quotes_its_single_run(pagina):
+    """El conjunto apartado se mide una vez y el informe publica ese número."""
+    filas = _filas(APARTADAS)
+    pasan = sum(1 for f in filas if f["veredicto"] == "pasa")
+    responden = [f for f in filas if f.get("espera") == "responde"]
+    aciertan = sum(1 for f in responden if f["veredicto"] == "pasa")
+    dicho = _unico(pagina, r"resuelve (\d+) de las (\d+), y de las ([a-zñáéíóú]+) que esperan")
+    assert (int(dicho.group(1)), int(dicho.group(2))) == (pasan, len(filas))
+    assert aciertan == 0, "el informe dice que no acierta ninguna"
+    assert len(responden) == 14, f"son {len(responden)} y el informe dice catorce"
