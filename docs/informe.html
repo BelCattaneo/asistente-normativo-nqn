@@ -140,7 +140,11 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
 .page-break{page-break-before:always}
 
 @media print{
-  body{padding:0}
+  /* Los fondos de las dos figuras son información y no decoración: sin
+     esto Chrome imprime las cajas en blanco y la leyenda deja de
+     distinguir artefacto, código determinista y modelo. */
+  *{ -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+  body{padding:0; font-size:10pt; max-width:none}
   .pendiente{display:none}
 }
 </style>
@@ -1144,8 +1148,7 @@ versionadas para que la comparación se pueda rehacer sin volver a medir.</p>
 <h2 class="page-break">6. Conclusiones y mejoras futuras</h2>
 
 <p>Tres afirmaciones quedan sostenidas por medición. Recuperar la estructura de un documento
-normativo vale la mitad del contexto a igual recall, comparado contra la misma información servida
-como páginas sin parsear. La abstención resulta implementable cuando quien decide emitir es una
+normativo vale la mitad del contexto a igual recall que servir las mismas páginas sin parsear. La abstención resulta implementable cuando quien decide emitir es una
 regla ordenada y no un modelo: de treinta y siete formularios equivocados, treinta quedan
 detenidos antes de llegar a destino. Y el formulario que recibe quien consulta no lo redacta el
 modelo generativo, sino que se completa con campos del grafo, cada uno acompañado del artículo que
@@ -1160,20 +1163,18 @@ que el sistema puede contestar.</p>
 <p>El resultado que más se repitió no es sobre el dominio sino sobre cómo se mide. Once veces a lo
 largo del trabajo la elección de la métrica, y no el cambio que se evaluaba, decidió la
 conclusión: la misma modificación resultaba mejora o retroceso según qué pregunta se le hiciera a
-la corrida. El caso de la Tabla 5 es uno, y el más incómodo es otro, donde la métrica que se eligió
-era la que favorecía el cambio propuesto. De ahí salen dos prácticas que el proyecto adoptó y que
-valen más que cualquiera de sus componentes: escribir la regla de decisión antes de medir, y
-repetir sobre el recorrido completo toda medición tomada sobre una etapa aislada.</p>
+la corrida. La Tabla 5 trae un caso, y el más incómodo es otro, donde la métrica elegida era la que
+favorecía el cambio propuesto. De ahí salen las dos prácticas que más valen del trabajo: escribir
+la regla de decisión antes de medir, y repetir sobre el recorrido completo lo medido en una etapa
+aislada.</p>
 
-<p>La primera de las dos se puso a prueba sobre el final, y el episodio dice más que la práctica
-enunciada. Al medir el índice de facetas apareció una clase de error que la regla no distinguía, se
-la agregó como garantía dura, y la primera vez que esa garantía se activó fue para rechazar el
-mismo cambio que la había hecho visible. La salida cómoda era argumentar la excepción en prosa: una
-garantía que se negocia la primera vez que se activa no es una garantía, sino un objetivo más sin
-declarar. Lo que se hizo en cambio fue incorporarla como una dimensión más del frente, de modo que
-la regla informa que no ordena el canje y la elección queda escrita donde se puede discutir, que es
-la sección 5.1. Una regla escrita antes de medir sirve sobre todo cuando su respuesta no es la que
-uno quería.</p>
+<p>La primera se puso a prueba sobre el final. Al medir el índice de facetas apareció una clase de
+error que la regla no distinguía, se la agregó como garantía dura, y la primera vez que se activó
+fue para rechazar el mismo cambio que la había hecho visible. Una garantía que se negocia apenas
+se activa no es una garantía sino un objetivo sin declarar, así que en lugar de argumentar la
+excepción se la incorporó como una dimensión más del frente: la regla informa que no ordena el
+canje y la elección queda escrita en la sección 5.1. Una regla escrita antes de medir sirve sobre
+todo cuando su respuesta no es la que uno quería.</p>
 
 <h5>Mejoras futuras</h5>
 
