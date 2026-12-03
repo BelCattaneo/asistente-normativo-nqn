@@ -37,6 +37,26 @@ modelo bajo otro nombre, así que habilita correr el sistema pero no reproducir 
 `VERIFIER=0 make run-api` levanta la interfaz sin modelo: el recorrido funciona y la
 desambiguación queda sin resolver, que es lo que el panel informa.
 
+### Una decisión que el proyecto declara en vez de calcular
+
+El sistema se entrega con el **índice de facetas** activo: las hojas del Manual llevan de qué
+tratan, derivado de su título, y la consulta se lee en ese mismo vocabulario para elegir por dónde
+entrar al grafo. Sin él, «una maestra tuvo un bebé, cuántos días le corresponden» contesta la
+licencia del padre.
+
+Lo que hay que saber antes de tocarlo es que **la regla de decisión del proyecto no ordena el
+canje**: recupera tres consultas de las sesenta y rompe una abstención, y ninguna de las dos
+configuraciones es mejor o igual que la otra en todo. Se entrega prendido por un juicio sobre el
+dominio que está escrito en la sección 5.1 del informe, no por un número.
+
+    FACETS=0 make check-handwritten         # la otra configuración
+
+    # y el canje entero, sin volver a medir, porque las dos corridas están versionadas
+    python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl
+
+Cuesta una llamada al modelo por consulta —183 contra 131 sobre las sesenta— y ninguna generación
+nueva, porque todas caen en la caché de `data/interim/facetas/`.
+
 ## Qué trae el clon y qué hay que construir
 
 | viene en el clon | hay que construirlo |
