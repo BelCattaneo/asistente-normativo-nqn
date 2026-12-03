@@ -191,8 +191,9 @@ documentación requerida, indicando para cada dato el artículo que lo fundament
 evidencia disponible no alcanza, solicita el dato faltante o se abstiene de responder.</p>
 
 <p>El dominio presenta dos dificultades que condicionan el diseño. La primera es el estado de las
-fuentes: la normativa está disponible como documentos escaneados de 1995, cuya estructura tabular y
-de articulado se perdió en la digitalización. La segunda es la dispersión: resolver un caso
+fuentes: la normativa está disponible como documentos escaneados, el principal de 1995 y el resto
+repartido entre 1913 y 2022, cuya estructura tabular y de articulado se perdió en la
+digitalización. La segunda es la dispersión: resolver un caso
 requiere cruzar un decreto, dos estatutos y un manual de procedimientos, porque cada uno aporta una
 parte distinta de la respuesta.</p>
 
@@ -262,7 +263,7 @@ y las interfaces entre ellas.</p>
 
   <rect x="268" y="56" width="340" height="40" rx="7" fill="#fdf9f0" stroke="#ddd3bc" stroke-width="1.1"/>
   <text class="t" x="280" y="74">ÍNDICE HÍBRIDO</text>
-  <text class="m" x="390" y="88">1.713 vectores en disco · BM25 al arrancar</text>
+  <text class="m" x="390" y="88">1.713 en disco, 1.363 servidos sin duplicados</text>
 
   <rect x="268" y="102" width="340" height="40" rx="7" fill="#fdf9f0" stroke="#ddd3bc" stroke-width="1.1"/>
   <text class="t" x="280" y="120">GRAFO NORMATIVO</text>
@@ -316,7 +317,7 @@ y las interfaces entre ellas.</p>
 
   <rect x="340" y="387" width="270" height="58" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
   <text class="t" x="352" y="407" fill="#6b4a7c">LLM gemma2:9b, local</text>
-  <text class="m" x="352" y="423">reescribe · desambigua · juzga</text>
+  <text class="m" x="352" y="423">reescribe · clasifica · desambigua · juzga</text>
   <text class="s" x="352" y="437">no redacta la respuesta ni decide qué se emite</text>
 
   <rect x="340" y="469" width="270" height="58" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.3"/>
@@ -644,9 +645,9 @@ pregunta, y se reacomodó dos veces contra medición.</p>
 
 <h5>El modelo</h5>
 
-<p>El sistema usa un solo modelo generativo, local, y lo consulta en tres lugares: para nombrar la
-situación antes de buscar, para elegir entre dos hojas hermanas, y para juzgar si el formulario
-contesta. Las tres llamadas reciben la pregunta y a lo sumo una lista de títulos. Ningún pasaje del
+<p>El sistema usa un solo modelo generativo, local, y lo consulta en cuatro lugares: para nombrar la
+situación antes de buscar, para leer la consulta en el vocabulario de las hojas, para elegir entre
+dos hojas hermanas, y para juzgar si el formulario contesta. Las tres llamadas reciben la pregunta y a lo sumo una lista de títulos. Ningún pasaje del
 corpus llega nunca al modelo, y el formulario que el directivo recibe no lo redacta él: cada campo
 proviene del grafo con el artículo que lo sostiene. Lo único suyo que llega a la pantalla es el
 motivo con que explica su propio juicio, y se muestra marcado como cita.</p>
@@ -752,14 +753,15 @@ consulta consulta.</p>
 </table>
 
 <p>La tabla no muestra el peso relativo, y hay uno que dice algo: <code>evaluation</code> es el
-segundo paquete más extenso del proyecto, casi tanto como el grafo. Producir los números de la
+segundo paquete más extenso del proyecto, por encima del que construye el grafo. Producir los números de la
 sección 4 costó aproximadamente lo mismo que construir aquello que miden.</p>
 
-<p>Tampoco muestra qué vigila la suite de pruebas más allá del comportamiento. Cuatro guardas
+<p>Tampoco muestra qué vigila la suite de pruebas más allá del comportamiento. Seis guardas
 comparan lo que el proyecto declara contra lo que el proyecto es: que los tamaños que la
 documentación afirma sean los del repositorio, que cada cita de archivo y línea aterrice en una
-línea con contenido, que lo declarado entre las dependencias sea lo que el código importa, y que
-una función sin llamador esté declarada como tal. Existen porque un documento que describe un
+línea con contenido, que lo declarado entre las dependencias sea lo que el código importa, que una
+función sin llamador esté declarada como tal, que ninguna tool pueda abrir un archivo ni hablar
+por red, y que cada cifra de este informe sea la que produce la corrida versionada. Existen porque un documento que describe un
 sistema que ya cambió es peor que no tener documento.</p>
 
 <h3>3.3. Seguridad</h3>
