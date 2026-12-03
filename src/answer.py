@@ -154,15 +154,24 @@ def facets_on() -> bool:
     68% es una estimación optimista: las 20 apartadas son lo que lo
     diría.
 
-    `[!]` **Lo que cuesta, medido, y es menos de lo que decía acá.** Una
-    llamada al modelo por consulta: **131 -> 183 llamadas** sobre las 60.
-    En tiempo no se nota, porque la caché de `common.remembered` las
-    absorbe igual que las de `imagined` —mediana de la consulta entera
-    1,52 s sin facetas contra **1,48 s** con ellas—. En frío sí: con la
-    caché de facetas vacía y la de HyDE caliente, la misma corrida da
-    **3,88 s** de mediana, que es el precio de la primera vez que se
-    hace cada pregunta. Este párrafo decía «1,62 s a 4,06 s» sin decir
-    que comparaba frío contra caliente, que es §M18 otra vez.
+    `[!]` **Lo que cuesta, leído de las dos corridas comiteadas.** El
+    brazo agrega **52 sitios de llamada**, 131 -> 183 sobre las 60, y con
+    la caché caliente **cero generaciones**: las reales van de 72 a 71,
+    porque todas las de facetas pegan en `common.remembered` igual que
+    las de `imagined`. En frío cada una es una generación de verdad, y
+    ése es el precio de la primera vez que se hace cada pregunta.
+
+    **En llamadas y no en segundos, y es una corrección.** Acá se citó
+    tres veces una «mediana de la consulta entera» —4,06 s, 1,20 s,
+    1,48 s— que no tenía archivo detrás: `segundos`, el único reloj que
+    la fila guarda, **no es la consulta entera** sino la suma de las
+    llamadas al modelo **no cacheadas** (`telemetry.spent`), sin
+    recuperación, reordenador ni clausura. El reloj de la consulta
+    entera sí se mide (`handwritten.ran`) y no se persiste, y depende de
+    la máquina: dos corridas seguidas del mismo brazo dan 1,52 s y
+    1,49 s. Las llamadas están en las dos filas y no se mueven ni con la
+    máquina ni con la caché, así que el costo se cita de ahí y
+    `test_what_the_facets_arm_costs_is_read_from_the_two_files` lo ata.
 
     `FACETS=0` la apaga, como `MULTIQUERY=0` apaga la suya: medir el
     brazo sin facetas tiene que seguir siendo una variable de entorno y

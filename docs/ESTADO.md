@@ -5237,14 +5237,49 @@ una hoja **vuelve a alcanzar a su hermana** por la provisión que las funda, as�
 de maternidad y la política decidía con la norma de adopción. Los dos están verificados con un
 grafo de prueba y tienen test.
 
-`[i]` **Lo que cuesta, medido, y menos de lo que creí.** Una llamada al modelo por consulta: **131 →
-183** sobre las 60. En tiempo no se nota porque la caché de `common.remembered` las absorbe igual
-que las de `imagined` —mediana de la consulta entera **1,52 s sin facetas contra 1,48 s con
-ellas**—; en frío, con la caché de facetas vacía y la de HyDE caliente, la misma corrida da **3,88
-s**, que es el precio de la primera vez que se hace cada pregunta. Una compuerta local
-(`answer.py:331`) evita preguntar cuando todas las hojas alcanzables tienen las mismas facetas: la
-escribí creyendo que ahorraba 57 de 60 y **ahorra 4 de 59**, porque que la faceta no cambie la
-entrada no es lo mismo que no pueda cambiarla.
+`[i]` **Lo que cuesta, leído de las dos corridas, que ahora están las dos en el repositorio.**
+
+```
+                llamadas  de caché  reales   segundos (reloj del modelo)
+sin facetas          131        59      72   82,9  mediana 1,214
+con facetas          183       112      71   81,7  mediana 1,204
+```
+
+El brazo agrega **52 sitios de llamada** y, con la caché caliente, **cero generaciones**: las reales
+van de 72 a 71 porque todas las de facetas pegan en `common.remembered`, igual que las de
+`imagined`. En frío cada una es una generación de verdad, y ése es el precio de la primera vez que
+se hace cada pregunta. Una compuerta local (`answer.py:331`) evita preguntar cuando todas las hojas
+alcanzables tienen las mismas facetas: la escribí creyendo que ahorraba 57 de 60 y **ahorra 4 de
+59**, porque que la faceta no cambie la entrada no es lo mismo que no pueda cambiarla.
+
+`[!]` **Y el costo se citó tres veces distinto porque ninguna de las tres cifras tenía archivo.**
+«Mediana de la consulta entera» pasó por **4,06 s → 1,20 s → 1,48 s** en tres rondas, y nada podía
+contradecirla. Dos cosas lo permitían:
+
+- **`segundos` no es la consulta entera.** `telemetry.spent` suma el reloj de pared de las llamadas
+  al modelo **no cacheadas** (`telemetry.py:390`) y nada más: sin recuperación, sin reordenador y
+  sin clausura. Llamarlo «la consulta entera» afirma de más, y encima en la dirección cómoda,
+  porque la caché lo baja mientras el costo en frío sube.
+- **El reloj de la consulta entera no se persiste.** `handwritten.ran` lo mide
+  (`handwritten.py:88-90`) y `cost_of` no lo escribe en la fila, así que no hay con qué diferirlo. Y
+  depende de la máquina —el propio `cost_of` lo declara—: dos corridas seguidas del **mismo** brazo
+  con el **mismo** código dieron 1,52 s y 1,49 s.
+
+Lo que no se mueve ni con la máquina ni con la caché son las **llamadas**, y están en las dos filas.
+Por eso el costo se cita de ahí y `test_what_the_facets_arm_costs_is_read_from_the_two_files` lo ata
+al archivo, que es lo que §M52 instauró para el vector y lo que a esto le faltaba.
+
+`[v]` **El par queda comiteado**, `runs/handwritten-sin-facetas.jsonl` al lado de
+`runs/handwritten.jsonl`. El vector de «antes» también salía de un `/tmp` que no quedó, así que la
+única mitad verificable del canje era la de después. Ahora la decisión entera se reproduce sin
+volver a correr nada:
+
+```
+python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl
+```
+
+y dos guardas la fijan: una pone el vector de la base en rojo si cambia, y la otra afirma que sobre
+el par comiteado la regla devuelve `NO ORDENA` y **ninguna domina**.
 
 `[m]` **Estado: la regla no ordena el canje, la elección se declara y el interruptor queda
 prendido. Y esto no es §M72 otra vez.** Allá

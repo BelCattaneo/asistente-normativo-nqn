@@ -15,6 +15,11 @@ tocar el código:
     cp data/evaluation/runs/handwritten.jsonl /tmp/antes.jsonl
     # … el cambio, y `make check-handwritten` …
     python scripts/decide.py /tmp/antes.jsonl
+
+El canje de §M75 no necesita ese `/tmp`: las dos corridas están
+comiteadas, así que se reproduce entero desde el repositorio.
+
+    python scripts/decide.py data/evaluation/runs/handwritten-sin-facetas.jsonl
 """
 
 from __future__ import annotations
