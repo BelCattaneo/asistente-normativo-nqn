@@ -5,7 +5,8 @@ caso en prosa, determina la licencia aplicable con sus condiciones y la document
 cita el artículo que sostiene cada dato. Cuando la evidencia no alcanza, pide el dato que falta o
 se abstiene.
 
-El informe técnico está en [`docs/informe.html`](docs/informe.html), y el mapa de los siete ítems
+El informe técnico está en [`docs/informe.pdf`](docs/informe.pdf), con su fuente en
+[`docs/informe.html`](docs/informe.html), y el mapa de los siete ítems
 de la consigna en [`docs/ENTREGA.md`](docs/ENTREGA.md).
 
 ## Cómo correr la app
@@ -109,7 +110,8 @@ Para comprobar el parseo de un PDF suelto, que es lo único sin atajo porque tom
 
 ## Documentación
 
-- [`docs/informe.html`](docs/informe.html), el informe técnico.
+- [`docs/informe.pdf`](docs/informe.pdf), el informe técnico, y
+  [`docs/informe.html`](docs/informe.html) su fuente, que es de donde se imprime.
 - [`docs/architecture/mapa.html`](docs/architecture/mapa.html), qué hace cada archivo, en qué orden
   corren y qué escribe cada uno. Por acá conviene empezar si hace rato que no se mira el proyecto.
 - [`docs/architecture/un-caso.html`](docs/architecture/un-caso.html), una pregunta de punta a punta
