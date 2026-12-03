@@ -293,18 +293,18 @@ y las interfaces entre ellas.</p>
   <rect x="24" y="306" width="176" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
   <text class="t" x="32" y="322" fill="#6b4a7c">Normativo</text>
   <text class="s" x="32" y="336">recupera, reordena y entra</text>
-  <text class="s" x="32" y="349">camina el grafo y llena la ficha</text>
+  <text class="s" x="32" y="349">camina el grafo y llena el formulario</text>
 
   <rect x="24" y="388" width="176" height="56" rx="5" fill="#fff" stroke="#c9b8d4" stroke-width="1"/>
   <text class="t" x="32" y="404" fill="#6b4a7c">Verificador</text>
   <text class="s" x="32" y="418">desambigua entre hermanas</text>
-  <text class="s" x="32" y="431">y juzga si la ficha contesta</text>
+  <text class="s" x="32" y="431">y juzga si el formulario contesta</text>
 
   <path class="l" d="M112,456 V470" marker-end="url(#fl)"/>
 
   <rect x="12" y="470" width="200" height="46" rx="7" fill="#2d3f4b"/>
   <text class="t" x="24" y="488" fill="#fff">UNA DE TRES SALIDAS</text>
-  <text class="s" x="24" y="504" fill="#a9bccb">ficha · pedido de dato · abstención</text>
+  <text class="s" x="24" y="504" fill="#a9bccb">formulario · pedido de dato · abstención</text>
 
   <!-- ========== ZONA C ========== -->
   <text class="z" x="340" y="168">LO QUE EL RECORRIDO CONSULTA</text>
@@ -377,7 +377,7 @@ consultas redactadas en el registro en que un directivo pregunta.</p>
      El plan hace que una abstención por `sin_entrada` muestre los pasajes
      recuperados, y entonces el párrafo del grafo que hoy dice que un pasaje
      sin nodo «no alcanza para responder» pasa a ser sólo media verdad: no
-     alcanza para armar una ficha, pero sí para devolver normativa citada.
+     alcanza para armar un formulario, pero sí para devolver normativa citada.
      El hallazgo que lo motiva, 124 de los 1.363 pasajes servidos vienen del
      Régimen de Licencias, queda sin escribir hasta que eso se resuelva. -->
 
@@ -403,10 +403,11 @@ fusión.</p>
 
 <h5>Grafo</h5>
 
-<p>El grafo no devuelve texto. Establece qué licencia corresponde, qué hoja la documenta, en qué
-norma se funda y qué procedimiento la tramita. Sólo una cuarta parte de los pasajes que el índice
-sirve son además nodos, y esa asimetría es la razón por la cual recuperar el pasaje correcto no
-alcanza para armar una ficha. El Estatuto del Docente es el caso mayor: está parseado a artículo
+<p>El grafo responde a la dispersión de la sección 1. No devuelve texto: establece qué licencia
+corresponde, qué hoja la documenta, en qué norma se funda y qué procedimiento la tramita, que es
+lo que estaba repartido entre cuatro documentos. Sólo una cuarta parte de los pasajes que el índice
+sirve son además nodos, y esa asimetría es la razón por la cual recuperar el pasaje correcto no alcanza para armar un formulario. El
+Estatuto del Docente es el caso mayor: está parseado a artículo
 pero no tiene nodos, lo que es una carencia conocida y no una decisión de alcance.</p>
 
 <h4>2.2.2. Los agentes</h4>
@@ -807,6 +808,20 @@ sin cubrir, en vez de retirarlo de la lista, es la parte de gestión que el segu
 <p>Las mediciones se apoyan en dos conjuntos de casos construidos de maneras distintas, porque
 miden cosas distintas.</p>
 
+<p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
+la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
+esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
+misma razón se excluyen las aristas declaradas a mano, que afirman lo que ningún campo del Manual
+contiene, porque contarlas equivaldría a evaluar el sistema contra una etiqueta que él mismo
+trae puesta.</p>
+
+<p>Ese conjunto tiene un sesgo conocido y cuantificado: sus preguntas son texto tomado de la hoja,
+de modo que miden un escenario favorable. El acierto va de 33% cuando la pregunta no comparte
+ninguna palabra con la hoja, a 89% cuando copia más de la mitad. El segundo conjunto existe por
+eso. Son sesenta consultas escritas a mano en el registro en que pregunta una persona, y es el que
+da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
+que convierte al conjunto en uno de conversaciones y no de preguntas sueltas.</p>
+
 <p>Hay además un tercero que no se usa para iterar. Veinte consultas quedaron apartadas desde el
 principio y no se miraron mientras se tomaban decisiones, de modo que ningún cambio pudo ajustarse
 a ellas. Existen para una sola medición al cierre, que es la única manera de saber cuánto de lo
@@ -828,20 +843,6 @@ punta.</p>
 <p>Lo que el sistema hace con eso es lo que se esperaba de él: de las veinte emite una sola y el
 Verificador detiene catorce, de modo que entrega una respuesta equivocada y no catorce. No sirve
 para esas preguntas y tampoco miente sobre ellas.</p>
-
-<p>El primero se genera a partir del grafo, un caso por cada combinación de hoja y formulario que
-la estructura puede etiquetar por sí sola, y reúne cien consultas. Su ventaja es que la respuesta
-esperada no la escribe nadie: la deduce el propio grafo de lo que los documentos dicen. Por esa
-misma razón se excluyen las aristas declaradas a mano, que afirman lo que ningún campo del Manual
-contiene, porque contarlas equivaldría a evaluar el sistema contra una etiqueta que él mismo
-trae puesta.</p>
-
-<p>Ese conjunto tiene un sesgo conocido y cuantificado: sus preguntas son texto tomado de la hoja,
-de modo que miden un escenario favorable. El acierto va de 33% cuando la pregunta no comparte
-ninguna palabra con la hoja, a 89% cuando copia más de la mitad. El segundo conjunto existe por
-eso. Son sesenta consultas escritas a mano en el registro en que pregunta una persona, y es el que
-da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
-que convierte al conjunto en uno de conversaciones y no de preguntas sueltas.</p>
 
 <p>Toda consulta se recorre de punta a punta, no sólo hasta el agente Normativo, porque quien
 decide si una respuesta sale es la política y no el agente. La aritmética que produce estos
@@ -927,11 +928,11 @@ sesenta consultas escritas a mano. El intervalo es de Wilson.</p>
 <tr><td>Abstención correcta</td><td>31% [17-49]</td>
     <td>9 de 29 abstenciones caen en una pregunta que no se debía contestar</td></tr>
 <tr><td>Formato/contrato</td><td>100% [94-100]</td>
-    <td>59 de 59 fichas que el contrato dejó pasar</td></tr>
+    <td>59 de 59 formularios que el contrato dejó pasar</td></tr>
 </table>
 
 <p>El intervalo de la primera fila cuenta columnas y no casos, y las columnas vienen anidadas en
-treinta y cuatro fichas, de modo que son menos independientes de lo que el cálculo supone y el
+treinta y cuatro formularios, de modo que son menos independientes de lo que el cálculo supone y el
 intervalo sale más angosto de lo que la muestra sostiene.</p>
 
 <p>La abstención correcta es baja y el motivo está en qué cuenta como acierto: sólo la abstención
@@ -1032,7 +1033,7 @@ y la mediana publicada incluye una generación real y no tres. Una consulta nuev
 cachés y paga tres generaciones a la mediana por llamada de la tabla.</p>
 
 <p>Las llamadas y los tokens son deterministas y se leen de las corridas versionadas. Los segundos
-no: dependen de la máquina y de su carga,. Por eso el costo se compara en llamadas y la latencia se reporta
+no: dependen de la máquina y de su carga. Por eso el costo se compara en llamadas y la latencia se reporta
 con la salvedad de arriba.</p>
 
 <p>No se reportan BLEU, ROUGE ni similitud semántica. El sistema no redacta la respuesta: la
@@ -1149,7 +1150,8 @@ normativo vale la mitad del contexto a igual recall que servir las mismas págin
 regla ordenada y no un modelo: de treinta y siete formularios equivocados, treinta quedan
 detenidos antes de llegar a destino.</p>
 
-<p>El sistema tiene dos límites y el conjunto apartado midió el segundo. El primero es el contrato
+<p>De las dos dificultades del planteo, la dispersión la cierra el grafo. El estado de las fuentes
+no se cierra: pone los dos límites que siguen, y el conjunto apartado midió el segundo. El primero es el contrato
 de salida: el formulario tiene columnas de licencia y la entrada al grafo exige alcanzar una hoja
 del Manual, de modo que una consulta sobre traslados recupera normativa pertinente y no encuentra
 dónde aterrizar. De los pasajes que el índice sirve, sólo ciento veinticuatro provienen del
@@ -1168,7 +1170,8 @@ aun así emite una sola de las veinte, con el Verificador deteniendo catorce.</p
 <p>El resultado que más se repitió no es sobre el dominio sino sobre cómo se mide. Once veces a lo
 largo del trabajo la elección de la métrica, y no el cambio que se evaluaba, decidió la
 conclusión: la misma modificación resultaba mejora o retroceso según qué pregunta se le hiciera a
-la corrida. La Tabla 5 trae un caso, y el más incómodo es otro, donde la métrica elegida era la que
+la corrida. La normalización por longitud del brazo léxico es un caso, y el más
+incómodo es otro, donde la métrica elegida era la que
 favorecía el cambio propuesto. De ahí salen las dos prácticas que más valen del trabajo: escribir
 la regla de decisión antes de medir, y repetir sobre el recorrido completo lo medido en una etapa
 aislada.</p>
