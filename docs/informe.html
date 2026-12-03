@@ -167,8 +167,8 @@ caption{caption-side:bottom;font-size:9pt;color:var(--grey);margin-top:6px;
   de reglas ordenadas y no un modelo generativo. Dos decisiones organizan el diseño y ambas están
   medidas. La primera es recuperar la estructura de los documentos antes de indexarlos, lo que vale
   la mitad del contexto a igual recall frente a las mismas páginas sin parsear. La segunda es
-  separar quien construye la respuesta de quien la juzga, lo que detiene treinta y cuatro de cada
-  cuarenta y una respuestas equivocadas antes de que lleguen a destino. Sobre sesenta consultas
+  separar quien construye la respuesta de quien la juzga, lo que detiene treinta de cada
+  treinta y siete respuestas equivocadas antes de que lleguen a destino. Sobre sesenta consultas
   redactadas en el registro en que pregunta un directivo, el sistema resuelve el 65%, con un intervalo de
   confianza de 52% a 76%, y una precisión del 86% sobre lo que afirma, y sus fallas se concentran en no responder antes que en
   responder mal.
@@ -431,11 +431,12 @@ y es la realimentación que une a los dos.</p>
 encontraron, eligiendo entre mostrar el formulario con sus citas, pedir el dato que falta, o
 abstenerse.</p>
 
-<p>La fase de consulta deja el mismo rastro que la de preparación. Cada nodo anota en qué
-terminó, y la interfaz despliega esas anotaciones junto a la respuesta: son los pasos que enumera
-la sección 2.3, cada uno con su desenlace. La propiedad que la sección 2.1 pide de los artefactos
-intermedios, que una discrepancia pueda atribuirse a una etapa determinada, vale entonces también
-para una consulta resuelta.</p>
+<h5>Trazabilidad</h5>
+
+<p>La fase de consulta deja el mismo rastro que la de preparación, de modo que una discrepancia
+pueda atribuirse a una etapa determinada. Cada nodo anota en qué terminó, y la interfaz despliega
+esas anotaciones junto a la respuesta: son los pasos que enumera la sección 2.3, cada uno con su
+desenlace.</p>
 
 <p>De esos desenlaces, el de la elección entre hojas hermanas es el que conviene mirar, porque es
 el único que no queda escrito en la respuesta: un formulario apoyado en dos hojas puede ser una
@@ -591,12 +592,6 @@ las provisiones cortas. Por eso el sistema no toma los treinta primeros de corri
 alternando: el mejor pasaje de cada parte del corpus, después el segundo mejor de cada una, y así.
 Cada parte conserva su propio orden interno y ninguna se queda con la lista.</p>
 
-<p>Se probaron antes otras dos formas. Ponerle un cupo a cada documento pierde respuestas,
-porque si la correcta es el cuarto pasaje de su parte el cupo la descarta. Y normalizar por largo
-dentro del brazo léxico, que es lo que parecería atacar la causa, mejora ese brazo tomado solo y
-empeora el sistema completo: las preguntas difíciles que llegaban a buen término pasan de dos a
-una sobre cuatro. Alternar es la única de las tres que deja todas esas preguntas entre las treinta
-que pasan.</p>
 
 <h5>Reordenador</h5>
 
@@ -711,28 +706,23 @@ citable.</p>
 <tr><td><code>numpy</code></td><td>Las operaciones sobre los vectores del brazo denso</td></tr>
 </table>
 
-<p>El grafo normativo es un archivo que el repositorio versiona. Tres razones sostienen esa
-forma. Tiene centenares de nodos y no millones, de modo que entra en memoria. Su única consulta es
-de alcance: dado un artículo, qué alcanza en cuatro saltos siguiendo las relaciones que portan
-necesidad. Y versionarlo deja cada arista visible junto al artefacto que la produjo, que es la
-trazabilidad sobre la que se apoya el trabajo. Con un corpus de varios órdenes de magnitud más
-grande, esa forma dejaría de alcanzar.</p>
+<p>El grafo normativo es un archivo que el repositorio versiona. Tiene centenares de nodos y
+no millones, su única consulta es de alcance, y versionarlo deja cada relación visible junto al
+artefacto que la produjo. Con un corpus de varios órdenes de magnitud más grande esa forma
+dejaría de alcanzar.</p>
 
 <p>Los tres modelos no aparecen en la tabla porque se descargan en lugar de declararse: uno
 generativo, uno de embeddings y un cross-encoder. Ninguno se entrenó para este proyecto, de modo
 que lo elegido es el modelo y no sus pesos. Las cuatro dependencias de desarrollo son
 <code>pytest</code>, <code>hypothesis</code> para las pruebas de propiedades, <code>ruff</code> y
-un stemmer español.</p>
+un stemmer español, que la búsqueda no usa y queda para poder repetir la medición que lo
+descartó.</p>
 
 <p>El modelo generativo se ejecuta en la propia máquina, lo que evita credenciales, cuotas y
 dependencia de red durante el desarrollo. Como eso exige una máquina capaz de alojarlo, el sistema
 acepta además un proveedor remoto. Ese proveedor sirve otro modelo bajo otro nombre, de modo que
 habilita ejecutar el sistema pero no reproducir las mediciones.</p>
 
-<p>Cuatro de estas piezas se eligieron por medición: el modelo de embeddings, el reordenador,
-la variante del brazo léxico y la decisión de buscar sin stemming. La sección 4 reporta esas
-comparaciones. El stemmer figura entre las dependencias de desarrollo porque la medición que
-sostiene esa última decisión necesita poder repetirse.</p>
 
 <h3>3.2. Módulos</h3>
 
@@ -870,14 +860,15 @@ margen de interpretación. Cuando la provisión esperada no está en el corpus, 
 fallo sino que se reporta aparte: un objetivo ausente mide la cobertura del corpus y no la de la
 búsqueda.</p>
 
-<p>Con esa definición, en treinta y ocho consultas derivadas del grafo el pasaje correcto aparece
+<p>La recuperación aislada se mide sobre sus propios conjuntos, más chicos que los dos de la
+apertura: treinta y ocho consultas que salen de las relaciones que fundan una hoja, y cuatro
+escritas a mano. En las treinta y ocho el pasaje correcto aparece
 entre los diez primeros en 32 casos y dentro de la ventana en 34. En cuatro consultas escritas a
 mano aparece entre los diez primeros en uno y dentro de la ventana en los cuatro. La distancia
 entre ambos conjuntos es la que separa preguntar con las palabras de la norma de preguntar con las
 propias.</p>
 
-<p>Cuatro componentes se eligieron comparando alternativas. Cada comparación mantiene fijo todo
-lo demás y varía una sola pieza, de modo que la diferencia observada sea atribuible a ella. Las dos
+<p>Cuatro componentes se eligieron comparando alternativas, variando una pieza por vez. Las dos
 primeras filas se midieron sobre la recuperación aislada y las dos últimas sobre el recorrido
 completo, que es donde se decide si una respuesta sale.</p>
 
@@ -890,7 +881,7 @@ completo, que es donde se decide si una respuesta sale.</p>
 <tr><td>Tamaño del multilingüe</td><td>Base contra grande</td>
     <td>El base domina al grande en dos tercios de las dimensiones</td></tr>
 <tr><td>Reordenador</td><td>Encendido contra apagado</td>
-    <td>Los formularios equivocados bajan de veinte a diez y la precisión sube de 70% a 81%</td></tr>
+    <td>Los formularios equivocados bajan de veinte a diez</td></tr>
 <tr><td>Normalización por longitud del brazo léxico</td><td>Valor por omisión contra completo</td>
     <td>El brazo aislado mejora de 18 a 20 sobre 24, y el sistema completo empeora de 2 a 1 sobre
     4</td></tr>
