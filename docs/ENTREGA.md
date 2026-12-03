@@ -15,7 +15,7 @@ el resultado principal del proyecto** (§M50):
 
 | | qué mide | resuelve | precisión |
 |---|---|---|---|
-| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **39/60 · 65%** [52-76%] | **86%** |
+| **60 preguntas en registro de directivo** | contestarle a quien pregunta | **41/60 · 68%** [56-79%] | **87%** |
 | 100 casos derivados del grafo | encontrar una fila dado un fragmento de la fila | 40/100 · 40% | 82% |
 
 `[!]` **De esos 39, diez son preguntas fuera de alcance que el sistema no contesta**, y cuentan
