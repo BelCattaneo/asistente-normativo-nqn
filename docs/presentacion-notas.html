@@ -193,7 +193,7 @@ code{
   pregunta las pida.</p>
   <p>Cada lámina lleva su duración y el reloj al que deberías llegar con ella terminada.
   <b>Si una se va larga, la de abajo la paga.</b></p>
-  <p>Las cifras no se dicen de memoria. Están en las láminas, y las láminas y este guion
+  <p>Las cifras no se dicen de memoria. Están en las láminas y las láminas y este guion
   están diffeados contra la corrida versionada por <code>tests/unit/test_presentacion.py</code>.</p>
 </div>
 
@@ -222,15 +222,15 @@ code{
   </div>
   <div class="guion">
     <p>Un directivo necesita saber qué licencia le corresponde a alguien de su escuela,
-    cuántos días, con goce o sin goce, y qué papeles pedir. Eso está publicado: un decreto
+    cuántos días, con goce o sin goce y qué papeles pedir. Eso está publicado: un decreto
     del 73, dos estatutos y un manual del 95.</p>
     <p>Y aun así no se puede consultar, por dos razones.</p>
     <p>Cómo llegó. Son 104 PDF escaneados, de 1913 a 2022, con la estructura perdida en la
-    digitalización. El Régimen está impreso a dos columnas, norma y reglamentación, y al
+    digitalización. El Régimen está impreso a dos columnas, norma y reglamentación. Al
     extraer el texto quedan entrelazadas línea por línea.</p>
     <p>Y la dispersión: un solo caso te obliga a cruzar los cuatro documentos.</p>
-    <p>El punto es éste. Este asistente ya existe en Corrientes y en Chaco, ninguno publicó
-    evaluación, y los papers del área arrancan de un corpus limpio. Lo que mido yo es el
+    <p>El punto es éste. Este asistente ya existe en Corrientes y en Chaco. Ninguno publicó
+    evaluación y los papers del área arrancan de un corpus limpio. Lo que mido yo es el
     escalón de antes.</p>
   </div>
 </section>
@@ -244,15 +244,15 @@ code{
     <span class="reloj">→ 2:15</span>
   </div>
   <div class="guion">
-    <p>Dos fases, y entre las dos hay disco.</p>
+    <p>Dos fases y entre las dos hay disco.</p>
     <p>Arriba, lo que corre una sola vez: los 104 PDF se vuelven 1.713 pasajes citables, de
-    los que el índice sirve 1.363, y un grafo de 614 nodos.</p>
+    los que el índice sirve 1.363 y un grafo de 614 nodos.</p>
     <p>A la izquierda, una consulta de arriba abajo. Entra en prosa, la resuelven dos agentes
-    siempre en el mismo orden, y sale una de tres cosas: el formulario con sus citas, el
-    pedido del dato que falta, o la abstención.</p>
+    siempre en el mismo orden y sale una de tres cosas: el formulario con sus citas, el
+    pedido del dato que falta o la abstención.</p>
     <p>A la derecha, lo que ese recorrido consulta, en el orden en que lo consulta. Cada
     flecha nace en quien lo usa.</p>
-    <p>La decisión que quiero marcar es que las etapas pasan por disco, y no es por cómputo.
+    <p>La decisión que quiero marcar es que las etapas pasan por disco y no es por cómputo.
     Es para que cuando la respuesta final esté mal yo pueda decir en qué etapa se rompió, en
     vez de mirar un sistema entero.</p>
   </div>
@@ -278,7 +278,7 @@ code{
     <p>Y un grafo que no devuelve texto: dice qué licencia corresponde, qué hoja la documenta
     y en qué norma se funda.</p>
     <p>Del recuperador no cuento el pipeline porque es el de la teoría. Valen dos hechos
-    medidos, que están al pie: los dos brazos no se dominan entre sí, y el embedder en inglés
+    medidos, que están al pie: los dos brazos no se dominan entre sí y el embedder en inglés
     sobre español no se degrada, se invierte.</p>
   </div>
 </section>
@@ -295,10 +295,10 @@ code{
     <p>Tres casos de la misma corrida, uno por salida.</p>
     <p>Resuelve. <q>Se casa el hijo de una maestra, cuántos días le dan.</q> Dos días en 2,3
     segundos, con la cita. Lo que no se ve es que el mismo inciso funda dos hojas, la del
-    matrimonio del agente y la de sus hijos, con días distintos. El Verificador elige, y de
+    matrimonio del agente y la de sus hijos, con días distintos. El Verificador elige y de
     eso depende que sean dos y no diez.</p>
     <p>Se abstiene. <q>Cuántos días por maternidad para una maestra.</q> Identifica bien la
-    licencia y no contesta, porque el Manual la tabula en dos hojas, una por escalafón, y no
+    licencia y no contesta, porque el Manual la tabula en dos hojas, una por escalafón, que no
     dicen lo mismo: la general pide diez meses de antigüedad y la docente ninguno. Contestar
     le diría a una maestra que necesita diez meses cuando no necesita ninguno, con la cita al
     pie, que es la forma de error más cara acá.</p>
@@ -322,7 +322,7 @@ code{
     <p>Lo que lee el directivo son los pasos del recorrido con su desenlace, al lado de la
     respuesta. Y una decisión de diseño: se derivan del estado final, no se observan mientras
     corre. Un generador que fuera cediendo cada paso sería una segunda escritura del
-    recorrido, y dos escrituras se desincronizan.</p>
+    recorrido y dos escrituras se desincronizan.</p>
     <p>El registro por consulta dice por qué nodos pasó, en qué terminó cada uno y con qué
     regla decidió la política, más llamadas, tokens y tiempo por etapa. Anota el recorrido y
     no la consulta, porque el texto de un caso es un dato de salud.</p>
@@ -351,9 +351,9 @@ code{
     <p>Por eso escribí 60 a mano, en el registro en que pregunta un directivo. Algunas omiten
     el escalafón a propósito y esperan que el sistema pregunte. Ése da el titular.</p>
     <p>Y aparté 20 desde el principio, que no miré nunca mientras decidía.</p>
-    <p>Resuelve 41 de 60, 68%, intervalo de 56 a 79, y precisión 87%. De los 19 que falla, 15
+    <p>Resuelve 41 de 60, 68%, intervalo de 56 a 79 y precisión 87%. De los 19 que falla, 15
     callan y solo 4 afirman mal.</p>
-    <p>El apartado da 5 de 20, y no es sobreajuste: de las catorce hojas esperadas, nueve no
+    <p>El apartado da 5 de 20 y no es sobreajuste: de las catorce hojas esperadas, nueve no
     tienen ninguna provisión que las funde, que es la relación por la que se entra al grafo.
     Y ahí hizo lo que yo quería: emitió una sola y el Verificador detuvo catorce.</p>
     <div class="aparte">No recortes ésta. Es la que contesta «cómo lo midieron», que la
@@ -375,7 +375,7 @@ code{
     <p>Las dos de 100% las cuento con salvedad, porque informan la ausencia de un modo de
     falla y no un logro. Y Abstención correcta mide algo distinto de lo que su nombre
     sugiere: solo cuenta la que cae en una pregunta fuera de alcance.</p>
-    <p>A la derecha, el ranking, y la métrica de agentes, que es la que más me importa. De 37
+    <p>A la derecha, el ranking y la métrica de agentes, que es la que más me importa. De 37
     formularios equivocados el Verificador detiene 30. Cuesta 25 correctos abstenidos, así
     que la abstención compra precisión pagando cobertura.</p>
     <p>No reporto BLEU ni ROUGE: el sistema no redacta, completa campos citados, no hay nada
@@ -393,14 +393,13 @@ code{
   </div>
   <div class="guion">
     <p>Las tres que más me costaron fueron del instrumento, no del sistema.</p>
-    <p>Once veces la elección de la métrica, y no el cambio que evaluaba, decidió la
-    conclusión. El caso más claro es el reordenador: preguntado como recall no gana un caso
-    en cuatro corridas, y preguntado como <q>cuál es el primer pasaje que alcanza una
+    <p>Once veces decidió la métrica y no el cambio que evaluaba. El caso más claro es el reordenador: preguntado como recall no gana un caso
+    en cuatro corridas y preguntado como <q>cuál es el primer pasaje que alcanza una
     hoja</q>, que es lo que decide un formulario, baja los equivocados de veinte a diez.
     Cambió la pregunta, no el instrumento.</p>
     <p>Segunda: optimicé un componente contra su propia métrica y degradé el conjunto. Desde
     ahí todo lo que mido en una etapa lo repito sobre el recorrido entero.</p>
-    <p>Y tercera: escribí una regla de decisión antes de medir, y la primera vez que se activó
+    <p>Y tercera: escribí una regla de decisión antes de medir y la primera vez que se activó
     fue para rechazar el punto de operación de mi propio proyecto. En vez de argumentar la
     excepción, declaré el canje por escrito.</p>
   </div>
@@ -437,10 +436,10 @@ code{
 </ol>
 
 <div class="ojo"><b>No recortes la lámina 7.</b> Es la que contesta «cómo lo midieron», que
-la docente nombró explícitamente, y la brecha entre los dos conjuntos es el resultado
+la docente nombró explícitamente y la brecha entre los dos conjuntos es el resultado
 principal del trabajo.</div>
 
-<h2>Las preguntas probables, y dónde está la respuesta</h2>
+<h2>Las preguntas probables y dónde está la respuesta</h2>
 
 <table>
 <tr><th>Si pregunta</th><th>Dónde</th><th>Qué decir</th></tr>
@@ -449,7 +448,7 @@ principal del trabajo.</div>
   <td class="donde">Anexo A</td>
   <td>Las dos no son comparables en todo, así que la regla informa que no ordena el canje y
   la elección queda escrita. Las tres consultas que recupera son preguntas que un directivo
-  hace, y la abstención que rompe es sobre la inasistencia de un alumno, que no es materia
+  hace y la abstención que rompe es sobre la inasistencia de un alumno, que no es materia
   de licencias</td>
 </tr>
 <tr>
@@ -473,13 +472,13 @@ principal del trabajo.</div>
 <tr>
   <td class="pregunta">Por qué no hay supervisor</td>
   <td class="donde">4</td>
-  <td>Está medido. Con dos pasos fijos no hay nada que coordinar, y un modelo que elija
+  <td>Está medido. Con dos pasos fijos no hay nada que coordinar y un modelo que elija
   entre dos cosas fijas solo agrega una oportunidad de equivocarse</td>
 </tr>
 <tr>
   <td class="pregunta">Por qué no exponés las tools por MCP</td>
   <td class="donde">sin lámina</td>
-  <td>La indirección que MCP da ya la da la firma de la función, y está verificado por AST
+  <td>La indirección que MCP da ya la da la firma de la función y está verificado por AST
   que en <code>src/tools/</code> no hay superficie de archivo que alcanzar. Defendería un
   ataque que acá no es posible</td>
 </tr>

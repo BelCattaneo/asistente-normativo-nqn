@@ -105,7 +105,7 @@ def test_the_breakdown_of_the_failures_adds_up(mazo, corrida):
     Es la cifra con la que se defiende el diseño —callar es preferible a
     afirmar sin respaldo—, así que no puede ser la única a ojo.
     """
-    dicho = _unico(mazo, r"de los (\d+) fallos callan,<br>y solo (\d+) afirman mal")
+    dicho = _unico(mazo, r"de los (\d+) fallos callan<br>y solo (\d+) afirman mal")
     fallos, mal = (int(g) for g in dicho.groups())
     assert fallos == corrida.cases - corrida.right
     assert mal == corrida.wrong
@@ -191,6 +191,20 @@ def test_the_annex_trade_table_quotes_both_committed_runs(mazo):
         assert precision == round(corrida.precision * 100)
 
 
+def test_the_corpus_size_is_the_same_on_both_slides(mazo):
+    """La lámina 2 dice el tamaño del corpus en prosa y el diagrama en su caja.
+
+    Son dos lugares, así que son dos que se pueden desincronizar. El del
+    diagrama ya está atado al informe por la comparación del SVG, de modo
+    que alcanza con exigir que el de la prosa diga lo mismo.
+    """
+    prosa = _unico(mazo, r"<li>(\d+) documentos, de \d{4} a \d{4}</li>")
+    figura = _unico(mazo, r">(\d+) PDF a [\d.]+ pasajes citables<")
+    assert prosa.group(1) == figura.group(1), (
+        f"la lámina 2 dice {prosa.group(1)} y el diagrama {figura.group(1)}"
+    )
+
+
 # --------------------------------------------------------------------
 # Contra el informe
 # --------------------------------------------------------------------
@@ -262,7 +276,7 @@ def notas() -> str:
 
 def test_the_notes_quote_the_committed_run(notas, corrida):
     """El titular, el reparto y el apartado, como los va a decir."""
-    dicho = _unico(notas, r"Resuelve (\d+) de (\d+), (\d+)%, intervalo de \d+ a \d+, "
+    dicho = _unico(notas, r"Resuelve (\d+) de (\d+), (\d+)%, intervalo de \d+ a \d+ "
                           r"y precisión (\d+)%")
     resuelve, casos, porcentaje, precision = (int(g) for g in dicho.groups())
     assert (resuelve, casos) == (corrida.right, corrida.cases)
@@ -297,7 +311,7 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     una búsqueda que no puede fallar.
     """
     corpus = _unico(notas, r"los (\d+) PDF se vuelven ([\d.]+) pasajes citables, de los "
-                           r"que el índice sirve ([\d.]+), y un grafo de (\d+) nodos")
+                           r"que el índice sirve ([\d.]+) y un grafo de (\d+) nodos")
     pdfs, pasajes, servidos, nodos = corpus.groups()
     assert f"{pdfs} PDF a {pasajes} pasajes citables" in mazo
     assert f"{pasajes} en disco, {servidos} servidos sin duplicados" in mazo
