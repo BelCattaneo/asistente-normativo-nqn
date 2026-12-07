@@ -292,20 +292,22 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
               align-items:start;min-height:0}
 .cuerpo.extracto{display:grid;grid-template-columns:1fr 100mm;column-gap:8mm;
                  align-items:start;min-height:0}
-.extracto figure{display:block;flex:none;margin:0}
-.extracto .alado{min-width:0;grid-column:2;grid-row:1 / 3}
-.extracto figure{grid-column:1;grid-row:1}
+.extracto figure{display:block;flex:none;margin:0;grid-column:1;grid-row:1}
+.extracto .notas{grid-column:2;grid-row:1;min-width:0}
+.extracto .tablas{grid-column:1 / 3;grid-row:2;display:grid;grid-template-columns:1fr 1fr;
+                  column-gap:9mm;align-items:start;margin-top:3mm}
 .extracto figcaption{font-family:var(--sans);font-size:8.5pt;color:var(--grey);
-                     margin-top:2.5mm;text-align:left;line-height:1.35}
+                     margin-top:2mm;text-align:left;line-height:1.35}
+.extracto table{font-size:9pt}
+.extracto table td{padding:1.1mm 3mm}
+.extracto .rotulo{font-size:8.5pt;margin-bottom:1.5mm}
 .flujo figure{display:block;flex:none;margin:0}
 .flujo .alado{min-width:0}
 .flujo .alado .caja{padding:4mm 5mm}
 .flujo .alado h3{font-size:11.5pt}
 .flujo .alado ul.compacta li{font-size:10.5pt;line-height:1.38;margin-bottom:2.6mm}
 
-/* ---------- el recuento de nodos, suelto y no en tabla ---------- */
-.recuento{font-family:var(--sans);font-size:9.5pt;line-height:1.6;color:var(--grey)}
-.recuento b{color:var(--navy);font-weight:600}
+/* ---------- los dos recuentos del grafo, con la misma forma ---------- */
 .rotulo{
   font-family:var(--sans);
   font-size:9pt;
@@ -738,40 +740,47 @@ code{
   <path class="l" d="M395,87 H484" marker-end="url(#g1)"/>
   <text class="ar" x="399" y="83">supported_by</text>
   <path class="l" d="M395,102 H470 V144 H484" marker-end="url(#g1)"/>
-  <text class="ar" x="399" y="112">governs_for</text>
+  <text class="ar" x="399" y="98">governs_for</text>
 </svg>
-      <figcaption>Extracto real del grafo alrededor de una sola hoja: seis de los siete
-      tipos de arista. Falta <code>processed_by</code>, que une la licencia con su hoja y en
-      este caso no está puesta.</figcaption>
+      <figcaption>Extracto real alrededor de una sola hoja: seis de los siete tipos de
+      arista. Falta <code>processed_by</code>, que acá no está puesta.</figcaption>
     </figure>
-    <ul class="compacta" style="grid-column:1;margin-top:3mm">
-      <li><b>Las 330 provisiones</b> salen del EPCAPP 194, del Régimen 124 y de una ley
-      cosechada 12. El Estatuto aporta 639 pasajes al índice y <b>cero</b> nodos</li>
-      <li><b>Las hojas y los procedimientos salen del Manual</b>, cuyas tablas no existen en
-      la capa de texto</li>
-      <li><b>Nada se escribe a mano.</b> Hay guardas de conservación en cada corrida</li>
-    </ul>
-    <div class="alado">
-      <p class="rotulo">614 nodos, en seis tipos</p>
-      <p class="recuento">provision <b>330</b> · sheet <b>86</b> · procedure <b>77</b> ·
-      licence <b>76</b> · norm <b>39</b> · form <b>6</b></p>
-
-      <p class="rotulo" style="margin-top:6mm">439 aristas, en siete relaciones</p>
-      <table class="apretada">
-        <tr><td><code>governs_for</code></td><td class="num">138</td><td class="sutil">la norma que la gobierna</td></tr>
-        <tr><td><code>has_procedure</code></td><td class="num">78</td><td class="sutil">el circuito que la tramita</td></tr>
-        <tr><td><code>processed_by</code></td><td class="num">65</td><td class="sutil">la hoja que la documenta</td></tr>
-        <tr><td><code>supported_by</code></td><td class="num">60</td><td class="sutil">el formulario a presentar</td></tr>
-        <tr><td><code>grounded_in</code></td><td class="num">49</td><td class="sutil">la provisión que la funda</td></tr>
-        <tr><td><code>regulates</code></td><td class="num">38</td><td class="sutil">su reglamentación</td></tr>
-        <tr><td><code>conditions</code></td><td class="num">11</td><td class="sutil">el artículo que condiciona</td></tr>
-      </table>
+    <div class="notas">
+      <ul class="compacta">
+        <li><b>Las 330 provisiones</b> salen del EPCAPP 194, del Régimen 124 y de una ley
+        cosechada 12. El Estatuto aporta 639 pasajes y <b>cero</b> nodos</li>
+        <li><b>Las hojas y los procedimientos salen del Manual</b>, cuyas tablas no están
+        en la capa de texto</li>
+        <li><b>Nada se escribe a mano.</b> Una arista que nadie puede rastrear hasta un
+        documento no se puede chequear</li>
+      </ul>
+    </div>
+    <div class="tablas">
+      <div>
+        <p class="rotulo">614 nodos, en seis tipos</p>
+        <table class="apretada">
+          <tr><td>provision</td><td class="num">330</td><td class="sutil">un artículo o un inciso</td></tr>
+          <tr><td>sheet</td><td class="num">86</td><td class="sutil">una hoja del Manual</td></tr>
+          <tr><td>procedure</td><td class="num">77</td><td class="sutil">su circuito de carriles</td></tr>
+          <tr><td>licence</td><td class="num">76</td><td class="sutil">un tipo de licencia</td></tr>
+          <tr><td>norm</td><td class="num">39</td><td class="sutil">una norma que la hoja cita</td></tr>
+          <tr><td>form</td><td class="num">6</td><td class="sutil">un formulario numerado</td></tr>
+        </table>
+      </div>
+      <div>
+        <p class="rotulo">439 aristas, en siete relaciones</p>
+        <table class="apretada">
+          <tr><td><code>governs_for</code></td><td class="num">138</td><td class="sutil">la norma que la gobierna</td></tr>
+          <tr><td><code>has_procedure</code></td><td class="num">78</td><td class="sutil">el circuito que la tramita</td></tr>
+          <tr><td><code>processed_by</code></td><td class="num">65</td><td class="sutil">la hoja que la documenta</td></tr>
+          <tr><td><code>supported_by</code></td><td class="num">60</td><td class="sutil">el formulario a presentar</td></tr>
+          <tr><td><code>grounded_in</code></td><td class="num">49</td><td class="sutil">la provisión que la funda</td></tr>
+          <tr><td><code>regulates</code></td><td class="num">38</td><td class="sutil">su reglamentación</td></tr>
+          <tr><td><code>conditions</code></td><td class="num">11</td><td class="sutil">el artículo que condiciona</td></tr>
+        </table>
+      </div>
     </div>
   </div>
-  <div class="pie"><b>Para qué existe.</b> Dos artículos distintos, con casi ninguna palabra
-  en común, hacen falta para contestar bien: uno concede la licencia y el otro pone la
-  condición. Ninguna búsqueda por similitud está obligada a traer los dos. El grafo los trae
-  por construcción.</div>
   <div class="folio">5</div>
 </section>
 
