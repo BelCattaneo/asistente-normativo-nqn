@@ -142,6 +142,27 @@ check-holdout: build-graph  ## Las 20 preguntas apartadas — una sola medición
 check-handwritten: build-graph  ## Corre los casos a mano contra el recorrido entero
 	PYTHONPATH=src uv run python scripts/handwritten.py
 
+# --- entregables --------------------------------------------------------
+
+# El informe y el mazo se entregan en PDF y se escriben en HTML, así que
+# imprimirlos es un paso y los pasos a mano se saltean. Chrome y no otro:
+# las dos páginas declaran `@page` y `print-color-adjust`, que es lo que
+# hace que los fondos de las figuras salgan impresos en vez de en blanco.
+#
+# Reproduce el contenido y no los bytes: Chrome randomiza el ID del
+# documento, así que reimprimir sin haber tocado el HTML igual deja el PDF
+# como modificado. Antes de commitear uno, comprobar que el texto cambió
+# —`pdftotext` sobre las dos versiones— y si no, descartarlo.
+CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
+
+build-pdf:  ## Imprime el informe y la presentacion a PDF (CHROME=<ruta> si no esta donde se espera)
+	@test -x "$(CHROME)" || { echo "no hay Chrome en $(CHROME) — pasar CHROME=<ruta>"; exit 1; }
+	@for doc in informe presentacion; do \
+		"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer \
+			--print-to-pdf=docs/$$doc.pdf "file://$(CURDIR)/docs/$$doc.html" 2>/dev/null; \
+		echo "docs/$$doc.pdf"; \
+	done
+
 # --- comprobar ----------------------------------------------------------
 
 run-api:  ## Levanta la API (VERIFIER=0 apaga el modelo · DERIVE_TO=<url> cruza el borde)
