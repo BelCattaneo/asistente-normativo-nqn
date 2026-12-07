@@ -272,6 +272,21 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 }
 .tira figcaption b{color:var(--navy-dark);font-weight:600}
 
+/* ---------- un registro del índice, mostrado como dato ---------- */
+.registro{
+  background:var(--crema-claro);
+  border:1px solid var(--grey-light);
+  border-left:4px solid var(--celeste);
+  border-radius:0 6px 6px 0;
+  padding:4mm 5mm;
+  font-family:"SF Mono",Menlo,Consolas,monospace;
+  font-size:8.5pt;
+  line-height:1.65;
+  color:#33424d;
+}
+.registro b{color:var(--navy);font-weight:600;display:inline-block;min-width:21mm}
+.registro i{font-style:normal;color:var(--grey)}
+
 ul.compacta{list-style:none;margin:0}
 ul.compacta li{
   position:relative;
@@ -571,46 +586,48 @@ code{
 <!-- ===== 4 · EL ÍNDICE ===== -->
 <section class="lamina">
   <div class="kicker">Tramo 1 · ingesta</div>
-  <h2>El índice: de 104 PDF a <em>1.363 pasajes citables</em></h2>
+  <h2>El índice: 1.363 pasajes, y cada uno <em>trae su cita</em></h2>
   <div class="cuerpo">
-    <div class="dos" style="grid-template-columns:1.25fr 1fr">
+    <p style="font-size:11.5pt;line-height:1.5;margin-bottom:6mm">Una lista de pasajes que
+    pueden volver como respuesta. La unidad indexada es la misma que se cita, así que el
+    pasaje que vuelve ya trae la cita armada y no hay que localizarla adentro de un
+    fragmento.</p>
+    <div class="dos" style="grid-template-columns:1fr 1.15fr">
       <div>
-        <ul class="compacta">
-          <li><b>La unidad es el artículo o el inciso</b>, no un fragmento de tamaño fijo.
-          Así la cita es exacta: lo que se recupera es lo que se cita</li>
-          <li><b>Dos maquetas opuestas en el mismo corpus.</b> El Régimen se parea, norma a
-          la izquierda y su reglamentación a la derecha. El Estatuto se concatena, porque es
-          flujo de diario y la columna izquierda sigue en la derecha a mitad de frase</li>
-          <li><b>La canaleta es la franja vertical más ancha que ninguna palabra cruza</b> y
-          no el hueco entre inicios de palabra. Una grilla de sueldos se devuelve como grilla
-          en vez de partirse al medio</li>
-          <li><b>Las tablas del Manual no están en la capa de texto.</b> <code>pdfplumber</code>
-          reporta <code>lines=0, rects=0, images=1</code>, así que las reglas se encuentran
-          escaneando corridas de píxeles oscuros: trece verticales en la página 43. Agrupar
-          por huecos en el texto se probó y no funciona</li>
-        </ul>
+        <div class="registro">
+          <b>text</b> <i>«Art. 3°- La licencia ordinaria para descanso anual se acordará por año calendario vencido…»</i><br>
+          <b>citation</b> Decreto 1.429/73 ANEXO II · Art. 3°<br>
+          <b>article</b> 3 &nbsp; <b style="min-width:14mm">inciso</b> —<br>
+          <b>escalafon</b> Docente &nbsp; <b style="min-width:14mm">nature</b> norma<br>
+          <b>pdf_page</b> 6 &nbsp; <b style="min-width:14mm">link</b> neuquen.edu.ar/…
+        </div>
+        <p class="pie" style="margin-top:4mm;padding-top:3mm">Encima de esa lista, las dos
+        estructuras de búsqueda: BM25 sobre el texto tokenizado y una matriz de vectores
+        <code>e5</code>, uno por pasaje. Mapean una consulta a un orden sobre los registros.</p>
       </div>
       <div>
-        <table>
-          <tr><th>Capa</th><th>En disco</th><th>Servidos</th></tr>
-          <tr><td>régimen</td><td class="num">124</td><td class="num">124</td></tr>
-          <tr><td>estatuto</td><td class="num">639</td><td class="num">639</td></tr>
-          <tr><td>epcapp</td><td class="num">194</td><td class="num">194</td></tr>
-          <tr><td>cosechadas</td><td class="num">744</td><td class="num">406</td></tr>
-          <tr><td>articuladas</td><td class="num">12</td><td class="num">0</td></tr>
-          <tr><td><b>total</b></td><td class="num">1.713</td><td class="num">1.363</td></tr>
+        <table class="apretada">
+          <tr><th>Documento</th><th>Unidad</th><th>Sirve</th><th>Qué hubo que resolver</th></tr>
+          <tr><td>Régimen</td><td>inciso</td><td class="num">124</td>
+              <td>Dos columnas <b>pareadas</b>: el decreto y la reglamentación de ese
+              mismo inciso, al lado</td></tr>
+          <tr><td>Estatuto</td><td>artículo</td><td class="num">639</td>
+              <td>Dos columnas en <b>flujo</b>: la izquierda sigue en la derecha a mitad
+              de frase, así que se concatena</td></tr>
+          <tr><td>EPCAPP</td><td>artículo</td><td class="num">194</td>
+              <td>Estaba cosechado y sin parsear. Costó 0 de 24 hojas generales
+              fundadas</td></tr>
+          <tr><td>100 cosechadas</td><td>página</td><td class="num">406</td>
+              <td>Sin estructura explotable, entran enteras</td></tr>
+          <tr><td><b>total</b></td><td></td><td class="num">1.363</td><td></td></tr>
         </table>
-        <p class="pie" style="margin-top:3mm;padding-top:3mm">La cosecha trae como página
-        entera documentos que también están parseados a artículo. El duplicado se descarta
-        por la norma y no por el nombre del archivo, porque un PDF cosechado puede traer
-        más de una.</p>
       </div>
     </div>
   </div>
-  <div class="pie"><code>pdfplumber</code> para el texto y la coordenada de cada palabra ·
-  <code>pypdfium2</code> y <code>pillow</code> para volver a rasterizar y recortar ·
-  <code>ocrmypdf</code> con <code>tesseract</code> para rehacer el OCR de lo dañado ·
-  <code>pydantic</code> para validar lo que el parseo produce</div>
+  <div class="pie">El blanco que separa dos columnas se busca como la franja vertical más
+  ancha que ninguna palabra cruza, no como el hueco entre palabras. <code>pdfplumber</code> ·
+  <code>pypdfium2</code> · <code>pillow</code> · <code>ocrmypdf</code> con
+  <code>tesseract</code> · <code>pydantic</code></div>
   <div class="folio">4</div>
 </section>
 
@@ -634,14 +651,17 @@ code{
       </div>
       <div>
         <ul class="compacta">
-          <li><b>Se puebla parseando el corpus, no a mano.</b> Una arista que nadie puede
-          rastrear hasta un documento es una que nadie puede chequear y los errores del
-          grafo son silenciosos</li>
-          <li><b>Por eso el grafo se versiona y el corpus no.</b> Un diff de git es lo único
-          que convierte una relación perdida en algo que alguien lee</li>
-          <li><b>Y hay guardas de conservación que disparan en cada corrida.</b> Una cazó
-          «NOT CONSERVED, provision: 284 nodos para 124 registros», que era un descuadre de
-          capítulos del EPCAPP</li>
+          <li><b>Las 330 provisiones salen de tres sitios:</b> el EPCAPP 194, el Régimen
+          124 y una ley cosechada y parseada a artículo 12. El Estatuto del Docente aporta
+          639 pasajes al índice y <b>cero</b> nodos, que es la deuda de la última lámina</li>
+          <li><b>Las hojas, los procedimientos, las licencias y los formularios salen del
+          Manual</b>, que es un escaneo cuyas tablas no existen en la capa de texto: las
+          reglas se encuentran escaneando corridas de píxeles oscuros, trece verticales en
+          la página 43</li>
+          <li><b>Todo parseado y nada a mano.</b> Una arista que nadie puede rastrear hasta
+          un documento es una que nadie puede chequear. Por eso hay guardas de conservación
+          en cada corrida: una cazó «NOT CONSERVED, provision: 284 nodos para 124
+          registros»</li>
         </ul>
       </div>
     </div>

@@ -6,8 +6,7 @@
 <style>
 :root{
   /* Los mismos tokens que `presentacion.html`, copiados por la misma
-     razón: esto se abre en una segunda pantalla o se imprime, y un
-     `<link>` al repo deja la página sin estilo. */
+     razón: esto se abre en una segunda pantalla o se imprime. Un `<link>` al repo deja la página sin estilo. */
   --navy:#2d3f4b;
   --navy-dark:#1f2d36;
   --verde:#86ba65;
@@ -251,16 +250,14 @@ code{
     <span class="dura">0:55</span><span class="reloj">→ 2:35</span>
   </div>
   <div class="guion">
-    <p>La unidad de búsqueda es el artículo o el inciso, no un fragmento de tamaño fijo.
-    Por eso la cita es exacta: lo que se recupera es lo que se cita.</p>
-    <p>Llegar ahí tiene tres problemas distintos. Hay dos maquetas opuestas: el Régimen va
-    pareado, norma y su reglamentación al lado y el Estatuto concatenado porque es flujo de
-    diario.</p>
-    <p>La canaleta se busca como la franja vertical más ancha que ninguna palabra cruza. Así una grilla de sueldos vuelve como grilla en vez de partirse al medio.</p>
-    <p>Y las tablas del Manual no existen en la capa de texto. Las reglas se encuentran
-    escaneando corridas de píxeles oscuros: trece verticales en la página 43 son los bordes
-    de sus doce columnas.</p>
-    <p>La tabla de la derecha es el resultado.</p>
+    <p>El índice es una lista de 1.363 pasajes. Lo que importa es que la unidad indexada es la misma que se cita, así que el pasaje que vuelve ya trae su cita armada. A la izquierda hay un registro real.</p>
+    <p>Encima de esa lista hay dos estructuras de búsqueda: BM25 sobre el texto y una matriz
+    de vectores, uno por pasaje.</p>
+    <p>Y armarlo pidió algo distinto según el documento. El Régimen va pareado, el decreto y
+    la reglamentación de ese mismo inciso al lado. El Estatuto al revés, concatenado, porque
+    es flujo de diario y la columna izquierda sigue en la derecha a mitad de frase. El
+    EPCAPP estaba cosechado y sin parsear. Y las cien cosechadas no tienen estructura
+    explotable, así que entran como página entera.</p>
   </div>
 </section>
 
@@ -270,16 +267,14 @@ code{
     <span class="dura">0:55</span><span class="reloj">→ 3:30</span>
   </div>
   <div class="guion">
-    <p>614 nodos en seis tipos, 439 aristas en siete relaciones y todas salen de parsear
-    el corpus. Ninguna está escrita a mano, porque una arista que nadie puede rastrear hasta
-    un documento es una que nadie puede chequear.</p>
-    <p>Por eso el grafo se versiona y el corpus no: un diff de git es lo único que convierte
-    una relación perdida en algo que alguien lee.</p>
-    <p>Y para qué existe. La licencia deportiva: el artículo 6 inciso h la otorga y dice «Sin
-    reglamentación». La condición que la vuelve verdadera, que sea una justa internacional
-    con certificado del Comité Olímpico, está en el 7 inciso h. Otro artículo, casi ninguna
-    palabra en común. Ninguna búsqueda por similitud está obligada a traer los dos. El grafo
-    los trae por construcción.</p>
+    <p>614 nodos en seis tipos y 439 aristas en siete relaciones.</p>
+    <p>Las 330 provisiones salen del EPCAPP, del Régimen y de una ley cosechada. El Estatuto, que es el que más pasajes aporta al índice, no genera ninguno. Es la deuda que menciono al final.</p>
+    <p>Las hojas, los procedimientos y las licencias salen del Manual, que es el escaneo.
+    Sus tablas no existen en la capa de texto, así que las reglas se encuentran escaneando corridas de píxeles oscuros: trece verticales en la página 43 son sus doce columnas.</p>
+    <p>Y para qué existe. La licencia deportiva: el artículo 6 inciso h la otorga y dice
+    «Sin reglamentación». La condición que la vuelve verdadera está en el 7 inciso h, otro
+    artículo con casi ninguna palabra en común. Ninguna búsqueda por similitud está obligada
+    a traer los dos. El grafo los trae por construcción.</p>
   </div>
 </section>
 
@@ -383,7 +378,7 @@ code{
     <p>Abajo el ranking y a la derecha la métrica de agentes. De 37 formularios equivocados
     el Verificador detiene 30. Cuesta 25 correctos abstenidos: compra precisión pagando
     cobertura.</p>
-    <p>Y lo que cuida al código. 1.270 tests, con <code>hypothesis</code> para las tools. Mutación, que es el mecanismo que más errores cazó: un test se cree recién cuando falla al romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo es, incluida una que exige que cada cifra de estas láminas sea la de la corrida versionada.</p>
+    <p>Y lo que cuida al código. 1.270 tests, con <code>hypothesis</code> para las tools. Mutación, que es lo que más errores cazó: un test se cree recién cuando falla al romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo es, incluida una que exige que cada cifra de estas láminas salga de la corrida versionada.</p>
   </div>
 </section>
 
@@ -393,7 +388,7 @@ code{
     <span class="dura">0:45</span><span class="reloj">→ 9:30</span>
   </div>
   <div class="guion">
-    <p>Las tres dificultades que más me costaron fueron del instrumento y no del sistema. Once veces decidió la métrica y no el cambio evaluado. Optimizar un componente contra su métrica degradó el conjunto. Y la regla que escribí antes de medir terminó rechazando el punto de operación de mi propio proyecto, así que declaré el canje en vez de negociarla.</p>
+    <p>Las tres dificultades que más me costaron fueron del instrumento y no del sistema. Once veces decidió la métrica y no el cambio evaluado. Optimizar un componente contra su métrica degradó el conjunto. Y la regla que escribí antes de medir terminó rechazando el punto de operación de mi propio proyecto.</p>
     <p>Lo que falta tiene su costo medido: el contrato de salida, los nodos del Estatuto y las dos ausencias de seguridad.</p>
     <p>Me llevo dos afirmaciones sostenidas por medición. Recuperar la estructura vale la
     mitad del contexto a igual recall. Y la abstención es implementable cuando quien decide
@@ -410,8 +405,8 @@ cuatro juntos compran un minuto, que es el margen que el guion no tiene.</p>
 
 <ol class="recorte">
   <li><b>15 s ·</b> la lámina 3 en 25 segundos: las tres zonas, la frase del disco y seguís</li>
-  <li><b>15 s ·</b> en la 4, el detalle de las dos maquetas. Alcanza con nombrar el problema
-  de columnas y pasar a las tablas del Manual, que es lo distintivo</li>
+  <li><b>15 s ·</b> en la 4, la tabla por documento. Decís que cada tipo pidió algo
+  distinto y que el total son 1.363 y seguís</li>
   <li><b>15 s ·</b> en la 7, el párrafo de RRF. Decís que se funden por posición porque las
   escalas no tienen unidades comunes y seguís</li>
   <li><b>15 s ·</b> en la 12, las mejoras futuras. Están en la lámina y se leen solas</li>
