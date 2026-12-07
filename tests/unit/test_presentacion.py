@@ -322,7 +322,7 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
                              r"y pasan \d+")
     assert verificador.groups() == en_lamina.groups()
 
-    sesgo = _unico(notas, r"El acierto va de (\d+)% cuando no comparten ninguna palabra, "
+    sesgo = _unico(notas, r"El acierto va de (\d+)% cuando no comparten ninguna palabra "
                           r"a (\d+)% cuando copia más de la mitad")
     en_lamina = _unico(mazo, r"el acierto va de (\d+)% cuando no comparten ninguna palabra "
                              r"a (\d+)% cuando copia más de la mitad")

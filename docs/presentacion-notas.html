@@ -188,22 +188,21 @@ code{
 <h1>Notas del orador</h1>
 
 <div class="preludio">
-  <p>Diez láminas y 9:33 de guion, medido a 140 palabras por minuto, así que quedan unos
-  27 segundos de colchón sobre los 10. Tres de anexo que no se muestran salvo que la
-  pregunta las pida.</p>
+  <p>Doce láminas y <b>9:57 de guion</b>, medido a 140 palabras por minuto. Eso es el slot
+  entero y no deja margen, así que la lista de recortes de abajo no es opcional: conviene
+  llevarla marcada y decidir sobre la marcha.</p>
+  <p>La causa es que las láminas 4 a 7 son un tramo técnico cada una, que es lo que pidió la
+  docente y eso cuesta tiempo. Tres de anexo no se muestran salvo que la pregunta las pida.</p>
   <p>Cada lámina lleva su duración y el reloj al que deberías llegar con ella terminada.
   <b>Si una se va larga, la de abajo la paga.</b></p>
   <p>Las cifras no se dicen de memoria. Están en las láminas y las láminas y este guion
   están diffeados contra la corrida versionada por <code>tests/unit/test_presentacion.py</code>.</p>
 </div>
 
-<!-- ===== 1 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">1</span>
-    <span class="titulo">Portada</span>
-    <span class="dura">0:15</span>
-    <span class="reloj">→ 0:15</span>
+    <span class="n">1</span><span class="titulo">Portada</span>
+    <span class="dura">0:15</span><span class="reloj">→ 0:15</span>
   </div>
   <div class="guion">
     <p>Buenas. Belén Cattaneo. Mi trabajo es un asistente de consulta de normativa de
@@ -212,282 +211,257 @@ code{
   </div>
 </section>
 
-<!-- ===== 2 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">2</span>
-    <span class="titulo">El problema</span>
-    <span class="dura">0:55</span>
-    <span class="reloj">→ 1:10</span>
+    <span class="n">2</span><span class="titulo">El problema</span>
+    <span class="dura">0:45</span><span class="reloj">→ 1:00</span>
   </div>
   <div class="guion">
-    <p>Un directivo necesita saber qué licencia le corresponde a alguien de su escuela,
-    cuántos días, con goce o sin goce y qué papeles pedir. Eso está publicado: un decreto
-    del 73, dos estatutos y un manual del 95.</p>
-    <p>Y aun así no se puede consultar, por dos razones.</p>
-    <p>Cómo llegó. Son 104 PDF escaneados, de 1913 a 2022, con la estructura perdida en la
-    digitalización. El Régimen está impreso a dos columnas, norma y reglamentación. Al
-    extraer el texto quedan entrelazadas línea por línea.</p>
-    <p>Y la dispersión: un solo caso te obliga a cruzar los cuatro documentos.</p>
-    <p>El punto es éste. Este asistente ya existe en Corrientes y en Chaco. Ninguno publicó
-    evaluación y los papers del área arrancan de un corpus limpio. Lo que mido yo es el
-    escalón de antes.</p>
+    <p>Un directivo necesita saber qué licencia corresponde, cuántos días y qué papeles pedir. Está publicado y no alcanza.</p>
+    <p>104 documentos de 1913 a 2022. El Manual, que es el que tabula la respuesta, llegó
+    escaneado con más del 10% de tokens corruptos. El Régimen está a dos columnas y sale
+    entrelazado. Y no hay texto consolidado ni se sabe qué norma deroga a cuál.</p>
+    <p>Después la dispersión: un caso cruza cuatro documentos y cada uno tiene una parte
+    distinta.</p>
+    <p>Y el punto: el asistente ya existe en Corrientes y en Chaco, ninguno publicó evaluación y todos los papers arrancan de un corpus limpio. Lo que mido yo es el escalón de antes.</p>
   </div>
 </section>
 
-<!-- ===== 3 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">3</span>
-    <span class="titulo">Arquitectura</span>
-    <span class="dura">1:05</span>
-    <span class="reloj">→ 2:15</span>
+    <span class="n">3</span><span class="titulo">El mapa</span>
+    <span class="dura">0:40</span><span class="reloj">→ 1:40</span>
   </div>
   <div class="guion">
     <p>Dos fases y entre las dos hay disco.</p>
-    <p>Arriba, lo que corre una sola vez: los 104 PDF se vuelven 1.713 pasajes citables, de
-    los que el índice sirve 1.363 y un grafo de 614 nodos.</p>
-    <p>A la izquierda, una consulta de arriba abajo. Entra en prosa, la resuelven dos agentes
-    siempre en el mismo orden y sale una de tres cosas: el formulario con sus citas, el
-    pedido del dato que falta o la abstención.</p>
-    <p>A la derecha, lo que ese recorrido consulta, en el orden en que lo consulta. Cada
-    flecha nace en quien lo usa.</p>
-    <p>La decisión que quiero marcar es que las etapas pasan por disco y no es por cómputo.
-    Es para que cuando la respuesta final esté mal yo pueda decir en qué etapa se rompió, en
-    vez de mirar un sistema entero.</p>
+    <p>Arriba lo que corre una vez: los 104 PDF se vuelven 1.713 pasajes citables, de los que
+    el índice sirve 1.363 y un grafo de 614 nodos.</p>
+    <p>Izquierda, una consulta: dos agentes en orden fijo y tres salidas. Derecha, lo que consulta y cada flecha nace en quien lo usa.</p>
+    <p>Cada etapa deja rastro: un artefacto en disco, un renglón de registro con la regla que
+    decidió y una cita por campo. Eso es para poder atribuir una discrepancia a una etapa.</p>
+    <p>Las cuatro que siguen recorren los cuatro tramos.</p>
+    <div class="aparte">Si vas corta, acá recortás 15 segundos: tres zonas, la frase del
+    disco y seguís.</div>
   </div>
 </section>
 
-<!-- ===== 4 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">4</span>
-    <span class="titulo">Las decisiones</span>
-    <span class="dura">1:05</span>
-    <span class="reloj">→ 3:20</span>
+    <span class="n">4</span><span class="titulo">Cómo se construyó el índice</span>
+    <span class="dura">0:55</span><span class="reloj">→ 2:35</span>
   </div>
   <div class="guion">
-    <p>Cuatro cosas que lo separan de un RAG con un prompt.</p>
-    <p>El modelo no redacta la respuesta ni decide qué sale. Lo consulto en cuatro lugares
-    puntuales y ningún pasaje del corpus le llega nunca. Cada campo viene del grafo con el
-    artículo que lo sostiene.</p>
-    <p>Emitir lo deciden once reglas ordenadas que están en una lista, no en un prompt. Gana
-    la primera que coincide y el default es derivar: si ninguna coincide, no contesta.</p>
-    <p>Dos agentes y ningún coordinador. Lo tenía planeado con supervisor y lo saqué: con dos
-    pasos fijos no hay nada que coordinar.</p>
-    <p>Y un grafo que no devuelve texto: dice qué licencia corresponde, qué hoja la documenta
-    y en qué norma se funda.</p>
-    <p>Del recuperador no cuento el pipeline porque es el de la teoría. Valen dos hechos
-    medidos, que están al pie: los dos brazos no se dominan entre sí y el embedder en inglés
-    sobre español no se degrada, se invierte.</p>
+    <p>La unidad de búsqueda es el artículo o el inciso, no un fragmento de tamaño fijo.
+    Por eso la cita es exacta: lo que se recupera es lo que se cita.</p>
+    <p>Llegar ahí tiene tres problemas distintos. Hay dos maquetas opuestas: el Régimen va
+    pareado, norma y su reglamentación al lado y el Estatuto concatenado porque es flujo de
+    diario.</p>
+    <p>La canaleta se busca como la franja vertical más ancha que ninguna palabra cruza. Así una grilla de sueldos vuelve como grilla en vez de partirse al medio.</p>
+    <p>Y las tablas del Manual no existen en la capa de texto. Las reglas se encuentran
+    escaneando corridas de píxeles oscuros: trece verticales en la página 43 son los bordes
+    de sus doce columnas.</p>
+    <p>La tabla de la derecha es el resultado.</p>
   </div>
 </section>
 
-<!-- ===== 5 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">5</span>
-    <span class="titulo">Qué ve el directivo</span>
-    <span class="dura">1:15</span>
-    <span class="reloj">→ 4:35</span>
+    <span class="n">5</span><span class="titulo">Cómo se construyó el grafo</span>
+    <span class="dura">0:55</span><span class="reloj">→ 3:30</span>
   </div>
   <div class="guion">
-    <p>Tres casos de la misma corrida, uno por salida.</p>
-    <p>Resuelve. <q>Se casa el hijo de una maestra, cuántos días le dan.</q> Dos días en 2,3
-    segundos, con la cita. Lo que no se ve es que el mismo inciso funda dos hojas, la del
-    matrimonio del agente y la de sus hijos, con días distintos. El Verificador elige y de
-    eso depende que sean dos y no diez.</p>
-    <p>Se abstiene. <q>Cuántos días por maternidad para una maestra.</q> Identifica bien la
-    licencia y no contesta, porque el Manual la tabula en dos hojas, una por escalafón, que no
-    dicen lo mismo: la general pide diez meses de antigüedad y la docente ninguno. Contestar
-    le diría a una maestra que necesita diez meses cuando no necesita ninguno, con la cita al
-    pie, que es la forma de error más cara acá.</p>
-    <p>Se equivoca. <q>Un año sin sueldo por cosas personales.</q> Contesta estudio y
-    corresponde particulares. Acertó las palabras y erró la licencia.</p>
-    <p>Y cuando se abstiene, deriva: aviso automático a Dirección de Personal con el caso, la
-    regla y el sello de vigencia.</p>
+    <p>614 nodos en seis tipos, 439 aristas en siete relaciones y todas salen de parsear
+    el corpus. Ninguna está escrita a mano, porque una arista que nadie puede rastrear hasta
+    un documento es una que nadie puede chequear.</p>
+    <p>Por eso el grafo se versiona y el corpus no: un diff de git es lo único que convierte
+    una relación perdida en algo que alguien lee.</p>
+    <p>Y para qué existe. La licencia deportiva: el artículo 6 inciso h la otorga y dice «Sin
+    reglamentación». La condición que la vuelve verdadera, que sea una justa internacional
+    con certificado del Comité Olímpico, está en el 7 inciso h. Otro artículo, casi ninguna
+    palabra en común. Ninguna búsqueda por similitud está obligada a traer los dos. El grafo
+    los trae por construcción.</p>
   </div>
 </section>
 
-<!-- ===== 6 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">6</span>
-    <span class="titulo">La traza</span>
-    <span class="dura">0:50</span>
-    <span class="reloj">→ 5:25</span>
+    <span class="n">6</span><span class="titulo">El Normativo, lado de la consulta</span>
+    <span class="dura">0:55</span><span class="reloj">→ 4:25</span>
   </div>
   <div class="guion">
-    <p>Tres capas, para tres lectores.</p>
-    <p>Lo que lee el directivo son los pasos del recorrido con su desenlace, al lado de la
-    respuesta. Y una decisión de diseño: se derivan del estado final, no se observan mientras
-    corre. Un generador que fuera cediendo cada paso sería una segunda escritura del
-    recorrido y dos escrituras se desincronizan.</p>
-    <p>El registro por consulta dice por qué nodos pasó, en qué terminó cada uno y con qué
-    regla decidió la política, más llamadas, tokens y tiempo por etapa. Anota el recorrido y
-    no la consulta, porque el texto de un caso es un dato de salud.</p>
-    <p>Y la cita por campo: un campo sin soporte no existe, el formulario se niega a
-    construirse.</p>
-    <p>Las tres están para poder atribuir una discrepancia a una etapa.</p>
+    <p>Esto es lo que le pasa a la pregunta antes de tocar un índice. Cuatro pasos.</p>
+    <p>Si la consulta declara el escalafón se acota el pozo y si solo se deduce no se
+    filtra. Medido: inferirlo de «una maestra» sacó del pozo la hoja de maternidad y el sistema pasó de preguntar a afirmar una licencia equivocada.</p>
+    <p>Después un piso de dominio, porque el brazo denso no tiene piso de puntaje y siempre
+    devuelve candidatos.</p>
+    <p>Tercero, el modelo reescribe la situación al término de la norma. No se le pide que
+    sepa la respuesta, se le pide que sepa cómo se llama.</p>
+    <p>Y se busca con tres formas a la vez.</p>
+    <p>El tramo existe por una medición: de los casos que no terminan bien, todos tienen su objetivo adentro del corpus y el recuperador no lo trae.</p>
   </div>
 </section>
 
-<!-- ===== 7 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">7</span>
-    <span class="titulo">Cómo se midió y qué dio</span>
-    <span class="dura">1:25</span>
-    <span class="reloj">→ 6:50</span>
+    <span class="n">7</span><span class="titulo">El Normativo, de la ventana a la ficha</span>
+    <span class="dura">1:00</span><span class="reloj">→ 5:25</span>
   </div>
   <div class="guion">
-    <p>Esta es la lámina más importante, porque la brecha entre dos de estos conjuntos es el
-    resultado principal.</p>
-    <p>El primero son 100 casos derivados del grafo. La etiqueta no la escribe nadie, la
-    deduce el grafo. Y tiene un sesgo que medí: las preguntas son texto de la hoja que es la
-    respuesta. El acierto va de 33% cuando no comparten ninguna palabra, a 89% cuando copia
-    más de la mitad. Ese conjunto mide cuánto se parece un pedazo del Manual al Manual, no la
-    tarea.</p>
-    <p>Por eso escribí 60 a mano, en el registro en que pregunta un directivo. Algunas omiten
-    el escalafón a propósito y esperan que el sistema pregunte. Ése da el titular.</p>
-    <p>Y aparté 20 desde el principio, que no miré nunca mientras decidía.</p>
+    <p>Dos brazos, BM25 y denso e5, 50 candidatos cada uno por forma. Ninguno domina: en
+    las 24 literales BM25 va 18 contra 15 y en las 4 a mano va 0 y ni entra en la ventana.
+    Fundidos dan 20 y ése es el argumento para tener los dos.</p>
+    <p>Se funden por posición y no por puntaje, porque una suma sin tope y un coseno acotado
+    no tienen unidades comunes.</p>
+    <p>El tejido reemplaza el <code>per_doc_cap</code> de la rúbrica: las páginas cosechadas
+    son siete veces más largas, ganan la fusión por largo y se llevan el 62% de la ventana.
+    Alternando por capa, nadie descarta nada.</p>
+    <p>De lo que llega, 318 de 1.363 son nodos. Y entra por el primero cuya clausura alcanza
+    una hoja, no por el primer nodo: lo obvio contesta desde la hoja equivocada 11 veces de
+    38 y así lo hace 3.</p>
+  </div>
+</section>
+
+<section class="lamina">
+  <div class="encabezado">
+    <span class="n">8</span><span class="titulo">El Verificador</span>
+    <span class="dura">0:45</span><span class="reloj">→ 6:10</span>
+  </div>
+  <div class="guion">
+    <p>Agente aparte y no un chequeo adentro, porque juzga el trabajo del otro y si comparten contexto y prompt tienden a estar de acuerdo.</p>
+    <p>Dos chequeos y el orden importa porque uno es gratis. Completitud se computa sobre el
+    grafo sin modelo: el Régimen parte una licencia en dos artículos del mismo inciso, uno
+    fija los días y el otro el goce.</p>
+    <p>El segundo usa modelo y pregunta si la ficha contesta lo preguntado. Está porque la medición corrigió al plan: las 8 fichas equivocadas eran todas completas. Lo único que las distinguía es de qué licencia hablan.</p>
+    <p>Devuelve un booleano y un motivo. No redacta y no decide.</p>
+  </div>
+</section>
+
+<section class="lamina">
+  <div class="encabezado">
+    <span class="n">9</span><span class="titulo">La política</span>
+    <span class="dura">0:45</span><span class="reloj">→ 6:55</span>
+  </div>
+  <div class="guion">
+    <p>Quién decide qué sale no es ninguno de los dos agentes. Son once reglas ordenadas en una lista y no en un prompt y gana la primera que coincide. Moverlas cambia el comportamiento sin tocar código.</p>
+    <p>Siete derivan, dos preguntan y dos emiten y las que emiten son las últimas. Si
+    ninguna coincide, el sistema no responde.</p>
+    <p>Las tres salidas en casos reales. «Se casa el hijo de una maestra» sale completa, dos
+    días. «Maternidad para una maestra» pide el escalafón porque las dos hojas discrepan. Y
+    al derivar sale un aviso a Dirección de Personal con el caso, la regla y el sello de
+    vigencia.</p>
+  </div>
+</section>
+
+<section class="lamina">
+  <div class="encabezado">
+    <span class="n">10</span><span class="titulo">Cómo se midió y qué dio</span>
+    <span class="dura">1:00</span><span class="reloj">→ 7:55</span>
+  </div>
+  <div class="guion">
+    <p>Tres conjuntos y la brecha entre dos de ellos es el resultado principal.</p>
+    <p>100 derivados del grafo, donde la etiqueta no la escribe nadie. Con un sesgo medido:
+    las preguntas son texto de la hoja que es la respuesta. El acierto va de 33% cuando no
+    comparten ninguna palabra a 89% cuando copia más de la mitad. Ese conjunto mide cuánto se
+    parece un pedazo del Manual al Manual.</p>
+    <p>Por eso escribí 60 a mano, que dan el titular. Y aparté 20 que no miré nunca.</p>
     <p>Resuelve 41 de 60, 68%, intervalo de 56 a 79 y precisión 87%. De los 19 que falla, 15
     callan y solo 4 afirman mal.</p>
-    <p>El apartado da 5 de 20 y no es sobreajuste: de las catorce hojas esperadas, nueve no
-    tienen ninguna provisión que las funde, que es la relación por la que se entra al grafo.
-    Y ahí hizo lo que yo quería: emitió una sola y el Verificador detuvo catorce.</p>
+    <p>El apartado da 5 de 20 y no es sobreajuste: nueve de las catorce hojas esperadas no
+    tienen provisión que las funde. Emitió una sola y el Verificador detuvo catorce.</p>
     <div class="aparte">No recortes ésta. Es la que contesta «cómo lo midieron», que la
     docente nombró explícitamente.</div>
   </div>
 </section>
 
-<!-- ===== 8 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">8</span>
-    <span class="titulo">Las métricas</span>
-    <span class="dura">0:55</span>
-    <span class="reloj">→ 7:45</span>
+    <span class="n">11</span><span class="titulo">Las métricas y las pruebas</span>
+    <span class="dura">0:50</span><span class="reloj">→ 8:45</span>
   </div>
   <div class="guion">
-    <p>A la izquierda, las cuatro de la respuesta sobre las 60, con intervalo de Wilson
-    porque 60 casos no sostienen más precisión.</p>
-    <p>Las dos de 100% las cuento con salvedad, porque informan la ausencia de un modo de
-    falla y no un logro. Y Abstención correcta mide algo distinto de lo que su nombre
-    sugiere: solo cuenta la que cae en una pregunta fuera de alcance.</p>
-    <p>A la derecha, el ranking y la métrica de agentes, que es la que más me importa. De 37
-    formularios equivocados el Verificador detiene 30. Cuesta 25 correctos abstenidos, así
-    que la abstención compra precisión pagando cobertura.</p>
-    <p>No reporto BLEU ni ROUGE: el sistema no redacta, completa campos citados, no hay nada
-    que comparar contra una referencia.</p>
+    <p>Las cuatro de la respuesta sobre las 60, con intervalo de Wilson. Las dos de 100% van con salvedad porque informan la ausencia de un modo de falla y Abstención correcta solo cuenta la que cae fuera de alcance.</p>
+    <p>Abajo el ranking y a la derecha la métrica de agentes. De 37 formularios equivocados
+    el Verificador detiene 30. Cuesta 25 correctos abstenidos: compra precisión pagando
+    cobertura.</p>
+    <p>Y lo que cuida al código. 1.270 tests, con <code>hypothesis</code> para las tools. Mutación, que es el mecanismo que más errores cazó: un test se cree recién cuando falla al romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo es, incluida una que exige que cada cifra de estas láminas sea la de la corrida versionada.</p>
   </div>
 </section>
 
-<!-- ===== 9 ===== -->
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">9</span>
-    <span class="titulo">Dificultades</span>
-    <span class="dura">0:50</span>
-    <span class="reloj">→ 8:35</span>
+    <span class="n">12</span><span class="titulo">Dificultades, mejoras y cierre</span>
+    <span class="dura">0:45</span><span class="reloj">→ 9:30</span>
   </div>
   <div class="guion">
-    <p>Las tres que más me costaron fueron del instrumento, no del sistema.</p>
-    <p>Once veces decidió la métrica y no el cambio que evaluaba. El caso más claro es el reordenador: preguntado como recall no gana un caso
-    en cuatro corridas y preguntado como <q>cuál es el primer pasaje que alcanza una
-    hoja</q>, que es lo que decide un formulario, baja los equivocados de veinte a diez.
-    Cambió la pregunta, no el instrumento.</p>
-    <p>Segunda: optimicé un componente contra su propia métrica y degradé el conjunto. Desde
-    ahí todo lo que mido en una etapa lo repito sobre el recorrido entero.</p>
-    <p>Y tercera: escribí una regla de decisión antes de medir y la primera vez que se activó
-    fue para rechazar el punto de operación de mi propio proyecto. En vez de argumentar la
-    excepción, declaré el canje por escrito.</p>
-  </div>
-</section>
-
-<!-- ===== 10 ===== -->
-<section class="lamina">
-  <div class="encabezado">
-    <span class="n">10</span>
-    <span class="titulo">Mejoras y cierre</span>
-    <span class="dura">0:40</span>
-    <span class="reloj">→ 9:15</span>
-  </div>
-  <div class="guion">
-    <p>Lo que falta tiene su costo medido. Ampliar el contrato de salida, porque hoy el
-    formulario tiene columnas de licencia y una consulta sobre traslados no encuentra dónde
-    aterrizar. Darle nodos al Estatuto del Docente. La maternidad docente, que el sistema
-    sabe contestar y no contesta. Y dos ausencias de seguridad, declaradas.</p>
+    <p>Las tres dificultades que más me costaron fueron del instrumento y no del sistema. Once veces decidió la métrica y no el cambio evaluado. Optimizar un componente contra su métrica degradó el conjunto. Y la regla que escribí antes de medir terminó rechazando el punto de operación de mi propio proyecto, así que declaré el canje en vez de negociarla.</p>
+    <p>Lo que falta tiene su costo medido: el contrato de salida, los nodos del Estatuto y las dos ausencias de seguridad.</p>
     <p>Me llevo dos afirmaciones sostenidas por medición. Recuperar la estructura vale la
     mitad del contexto a igual recall. Y la abstención es implementable cuando quien decide
-    emitir es una regla y no un modelo: de 37 formularios equivocados, 30 quedan detenidos.</p>
+    emitir es una regla y no un modelo: de 37 formularios equivocados, 30 quedan
+    detenidos.</p>
     <p>Gracias.</p>
   </div>
 </section>
 
 <h2>Si vas corta de tiempo</h2>
 
-<p style="font-size:11.5pt;margin-bottom:3mm">En este orden, que es de menos a más costo.</p>
+<p style="font-size:11.5pt;margin-bottom:3mm">En este orden, que es de menos a más costo. Los
+cuatro juntos compran un minuto, que es el margen que el guion no tiene.</p>
 
 <ol class="recorte">
-  <li>La lámina 3 en 40 segundos, solo las tres zonas y la frase del disco</li>
-  <li>El tercer caso de la lámina 5, el que se equivoca, se puede resumir en una frase</li>
-  <li>La mitad derecha de la lámina 8, diciendo solo el número del Verificador</li>
+  <li><b>15 s ·</b> la lámina 3 en 25 segundos: las tres zonas, la frase del disco y seguís</li>
+  <li><b>15 s ·</b> en la 4, el detalle de las dos maquetas. Alcanza con nombrar el problema
+  de columnas y pasar a las tablas del Manual, que es lo distintivo</li>
+  <li><b>15 s ·</b> en la 7, el párrafo de RRF. Decís que se funden por posición porque las
+  escalas no tienen unidades comunes y seguís</li>
+  <li><b>15 s ·</b> en la 12, las mejoras futuras. Están en la lámina y se leen solas</li>
 </ol>
 
-<div class="ojo"><b>No recortes la lámina 7.</b> Es la que contesta «cómo lo midieron», que
-la docente nombró explícitamente y la brecha entre los dos conjuntos es el resultado
-principal del trabajo.</div>
+<div class="ojo"><b>No recortes la 10.</b> Es la que contesta «cómo lo midieron» y la brecha
+entre los dos conjuntos es el resultado principal del trabajo. <b>Y no recortes las 4 a 7</b>,
+que son los cuatro tramos que la docente pidió.</div>
 
 <h2>Las preguntas probables y dónde está la respuesta</h2>
 
 <table>
 <tr><th>Si pregunta</th><th>Dónde</th><th>Qué decir</th></tr>
-<tr>
-  <td class="pregunta">Por qué entregás una configuración que la regla no ordena</td>
+<tr><td class="pregunta">Por qué entregás una configuración que la regla no ordena</td>
   <td class="donde">Anexo A</td>
   <td>Las dos no son comparables en todo, así que la regla informa que no ordena el canje y
   la elección queda escrita. Las tres consultas que recupera son preguntas que un directivo
   hace y la abstención que rompe es sobre la inasistencia de un alumno, que no es materia
-  de licencias</td>
-</tr>
-<tr>
-  <td class="pregunta">Seguridad, inyección de prompt</td>
+  de licencias</td></tr>
+<tr><td class="pregunta">Seguridad, inyección de prompt</td>
   <td class="donde">Anexo B</td>
   <td>Dos clases de texto ajeno entran por la misma puerta, la consulta y los títulos de las
-  hojas. El canal de ataque resultó ser el protocolo y no la prosa normativa</td>
-</tr>
-<tr>
-  <td class="pregunta">Por qué el apartado da tan poco</td>
+  hojas. El canal de ataque resultó ser el protocolo y no la prosa normativa</td></tr>
+<tr><td class="pregunta">Por qué el apartado da tan poco</td>
   <td class="donde">Anexo C</td>
   <td>Nueve de las catorce hojas esperadas no tienen provisión que las funde. El techo lo
-  pone el estado en que llegó la fuente</td>
-</tr>
-<tr>
-  <td class="pregunta">Por qué no usaste un vector store</td>
+  pone el estado en que llegó la fuente</td></tr>
+<tr><td class="pregunta">Por qué no usaste un vector store</td>
   <td class="donde">sin lámina</td>
   <td>Son 1.363 pasajes y los vectores entran en memoria, el brazo denso es un producto de
-  matrices. Un servicio aparte sería latencia e instalación sin nada que comprar</td>
-</tr>
-<tr>
-  <td class="pregunta">Por qué no hay supervisor</td>
-  <td class="donde">4</td>
-  <td>Está medido. Con dos pasos fijos no hay nada que coordinar y un modelo que elija
-  entre dos cosas fijas solo agrega una oportunidad de equivocarse</td>
-</tr>
-<tr>
-  <td class="pregunta">Por qué no exponés las tools por MCP</td>
+  matrices. Un servicio aparte sería latencia e instalación sin nada que comprar</td></tr>
+<tr><td class="pregunta">Por qué no hay supervisor</td>
+  <td class="donde">3</td>
+  <td>Con dos pasos fijos no hay nada que coordinar y un modelo que elija entre dos cosas
+  fijas solo agrega una oportunidad de equivocarse. Estaba en el plan y la medición lo
+  descartó</td></tr>
+<tr><td class="pregunta">Cuántos decretos tiene el corpus</td>
+  <td class="donde">sin lámina</td>
+  <td>Al menos 24. Los cuatro documentos base son el Decreto 1429/73, los dos tomos del
+  Manual y el Estatuto del Docente y de los 100 cosechados 23 son decretos. «Un decreto,
+  dos estatutos y un manual» es lo que cruza un caso de licencias, no el inventario</td></tr>
+<tr><td class="pregunta">Por qué no exponés las tools por MCP</td>
   <td class="donde">sin lámina</td>
   <td>La indirección que MCP da ya la da la firma de la función y está verificado por AST
   que en <code>src/tools/</code> no hay superficie de archivo que alcanzar. Defendería un
-  ataque que acá no es posible</td>
-</tr>
-<tr>
-  <td class="pregunta">Vigencia del corpus</td>
-  <td class="donde">9, al pie</td>
+  ataque que acá no es posible</td></tr>
+<tr><td class="pregunta">Vigencia del corpus</td>
+  <td class="donde">2</td>
   <td>El Manual del 95 manda un formulario en papel donde hoy el CPE pide SISO en 72 horas
-  hábiles. Está declarado y toda respuesta de esa categoría sale con la advertencia</td>
-</tr>
+  hábiles. Está declarado y toda respuesta de esa categoría sale con la advertencia</td></tr>
 </table>
 
 </body>
