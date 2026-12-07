@@ -233,19 +233,24 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 /* El diagrama al medio, y cada descripción pegada al lado de la zona que
    describe: arriba la que corre una vez, izquierda el recorrido, derecha
    lo que ese recorrido consulta. La línea es el vínculo. */
+/* Las dos filas son las zonas del diagrama: la de arriba ocupa el 27% de
+   su alto y las otras dos el resto, así cada texto queda a la altura de
+   lo que describe sin tener que posicionarlo a mano. */
 .cuerpo.mapa{
   display:grid;
-  grid-template-columns:1fr 90mm 1fr;
+  grid-template-columns:56mm 115mm 1fr;
+  grid-template-rows:27fr 73fr;
   column-gap:7mm;
-  row-gap:4mm;
-  align-items:center;
+  row-gap:3mm;
   min-height:0;
 }
-.mapa .arriba{grid-column:2;grid-row:1;border-bottom:3px solid var(--verde);padding-bottom:3mm}
-.mapa .izq{grid-column:1;grid-row:2;text-align:right;border-right:3px solid var(--verde);
-           padding-right:5mm}
-.mapa .diagrama{grid-column:2;grid-row:2;display:block;flex:none;margin:0}
-.mapa .der{grid-column:3;grid-row:2;border-left:3px solid var(--verde);padding-left:5mm}
+.mapa .diagrama{grid-column:2;grid-row:1 / 3;display:block;flex:none;margin:0;align-self:start}
+.mapa .arriba{grid-column:3;grid-row:1;align-self:center;
+              border-left:3px solid var(--verde);padding-left:5mm}
+.mapa .der{grid-column:3;grid-row:2;align-self:center;
+           border-left:3px solid var(--verde);padding-left:5mm}
+.mapa .izq{grid-column:1;grid-row:2;align-self:center;text-align:right;
+           border-right:3px solid var(--verde);padding-right:5mm}
 .mapa .diagrama svg{width:100%;height:auto;display:block}
 .mapa h3{font-family:var(--sans);font-size:11pt;font-weight:600;color:var(--navy-dark);
          margin-bottom:1.6mm;line-height:1.25}
@@ -406,16 +411,16 @@ code{
   <div class="kicker">El mapa</div>
   <h2 class="chico">Las piezas, el orden en que corren y el rastro que deja cada una</h2>
   <div class="cuerpo mapa">
-    <div class="arriba">
-      <h3>Arriba, lo que corre una vez</h3>
-      <p>104 PDF a 1.713 pasajes citables y un grafo de 614 nodos. Queda en disco.</p>
-    </div>
     <div class="izq">
       <h3>Izquierda, una consulta</h3>
       <p>Entra en prosa. La resuelven dos agentes siempre en el mismo orden y sale una de
       tres cosas: el formulario con sus citas, el pedido del dato que falta o la
       abstención.</p>
       <p style="margin-top:2.5mm">No hay coordinador.</p>
+    </div>
+    <div class="arriba">
+      <h3>Arriba, lo que corre una vez</h3>
+      <p>104 PDF a 1.713 pasajes citables y un grafo de 614 nodos. Queda en disco.</p>
     </div>
     <figure class="diagrama"><svg viewBox="0 0 620 557" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="Arquitectura en tres zonas: lo que corre una vez, el recorrido por consulta, y lo que los agentes consultan"
