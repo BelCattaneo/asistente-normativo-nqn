@@ -287,6 +287,15 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 .registro b{color:var(--navy);font-weight:600;display:inline-block;min-width:21mm}
 .registro i{font-style:normal;color:var(--grey)}
 
+/* ---------- la lámina del recuperador ---------- */
+.cuerpo.flujo{display:grid;grid-template-columns:128mm 1fr;column-gap:8mm;
+              align-items:start;min-height:0}
+.flujo figure{display:block;flex:none;margin:0}
+.flujo .alado{min-width:0}
+.flujo .alado .caja{padding:4mm 5mm}
+.flujo .alado h3{font-size:11.5pt}
+.flujo .alado ul.compacta li{font-size:10.5pt;line-height:1.38;margin-bottom:2.6mm}
+
 ul.compacta{list-style:none;margin:0}
 ul.compacta li{
   position:relative;
@@ -717,45 +726,128 @@ code{
 <!-- ===== 7 · EL NORMATIVO, LA RECUPERACIÓN ===== -->
 <section class="lamina">
   <div class="kicker">Tramo 3 · el Normativo, de la ventana a la ficha</div>
-  <h2>Recuperar, entrar al grafo, <em>llenar la ficha</em></h2>
-  <div class="cuerpo">
-    <div class="dos">
+  <h2>Cómo se usan las dos estructuras, <em>y qué se hace con lo que traen</em></h2>
+  <div class="cuerpo flujo">
+    <figure><svg viewBox="0 0 620 392" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="La recuperación paso a paso: tres formas de consulta, dos brazos, dos fusiones, tejido por capa y reordenador"
+     style="width:100%;height:auto;display:block">
+  <defs>
+    <marker id="r1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64788a"/>
+    </marker>
+    <marker id="r2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#6b4a7c"/>
+    </marker>
+  </defs>
+  <style>
+    .e{font:700 10px -apple-system,sans-serif; text-anchor:middle}
+    .g{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:middle}
+    .m{font:7.5px ui-monospace,Menlo,monospace; fill:#7d8c99; text-anchor:middle}
+    .paso{font:700 8px ui-monospace,Menlo,monospace; fill:#86ba65; text-anchor:start}
+    .l{stroke:#64788a; stroke-width:1.2; fill:none}
+    .v{stroke:#6b4a7c; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
+  </style>
+
+  <!-- entrada -->
+  <rect x="150" y="0" width="320" height="30" rx="6" fill="#2d3f4b"/>
+  <text class="e" x="310" y="14" fill="#fff">LA CONSULTA, EN PROSA</text>
+  <text class="g" x="310" y="25" fill="#a9bccb">después del piso de dominio</text>
+  <path class="l" d="M310,30 V44" marker-end="url(#r1)"/>
+
+  <!-- tres formas -->
+  <text class="paso" x="0" y="61">① FORMAS</text>
+  <rect x="150" y="44" width="320" height="26" rx="6" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="310" y="61" fill="#6b4a7c">pregunta · pregunta + término · término</text>
+
+  <path class="l" d="M310,70 V80"/>
+  <path class="l" d="M165,80 H455"/>
+  <path class="l" d="M165,80 V96" marker-end="url(#r1)"/>
+  <path class="l" d="M455,80 V96" marker-end="url(#r1)"/>
+
+  <!-- los dos brazos -->
+  <text class="paso" x="0" y="119">② BRAZOS</text>
+  <rect x="60" y="96" width="210" height="40" rx="6" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="165" y="113" fill="#2d6f8c">BM25, léxico</text>
+  <text class="m" x="165" y="128">3 listas de 50</text>
+  <rect x="350" y="96" width="210" height="40" rx="6" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
+  <text class="e" x="455" y="113" fill="#2d6f8c">denso, multilingual-e5-base</text>
+  <text class="m" x="455" y="128">3 listas de 50</text>
+
+  <path class="l" d="M165,136 V152" marker-end="url(#r1)"/>
+  <path class="l" d="M455,136 V152" marker-end="url(#r1)"/>
+
+  <!-- primera fusión -->
+  <text class="paso" x="0" y="170">③ FUSIÓN 1</text>
+  <rect x="60" y="152" width="210" height="30" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="165" y="166" fill="#4a7c4e">RRF entre las tres formas</text>
+  <text class="m" x="165" y="177">una lista léxica</text>
+  <rect x="350" y="152" width="210" height="30" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="455" y="166" fill="#4a7c4e">RRF entre las tres formas</text>
+  <text class="m" x="455" y="177">una lista densa</text>
+
+  <path class="l" d="M165,182 V194"/>
+  <path class="l" d="M455,182 V194"/>
+  <path class="l" d="M165,194 H455"/>
+  <path class="l" d="M310,194 V208" marker-end="url(#r1)"/>
+
+  <!-- segunda fusión -->
+  <text class="paso" x="0" y="228">④ FUSIÓN 2</text>
+  <rect x="150" y="208" width="320" height="34" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.4"/>
+  <text class="e" x="310" y="224" fill="#4a7c4e">RRF entre los dos brazos</text>
+  <text class="m" x="310" y="236">peso / (60 + puesto) · por posición, no por puntaje</text>
+  <path class="l" d="M310,242 V256" marker-end="url(#r1)"/>
+
+  <!-- tejido -->
+  <text class="paso" x="0" y="276">⑤ TEJIDO</text>
+  <rect x="150" y="256" width="320" height="34" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
+  <text class="e" x="310" y="272" fill="#4a7c4e">se alterna por capa</text>
+  <text class="m" x="310" y="284">el mejor de cada una, después el segundo de cada una</text>
+  <path class="l" d="M310,290 V304" marker-end="url(#r1)"/>
+
+  <!-- reordenador -->
+  <text class="paso" x="0" y="324">⑥ ORDEN</text>
+  <rect x="150" y="304" width="320" height="34" rx="6" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.4"/>
+  <text class="e" x="310" y="320" fill="#2d6f8c">cross-encoder, decide el orden</text>
+  <text class="m" x="310" y="332">lee los 30 pares, uno por uno</text>
+
+  <!-- la realimentación: puntúa contra la pregunta original -->
+  <path class="v" d="M470,17 H600 V321 H470" marker-end="url(#r2)"/>
+  <text class="g" x="594" y="169" fill="#6b4a7c" transform="rotate(-90 594 169)">puntúa contra la pregunta, no contra el término</text>
+
+  <path class="l" d="M310,338 V354" marker-end="url(#r1)"/>
+
+  <!-- salida -->
+  <rect x="150" y="354" width="320" height="34" rx="6" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
+  <text class="e" x="310" y="370" fill="#8a7340">VENTANA DE 30 PASAJES</text>
+  <text class="m" x="310" y="382">de ahí salen los 5 que se citan</text>
+</svg></figure>
+    <div class="alado">
       <div class="caja">
-        <h3>Cómo recupera</h3>
+        <h3>Ninguno de los dos domina</h3>
         <ul class="compacta">
-          <li><b>Dos brazos, 50 candidatos cada uno por forma.</b> BM25 léxico y denso con
-          <code>multilingual-e5-base</code>. Ninguno domina: en las 24 literales BM25 va 18
-          contra 15, en las 4 a mano BM25 va 0 y ni entra en la ventana. Fundidos y tejidos,
-          20</li>
-          <li><b>RRF con k=60, por posición y no por puntaje.</b> BM25 devuelve una suma sin
-          tope y el denso un coseno acotado, así que sumarlos supondría algo que nadie
-          verificó</li>
-          <li><b>Tejido por capa en vez de <code>per_doc_cap</code>.</b> Las páginas
-          cosechadas tienen mediana de 348 palabras contra 50 de las provisiones, ganan por
-          largo y se llevan el 62% de la ventana. Por turnos, nadie descarta nada</li>
-          <li><b>El cross-encoder decide el orden</b>, no opina</li>
+          <li>En las 24 literales BM25 acierta 18 y el denso 15. En las 4 a mano BM25
+          acierta <b>0</b> y ni entra en la ventana</li>
+          <li>Fundidos y tejidos, 20. Ése es el argumento para tener los dos</li>
         </ul>
       </div>
-      <div class="caja celeste">
-        <h3>Cómo entra y llena</h3>
+      <div class="caja celeste" style="margin-top:5mm">
+        <h3>Y después, entrar al grafo</h3>
         <ul class="compacta">
-          <li><b>De los 1.363 pasajes servidos, 318 son nodos</b>, el 23%. Otros 639 tienen
-          nombre de nodo con nada detrás. Si ninguno de los recuperados es nodo, se detiene y
-          lo dice</li>
-          <li><b>Entra por el primero cuya clausura alcanza una hoja</b>, no por el primer
-          nodo. Lo obvio es lo peor: entrar por el primer nodo contesta desde la hoja
-          equivocada 11 veces de 38, entrar por el primero con hoja lo hace 3</li>
-          <li><b>La hoja llena la ficha campo por campo</b>, cada uno con su artículo. Donde
-          remite a la antigüedad, el tramo lo resuelve una función y no el modelo. Donde dos
-          hojas se contradicen, la columna queda sin contestar</li>
+          <li>318 de los 1.363 pasajes son nodos. Si ninguno de los recuperados lo es,
+          se detiene y lo dice</li>
+          <li>Entra por el primero cuya clausura <b>alcanza una hoja</b>, no por el primer
+          nodo: lo obvio yerra la hoja 11 veces de 38 y así 3</li>
+          <li>La hoja llena la ficha campo por campo. Donde dos se contradicen, la columna
+          queda sin contestar</li>
         </ul>
       </div>
     </div>
-    <div class="pie"><b>El reordenador, las tres conductas sobre los 100 casos:</b>
-    decidiendo 52 aciertos, 8 fichas equivocadas y 87% de precisión · opinando 57, 15 y 79% ·
-    apagado 55, 21 y 72%. Opinar compra 5 respuestas correctas al precio de 7 fichas
-    equivocadas más y una ficha equivocada no tiene red.</div>
   </div>
+  <div class="pie"><b>El reordenador, sobre los 100 casos:</b> decidiendo 52 aciertos y 8 fichas
+  equivocadas · opinando 57 y 15 · apagado 55 y 21. Opinar compra 5 correctas al precio de
+  7 equivocadas.</div>
   <div class="folio">7</div>
 </section>
 
