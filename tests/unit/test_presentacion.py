@@ -241,3 +241,75 @@ def test_the_diagram_is_the_one_the_report_ships():
         "la Figura 1 del mazo dejó de ser la del informe: volver a correr la "
         "sustitución o explicar la diferencia acá"
     )
+
+
+# --------------------------------------------------------------------
+# Las notas del orador
+# --------------------------------------------------------------------
+#
+# El guion repite once cifras del mazo, y es el peor lugar donde puede
+# quedar una vieja: una lámina equivocada se ve, una cifra equivocada
+# dicha en voz alta no. Se mira igual que el mazo, contra la corrida lo
+# que sale de ella y contra el mazo lo demás.
+
+NOTAS = Path("docs/presentacion-notas.md")
+
+
+@pytest.fixture(scope="module")
+def notas() -> str:
+    return _plano(NOTAS)
+
+
+def test_the_notes_quote_the_committed_run(notas, corrida):
+    """El titular, el reparto y el apartado, como los va a decir."""
+    dicho = _unico(notas, r"Resuelve (\d+) de (\d+), (\d+)%, intervalo de \d+ a \d+, "
+                          r"y precisión (\d+)%")
+    resuelve, casos, porcentaje, precision = (int(g) for g in dicho.groups())
+    assert (resuelve, casos) == (corrida.right, corrida.cases)
+    assert porcentaje == round(corrida.solved * 100)
+    assert precision == round(corrida.precision * 100)
+
+    reparto = _unico(notas, r"De los (\d+) que falla, (\d+) callan y solo (\d+) afirman mal")
+    fallos, callan, mal = (int(g) for g in reparto.groups())
+    assert fallos == corrida.cases - corrida.right
+    assert mal == corrida.wrong
+    assert callan == fallos - mal
+
+    apartado = _unico(notas, r"El apartado da (\d+) de (\d+)")
+    filas = _filas(APARTADAS)
+    assert (int(apartado.group(1)), int(apartado.group(2))) == (
+        sum(1 for f in filas if f["veredicto"] == "pasa"), len(filas))
+
+
+def test_the_notes_agree_with_the_deck(notas, mazo):
+    """Lo que el guion dice del corpus y del Verificador, contra la lámina.
+
+    No se recalcula acá: el mazo ya está diffeado contra la corrida y
+    contra el informe más arriba, así que atar el guion al mazo lo deja
+    atado a las dos cosas. Lo que esto caza es el caso real, que es
+    corregir una lámina y olvidarse del guion.
+
+    `[!]` **Se comparan frases y no cifras sueltas, y eso lo enseñó un
+    mutante que sobrevivió.** La primera versión preguntaba `"30" in mazo`,
+    y en un documento con cuarenta números eso es verdadero casi siempre:
+    al mutar el guion a 31 el test siguió pasando porque el mazo tiene un
+    31 en otra tabla. Un `in` sobre un número suelto no es una guarda, es
+    una búsqueda que no puede fallar.
+    """
+    corpus = _unico(notas, r"los (\d+) PDF se vuelven ([\d.]+) pasajes citables, de los "
+                           r"que el índice sirve ([\d.]+), y un grafo de (\d+) nodos")
+    pdfs, pasajes, servidos, nodos = corpus.groups()
+    assert f"{pdfs} PDF a {pasajes} pasajes citables" in mazo
+    assert f"{pasajes} en disco, {servidos} servidos sin duplicados" in mazo
+    assert f"{nodos} nodos" in mazo
+
+    verificador = _unico(notas, r"De (\d+) formularios equivocados el Verificador detiene (\d+)")
+    en_lamina = _unico(mazo, r"De (\d+) formularios equivocados el Verificador detiene (\d+) "
+                             r"y pasan \d+")
+    assert verificador.groups() == en_lamina.groups()
+
+    sesgo = _unico(notas, r"El acierto va de (\d+)% cuando no comparten ninguna palabra, "
+                          r"a (\d+)% cuando copia más de la mitad")
+    en_lamina = _unico(mazo, r"el acierto va de (\d+)% cuando no comparten ninguna palabra "
+                             r"a (\d+)% cuando copia más de la mitad")
+    assert sesgo.groups() == en_lamina.groups()
