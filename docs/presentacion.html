@@ -303,6 +303,19 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 .flujo .alado h3{font-size:11.5pt}
 .flujo .alado ul.compacta li{font-size:10.5pt;line-height:1.38;margin-bottom:2.6mm}
 
+/* ---------- el recuento de nodos, suelto y no en tabla ---------- */
+.recuento{font-family:var(--sans);font-size:9.5pt;line-height:1.6;color:var(--grey)}
+.recuento b{color:var(--navy);font-weight:600}
+.rotulo{
+  font-family:var(--sans);
+  font-size:9pt;
+  font-weight:600;
+  letter-spacing:1.2px;
+  text-transform:uppercase;
+  color:var(--navy-dark);
+  margin-bottom:2mm;
+}
+
 ul.compacta{list-style:none;margin:0}
 ul.compacta li{
   position:relative;
@@ -731,25 +744,27 @@ code{
       tipos de arista. Falta <code>processed_by</code>, que une la licencia con su hoja y en
       este caso no está puesta.</figcaption>
     </figure>
-    <ul class="compacta" style="grid-column:1;margin-top:4mm">
+    <ul class="compacta" style="grid-column:1;margin-top:3mm">
       <li><b>Las 330 provisiones</b> salen del EPCAPP 194, del Régimen 124 y de una ley
       cosechada 12. El Estatuto aporta 639 pasajes al índice y <b>cero</b> nodos</li>
       <li><b>Las hojas y los procedimientos salen del Manual</b>, cuyas tablas no existen en
-      la capa de texto: se encuentran escaneando píxeles oscuros</li>
-      <li><b>Nada se escribe a mano.</b> Por eso hay guardas de conservación en cada
-      corrida</li>
+      la capa de texto</li>
+      <li><b>Nada se escribe a mano.</b> Hay guardas de conservación en cada corrida</li>
     </ul>
     <div class="alado">
+      <p class="rotulo">614 nodos, en seis tipos</p>
+      <p class="recuento">provision <b>330</b> · sheet <b>86</b> · procedure <b>77</b> ·
+      licence <b>76</b> · norm <b>39</b> · form <b>6</b></p>
+
+      <p class="rotulo" style="margin-top:6mm">439 aristas, en siete relaciones</p>
       <table class="apretada">
-        <tr><th>Nodo</th><th>n</th><th>Arista</th><th>n</th></tr>
-        <tr><td>provision</td><td class="num">330</td><td><code>governs_for</code></td><td class="num">138</td></tr>
-        <tr><td>sheet</td><td class="num">86</td><td><code>has_procedure</code></td><td class="num">78</td></tr>
-        <tr><td>procedure</td><td class="num">77</td><td><code>processed_by</code></td><td class="num">65</td></tr>
-        <tr><td>licence</td><td class="num">76</td><td><code>supported_by</code></td><td class="num">60</td></tr>
-        <tr><td>norm</td><td class="num">39</td><td><code>grounded_in</code></td><td class="num">49</td></tr>
-        <tr><td>form</td><td class="num">6</td><td><code>regulates</code></td><td class="num">38</td></tr>
-        <tr><td></td><td></td><td><code>conditions</code></td><td class="num">11</td></tr>
-        <tr><td><b>6 tipos</b></td><td class="num">614</td><td><b>7 tipos</b></td><td class="num">439</td></tr>
+        <tr><td><code>governs_for</code></td><td class="num">138</td><td class="sutil">la norma que la gobierna</td></tr>
+        <tr><td><code>has_procedure</code></td><td class="num">78</td><td class="sutil">el circuito que la tramita</td></tr>
+        <tr><td><code>processed_by</code></td><td class="num">65</td><td class="sutil">la hoja que la documenta</td></tr>
+        <tr><td><code>supported_by</code></td><td class="num">60</td><td class="sutil">el formulario a presentar</td></tr>
+        <tr><td><code>grounded_in</code></td><td class="num">49</td><td class="sutil">la provisión que la funda</td></tr>
+        <tr><td><code>regulates</code></td><td class="num">38</td><td class="sutil">su reglamentación</td></tr>
+        <tr><td><code>conditions</code></td><td class="num">11</td><td class="sutil">el artículo que condiciona</td></tr>
       </table>
     </div>
   </div>
