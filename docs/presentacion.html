@@ -352,7 +352,7 @@ ul.compacta li::before{
 }
 .caja p.coda{font-size:10.5pt;line-height:1.42;color:var(--grey)}
 
-ul.marcada li.breve{margin-bottom:5mm;font-size:12.5pt;line-height:1.4}
+ul.marcada li.breve{margin-bottom:3.6mm;font-size:12pt;line-height:1.35}
 ul.marcada li.breve span{display:block;font-size:10.5pt;color:var(--grey);margin-top:1.2mm}
 
 figure{margin:0;text-align:center;flex:1;display:flex;align-items:center;justify-content:center}
@@ -790,25 +790,31 @@ code{
   <h2>Qué le pasa a la pregunta <em>antes de buscar</em></h2>
   <div class="cuerpo">
     <ul class="marcada">
-      <li class="breve">El escalafón lo declara la consulta, no se adivina del texto
-        <span>Si lo declara, se busca solo en esa mitad del corpus. Del texto se lee un rol,
-        pero nada más que para no repreguntar un dato que ya está. Se descarta si la ficha salió del otro escalafón</span></li>
+      <li class="breve">El caso llega validado y de la prosa no se extrae ningún dato
+        <span>Pydantic rechaza el pedido si trae un campo que no existe o si el texto pasa
+        de dos mil caracteres. Los cinco campos los trae quien llama. Del texto se lee un
+        rol, con un diccionario de doce palabras, y solo para no repreguntar algo que la
+        consulta ya trae</span></li>
+      <li class="breve">Si la consulta declara el escalafón, se busca solo en esa mitad
+        <span>Con el rol deducido no se filtra, y está medido: al deducirlo de «una maestra»
+        la hoja de maternidad quedaba fuera y el sistema afirmaba una licencia
+        equivocada</span></li>
       <li class="breve">Antes de buscar se mide si la pregunta es del dominio
         <span>Se la compara con lo más parecido que haya en el corpus y si no llega a un
         mínimo, se corta ahí. Hace falta porque el brazo denso siempre devuelve candidatos,
         por lejos que estén</span></li>
       <li class="breve">El modelo reescribe la situación al término de la norma
         <span>No se le pide que sepa la respuesta, se le pide que sepa cómo se llama: ante
-        un embarazo contesta «Licencia por maternidad. Días.». Una sola generación, que queda en caché</span></li>
+        un embarazo contesta «Licencia por maternidad. Días.». Una sola generación, que
+        queda en caché</span></li>
       <li class="breve">Se busca con tres formas de la misma pregunta
-        <span>La pregunta tal como se escribió, la pregunta más el término y el término solo. Cada forma da su ranking en cada brazo y se funden los seis</span></li>
+        <span>La pregunta tal como se escribió, la pregunta más el término y el término
+        solo. Cada forma da su ranking en cada brazo y se funden los seis</span></li>
     </ul>
   </div>
-  <div class="pie"><b>Por qué existe este tramo.</b> De los casos que no terminan bien, todos
-  tienen su objetivo adentro del corpus buscable y el recuperador no lo trae, porque el
-  directivo y el decreto no usan las mismas palabras. Reescribir no es entender mejor la
-  pregunta, es traducir el registro. Modelo <code>gemma2:9b</code> local, temperatura 0 y
-  semilla fija.</div>
+  <div class="pie"><b>Por qué existe este tramo.</b> De los casos que no terminan bien, todos tienen su
+  objetivo adentro del corpus y el recuperador no lo trae, porque el directivo y el decreto
+  no usan las mismas palabras. Modelo <code>gemma2:9b</code> local, temperatura 0 y semilla fija.</div>
   <div class="folio">6</div>
 </section>
 
