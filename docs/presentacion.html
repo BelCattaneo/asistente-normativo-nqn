@@ -237,6 +237,44 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
              padding-top:3.5mm;margin-top:1mm}
 .zonas .nota b{color:var(--navy-dark)}
 
+/* ---------- lámina de soporte: fragmentos, no párrafos ---------- */
+ul.compacta{list-style:none;margin:0}
+ul.compacta li{
+  position:relative;
+  padding-left:6mm;
+  margin-bottom:3.2mm;
+  font-size:11.5pt;
+  line-height:1.38;
+  color:#33424d;
+}
+ul.compacta li::before{
+  content:"";position:absolute;left:0;top:2mm;
+  width:2.4mm;height:2.4mm;border-radius:50%;background:var(--verde);
+}
+.caja.celeste ul.compacta li::before{background:var(--celeste)}
+.caja.navy ul.compacta li::before{background:var(--navy)}
+
+/* el desenlace de un caso, que es lo que se mira */
+.caja p.salida{
+  font-family:var(--sans);
+  font-size:15pt;
+  font-weight:600;
+  color:var(--navy);
+  letter-spacing:-.3px;
+  margin:3mm 0 2.5mm;
+  line-height:1.15;
+}
+.caja p.cita{
+  font-size:11pt;
+  font-style:italic;
+  color:#3d4c57;
+  line-height:1.4;
+}
+.caja p.coda{font-size:10.5pt;line-height:1.42;color:var(--grey)}
+
+ul.marcada li.breve{margin-bottom:5mm;font-size:12.5pt;line-height:1.4}
+ul.marcada li.breve span{display:block;font-size:10.5pt;color:var(--grey);margin-top:1.2mm}
+
 figure{margin:0;text-align:center;flex:1;display:flex;align-items:center;justify-content:center}
 figure svg{max-height:100%;width:auto;max-width:100%}
 
@@ -281,29 +319,29 @@ code{
 <!-- ===== 2 · EL PROBLEMA ===== -->
 <section class="lamina">
   <div class="kicker">El problema</div>
-  <h2>Normativa que existe, publicada, y que <em>no se puede consultar</em></h2>
+  <h2>Normativa publicada que <em>no se puede consultar</em></h2>
   <div class="cuerpo">
     <div class="dos">
       <div class="caja">
         <h3>El estado de las fuentes</h3>
-        <p>104 documentos escaneados, el principal de 1995 y el resto repartido entre
-        1913 y 2022. La estructura tabular y de articulado se perdió en la digitalización.</p>
-        <p>El Régimen está impreso a dos columnas, norma a la izquierda y reglamentación
-        a la derecha. Al extraer el texto quedan entrelazadas línea por línea, y una lectura
-        que no conozca la maqueta le atribuye a un inciso la reglamentación de otro.</p>
+        <ul class="compacta">
+          <li>104 PDF escaneados, de 1913 a 2022</li>
+          <li>La estructura se perdió en la digitalización</li>
+          <li>El Régimen está a dos columnas y sale entrelazado línea por línea</li>
+        </ul>
       </div>
       <div class="caja celeste">
         <h3>La dispersión</h3>
-        <p>Resolver un caso exige cruzar un decreto, dos estatutos y un manual de
-        procedimientos, porque cada uno aporta una parte distinta de la respuesta.</p>
-        <p>Qué licencia corresponde está en un lado, cuántos días en otro, qué
-        documentación la avala en un tercero, y en qué norma se funda en un cuarto.</p>
+        <ul class="compacta">
+          <li>Un decreto, dos estatutos y un manual</li>
+          <li>Qué licencia, cuántos días, qué papeles y en qué norma se funda</li>
+          <li>Cada cosa, en un documento distinto</li>
+        </ul>
       </div>
     </div>
-    <div class="destacado" style="margin-top:7mm">
-      <b>El asistente ya existe desplegado en dos provincias argentinas y ninguno publicó
-      evaluación.</b> Y todos los sistemas y papers del área parten de un corpus limpio.
-      Lo que este trabajo mide es el escalón previo que ninguno atraviesa.
+    <div class="destacado" style="margin-top:9mm">
+      Ya existe desplegado en Corrientes y en Chaco. Ninguno publicó evaluación, y todos los
+      papers del área arrancan de un corpus limpio.
     </div>
   </div>
   <div class="folio">2</div>
@@ -451,26 +489,19 @@ code{
 </svg></figure>
     <div class="zonas">
       <div>
-        <h3>Arriba, lo que corre una vez</h3>
-        <p>104 PDF escaneados a 1.713 pasajes citables, de los que el índice sirve 1.363 sin
-        duplicados, y un grafo de 614 nodos y 439 aristas. Queda en disco y no se vuelve a
-        calcular.</p>
+        <h3>Arriba, corre una vez</h3>
+        <p>104 PDF a 1.713 pasajes, y un grafo de 614 nodos. Queda en disco.</p>
       </div>
       <div>
-        <h3>Izquierda, una consulta de arriba abajo</h3>
-        <p>Entra en prosa por la interfaz, la resuelven los dos agentes siempre en el mismo orden,
-        y sale una de tres cosas: el formulario con sus citas, el pedido del dato que falta, o la
-        abstención.</p>
+        <h3>Izquierda, una consulta</h3>
+        <p>Dos agentes en orden fijo. Tres salidas: formulario, pedido de dato, abstención.</p>
       </div>
       <div>
-        <h3>Derecha, lo que ese recorrido consulta</h3>
-        <p>La recuperación, las tools deterministas, el modelo local y las once reglas, en el orden
-        en que los consulta. Cada flecha nace en quien lo usa, así el diagrama dice quién depende
-        de qué.</p>
+        <h3>Derecha, lo que consulta</h3>
+        <p>Cada flecha nace en quien lo usa.</p>
       </div>
-      <p class="nota"><b>La persistencia intermedia no es una restricción de cómputo, es
-      auditabilidad.</b> Cada etapa escribe un artefacto que se inspecciona solo, así una
-      discrepancia en la respuesta final se atribuye a una etapa y no al sistema entero.</p>
+      <p class="nota">Entre las dos fases hay disco, y es por auditabilidad: una discrepancia
+      se atribuye a una etapa y no al sistema entero.</p>
     </div>
   </div>
   <div class="folio">3</div>
@@ -482,61 +513,52 @@ code{
   <h2>Cuatro decisiones que lo separan de <em>un RAG con un prompt</em></h2>
   <div class="cuerpo">
     <ul class="marcada">
-      <li><b>El modelo no redacta la respuesta ni decide qué sale.</b> Se lo consulta en
-      cuatro lugares, para nombrar la situación, leer la consulta, elegir entre dos hojas
-      hermanas y juzgar el formulario. Ningún pasaje del corpus le llega nunca, y cada campo
-      viene del grafo con el artículo que lo sostiene.</li>
-      <li><b>Emitir lo deciden once reglas ordenadas, no un prompt.</b> Gana la primera que
-      coincide, así que moverlas cambia el comportamiento sin tocar una línea de código, y el
-      valor por omisión es derivar: si ninguna coincide, el sistema no responde.</li>
-      <li><b>Dos agentes y ningún coordinador.</b> Con dos pasos fijos no hay nada que
-      coordinar, y un modelo que eligiera entre ellos solo agregaría una oportunidad de
-      equivocarse. El Normativo arma, el Verificador juzga, y ese juicio cambia el resultado.</li>
-      <li><b>Un grafo que no devuelve texto.</b> Establece qué licencia corresponde, qué hoja
-      la documenta, en qué norma se funda y qué procedimiento la tramita, que es exactamente
-      lo que estaba repartido entre los cuatro documentos.</li>
+      <li class="breve">El modelo no redacta la respuesta ni decide qué sale
+        <span>Lo consulta en cuatro lugares, y ningún pasaje del corpus le llega nunca</span></li>
+      <li class="breve">Emitir lo deciden once reglas ordenadas, no un prompt
+        <span>Gana la primera que coincide, y el valor por omisión es derivar</span></li>
+      <li class="breve">Dos agentes y ningún coordinador
+        <span>Estaba planeado con supervisor, y se midió afuera</span></li>
+      <li class="breve">Un grafo que no devuelve texto
+        <span>Devuelve qué hoja documenta la licencia y en qué norma se funda</span></li>
     </ul>
   </div>
-  <div class="pie">En la recuperación, lo diferencial no es el pipeline. Es que <b>los dos brazos
-  no se dominan entre sí</b>, sobre las preguntas difíciles el léxico no acierta ninguna y el denso
-  la mitad, sobre las directas el léxico le saca cuatro, y que <b>el embedder en inglés sobre texto
-  en español no se degrada sino que se invierte</b>: separa en −0,031, o sea deja el pasaje
-  irrelevante por encima del relevante.</div>
+  <div class="pie">En la recuperación lo diferencial no es el pipeline. Los dos brazos no se
+  dominan entre sí, y el embedder en inglés sobre español no se degrada sino que se
+  invierte: separa en −0,031.</div>
   <div class="folio">4</div>
 </section>
 
 <!-- ===== 5 · QUÉ VE EL DIRECTIVO ===== -->
 <section class="lamina">
   <div class="kicker">El producto · tres casos de la misma corrida</div>
-  <h2>Acierta, se abstiene, se equivoca, y cuando se abstiene <em>deriva</em></h2>
+  <h2>Acierta, se abstiene, se equivoca, y al abstenerse <em>deriva</em></h2>
   <div class="cuerpo">
     <div class="tres">
       <div class="caja">
         <h3>Resuelve</h3>
-        <p><i>«Se casa el hijo de una maestra, cuántos días le dan.»</i></p>
-        <p>Dos días, en 2,3 segundos, citando la hoja. El mismo inciso funda dos hojas con días
-        distintos, la del matrimonio del agente y la de sus hijos. El Verificador elige, y de esa
-        elección depende que sean dos días y no diez.</p>
+        <p class="cita">«Se casa el hijo de una maestra, cuántos días le dan.»</p>
+        <p class="salida">2 días, en 2,3 s</p>
+        <p class="coda">El mismo inciso funda dos hojas con días distintos. El Verificador
+        elige entre las dos.</p>
       </div>
       <div class="caja celeste">
         <h3>Se abstiene</h3>
-        <p><i>«Cuántos días de licencia corresponden por maternidad para una maestra.»</i></p>
-        <p>Identifica bien la licencia y no emite. El Manual la tabula en dos hojas, una por
-        escalafón, y no dicen lo mismo: la general exige diez meses de antigüedad y la docente
-        ninguno. Pide el dato en lugar de contestar desde la hoja equivocada.</p>
+        <p class="cita">«Cuántos días por maternidad para una maestra.»</p>
+        <p class="salida">Pide el escalafón</p>
+        <p class="coda">Las dos hojas no dicen lo mismo: la general pide diez meses de
+        antigüedad y la docente ninguno.</p>
       </div>
       <div class="caja navy">
         <h3>Se equivoca</h3>
-        <p><i>«Un docente quiere pedirse un año sin sueldo por cosas personales.»</i></p>
-        <p>Contesta razones de estudio y corresponde razones particulares, la hoja anterior.
-        «Sin goce de haberes» recoge «sin sueldo» y «un año prorrogable» recoge «un año»:
-        acertó las palabras y erró la licencia.</p>
+        <p class="cita">«Un año sin sueldo por cosas personales.»</p>
+        <p class="salida">Contesta estudio</p>
+        <p class="coda">Era razones particulares. Acertó las palabras y erró la licencia.</p>
       </div>
     </div>
-    <div class="destacado" style="margin-top:7mm">
-      <b>Y la abstención cruza el borde.</b> Cuando la política se abstiene, sale un aviso
-      automático a Dirección de Personal con el caso, la regla que decidió y el sello de vigencia.
-      Es la respuesta a «¿y si no sabe?», y es la acción final que la consigna pedía.
+    <div class="destacado" style="margin-top:8mm">
+      Al abstenerse, aviso automático a Dirección de Personal con el caso, la regla y el
+      sello de vigencia. Es la acción final que pedía la consigna.
     </div>
   </div>
   <div class="folio">5</div>
@@ -550,30 +572,29 @@ code{
     <div class="tres">
       <div class="caja">
         <h3>Lo que lee el directivo</h3>
-        <p>Cada paso del recorrido con su desenlace, desplegado junto a la respuesta, en
-        castellano y sin identificadores de nodo.</p>
-        <p>Se deriva del estado final y no se observa mientras corre: un generador que cediera
-        cada paso sería una segunda escritura del recorrido, y dos escrituras se desincronizan.</p>
+        <ul class="compacta">
+          <li>Cada paso con su desenlace, al lado de la respuesta</li>
+          <li>Derivado del estado final, no observado mientras corre</li>
+        </ul>
       </div>
       <div class="caja celeste">
         <h3>El registro por consulta</h3>
-        <p>Por qué nodos pasó, en qué terminó cada uno y con qué regla decidió la política.
-        Más las llamadas al modelo, los tokens y el tiempo por etapa.</p>
-        <p>Sube de aviso a advertencia en los dos desenlaces que alguien tiene que ir a mirar.
-        Anota el recorrido y no la consulta, porque el texto de un caso es un dato de salud.</p>
+        <ul class="compacta">
+          <li>Qué nodos, qué regla decidió, llamadas, tokens y tiempo por etapa</li>
+          <li>Anota el recorrido y no la consulta, que es un dato de salud</li>
+        </ul>
       </div>
       <div class="caja navy">
         <h3>La cita por campo</h3>
-        <p>Un campo sin soporte no existe: el formulario se niega a construirse si queda sin
-        respaldo, si trae un campo que no corresponde o si mezcla escalafones.</p>
-        <p>Y cada etapa de preparación deja su artefacto en disco, de modo que la traza
-        empieza antes de la primera consulta.</p>
+        <ul class="compacta">
+          <li>Un campo sin soporte no existe</li>
+          <li>Y cada etapa del corpus deja su artefacto en disco</li>
+        </ul>
       </div>
     </div>
-    <div class="pie">Las tres existen por la misma razón: <b>poder atribuir una discrepancia a una
-    etapa determinada</b> en vez de a un sistema entero. Es lo que separa «contestó mal» de
-    «entró por el nodo equivocado en el paso seis».</div>
   </div>
+  <div class="pie">Las tres para lo mismo: poder atribuir una discrepancia a una etapa. Es
+  lo que separa «contestó mal» de «entró por el nodo equivocado en el paso seis».</div>
   <div class="folio">6</div>
 </section>
 
@@ -582,23 +603,21 @@ code{
   <div class="kicker">Evaluación</div>
   <h2>Tres conjuntos, y la brecha entre ellos <em>es el resultado</em></h2>
   <div class="cuerpo">
-    <div class="tres" style="margin-bottom:7mm">
+    <div class="tres" style="margin-bottom:9mm">
       <div class="caja celeste">
         <h3>100 derivados del grafo</h3>
-        <p>La etiqueta no la escribe nadie, la deduce el grafo. Pero las preguntas son texto
-        de la hoja que es la respuesta: el acierto va de 33% cuando no comparten ninguna
-        palabra a 89% cuando copia más de la mitad. Mide un escenario favorable.</p>
+        <p class="coda">La etiqueta la pone el grafo, no una persona. Y el sesgo está medido:
+        el acierto va de 33% cuando no comparten ninguna palabra a 89% cuando copia más de la
+        mitad.</p>
       </div>
       <div class="caja">
         <h3>60 escritas a mano</h3>
-        <p>En el registro en que pregunta un directivo. Algunas omiten el escalafón a propósito
-        y esperan que el sistema lo pregunte, así que es un conjunto de conversaciones y no de
-        preguntas sueltas. <b>Es el que da el titular.</b></p>
+        <p class="coda">En registro de directivo. Algunas omiten el escalafón y esperan la
+        repregunta. Dan el titular.</p>
       </div>
       <div class="caja navy">
         <h3>20 apartadas</h3>
-        <p>Separadas desde el principio y no miradas mientras se tomaban decisiones, para una
-        sola medición al cierre. Ningún cambio pudo ajustarse a ellas.</p>
+        <p class="coda">No miradas mientras se decidía. Una sola medición, al cierre.</p>
       </div>
     </div>
     <div class="cuatro">
@@ -612,10 +631,8 @@ code{
         <span class="et">en el conjunto apartado,<br>pero emite una sola</span></div>
     </div>
   </div>
-  <div class="pie"><b>El conjunto apartado cae a un cuarto y no es sobreajuste.</b> De las catorce
-  hojas que esperaba, nueve no tienen ninguna provisión que las funde, que es la relación por la
-  que se entra al grafo. El techo lo pone el estado en que llegó la fuente, y el sistema no sirve
-  para esas preguntas pero tampoco miente sobre ellas: el Verificador detiene catorce de veinte.</div>
+  <div class="pie">De las 14 hojas que el apartado esperaba, 9 no tienen provisión que las
+  funde. El techo lo pone el estado en que llegó la fuente.</div>
   <div class="folio">7</div>
 </section>
 
@@ -633,9 +650,9 @@ code{
           <tr><td>Abstención correcta</td><td class="num">31% <span class="sutil">[17-49]</span></td><td class="sutil">9 de 29 abstenciones</td></tr>
           <tr><td>Formato / contrato</td><td class="num">100% <span class="sutil">[94-100]</span></td><td class="sutil">59 de 59 formularios</td></tr>
         </table>
-        <p class="pie" style="margin-top:4mm;padding-top:3mm">Las dos de 100% informan la ausencia
-        de un modo de falla y no un logro, y <b>Abstención correcta mide algo distinto de lo que su
-        nombre sugiere</b>: solo cuenta la abstención que cae en una pregunta fuera de alcance.</p>
+        <p class="pie" style="margin-top:4mm;padding-top:3mm">Las dos de 100% informan la
+        ausencia de un modo de falla. Abstención correcta solo cuenta la que cae fuera de
+        alcance.</p>
       </div>
       <div>
         <table>
@@ -646,16 +663,14 @@ code{
           <tr><td>MRR</td><td class="num" colspan="3">0,42</td></tr>
         </table>
         <div class="destacado" style="margin-top:5mm">
-          <b>La métrica de agentes.</b> De 37 formularios equivocados el Verificador detiene 30 y
-          pasan 7. Cuesta 25 formularios correctos abstenidos: la abstención compra precisión
-          pagando cobertura.
+          <b>La métrica de agentes.</b> De 37 formularios equivocados el Verificador detiene
+          30 y pasan 7. Cuesta 25 formularios correctos abstenidos.
         </div>
       </div>
     </div>
-    <div class="pie"><b>Costo y latencia.</b> Mediana de 1,46 s por consulta de punta a punta y
-    p95 de 2,46, con la recuperación en 0,23 s. Las sesenta consumieron 183 llamadas al modelo,
-    112 resueltas por la caché. No se reportan BLEU ni ROUGE: el sistema no redacta texto, completa
-    campos citados, y medirlo supondría una tarea que no realiza.</div>
+    <div class="pie">Mediana de 1,46 s por consulta y p95 de 2,46. Las sesenta consumieron 183
+    llamadas al modelo, 112 resueltas por la caché. Sin BLEU ni ROUGE: no hay texto
+    generado que comparar.</div>
   </div>
   <div class="folio">8</div>
 </section>
@@ -663,68 +678,54 @@ code{
 <!-- ===== 9 · DIFICULTADES ===== -->
 <section class="lamina">
   <div class="kicker">Dificultades</div>
-  <h2>Las tres caras: todas fueron <em>del instrumento</em>, no del sistema</h2>
+  <h2>Las tres caras: todas fueron <em>del instrumento</em></h2>
   <div class="cuerpo">
     <ul class="marcada">
-      <li><b>Once veces la elección de la métrica, y no el cambio evaluado, decidió la
-      conclusión.</b> La misma modificación resultaba mejora o retroceso según qué pregunta se le
-      hiciera a la corrida. El caso más claro es el reordenador: preguntado como recall no gana un
-      solo caso en cuatro corridas, y preguntado como «cuál es el primer pasaje que alcanza una
-      hoja» baja los formularios equivocados de veinte a diez.</li>
-      <li><b>Optimizar un componente contra su propia métrica degradó el conjunto.</b> La
-      normalización por longitud del brazo léxico lo mejora de 18 a 20 sobre 24 medido aislado, y
-      empeora el sistema completo de 2 a 1 sobre 4. Desde ahí, toda medición de una etapa se repite
-      sobre el recorrido entero antes de adoptarse.</li>
-      <li><b>La regla de decisión escrita antes de medir rechazó el punto de operación del propio
-      proyecto.</b> Apareció una clase de error que la regla no distinguía, se la agregó como
-      garantía dura, y la primera vez que se activó fue para rechazar el mismo cambio que la había
-      hecho visible. Una garantía que se negocia apenas se activa no es una garantía, así que en
-      lugar de argumentar la excepción se declaró el canje por escrito.</li>
+      <li class="breve">Once veces la métrica, y no el cambio, decidió la conclusión
+        <span>El reordenador no gana un caso medido como recall, y baja los formularios
+        equivocados de veinte a diez medido como lo que decide un formulario</span></li>
+      <li class="breve">Optimizar un componente contra su propia métrica degradó el conjunto
+        <span>El brazo léxico aislado mejora de 18 a 20 sobre 24, y el sistema completo
+        empeora de 2 a 1 sobre 4</span></li>
+      <li class="breve">La regla escrita antes de medir rechazó el punto de operación propio
+        <span>Una garantía que se negocia apenas se activa no es una garantía, así que se
+        declaró el canje en vez de argumentar la excepción</span></li>
     </ul>
   </div>
-  <div class="pie">La cuarta, que no es metodológica: <b>el corpus está superado para los
-  procedimientos</b>. El Manual de 1995 manda un formulario en papel por cuadruplicado donde hoy
-  el CPE pide aviso por SISO en 72 horas hábiles. Está declarado y toda respuesta de esa categoría
-  sale con la advertencia.</div>
+  <div class="pie">Y una que no es metodológica: el Manual de 1995 manda un formulario en papel
+  donde hoy el CPE pide SISO en 72 horas hábiles. Está declarado, y toda respuesta de esa
+  categoría sale con la advertencia.</div>
   <div class="folio">9</div>
 </section>
 
 <!-- ===== 10 · MEJORAS Y CIERRE ===== -->
-<section class="lamina oscura" style="justify-content:flex-start">
+<section class="lamina oscura">
   <div class="kicker" style="color:#8fa6b6">Mejoras futuras y cierre</div>
-  <h2 style="color:#fff;font-size:21pt;margin-bottom:6mm">Lo que falta, con su costo medido</h2>
-  <div class="cuerpo">
+  <h2 style="color:#fff;font-size:21pt;margin-bottom:7mm">Lo que falta, con su costo medido</h2>
+  <div class="cuerpo" style="flex:none">
     <div class="dos">
       <div>
-        <ul class="marcada celeste" style="font-size:11pt">
-          <li style="color:#dce6ec"><b style="color:#fff">Ampliar el contrato de salida.</b> Hoy el
-          formulario tiene columnas de licencia, así que una consulta sobre traslados recupera
-          normativa pertinente y no encuentra dónde aterrizar. Solo 124 de los 1.363 pasajes
-          servidos son del Régimen de Licencias.</li>
-          <li style="color:#dce6ec"><b style="color:#fff">Darle nodos al Estatuto del Docente.</b>
-          Está parseado a artículo y no genera nodos, así que dos de cada diez pasajes devueltos
-          son callejones evitables.</li>
-          <li style="color:#dce6ec"><b style="color:#fff">La maternidad docente.</b> El sistema
-          sabe contestarla y no la contesta: la capa que sirve esos artículos se entrega apagada
-          porque gana ese caso y pierde otros dos.</li>
-          <li style="color:#dce6ec"><b style="color:#fff">Las dos ausencias de seguridad.</b>
-          Control de acceso y límite de frecuencia, declaradas y no omitidas.</li>
+        <ul class="compacta" style="font-size:12pt">
+          <li style="color:#dce6ec">Ampliar el contrato de salida, hoy limitado a licencias</li>
+          <li style="color:#dce6ec">Darle nodos al Estatuto del Docente, que deja 2 de cada 10
+          pasajes en callejón</li>
+          <li style="color:#dce6ec">La maternidad docente, que el sistema sabe contestar y no
+          contesta</li>
+          <li style="color:#dce6ec">Control de acceso y límite de frecuencia, declarados</li>
         </ul>
       </div>
       <div style="border-left:1px solid #46606f;padding-left:9mm">
         <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
-        text-transform:uppercase;color:var(--lima);margin-bottom:5mm">Dos afirmaciones sostenidas
-        por medición</p>
-        <p style="font-size:13pt;line-height:1.5;color:#fff;margin-bottom:6mm">Recuperar la
-        estructura de un documento normativo vale <b style="color:var(--lima)">la mitad del
-        contexto a igual recall</b> que servir las mismas páginas sin parsear.</p>
-        <p style="font-size:13pt;line-height:1.5;color:#fff">La abstención es implementable cuando
-        quien decide emitir es una regla ordenada y no un modelo: de treinta y siete formularios
-        equivocados, <b style="color:var(--lima)">treinta quedan detenidos</b> antes de llegar a
-        destino.</p>
-        <p style="font-size:10.5pt;line-height:1.5;color:#8fa6b6;margin-top:7mm">Y la práctica que
-        más valió: escribir la regla de decisión antes de medir. Sirve sobre todo cuando su
-        respuesta no es la que uno quería.</p>
+        text-transform:uppercase;color:var(--lima);margin-bottom:5mm">Dos afirmaciones
+        sostenidas por medición</p>
+        <p style="font-size:13.5pt;line-height:1.45;color:#fff;margin-bottom:6mm">Recuperar la
+        estructura vale <b style="color:var(--lima)">la mitad del contexto a igual
+        recall</b>.</p>
+        <p style="font-size:13.5pt;line-height:1.45;color:#fff">La abstención es implementable
+        cuando quien decide emitir es una regla y no un modelo:
+        <b style="color:var(--lima)">30 de 37</b> formularios equivocados quedan detenidos.</p>
+        <p style="font-size:10.5pt;line-height:1.5;color:#8fa6b6;margin-top:8mm">Y la práctica
+        que más valió: escribir la regla de decisión antes de medir.</p>
       </div>
     </div>
   </div>
@@ -739,23 +740,20 @@ code{
   <div class="kicker">Anexo A</div>
   <h2>La decisión que la regla <em>no ordena</em>, declarada</h2>
   <div class="cuerpo">
-    <p style="font-size:11.5pt;line-height:1.5;margin-bottom:5mm">Las hojas llevan, derivado de su
-    título, de qué tratan. La consulta se lee en ese mismo vocabulario cerrado y donde los dos se
-    contradicen la hoja se descarta. Existe porque ante <i>«una maestra tuvo un bebé, cuántos días
-    le corresponden»</i> el sistema contestaba la licencia por nacimiento de hijos del agente varón,
-    dos días, afirmada y sin salvedad.</p>
+    <p style="font-size:11.5pt;line-height:1.5;margin-bottom:6mm">Las hojas llevan, derivado
+    de su título, de qué tratan, y la consulta se lee en ese mismo vocabulario. Existe porque
+    ante <i>«una maestra tuvo un bebé, cuántos días le corresponden»</i> el sistema contestaba
+    la licencia por nacimiento de hijos del agente varón.</p>
     <table>
       <tr><th></th><th>resuelve</th><th>emite</th><th>emitidas y mal</th><th>fuera de alcance contestadas</th><th>precisión</th></tr>
       <tr><td>sin el índice de facetas</td><td class="num">39</td><td class="num">28</td><td class="num">4</td><td class="num">0</td><td class="num">86%</td></tr>
       <tr><td>con el índice de facetas</td><td class="num">41</td><td class="num">31</td><td class="num">4</td><td class="num">1</td><td class="num">87%</td></tr>
     </table>
-    <div class="destacado" style="margin-top:5mm">
-      <b>Ninguna configuración es mejor o igual que la otra en todo</b>, así que la regla no puede
-      ordenarlas, y ése es su resultado y no una falla. Se entrega con el índice activo por un
-      juicio sobre el dominio: las tres consultas recuperadas son preguntas que un directivo hace,
-      y la abstención rota es sobre la inasistencia de un alumno, que no es materia de licencias
-      del personal. La diferencia no alcanza significancia, con cuatro pares discordantes y un
-      valor p de 0,625. <code>FACETS=0</code> reproduce la otra configuración.
+    <div class="destacado" style="margin-top:6mm">
+      <b>Ninguna es mejor o igual que la otra en todo</b>, así que la regla no las ordena, y
+      ése es su resultado. Se entrega con el índice activo por un juicio sobre el dominio.
+      Cuatro pares discordantes y un valor p de 0,625. <code>FACETS=0</code> reproduce la
+      otra.
     </div>
   </div>
   <div class="folio">A</div>
@@ -768,31 +766,28 @@ code{
     <div class="dos">
       <div class="caja">
         <h3>LLM01 · Inyección de prompt</h3>
-        <p>Dos clases de texto ajeno llegan al modelo por la misma puerta, la consulta del directivo
-        y los títulos de las hojas que la recuperación alcanzó. Una hoja con el título alterado
-        tendría el mismo poder que una pregunta maliciosa, y eso es la inyección indirecta.</p>
-        <p><b>Tres medidas.</b> Los prompts delimitan la entrada y la declaran dato y no instrucción.
-        Antes del modelo, una regla rechaza el texto que traiga alguno de los marcadores con que el
-        sistema lee la respuesta, porque el canal de ataque es el protocolo y no la prosa normativa.
-        Y cuando algo se rechaza, la llamada devuelve que no hubo juicio en vez de limpiar el texto,
-        porque una entrada corregida contesta una pregunta que nadie hizo.</p>
+        <ul class="compacta">
+          <li>Entran la consulta y los títulos de las hojas, por la misma puerta</li>
+          <li>Los prompts declaran esa entrada dato y no instrucción</li>
+          <li>Se rechaza el texto que traiga los marcadores del protocolo, que es el canal
+          real de ataque y no la prosa normativa</li>
+          <li>Al rechazar, devuelve que no hubo juicio en vez de limpiar el texto</li>
+        </ul>
       </div>
       <div class="caja celeste">
-        <h3>LLM02 · Divulgación de información sensible</h3>
-        <p>El dominio son licencias por enfermedad y maternidad, de modo que el texto de un caso es
-        un dato de salud de una persona identificable. El registro anota el recorrido y no la
-        consulta, y la nombra con un resumen criptográfico de ocho caracteres que correlaciona
-        entre corridas sin volverla recuperable.</p>
-        <p><b>Dos controles no están, y se declaran.</b> No hay autorización en la interfaz y no hay
-        límite de frecuencia. Quedan sin revisar las vulnerabilidades de las dependencias y la
-        exposición del servicio que aloja el modelo. Declarar lo que queda sin cubrir, en vez de
-        retirarlo de la lista, es la parte de gestión que el NIST AI RMF pide.</p>
+        <h3>LLM02 · Divulgación sensible</h3>
+        <ul class="compacta">
+          <li>El texto de un caso es un dato de salud de una persona identificable</li>
+          <li>El registro anota el recorrido y no la consulta</li>
+          <li>La nombra con un resumen de ocho caracteres: correlaciona sin recuperarla</li>
+          <li>Faltan control de acceso y límite de frecuencia, y se declaran</li>
+        </ul>
       </div>
     </div>
-    <div class="pie">La salida se valida con tipos: el formulario es inmutable y se niega a
-    construirse si queda sin soporte o si mezcla escalafones. Y la decisión de emitirlo no la toma
-    el modelo sino las once reglas, <b>cuyo valor por omisión es derivar</b>.</div>
   </div>
+  <div class="pie">La salida se valida con tipos: el formulario es inmutable y se niega a
+  construirse si queda sin soporte o mezcla escalafones. Y emitir no lo decide el modelo
+  sino las once reglas, <b>cuyo valor por omisión es derivar</b>.</div>
   <div class="folio">B</div>
 </section>
 
@@ -800,26 +795,21 @@ code{
   <div class="kicker">Anexo C</div>
   <h2>Por qué el conjunto apartado da 5 de 20</h2>
   <div class="cuerpo">
-    <p style="font-size:11.5pt;line-height:1.52;margin-bottom:6mm">Las veinte se muestrearon al azar
-    entre las hojas que el conjunto de sesenta no usa, y esa cola del Manual es otra población. El
-    intervalo apenas se superpone con el de las sesenta, así que la diferencia es real y no ruido
-    de muestra. Averiguar la causa expuso un defecto del propio diseño de la prueba.</p>
+    <p style="font-size:11.5pt;line-height:1.5;margin-bottom:8mm">Las veinte se muestrearon al
+    azar entre las hojas que las sesenta no usan, y esa cola del Manual es otra población.</p>
     <div class="tres">
       <div class="cifra"><span class="n">9<small>/14</small></span>
-        <span class="et">de las hojas esperadas no tienen ninguna provisión que las funde, que es
-        la relación por la que se entra al grafo</span></div>
+        <span class="et">hojas esperadas sin ninguna provisión que las funde, que es la
+        relación por la que se entra al grafo</span></div>
       <div class="cifra"><span class="n">0<small>/9</small></span>
-        <span class="et">de esas nueve fue alcanzada. Son prácticamente incontestables por
-        construcción</span></div>
+        <span class="et">de esas nueve fue alcanzada. Incontestables por construcción</span></div>
       <div class="cifra"><span class="n">14<small>/20</small></span>
         <span class="et">detuvo el Verificador. Emite una sola, así que entrega una respuesta
         equivocada y no catorce</span></div>
     </div>
-    <div class="destacado" style="margin-top:7mm">
-      <b>No es sobreajuste.</b> La estadística de que treinta y ocho de las ochenta y seis hojas no
-      tienen norma que las funde deja de ser una propiedad del corpus y se vuelve una consecuencia
-      medida de punta a punta. El sistema funciona sobre la mitad bien conectada del Manual, y el
-      techo lo pone el estado en que llegó la fuente.
+    <div class="destacado" style="margin-top:9mm">
+      <b>No es sobreajuste.</b> El sistema funciona sobre la mitad bien conectada del Manual,
+      y el techo lo pone el estado en que llegó la fuente.
     </div>
   </div>
   <div class="folio">C</div>
