@@ -790,21 +790,18 @@ code{
   <h2>Qué le pasa a la pregunta <em>antes de buscar</em></h2>
   <div class="cuerpo">
     <ul class="marcada">
-      <li class="breve">El escalafón declarado acota el pozo, el inferido no
-        <span>Está medido: inferirlo de «una maestra» y filtrar con eso sacó del pozo la hoja
-        de maternidad y el sistema pasó de preguntar el escalafón a afirmar una licencia
-        equivocada sin salvedad</span></li>
-      <li class="breve">Un piso de dominio antes de buscar nada
-        <span>Se mide el coseno contra lo más cercano del corpus. Existe porque el brazo
-        denso no tiene piso de puntaje y siempre entrega candidatos, así que sin esto una
-        pregunta ajena vuelve con una ficha completa y citada</span></li>
+      <li class="breve">El escalafón lo declara la consulta, no se adivina del texto
+        <span>Si lo declara, se busca solo en esa mitad del corpus. Del texto se lee un rol,
+        pero nada más que para no repreguntar un dato que ya está. Se descarta si la ficha salió del otro escalafón</span></li>
+      <li class="breve">Antes de buscar se mide si la pregunta es del dominio
+        <span>Se la compara con lo más parecido que haya en el corpus y si no llega a un
+        mínimo, se corta ahí. Hace falta porque el brazo denso siempre devuelve candidatos,
+        por lejos que estén</span></li>
       <li class="breve">El modelo reescribe la situación al término de la norma
-        <span>No se le pide que sepa la respuesta, se le pide que sepa cómo se llama: ante un
-        embarazo contesta «Licencia por maternidad. Días.». Una sola generación, cacheada por
-        resumen de la pregunta</span></li>
-      <li class="breve">Multi-query: se busca con tres formas a la vez
-        <span>La pregunta pelada, la pregunta más el término y el término solo. Cada forma
-        aporta su ranking por brazo y se funden los seis</span></li>
+        <span>No se le pide que sepa la respuesta, se le pide que sepa cómo se llama: ante
+        un embarazo contesta «Licencia por maternidad. Días.». Una sola generación, que queda en caché</span></li>
+      <li class="breve">Se busca con tres formas de la misma pregunta
+        <span>La pregunta tal como se escribió, la pregunta más el término y el término solo. Cada forma da su ranking en cada brazo y se funden los seis</span></li>
     </ul>
   </div>
   <div class="pie"><b>Por qué existe este tramo.</b> De los casos que no terminan bien, todos
