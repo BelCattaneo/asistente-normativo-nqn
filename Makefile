@@ -155,9 +155,9 @@ check-handwritten: build-graph  ## Corre los casos a mano contra el recorrido en
 # —`pdftotext` sobre las dos versiones— y si no, descartarlo.
 CHROME ?= /Applications/Google Chrome.app/Contents/MacOS/Google Chrome
 
-build-pdf:  ## Imprime el informe y la presentacion a PDF (CHROME=<ruta> si no esta donde se espera)
+build-pdf:  ## Imprime el informe, el mazo y las notas a PDF (CHROME=<ruta> si no esta donde se espera)
 	@test -x "$(CHROME)" || { echo "no hay Chrome en $(CHROME) — pasar CHROME=<ruta>"; exit 1; }
-	@for doc in informe presentacion; do \
+	@for doc in informe presentacion presentacion-notas; do \
 		"$(CHROME)" --headless --disable-gpu --no-pdf-header-footer \
 			--print-to-pdf=docs/$$doc.pdf "file://$(CURDIR)/docs/$$doc.html" 2>/dev/null; \
 		echo "docs/$$doc.pdf"; \

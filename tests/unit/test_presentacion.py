@@ -252,7 +252,7 @@ def test_the_diagram_is_the_one_the_report_ships():
 # dicha en voz alta no. Se mira igual que el mazo, contra la corrida lo
 # que sale de ella y contra el mazo lo demás.
 
-NOTAS = Path("docs/presentacion-notas.md")
+NOTAS = Path("docs/presentacion-notas.html")
 
 
 @pytest.fixture(scope="module")
