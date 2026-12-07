@@ -251,13 +251,23 @@ code{
   </div>
   <div class="guion">
     <p>El índice es una lista de 1.363 pasajes. Lo que importa es que la unidad indexada es la misma que se cita, así que el pasaje que vuelve ya trae su cita armada. A la izquierda hay un registro real.</p>
-    <p>Encima de esa lista hay dos estructuras de búsqueda: BM25 sobre el texto y una matriz
-    de vectores, uno por pasaje.</p>
-    <p>Y armarlo pidió algo distinto según el documento. El Régimen va pareado, el decreto y
-    la reglamentación de ese mismo inciso al lado. El Estatuto al revés, concatenado, porque
-    es flujo de diario y la columna izquierda sigue en la derecha a mitad de frase. El
-    EPCAPP estaba cosechado y sin parsear. Y las cien cosechadas no tienen estructura
-    explotable, así que entran como página entera.</p>
+    <p>Encima hay dos estructuras. BM25 encuentra cuando la consulta usa las
+    palabras del documento. La matriz de vectores, uno por pasaje con e5, encuentra cuando
+    las palabras difieren y el significado se acerca. Cada una da su propio orden.</p>
+    <p>Y armarlo pidió algo distinto según el documento. El Régimen va pareado,
+    el decreto y la reglamentación de ese inciso al lado. El Estatuto al revés, concatenado,
+    porque es flujo de diario. El EPCAPP estaba cosechado y sin parsear. Y las cien
+    cosechadas entran como página entera.</p>
+    <div class="aparte"><b>Un detalle que no está en la lámina.</b> Los vectores se
+    calculan una vez y se guardan por posición en la lista, así que el orden del corpus
+    tiene que ser estable. Otro orden emparejaría cada pasaje con el vector de otro y nada
+    lo notaría.</div>
+    <div class="aparte"><b>Si preguntan cómo se parte una página a dos columnas.</b> Se
+    busca la banda vertical más ancha donde ninguna palabra cruza de un lado al otro y no
+    el hueco entre palabras. Con cuatro guardas: la banda mide al menos 8 puntos, cada lado
+    tiene al menos 3 palabras y al menos 2 renglones. Y si la página tiene 4 bandas o más es
+    una grilla y no se parte. Esa última evita que una tabla de sueldos vuelva como dos
+    mitades que se leen como prosa y son falsas.</div>
     <div class="aparte">La nota del pie contesta la pregunta que la tabla invita: el Manual
     no está. Si nadie pregunta, no te detengas ahí. Si preguntan, está medido con el
     reordenador: sobre «una portera se casa» el pasaje correcto puntúa −0,823, un distractor

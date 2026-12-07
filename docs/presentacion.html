@@ -281,7 +281,7 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
   padding:4mm 5mm;
   font-family:"SF Mono",Menlo,Consolas,monospace;
   font-size:8.5pt;
-  line-height:1.65;
+  line-height:1.5;
   color:#33424d;
 }
 .registro b{color:var(--navy);font-weight:600;display:inline-block;min-width:21mm}
@@ -291,7 +291,7 @@ ul.compacta{list-style:none;margin:0}
 ul.compacta li{
   position:relative;
   padding-left:6mm;
-  margin-bottom:3.2mm;
+  margin-bottom:3mm;
   font-size:11.5pt;
   line-height:1.38;
   color:#33424d;
@@ -601,9 +601,16 @@ code{
           <b>escalafon</b> Docente &nbsp; <b style="min-width:14mm">nature</b> norma<br>
           <b>pdf_page</b> 6 &nbsp; <b style="min-width:14mm">link</b> neuquen.edu.ar/…
         </div>
-        <p class="pie" style="margin-top:4mm;padding-top:3mm">Encima de esa lista, las dos
-        estructuras de búsqueda: BM25 sobre el texto tokenizado y una matriz de vectores
-        <code>e5</code>, uno por pasaje. Mapean una consulta a un orden sobre los registros.</p>
+        <p style="font-family:var(--sans);font-size:10pt;font-weight:600;color:var(--navy-dark);
+        margin:4mm 0 3mm">Y encima de esa lista, dos estructuras de búsqueda</p>
+        <ul class="compacta">
+          <li><b>BM25, léxico.</b> Qué palabras tiene cada pasaje y cuán raras son en
+          el corpus. Encuentra cuando la consulta usa las palabras del documento</li>
+          <li><b>Una matriz de vectores, denso.</b> Un vector por pasaje con
+          <code>multilingual-e5-base</code>, y la consulta se convierte igual. Encuentra
+          cuando las palabras difieren y el significado se acerca</li>
+        </ul>
+        <p class="pie" style="margin-top:3mm;padding-top:3mm">Cada una da su propio orden. Fundirlos es la lámina 7.</p>
       </div>
       <div>
         <table class="apretada">
@@ -627,10 +634,6 @@ code{
       </div>
     </div>
   </div>
-  <div class="pie">El blanco que separa dos columnas se busca como la franja vertical más
-  ancha que ninguna palabra cruza, no como el hueco entre palabras. <code>pdfplumber</code> ·
-  <code>pypdfium2</code> · <code>pillow</code> · <code>ocrmypdf</code> con
-  <code>tesseract</code> · <code>pydantic</code></div>
   <div class="folio">4</div>
 </section>
 
