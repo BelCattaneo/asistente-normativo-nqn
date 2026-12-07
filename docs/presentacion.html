@@ -318,6 +318,28 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
   margin-bottom:2mm;
 }
 
+/* ---------- un recorrido numerado, con su hilo ---------- */
+.pasos{position:relative;padding-left:16mm}
+.pasos::before{
+  content:"";position:absolute;left:5.5mm;top:5mm;bottom:7mm;
+  width:2px;background:var(--grey-light);
+}
+.paso{position:relative;margin-bottom:7.5mm}
+.paso:last-child{margin-bottom:0}
+.paso .n{
+  position:absolute;left:-16mm;top:-0.5mm;
+  width:11mm;height:11mm;border-radius:50%;
+  background:var(--navy);color:#fff;
+  font-family:var(--sans);font-size:12pt;font-weight:600;
+  display:flex;align-items:center;justify-content:center;
+}
+.paso h3{
+  font-family:var(--sans);font-size:13pt;font-weight:600;
+  color:var(--navy-dark);line-height:1.2;margin-bottom:1.6mm;
+}
+.paso p{font-family:var(--serif);font-size:11pt;line-height:1.4;color:var(--grey)}
+.paso p b{color:#33424d;font-weight:600}
+
 ul.compacta{list-style:none;margin:0}
 ul.compacta li{
   position:relative;
@@ -789,28 +811,29 @@ code{
   <div class="kicker">Tramo 3 · el Normativo, lado de la consulta</div>
   <h2>Qué le pasa a la pregunta <em>antes de buscar</em></h2>
   <div class="cuerpo">
-    <ul class="marcada">
-      <li class="breve">El caso llega validado y de la prosa no se extrae ningún dato
-        <span>Pydantic rechaza el pedido si trae un campo que no existe o si el texto pasa
-        de dos mil caracteres. Los cinco campos los trae quien llama. Del texto se lee un
-        rol, con un diccionario de doce palabras, y solo para no repreguntar algo que la
-        consulta ya trae</span></li>
-      <li class="breve">Si la consulta declara el escalafón, se busca solo en esa mitad
-        <span>Con el rol deducido no se filtra, y está medido: al deducirlo de «una maestra»
-        la hoja de maternidad quedaba fuera y el sistema afirmaba una licencia
-        equivocada</span></li>
-      <li class="breve">Antes de buscar se mide si la pregunta es del dominio
-        <span>Se la compara con lo más parecido que haya en el corpus y si no llega a un
-        mínimo, se corta ahí. Hace falta porque el brazo denso siempre devuelve candidatos,
-        por lejos que estén</span></li>
-      <li class="breve">El modelo reescribe la situación al término de la norma
-        <span>No se le pide que sepa la respuesta, se le pide que sepa cómo se llama: ante
-        un embarazo contesta «Licencia por maternidad. Días.». Una sola generación, que
-        queda en caché</span></li>
-      <li class="breve">Se busca con tres formas de la misma pregunta
-        <span>La pregunta tal como se escribió, la pregunta más el término y el término
-        solo. Cada forma da su ranking en cada brazo y se funden los seis</span></li>
-    </ul>
+    <div class="pasos">
+      <div class="paso"><span class="n">1</span>
+        <h3>El caso llega validado</h3>
+        <p>Pydantic rechaza el campo que no existe y el texto de más de dos mil caracteres.
+        <b>De la prosa no sale ningún dato del caso</b></p>
+      </div>
+      <div class="paso"><span class="n">2</span>
+        <h3>El escalafón declarado acota la búsqueda</h3>
+        <p>Con el rol deducido del texto no se filtra. Está medido</p>
+      </div>
+      <div class="paso"><span class="n">3</span>
+        <h3>Se mide si la pregunta es del dominio</h3>
+        <p>Si no llega al piso, se corta acá sin buscar nada</p>
+      </div>
+      <div class="paso"><span class="n">4</span>
+        <h3>El modelo la nombra como lo haría la norma</h3>
+        <p>Ante un embarazo contesta <b>«Licencia por maternidad. Días.»</b></p>
+      </div>
+      <div class="paso"><span class="n">5</span>
+        <h3>Se busca con tres formas a la vez</h3>
+        <p>La pregunta, la pregunta más el término y el término solo</p>
+      </div>
+    </div>
   </div>
   <div class="pie"><b>Por qué existe este tramo.</b> De los casos que no terminan bien, todos tienen su
   objetivo adentro del corpus y el recuperador no lo trae, porque el directivo y el decreto
