@@ -188,13 +188,13 @@ code{
 
 <div class="preludio">
   <p>Doce láminas y <b>9:57 de guion</b>, medido a 140 palabras por minuto. Eso es el slot
-  entero y no deja margen, así que la lista de recortes de abajo no es opcional: conviene
-  llevarla marcada y decidir sobre la marcha.</p>
-  <p>La causa es que las láminas 4 a 7 son un tramo técnico cada una, que es lo que pidió la
-  docente y eso cuesta tiempo. Tres de anexo no se muestran salvo que la pregunta las pida.</p>
+  entero y casi no deja margen, así que la lista de recortes de abajo conviene llevarla
+  marcada.</p>
+  <p>La causa es que las láminas 4 a 9 son un tramo técnico cada una, que es lo que pidió la
+  docente. Cuatro de anexo no se muestran salvo que la pregunta las pida.</p>
   <p>Cada lámina lleva su duración y el reloj al que deberías llegar con ella terminada.
   <b>Si una se va larga, la de abajo la paga.</b></p>
-  <p>Las cifras no se dicen de memoria. Están en las láminas y las láminas y este guion
+  <p>Las cifras no se dicen de memoria. Están en las láminas. Las láminas y este guion
   están diffeados contra la corrida versionada por <code>tests/unit/test_presentacion.py</code>.</p>
 </div>
 
@@ -290,8 +290,8 @@ code{
     <p>614 nodos en seis tipos y 439 aristas en siete relaciones.</p>
     <p>A la izquierda hay un extracto real alrededor de una sola hoja. El artículo 6 inciso g concede la licencia por matrimonio de hijos y fija los días. El 7 inciso g pone la condición de goce. Son dos artículos distintos con casi ninguna palabra en común. Ninguna búsqueda por similitud está obligada a traer los dos. El grafo los trae por
     construcción. De la hoja salen además el circuito, el formulario y la norma.</p>
-    <p>Las 330 provisiones salen del EPCAPP, del Régimen y de una ley cosechada. El Estatuto, que es el que más aporta al índice, no genera
-    ninguno. Es la deuda del final.</p>
+    <p>Las 330 provisiones salen del EPCAPP, del Régimen y de una ley cosechada.
+    El Estatuto, que es el que más aporta al índice, no genera ninguno.</p>
     <p>Las hojas y los procedimientos salen del Manual, que es el escaneo. Sus tablas no
     existen en la capa de texto, así que las reglas se encuentran escaneando corridas de
     píxeles oscuros.</p>
@@ -305,7 +305,8 @@ code{
   </div>
   <div class="guion">
     <p>Esto es lo que le pasa a la pregunta antes de tocar un índice. Cinco pasos.</p>
-    <p>Primero el contrato. Pydantic rechaza el pedido si trae un campo que no existe o si el texto pasa de dos mil caracteres. Y de la prosa no se extrae ningún dato del caso: los cinco campos los trae quien llama.</p>
+    <p>Primero el contrato. Pydantic rechaza el campo que no existe y el texto
+    de más de dos mil caracteres. Y de la prosa no se extrae ningún dato del caso.</p>
     <p>Si la consulta declara el escalafón, se busca solo en esa mitad. Con el rol deducido no se filtra. Está medido: al deducirlo de «una maestra» la hoja de maternidad quedaba fuera.</p>
     <p>Después el piso de dominio, porque el brazo denso siempre devuelve candidatos.</p>
     <p>El modelo reescribe la situación al término de la norma. Y se busca con tres formas
@@ -325,9 +326,9 @@ code{
     <p>El primero es la fusión, que es Reciprocal Rank Fusion. Cada pasaje suma uno sobre
     sesenta más el puesto por cada lista donde aparece. Premia aparecer en más listas y más arriba, pero el sesenta aplana
     el puesto, así que en la práctica manda la presencia.</p>
-    <p>El segundo es el tejido. Acá el criterio ya no es la relevancia
-    sino de qué documento viene cada pasaje: una cola por capa y una vuelta tomando el
-    primero de cada una. El orden de las capas no está fijado: va primero la que colocó un pasaje más arriba. Hace falta
+    <p>El segundo es el tejido, donde el criterio ya no es la relevancia sino
+    de qué documento viene cada pasaje: una vuelta por capa, con el orden que da la propia
+    fusión. Hace falta
     porque la fusión está sesgada por el largo, las cosechadas son siete veces más largas y
     sin esto se llevan el 62% de la ventana.</p>
     <p>Y el tercero es el cross-encoder, que puntúa contra la pregunta original.</p>
@@ -341,9 +342,10 @@ code{
   </div>
   <div class="guion">
     <p>El Normativo busca. Éste no busca, revisa.</p>
-    <p>Le entra la ficha y hace dos chequeos <b>en orden, no en paralelo</b>. El primero se
-    computa sobre el grafo sin modelo: ¿están los artículos que condicionan la respuesta?
-    Ese chequeo <b>no cambia la decisión</b>, sale como un reparo pegado a la respuesta.</p>
+    <p>Le entra la ficha y hace dos chequeos <b>en orden, no en paralelo</b>.
+    El primero se computa sobre el grafo sin modelo y <b>no cambia la
+    decisión</b>: sale
+    como un reparo pegado a la respuesta.</p>
     <p>El segundo usa modelo y pregunta si la ficha contesta lo que se preguntó. Solo se
     llama si la ficha trae títulos de hoja. Devuelve un booleano y un motivo. Ése es el
     único campo que el Verificador aporta.</p>
@@ -370,66 +372,45 @@ code{
 
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">10</span><span class="titulo">Cómo se midió y qué dio</span>
-    <span class="dura">1:00</span><span class="reloj">→ 7:55</span>
+    <span class="n">10</span><span class="titulo">Cómo se midió</span>
+    <span class="dura">1:15</span><span class="reloj">→ 8:40</span>
   </div>
   <div class="guion">
-    <p>Tres conjuntos y cada uno mide otra cosa. Por eso cada uno lleva su número
-    al lado en vez de mezclarlos.</p>
+    <p>Tres conjuntos y cada uno mide otra cosa, así que cada uno lleva su número
+    al lado.</p>
     <p>Los 100 los genera código a partir del grafo. Nadie elige ni la pregunta ni la
-    respuesta, pero el ejemplo muestra el problema: la consulta <b>es</b> el título de la
-    hoja que hay que encontrar. El acierto va de 33% cuando no comparten ninguna palabra a
-    89% cuando copia más de la mitad.</p>
-    <p>Por eso escribí 60 a mano, en el registro en que pregunta un directivo. Ésas dan el
-    titular: 41 de 60 con intervalo de 56 a 79 y precisión 87%. De los 19 que falla, 15
-    callan y solo 4 afirman mal.</p>
-    <p>Y aparté 20 que no miré nunca. Dan 5 de 20, que es malo. Averiguar por qué expuso
-    un defecto del diseño de la prueba: al muestrear la cola del Manual tocaron casos
-    imposibles. En 9 de los 14 que esperan respuesta, ningún artículo del corpus lleva
-    hasta la hoja que la contesta, así que el recorrido no puede llegar.</p>
+    respuesta, pero el ejemplo muestra el problema: la consulta <b>es</b> el
+    título de la hoja que hay que encontrar. El acierto va de 33% a 89% según cuánto copie
+    la pregunta.</p>
+    <p>Por eso escribí 60 a mano. Ésas dan el titular: 41 de 60 con intervalo de 56 a 79 y
+    precisión 87%. De los 19 que falla, 15 callan y solo 4 afirman mal.</p>
+    <p>Y aparté 20 que no miré nunca. Dan 5 de 20, que es malo. La razón es un defecto del diseño de la prueba: en 9 de los 14 que esperan respuesta, ningún artículo del corpus
+    lleva hasta la hoja.</p>
+    <p>Abajo, cada capa medida por separado: el índice contra las mismas páginas sin
+    parsear, el grafo por cuántas hojas quedan alcanzables, la recuperación brazo por brazo,
+    el Normativo por cómo entra, el Verificador por lo que detiene y la
+    política por el orden de sus reglas.</p>
   </div>
 </section>
 
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">11</span><span class="titulo">Evaluación por capa</span>
-    <span class="dura">0:55</span><span class="reloj">→ 8:45</span>
-  </div>
-  <div class="guion">
-    <p>Cada parte se midió por separado y la tabla lo recorre de arriba abajo.</p>
-    <p>El índice con recall, precisión, nDCG y MRR por corte, contra las
-    mismas páginas sin parsear: parsear vale la mitad del contexto a igual recall. El grafo por
-    cuántas hojas quedan alcanzables. La recuperación brazo por brazo y el reordenador en
-    tres configuraciones. El Normativo por cuál de cuatro criterios usar para entrar. El
-    Verificador por lo que detiene contra lo que frena de más. La política por el orden de
-    sus reglas, que se reacomodó dos veces por medición. Y la respuesta con las cuatro de la
-    rúbrica.</p>
-    <p>Abajo lo que cuida al código, que es la parte de preproducción: 1.270 tests, mutación
-    y siete guardas que comparan lo declarado contra lo que el repo es.</p>
-  </div>
-</section>
-
-<section class="lamina">
-  <div class="encabezado">
-    <span class="n">12</span><span class="titulo">El punto débil y las mejoras</span>
-    <span class="dura">0:50</span><span class="reloj">→ 9:35</span>
+    <span class="n">11</span><span class="titulo">El punto débil y las mejoras</span>
+    <span class="dura">0:50</span><span class="reloj">→ 9:30</span>
   </div>
   <div class="guion">
     <p>Y con todo eso medido, <b>el punto más débil no es ninguna capa</b>. Es el estado en que llegó el corpus. Hay dos mediciones independientes que lo dicen.</p>
-    <p>De las 86 hojas del Manual, 37 no tienen ningún artículo que lleve hasta ellas, así
-    que el sistema funciona sobre la mitad bien conectada. Y de los casos que no terminan
-    bien, todos tienen su objetivo adentro del corpus buscable: no falta el documento, no se
-    encuentra.</p>
-    <p>De ahí salen las tres mejoras, ordenadas por lo que cuesta cada una. La más barata es
-    darle nodos al Estatuto. La del medio es mostrar la normativa cuando se abstiene. Y la
-    más cara es ampliar el contrato de salida, que arrastra formularios nuevos, entrada al
-    grafo nueva y conjuntos de evaluación nuevos.</p>
+    <p>De las 86 hojas, 37 no tienen ningún artículo que lleve hasta ellas, así
+    que el sistema funciona sobre la mitad bien conectada. Y de los casos que fallan, todos
+    tienen su objetivo adentro del corpus: no falta el documento, no se encuentra.</p>
+    <p>De ahí salen las tres mejoras, por lo que cuesta cada una: darle nodos al Estatuto, mostrar la normativa cuando se abstiene y
+    ampliar el contrato de salida, que es la más cara.</p>
   </div>
 </section>
 
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">13</span><span class="titulo">Dificultades y cierre</span>
+    <span class="n">12</span><span class="titulo">Dificultades y cierre</span>
     <span class="dura">0:45</span><span class="reloj">→ 10:20</span>
   </div>
   <div class="guion">
@@ -447,21 +428,21 @@ code{
 
 <h2>Si vas corta de tiempo</h2>
 
-<p style="font-size:11.5pt;margin-bottom:3mm">En este orden, que es de menos a más costo. Los
-cuatro juntos compran un minuto, que es el margen que el guion no tiene.</p>
+<p style="font-size:11.5pt;margin-bottom:3mm">En este orden, que es de menos a más costo.
+Los cuatro juntos compran un minuto.</p>
 
 <ol class="recorte">
   <li><b>15 s ·</b> la lámina 3 en 25 segundos: las tres zonas, la frase del disco y seguís</li>
-  <li><b>15 s ·</b> en la 4, la tabla por documento. Decís que cada tipo pidió algo
-  distinto y que el total son 1.363 y seguís</li>
-  <li><b>15 s ·</b> en la 7, el párrafo de RRF. Decís que se funden por posición porque las
-  escalas no tienen unidades comunes y seguís</li>
-  <li><b>15 s ·</b> en la 12, las mejoras futuras. Están en la lámina y se leen solas</li>
+  <li><b>15 s ·</b> en la 5, la procedencia de cada tipo de nodo. Alcanza con el caso de los
+  dos artículos, que es para qué existe el grafo</li>
+  <li><b>20 s ·</b> en la 7, la cuenta del RRF. Decís que se funden por posición y pasás al
+  tejido</li>
+  <li><b>15 s ·</b> en la 11, las tres mejoras. Están en la lámina y se leen solas</li>
 </ol>
 
-<div class="ojo"><b>No recortes la 10.</b> Es la que contesta «cómo lo midieron» y la brecha
-entre los dos conjuntos es el resultado principal del trabajo. <b>Y no recortes las 4 a 7</b>,
-que son los cuatro tramos que la docente pidió.</div>
+<div class="ojo"><b>No recortes la 10.</b> Es la que contesta «cómo lo midieron» y lleva
+tanto la brecha entre los conjuntos como la evaluación por capa, que es lo que la docente
+nombró por nombre. <b>Y no recortes las 4 a 9</b>, que son los tramos del sistema.</div>
 
 <h2>Las preguntas probables y dónde está la respuesta</h2>
 

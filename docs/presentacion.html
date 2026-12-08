@@ -349,6 +349,23 @@ table.ej td.r{background:#f0f7eb}
 table.ej td.e{background:#fdf4e0}
 table.ej td.p{background:#f3eef4}
 table.ej td.pt{font-size:7.5pt;color:var(--grey)}
+/* La lámina 10 apila los tres conjuntos y la tabla por capa, así que acá
+   todo va más apretado que en el resto del mazo. */
+.cuerpo.doble .caja{padding:3mm 4mm}
+.cuerpo.doble .caja h3{font-size:11pt;margin-bottom:2mm}
+.cuerpo.doble .caja p.coda{font-size:9pt;line-height:1.38}
+.cuerpo.doble .ejemplo{font-size:9pt;padding-top:2mm;margin-top:2mm}
+.cuerpo.doble .ejemplo span{font-size:7.5pt}
+.cuerpo.doble .titular{font-size:9pt;padding-top:2mm;margin-top:2mm;line-height:1.42}
+.cuerpo.doble .titular > b:first-child{font-size:14pt;margin-bottom:0.6mm}
+.cuerpo.doble .capas{
+  display:grid;grid-template-columns:1fr 1fr;column-gap:9mm;
+  border-top:1px solid var(--grey-light);padding-top:3.5mm;margin-top:4.5mm;
+}
+.cuerpo.doble .capas p{font-size:9pt;line-height:1.4;color:var(--grey);margin-bottom:1.3mm}
+.cuerpo.doble .capas p b{color:var(--navy-dark);font-weight:600}
+.cuerpo.doble .capas p i{font-style:normal;color:var(--navy);font-weight:600}
+
 /* El titular de cada conjunto, adentro de su propia caja. La fila de
    cifras sueltas los mezclaba: tres salían de las 60 y una de las 20. */
 .titular{
@@ -1196,8 +1213,8 @@ code{
 <!-- ===== 10 · EVALUACIÓN ===== -->
 <section class="lamina">
   <div class="kicker">Evaluación</div>
-  <h2>Tres conjuntos: cada uno <em>mide otra cosa</em></h2>
-  <div class="cuerpo centrada">
+  <h2>Tres conjuntos y cada capa <em>medida aparte</em></h2>
+  <div class="cuerpo doble">
     <div class="tres">
       <div class="caja celeste">
         <h3>100 derivados del grafo</h3>
@@ -1234,54 +1251,29 @@ code{
         corpus lleva hasta la hoja</b> que la contesta</p>
       </div>
     </div>
+    <div class="capas">
+      <div>
+        <p class="rotulo" style="margin-bottom:2.5mm">Y cada capa, medida por separado</p>
+        <p><b>Índice</b> · recall, precisión, nDCG y MRR por corte, contra las
+        mismas páginas sin parsear: <i>Recall@20 0,65</i>. Y parsear vale la mitad del
+        contexto</p>
+        <p><b>Grafo</b> · cuántas hojas quedan alcanzables: <i>49 de 86</i></p>
+        <p><b>Recuperación</b> · cada brazo, la fusión, el tejido y el reordenador
+        en tres configuraciones: decidiendo deja <i>8</i> equivocadas y opinando <i>15</i></p>
+      </div>
+      <div>
+        <p style="margin-top:6.5mm"><b>Normativo</b> · cuatro criterios para entrar al grafo:
+        por el primer nodo yerra <i>11 de 38</i> y por el primero con hoja <i>3</i></p>
+        <p><b>Verificador</b> · qué detiene contra qué frena de más: de <i>37</i>
+        equivocadas detiene <i>30</i> y cuesta <i>25</i> correctas</p>
+        <p><b>Política</b> · el orden de las once reglas, reacomodado <i>dos veces</i> por
+        medición</p>
+        <p><b>La respuesta</b> · las cuatro de la rúbrica con Wilson: <i>citación
+        68%</i>, <i>abstención 31%</i></p>
+      </div>
+    </div>
   </div>
   <div class="folio">10</div>
-</section>
-
-<!-- ===== 11 · MÉTRICAS Y PRUEBAS ===== -->
-<section class="lamina">
-  <div class="kicker">Evaluación por capa</div>
-  <h2>Cada parte se midió <em>por separado</em></h2>
-  <div class="cuerpo centrada">
-    <table class="apretada">
-      <tr><th>Capa</th><th>Qué se midió</th><th>Resultado</th></tr>
-      <tr><td><b>Índice</b></td>
-          <td>Recall, precisión, nDCG y MRR por corte. Las mismas páginas sin
-          parsear como control</td>
-          <td>Recall@20 <b>0,65</b> · MRR <b>0,42</b>. Parsear vale la mitad del contexto a
-          igual recall</td></tr>
-      <tr><td><b>Grafo</b></td>
-          <td>Cuántas hojas quedan alcanzables, más guardas de conservación en cada
-          corrida</td>
-          <td><b>49 de 86</b> hojas tienen un artículo que lleva hasta ellas</td></tr>
-      <tr><td><b>Recuperación</b></td>
-          <td>Cada brazo solo, la fusión, el tejido y el reordenador en tres
-          configuraciones</td>
-          <td>Ningún brazo domina. El reordenador decidiendo deja <b>8</b> fichas
-          equivocadas y opinando <b>15</b></td></tr>
-      <tr><td><b>Normativo</b></td>
-          <td>Cuatro criterios para elegir por qué nodo entrar al grafo</td>
-          <td>Entrar por el primer nodo yerra la hoja <b>11 de 38</b> veces y por el primero
-          con hoja <b>3</b></td></tr>
-      <tr><td><b>Verificador</b></td>
-          <td>Qué detiene contra qué frena de más</td>
-          <td>De <b>37</b> fichas equivocadas detiene <b>30</b>. Cuesta <b>25</b>
-          correctas abstenidas</td></tr>
-      <tr><td><b>Política</b></td>
-          <td>El orden de las once reglas, contra el efecto de cada una</td>
-          <td>Se reacomodó <b>dos veces</b> por medición, no por criterio</td></tr>
-      <tr><td><b>La respuesta</b></td>
-          <td>Las cuatro de la rúbrica sobre las 60, con intervalo de Wilson</td>
-          <td>Citación correcta <b>68%</b> · Abstención correcta <b>31%</b> · Context Recall
-          y Formato <b>100%</b></td></tr>
-    </table>
-  </div>
-  <div class="pie"><b>Y lo que cuida al código:</b> 1.270 tests, property-based con
-  <code>hypothesis</code> sobre las tools, mutación para no creerle a un test que no falla al
-  romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo
-  es, incluida una que exige que cada cifra de estas láminas salga de la corrida
-  versionada.</div>
-  <div class="folio">11</div>
 </section>
 
 <!-- ===== 12 · DIFICULTADES Y CIERRE ===== -->
@@ -1325,7 +1317,7 @@ code{
       </div>
     </div>
   </div>
-  <div class="folio">12</div>
+  <div class="folio">11</div>
 </section>
 
 <!-- ===== 13 · DIFICULTADES Y CIERRE ===== -->
@@ -1355,7 +1347,11 @@ code{
     <p style="font-family:var(--sans);font-size:14pt;font-weight:600;color:var(--navy-dark);
     text-align:center;margin-top:8mm">Gracias</p>
   </div>
-  <div class="folio">13</div>
+  <div class="pie"><b>Y lo que cuida al código:</b> 1.270 tests, property-based con
+  <code>hypothesis</code> sobre las tools, mutación y siete guardas que comparan lo declarado
+  contra lo que el repo es, incluida una que exige que cada cifra de estas láminas
+  salga de la corrida versionada.</div>
+  <div class="folio">12</div>
 </section>
 
 <!-- ======================================================== -->

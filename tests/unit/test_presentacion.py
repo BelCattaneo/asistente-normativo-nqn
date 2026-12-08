@@ -223,7 +223,7 @@ def test_the_verifier_trade_matches_the_report(mazo, informe):
     cuesta = _unico(informe, r"(veinticinco) formularios correctos terminaron en")
     aca = _unico(
         mazo,
-        r"De <b>(\d+)</b> fichas equivocadas detiene <b>(\d+)</b>\. Cuesta <b>(\d+)</b>",
+        r"de <i>(\d+)</i>\s+equivocadas detiene <i>(\d+)</i> y cuesta <i>(\d+)</i>",
     )
     esperado = [letras[g] for g in (alla.group(1), alla.group(2), cuesta.group(1))]
     assert [int(g) for g in aca.groups()] == esperado
@@ -314,11 +314,10 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     assert f"{nodos} nodos" in mazo
 
     verificador = _unico(notas, r"de (\d+) fichas equivocadas el Verificador detiene (\d+)")
-    en_lamina = _unico(mazo, r"De <b>(\d+)</b> fichas equivocadas detiene <b>(\d+)</b>")
+    en_lamina = _unico(mazo, r"de <i>(\d+)</i>\s+equivocadas detiene <i>(\d+)</i>")
     assert verificador.groups() == en_lamina.groups()
 
-    sesgo = _unico(notas, r"El acierto va de (\d+)% cuando no comparten ninguna palabra "
-                          r"a (\d+)% cuando copia más de la mitad")
+    sesgo = _unico(notas, r"El acierto va de (\d+)% a (\d+)% según cuánto copie")
     en_lamina = _unico(mazo, r"[Ee]l acierto va de (\d+)% cuando no comparten ninguna palabra "
                              r"a (\d+)% cuando copia más de la mitad")
     assert sesgo.groups() == en_lamina.groups()
