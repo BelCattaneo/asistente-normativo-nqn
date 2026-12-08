@@ -223,7 +223,7 @@ def test_the_verifier_trade_matches_the_report(mazo, informe):
     cuesta = _unico(informe, r"(veinticinco) formularios correctos terminaron en")
     aca = _unico(
         mazo,
-        r"de <i>(\d+)</i>\s+equivocadas detiene <i>(\d+)</i> y cuesta <i>(\d+)</i>",
+        r"de <i>(\d+)</i>\s+equivocados detiene <i>(\d+)</i> y cuesta <i>(\d+)</i>",
     )
     esperado = [letras[g] for g in (alla.group(1), alla.group(2), cuesta.group(1))]
     assert [int(g) for g in aca.groups()] == esperado
@@ -241,12 +241,22 @@ def test_the_diagram_is_the_one_the_report_ships():
     el mazo le cambia el `style` a propósito: en A4 manda el ancho y en
     16:9 manda el alto. Y se lee el archivo crudo y no la fixture: acá
     un espacio de más **sí** es una diferencia.
+
+    `[!]` **Y el bloque `<style>` queda fuera de la comparación, por un
+    bug que esta guarda ayudó a encontrar.** Un `<style>` dentro de un
+    SVG inline **no está encapsulado**: son reglas del documento. El mazo
+    lleva cuatro figuras y la del Verificador define `.m` con
+    `text-anchor:middle` donde la Figura 1 lo define `start`, así que le
+    pisaba el anclaje y su texto se salía de las cajas. La corrección es
+    calificar cada regla con el `id` de su figura, y eso hace que los dos
+    bloques difieran legítimamente. Lo que tiene que seguir siendo igual
+    es el dibujo: las cajas, las flechas y las etiquetas.
     """
     def cuerpo(path: Path) -> str:
         pagina = path.read_text(encoding="utf-8")
-        hallado = re.search(r'<svg viewBox="0 0 620 557".*?>(.*?)</svg>', pagina, re.S)
+        hallado = re.search(r'<svg[^>]*viewBox="0 0 620 557".*?>(.*?)</svg>', pagina, re.S)
         assert hallado, f"no está la Figura 1 en {path}"
-        return hallado.group(1)
+        return re.sub(r"<style>.*?</style>", "", hallado.group(1), flags=re.S)
 
     assert cuerpo(MAZO) == cuerpo(INFORME), (
         "la Figura 1 del mazo dejó de ser la del informe: volver a correr la "
@@ -313,8 +323,8 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     assert f"{pasajes} en disco, {servidos} servidos sin duplicados" in mazo
     assert f"{nodos} nodos" in mazo
 
-    verificador = _unico(notas, r"de (\d+) fichas equivocadas el Verificador detiene (\d+)")
-    en_lamina = _unico(mazo, r"de <i>(\d+)</i>\s+equivocadas detiene <i>(\d+)</i>")
+    verificador = _unico(notas, r"de (\d+) formularios equivocados el Verificador\s+detiene (\d+)")
+    en_lamina = _unico(mazo, r"de <i>(\d+)</i>\s+equivocados detiene <i>(\d+)</i>")
     assert verificador.groups() == en_lamina.groups()
 
     sesgo = _unico(notas, r"El acierto va de (\d+)% a (\d+)% según cuánto copie")
