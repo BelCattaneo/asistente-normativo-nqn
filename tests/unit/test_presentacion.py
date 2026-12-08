@@ -295,7 +295,7 @@ def test_the_notes_quote_the_committed_run(notas, corrida):
     assert mal == corrida.wrong
     assert callan == fallos - mal
 
-    apartado = _unico(notas, r"Dan (\d+) de (\d+), que es malo")
+    apartado = _unico(notas, r"Dan (\d+) de (\d+)\. La razón es un defecto")
     filas = _filas(APARTADAS)
     assert (int(apartado.group(1)), int(apartado.group(2))) == (
         sum(1 for f in filas if f["veredicto"] == "pasa"), len(filas))
