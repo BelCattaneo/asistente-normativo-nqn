@@ -288,7 +288,7 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 .registro i{font-style:normal;color:var(--grey)}
 
 /* ---------- la lámina del recuperador ---------- */
-.cuerpo.flujo{display:grid;grid-template-columns:128mm 1fr;column-gap:8mm;
+.cuerpo.flujo{display:grid;grid-template-columns:112mm 1fr;column-gap:8mm;
               align-items:start;min-height:0}
 .cuerpo.extracto{display:grid;grid-template-columns:1fr 100mm;column-gap:8mm;
                  align-items:start;min-height:0}
@@ -301,11 +301,12 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
 .extracto table{font-size:9pt}
 .extracto table td{padding:1.1mm 3mm}
 .extracto .rotulo{font-size:8.5pt;margin-bottom:1.5mm}
-.flujo figure{display:block;flex:none;margin:0}
+.flujo figure{display:block;flex:none;margin:0;align-self:center}
 .flujo .alado{min-width:0}
-.flujo .alado .caja{padding:4mm 5mm}
-.flujo .alado h3{font-size:11.5pt}
-.flujo .alado ul.compacta li{font-size:10.5pt;line-height:1.38;margin-bottom:2.6mm}
+.flujo .alado .caja{padding:2.8mm 4mm}
+.flujo .alado h3{font-size:11.5pt;margin-bottom:2mm}
+.flujo .alado .caja p.coda{font-size:9.5pt;line-height:1.4}
+.flujo .alado .tira-capas{font-size:8pt;line-height:1.6;margin:1.8mm 0}
 
 /* ---------- los dos recuentos del grafo, con la misma forma ---------- */
 .rotulo{
@@ -318,26 +319,102 @@ h2.chico{font-size:19.5pt;margin-bottom:5mm}
   margin-bottom:2mm;
 }
 
-/* ---------- un recorrido numerado, con su hilo ---------- */
-.pasos{position:relative;padding-left:16mm}
-.pasos::before{
-  content:"";position:absolute;left:5.5mm;top:5mm;bottom:7mm;
-  width:2px;background:var(--grey-light);
+/* ---------- el recorrido, en horizontal ---------- */
+.cuerpo.centrada{display:flex;flex-direction:column;justify-content:center}
+
+/* ---------- la tira que muestra el tejido ---------- */
+.tira-capas{
+  font-family:"SF Mono",Menlo,Consolas,monospace;
+  font-size:9pt;
+  line-height:1.9;
+  color:var(--navy);
+  margin:2.5mm 0;
+  letter-spacing:.4px;
 }
-.paso{position:relative;margin-bottom:7.5mm}
-.paso:last-child{margin-bottom:0}
+.tira-capas i{font-style:normal;color:var(--grey);padding-right:4mm;
+              display:inline-block;min-width:34mm}
+.tira-capas b{color:var(--verde);font-weight:700}
+.tira-capas small{
+  display:block;font-family:var(--sans);font-size:8pt;
+  color:var(--grey);letter-spacing:0;margin-top:1.5mm;
+}
+
+/* ---------- el ejemplo de diez pasajes, con la capa tintada ---------- */
+table.ej{font-size:8.5pt;border-collapse:separate;border-spacing:0 1px}
+table.ej th{padding:1.6mm 2mm;font-size:7.5pt}
+table.ej td{padding:0.8mm 2mm;border-bottom:none;font-family:"SF Mono",Menlo,monospace}
+table.ej td.i{font-family:var(--sans);color:#a9b7c1;text-align:right;padding-right:2.5mm}
+table.ej td.c{background:#e7f6fb}
+table.ej td.r{background:#f0f7eb}
+table.ej td.e{background:#fdf4e0}
+table.ej td.p{background:#f3eef4}
+table.ej td.pt{font-size:7.5pt;color:var(--grey)}
+/* El titular de cada conjunto, adentro de su propia caja. La fila de
+   cifras sueltas los mezclaba: tres salían de las 60 y una de las 20. */
+.titular{
+  font-family:var(--sans);
+  font-size:9.5pt;
+  color:var(--grey);
+  border-top:1px solid var(--grey-light);
+  padding-top:2.5mm;
+  margin-top:2.5mm;
+  line-height:1.5;
+}
+/* Solo el primer `b` es la cifra grande; los de adentro del texto son
+   énfasis normal. */
+.titular > b:first-child{
+  display:block;font-size:17pt;font-weight:600;
+  color:var(--navy);letter-spacing:-.4px;margin-bottom:1mm;
+}
+.titular b{color:var(--navy-dark);font-weight:600}
+
+/* En esta lámina las tres cajas llevan descripción y ejemplo, así que su
+   cuerpo baja medio punto para que el pie no las alcance. */
+.tres .caja p.coda{font-size:9.5pt;line-height:1.42}
+
+/* ---------- una consulta de ejemplo, citada ---------- */
+.ejemplo{
+  font-family:var(--serif);
+  font-size:10pt;
+  font-style:italic;
+  line-height:1.4;
+  color:var(--navy-dark);
+  border-top:1px solid var(--grey-light);
+  padding-top:2.5mm;
+  margin-top:2.5mm;
+}
+.ejemplo span{
+  display:block;font-family:var(--sans);font-style:normal;
+  font-size:8pt;color:var(--grey);margin-top:1.2mm;
+}
+
+.pasos{
+  display:grid;
+  grid-template-columns:repeat(5,1fr);
+  column-gap:7mm;
+  position:relative;
+  padding-top:2mm;
+}
+/* El hilo va de centro a centro del primero y del último, que con cinco
+   columnas iguales caen en el 10% y el 90%. */
+.pasos::before{
+  content:"";position:absolute;left:10%;right:10%;top:9mm;
+  height:2px;background:var(--grey-light);
+}
+.paso{position:relative;text-align:center;min-width:0}
 .paso .n{
-  position:absolute;left:-16mm;top:-0.5mm;
-  width:11mm;height:11mm;border-radius:50%;
+  position:relative;z-index:1;
+  width:14mm;height:14mm;border-radius:50%;
   background:var(--navy);color:#fff;
-  font-family:var(--sans);font-size:12pt;font-weight:600;
+  font-family:var(--sans);font-size:14pt;font-weight:600;
   display:flex;align-items:center;justify-content:center;
+  margin:0 auto 5mm;
 }
 .paso h3{
-  font-family:var(--sans);font-size:13pt;font-weight:600;
-  color:var(--navy-dark);line-height:1.2;margin-bottom:1.6mm;
+  font-family:var(--sans);font-size:12.5pt;font-weight:600;
+  color:var(--navy-dark);line-height:1.25;margin-bottom:3mm;
 }
-.paso p{font-family:var(--serif);font-size:11pt;line-height:1.4;color:var(--grey)}
+.paso p{font-family:var(--serif);font-size:11pt;line-height:1.5;color:var(--grey)}
 .paso p b{color:#33424d;font-weight:600}
 
 ul.compacta{list-style:none;margin:0}
@@ -810,27 +887,30 @@ code{
 <section class="lamina">
   <div class="kicker">Tramo 3 · el Normativo, lado de la consulta</div>
   <h2>Qué le pasa a la pregunta <em>antes de buscar</em></h2>
-  <div class="cuerpo">
+  <div class="cuerpo centrada">
     <div class="pasos">
       <div class="paso"><span class="n">1</span>
-        <h3>El caso llega validado</h3>
+        <h3>Llega validado</h3>
         <p>Pydantic rechaza el campo que no existe y el texto de más de dos mil caracteres.
         <b>De la prosa no sale ningún dato del caso</b></p>
       </div>
       <div class="paso"><span class="n">2</span>
-        <h3>El escalafón declarado acota la búsqueda</h3>
-        <p>Con el rol deducido del texto no se filtra. Está medido</p>
+        <h3>El escalafón acota</h3>
+        <p>Solo si la consulta lo declara. Con el rol deducido del texto no se filtra. Eso
+        está medido</p>
       </div>
       <div class="paso"><span class="n">3</span>
-        <h3>Se mide si la pregunta es del dominio</h3>
-        <p>Si no llega al piso, se corta acá sin buscar nada</p>
+        <h3>¿Es del dominio?</h3>
+        <p>Se compara con lo más parecido que haya en el corpus. Si no llega al piso, se
+        corta acá</p>
       </div>
       <div class="paso"><span class="n">4</span>
-        <h3>El modelo la nombra como lo haría la norma</h3>
-        <p>Ante un embarazo contesta <b>«Licencia por maternidad. Días.»</b></p>
+        <h3>Se nombra como la norma</h3>
+        <p>Ante un embarazo, <b>«Licencia por maternidad. Días.»</b> Una sola generación,
+        que queda en caché</p>
       </div>
       <div class="paso"><span class="n">5</span>
-        <h3>Se busca con tres formas a la vez</h3>
+        <h3>Tres formas a la vez</h3>
         <p>La pregunta, la pregunta más el término y el término solo</p>
       </div>
     </div>
@@ -843,7 +923,7 @@ code{
 
 <!-- ===== 7 · EL NORMATIVO, LA RECUPERACIÓN ===== -->
 <section class="lamina">
-  <div class="kicker">Tramo 3 · el Normativo, de la ventana a la ficha</div>
+  <div class="kicker">Tramo 3 · el Normativo</div>
   <h2>Cómo se usan las dos estructuras <em>y qué se hace con lo que traen</em></h2>
   <div class="cuerpo flujo">
     <figure><svg viewBox="0 0 620 392" xmlns="http://www.w3.org/2000/svg" role="img"
@@ -863,7 +943,8 @@ code{
     .e{font:700 10px -apple-system,sans-serif; text-anchor:middle}
     .g{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:middle}
     .m{font:7.5px ui-monospace,Menlo,monospace; fill:#7d8c99; text-anchor:middle}
-    .paso{font:700 8px ui-monospace,Menlo,monospace; fill:#86ba65; text-anchor:start}
+    .paso{font:700 8px ui-monospace,Menlo,monospace; fill:#64788a; text-anchor:start}
+    .pn{font:700 7.5px -apple-system,sans-serif; fill:#fff; text-anchor:middle}
     .l{stroke:#64788a; stroke-width:1.2; fill:none}
     .v{stroke:#6b4a7c; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
   </style>
@@ -875,7 +956,7 @@ code{
   <path class="l" d="M310,30 V44" marker-end="url(#r1)"/>
 
   <!-- tres formas -->
-  <text class="paso" x="0" y="61">① FORMAS</text>
+  <circle cx="7" cy="58" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="60.5">1</text><text class="paso" x="18" y="61">FORMAS</text>
   <rect x="150" y="44" width="320" height="26" rx="6" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
   <text class="e" x="310" y="61" fill="#6b4a7c">pregunta · pregunta + término · término</text>
 
@@ -885,7 +966,7 @@ code{
   <path class="l" d="M455,80 V96" marker-end="url(#r1)"/>
 
   <!-- los dos brazos -->
-  <text class="paso" x="0" y="119">② BRAZOS</text>
+  <circle cx="7" cy="116" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="118.5">2</text><text class="paso" x="18" y="119">BRAZOS</text>
   <rect x="60" y="96" width="210" height="40" rx="6" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.2"/>
   <text class="e" x="165" y="113" fill="#2d6f8c">BM25, léxico</text>
   <text class="m" x="165" y="128">3 listas de 50</text>
@@ -897,7 +978,7 @@ code{
   <path class="l" d="M455,136 V152" marker-end="url(#r1)"/>
 
   <!-- primera fusión -->
-  <text class="paso" x="0" y="170">③ FUSIÓN 1</text>
+  <circle cx="7" cy="167" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="169.5">3</text><text class="paso" x="18" y="170">FUSIÓN 1</text>
   <rect x="60" y="152" width="210" height="30" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
   <text class="e" x="165" y="166" fill="#4a7c4e">RRF entre las tres formas</text>
   <text class="m" x="165" y="177">una lista léxica</text>
@@ -911,21 +992,21 @@ code{
   <path class="l" d="M310,194 V208" marker-end="url(#r1)"/>
 
   <!-- segunda fusión -->
-  <text class="paso" x="0" y="228">④ FUSIÓN 2</text>
+  <circle cx="7" cy="225" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="227.5">4</text><text class="paso" x="18" y="228">FUSIÓN 2</text>
   <rect x="150" y="208" width="320" height="34" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.4"/>
   <text class="e" x="310" y="224" fill="#4a7c4e">RRF entre los dos brazos</text>
   <text class="m" x="310" y="236">peso / (60 + puesto) · por posición, no por puntaje</text>
   <path class="l" d="M310,242 V256" marker-end="url(#r1)"/>
 
   <!-- tejido -->
-  <text class="paso" x="0" y="276">⑤ TEJIDO</text>
+  <circle cx="7" cy="273" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="275.5">5</text><text class="paso" x="18" y="276">TEJIDO</text>
   <rect x="150" y="256" width="320" height="34" rx="6" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.2"/>
   <text class="e" x="310" y="272" fill="#4a7c4e">se alterna por capa</text>
   <text class="m" x="310" y="284">el mejor de cada una, después el segundo de cada una</text>
   <path class="l" d="M310,290 V304" marker-end="url(#r1)"/>
 
   <!-- reordenador -->
-  <text class="paso" x="0" y="324">⑥ ORDEN</text>
+  <circle cx="7" cy="321" r="6.5" fill="#2d3f4b"/><text class="pn" x="7" y="323.5">6</text><text class="paso" x="18" y="324">ORDEN</text>
   <rect x="150" y="304" width="320" height="34" rx="6" fill="#e7f6fb" stroke="#6cc5e8" stroke-width="1.4"/>
   <text class="e" x="310" y="320" fill="#2d6f8c">cross-encoder, decide el orden</text>
   <text class="m" x="310" y="332">lee los 30 pares, uno por uno</text>
@@ -942,62 +1023,129 @@ code{
   <text class="m" x="310" y="382">de ahí salen los 5 que se citan</text>
 </svg></figure>
     <div class="alado">
-      <div class="caja">
-        <h3>Ninguno de los dos domina</h3>
-        <ul class="compacta">
-          <li>En las 24 literales BM25 acierta 18 y el denso 15. En las 4 a mano BM25
-          acierta <b>0</b> y ni entra en la ventana</li>
-          <li>Fundidos y tejidos, 20. Ése es el argumento para tener los dos</li>
-        </ul>
+      <p class="rotulo">La secuencia, de punta a punta</p>
+      <p class="coda">1 consulta a 3 formas · cada brazo corre las 3 y salen 6 listas de 50 ·
+      se funden a 2 y a 1 · se teje y se corta en 30 · se reordenan · se citan 5.
+      <b>Tres de los seis pasos reordenan el mismo conjunto</b>, sin agregar ni sacar
+      nada.</p>
+      <div class="caja" style="margin-top:5mm">
+        <h3>Cómo fusiona</h3>
+        <p class="coda">Las dos listas se combinan en una. Cada pasaje suma
+        <code>1 / (60 + puesto)</code> por cada lista donde aparece y el orden final sale de
+        esa suma. Es <b>Reciprocal Rank Fusion</b>. Premia aparecer en más listas y aparecer
+        más arriba, pero el 60 aplana el efecto del puesto: como cada brazo devuelve 50,
+        estar en los dos siempre pesa más que ser primero en uno solo.</p>
       </div>
-      <div class="caja celeste" style="margin-top:5mm">
-        <h3>Y después, entrar al grafo</h3>
-        <ul class="compacta">
-          <li>318 de los 1.363 pasajes son nodos. Si ninguno de los recuperados lo es,
-          se detiene y lo dice</li>
-          <li>Entra por el primero cuya clausura <b>alcanza una hoja</b>, no por el primer
-          nodo: lo obvio yerra la hoja 11 veces de 38 y así 3</li>
-          <li>La hoja llena la ficha campo por campo. Donde dos se contradicen, la columna
-          queda sin contestar</li>
-        </ul>
+      <div class="caja celeste" style="margin-top:3mm">
+        <h3>Cómo teje</h3>
+        <p class="coda">Vuelve a ordenar esa misma lista, pero el criterio ya no es la
+        relevancia sino <b>de qué documento viene cada pasaje</b>. Se arma una cola por capa y se da una vuelta tomando el primero de
+        cada una, después el segundo. Cada cola conserva el orden que traía y la capa que
+        se queda sin candidatos se saltea.</p>
+        <p class="coda" style="margin-top:2mm">El orden de las capas dentro de la vuelta no
+        está fijado: lo da la propia fusión. Va primero la que colocó un pasaje más
+        arriba.</p>
+        <p class="coda" style="margin-top:2mm">Hace falta porque la fusión está sesgada por el largo: las cosechadas
+        tienen mediana de 348 palabras contra 50 de las provisiones y sin esto se llevan el
+        62% de la ventana.</p>
       </div>
     </div>
   </div>
-  <div class="pie"><b>El reordenador, sobre los 100 casos:</b> decidiendo 52 aciertos y 8 fichas
-  equivocadas · opinando 57 y 15 · apagado 55 y 21. Opinar compra 5 correctas al precio de
-  7 equivocadas.</div>
   <div class="folio">7</div>
 </section>
 
 <!-- ===== 8 · EL VERIFICADOR ===== -->
 <section class="lamina">
   <div class="kicker">Tramo 4 · el Verificador</div>
-  <h2>Dos chequeos y el orden importa porque <em>uno es gratis</em></h2>
-  <div class="cuerpo">
-    <div class="dos">
+  <h2>No busca, <em>revisa</em></h2>
+  <div class="cuerpo flujo" style="grid-template-columns:112mm 1fr">
+    <figure><svg viewBox="0 0 420 340" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="El Verificador: dos chequeos en orden, el primero sobre el grafo y el segundo con el modelo, y solo el segundo entra en la evidencia"
+     style="width:100%;height:auto;display:block">
+  <defs>
+    <marker id="v1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7"
+            markerUnits="userSpaceOnUse" orient="auto-start-reverse">
+      <path d="M0,1 L9,5 L0,9 z" fill="#64788a"/>
+    </marker>
+  </defs>
+  <style>
+    .vt{font:700 9.5px -apple-system,sans-serif; text-anchor:middle}
+    .vs{font:8px -apple-system,sans-serif; fill:#64788a; text-anchor:middle}
+    .vm{font:7px ui-monospace,Menlo,monospace; fill:#7d8c99; text-anchor:middle}
+    .vn{font:700 7.5px ui-monospace,Menlo,monospace; fill:#64788a; text-anchor:start}
+    .vl{stroke:#64788a; stroke-width:1.2; fill:none}
+    .vd{stroke:#b9c4cd; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
+  </style>
+
+  <rect x="30" y="0" width="230" height="32" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.4"/>
+  <text class="vt" x="145" y="15" fill="#8a7340">LA FICHA QUE ARMÓ EL NORMATIVO</text>
+  <text class="vs" x="145" y="27">con sus columnas y sus citas</text>
+  <path class="vl" d="M145,32 V48" marker-end="url(#v1)"/>
+
+  <text class="vn" x="0" y="68">1</text>
+  <rect x="30" y="48" width="230" height="46" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.4"/>
+  <text class="vt" x="145" y="66" fill="#4a7c4e">¿Está completa?</text>
+  <text class="vs" x="145" y="79">se computa sobre el grafo</text>
+  <text class="vm" x="145" y="90">sin modelo, es gratis</text>
+
+  <path class="vd" d="M260,71 H296" marker-end="url(#v1)"/>
+  <rect x="296" y="42" width="124" height="58" rx="7" fill="#fdfbf4" stroke="#ddd3bc" stroke-width="1.1"/>
+  <text class="vt" x="358" y="57" fill="#8a7340" style="font-size:8.5px">UN REPARO</text>
+  <text class="vs" x="358" y="70" style="font-size:7.5px">«hay condiciones que</text>
+  <text class="vs" x="358" y="80" style="font-size:7.5px">no pude verificar»</text>
+  <text class="vm" x="358" y="93" style="font-size:6.5px">no cambia la decisión</text>
+
+  <path class="vl" d="M145,94 V110" marker-end="url(#v1)"/>
+
+  <text class="vn" x="0" y="130">2</text>
+  <rect x="30" y="110" width="230" height="46" rx="7" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.4"/>
+  <text class="vt" x="145" y="128" fill="#6b4a7c">¿Contesta lo que se preguntó?</text>
+  <text class="vs" x="145" y="141">le pregunta al modelo</text>
+  <text class="vm" x="145" y="152">solo si la ficha trae títulos de hoja</text>
+
+  <path class="vl" d="M145,156 V174" marker-end="url(#v1)"/>
+
+  <rect x="30" y="174" width="230" height="52" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.4"/>
+  <text class="vt" x="145" y="191" fill="#8a7340">UN BOOLEANO Y UN MOTIVO</text>
+  <text class="vs" x="145" y="205">el único campo que el Verificador aporta</text>
+  <text class="vm" x="145" y="218">answers_the_question</text>
+
+  <path class="vl" d="M145,226 V244" marker-end="url(#v1)"/>
+
+  <rect x="30" y="244" width="230" height="52" rx="7" fill="#f0f7eb" stroke="#86ba65" stroke-width="1.4"/>
+  <text class="vt" x="145" y="261" fill="#4a7c4e">LA EVIDENCIA</text>
+  <text class="vs" x="145" y="275">doce campos, once los puso el Normativo</text>
+  <text class="vm" x="145" y="288">y éste</text>
+
+  <path class="vl" d="M145,296 V314" marker-end="url(#v1)"/>
+  <text class="vs" x="145" y="328" style="font:700 9px -apple-system,sans-serif;fill:#4a7c4e">LA POLÍTICA recorre sus once reglas</text>
+</svg></figure>
+    <div class="alado">
       <div class="caja">
-        <h3>① Completitud, sin modelo</h3>
-        <p class="coda">Se computa sobre el grafo: ¿están los artículos que condicionan la
-        respuesta? El Régimen parte una licencia en dos artículos del mismo inciso, uno fija
-        los días y el otro el goce, así que tener el que otorga sin el que condiciona es una
-        respuesta a medias.</p>
+        <h3>Por qué hace falta el chequeo con modelo</h3>
+        <p class="coda"><b>Una ficha puede estar impecable por fuera y ser de la licencia
+        equivocada.</b> Tiene sus columnas llenas y cada una con su cita, que resuelve
+        a un artículo real. Computando no hay nada que objetarle. Lo único que delata el error es comparar de qué habla la pregunta
+        contra de qué habla la hoja. Eso es una pregunta de significado.</p>
       </div>
-      <div class="caja celeste">
-        <h3>② Que contesta lo preguntado, con modelo</h3>
-        <p class="coda">El plan definía al Verificador solo por el chequeo ①. La medición lo
-        corrigió: las 8 fichas equivocadas del conjunto eran <b>todas completas</b>, con su
-        artículo y su cita resuelta. Cuatro de las cinco señales de la política pasaban. Lo
-        único que las distingue es de qué licencia hablan.</p>
+      <div class="caja celeste" style="margin-top:3mm">
+        <h3>Por qué es un agente y no una función</h3>
+        <p class="coda">Porque juzga el trabajo del otro. Si comparten contexto y prompt
+        tienden a estar de acuerdo.</p>
       </div>
-    </div>
-    <div class="destacado" style="margin-top:6mm">
-      <b>Agente aparte y no un chequeo adentro del primero</b>, porque si comparten contexto
-      y prompt tienden a estar de acuerdo. El modelo devuelve un booleano y un motivo: no
-      redacta y no decide. Y antes de llamarlo, una guarda rechaza la entrada que traiga
-      alguno de los marcadores con que el sistema lee la respuesta, que es el canal real de
-      inyección.
+      <div class="caja navy" style="margin-top:3mm">
+        <h3>La guarda que corre antes</h3>
+        <p class="coda">Rechaza la entrada que traiga alguno de los marcadores con que el
+        sistema lee la respuesta. Ése es el canal real de inyección, no la prosa
+        normativa.</p>
+      </div>
     </div>
   </div>
+  <div class="pie"><b>Lo que compra.</b> De 37 formularios equivocados detiene 30 y pasan 7. Cuesta 25
+  correctos abstenidos: compra precisión pagando cobertura. <b>Y el chequeo de completitud
+  tiene alcance acotado</b>, los once pares del <code>Art. 6°</code> con el
+  <code>Art. 7°</code>, que es el único caso así del corpus y agrega una provisión en 8 de
+  las 86 hojas.</div>
   <div class="folio">8</div>
 </section>
 
@@ -1048,136 +1196,211 @@ code{
 <!-- ===== 10 · EVALUACIÓN ===== -->
 <section class="lamina">
   <div class="kicker">Evaluación</div>
-  <h2>Tres conjuntos: la brecha entre ellos <em>es el resultado</em></h2>
-  <div class="cuerpo">
-    <div class="tres" style="margin-bottom:8mm">
+  <h2>Tres conjuntos: cada uno <em>mide otra cosa</em></h2>
+  <div class="cuerpo centrada">
+    <div class="tres">
       <div class="caja celeste">
         <h3>100 derivados del grafo</h3>
-        <p class="coda">La etiqueta la pone el grafo, no una persona. Y el sesgo está medido:
-        el acierto va de 33% cuando no comparten ninguna palabra a 89% cuando copia más de la
-        mitad.</p>
+        <p class="coda">Los genera código: la consulta sale de una columna de una hoja y la
+        etiqueta de la arista de otra, así que nadie elige ni pregunta ni respuesta.</p>
+        <p class="ejemplo">«LICENCIA ORDINARIA PARA DESCANSO ANUAL»
+        <span>la consulta es el título de la hoja que hay que encontrar</span></p>
+        <p class="titular"><b>63 fichas de 100</b>
+        aciertan la licencia. De las 37 equivocadas el Verificador detiene 30 y pasan 7, así
+        que emite 45 con 84% de precisión. Y el acierto va de 33% cuando no comparten
+        ninguna palabra a 89% cuando copia más de la mitad</p>
       </div>
       <div class="caja">
         <h3>60 escritas a mano</h3>
-        <p class="coda">En registro de directivo. Algunas omiten el escalafón y esperan la
-        repregunta. Dan el titular.</p>
+        <p class="coda">Escritas por una persona en el registro en que pregunta un directivo,
+        cada una con lo que tiene que pasar declarado: 44 responder, 10 abstenerse, 6
+        preguntar.</p>
+        <p class="ejemplo">«cuantos dias de licencia te dan por casamiento?»
+        <span>no dice si es docente o general. La respuesta correcta es preguntarlo</span></p>
+        <p class="titular"><b>41 de 60 · 68%</b>
+        hacen lo que el caso esperaba, con intervalo de 56 a 79. Emite 31 con 87% de
+        precisión. Y de los 19 fallos 15 callan y 4 afirman mal</p>
       </div>
       <div class="caja navy">
         <h3>20 apartadas</h3>
-        <p class="coda">No miradas mientras se decidía. Una sola medición, al cierre.</p>
+        <p class="coda">Muestreadas al azar con semilla fija entre las 56 hojas que las 60 no
+        usan. No se miraron mientras se decidía: una sola medición al cierre.</p>
+        <p class="ejemplo">«eligieron a una maestra para un cargo en el sindicato, puede dejar
+        el grado»
+        <span>ninguna palabra en común con la hoja que la contesta</span></p>
+        <p class="titular"><b>5 de 20</b>
+        y emite una sola. Cae porque muestrear esa cola tocó
+        casos imposibles: en 9 de los 14 que esperan respuesta, <b>ningún artículo del
+        corpus lleva hasta la hoja</b> que la contesta</p>
       </div>
     </div>
-    <div class="cuatro">
-      <div class="cifra"><span class="n">41<small>/60</small></span>
-        <span class="et">resuelve, 68%<br>intervalo 56 a 79</span></div>
-      <div class="cifra"><span class="n">87<small>%</small></span>
-        <span class="et">de precisión<br>sobre lo que afirma</span></div>
-      <div class="cifra"><span class="n">15<small> y 4</small></span>
-        <span class="et">de los 19 fallos callan<br>y solo 4 afirman mal</span></div>
-      <div class="cifra"><span class="n">5<small>/20</small></span>
-        <span class="et">en el conjunto apartado,<br>pero emite una sola</span></div>
-    </div>
   </div>
-  <div class="pie">De las 14 hojas que el apartado esperaba, 9 no tienen provisión que las
-  funde. El techo lo pone el estado en que llegó la fuente.</div>
   <div class="folio">10</div>
 </section>
 
 <!-- ===== 11 · MÉTRICAS Y PRUEBAS ===== -->
 <section class="lamina">
-  <div class="kicker">Métricas y pruebas</div>
-  <h2>Qué mide el sistema y qué cuida al código</h2>
-  <div class="cuerpo">
-    <div class="dos">
-      <div>
-        <table class="apretada">
-          <tr><th>La respuesta, sobre las 60</th><th>Valor</th><th>Cuenta</th></tr>
-          <tr><td>Context Recall</td><td class="num">100% <span class="sutil">[99-100]</span></td><td class="sutil">256 de 256 columnas</td></tr>
-          <tr><td>Citación correcta</td><td class="num">68% <span class="sutil">[56-78]</span></td><td class="sutil">43 de 63 valores</td></tr>
-          <tr><td>Abstención correcta</td><td class="num">31% <span class="sutil">[17-49]</span></td><td class="sutil">9 de 29 abstenciones</td></tr>
-          <tr><td>Formato / contrato</td><td class="num">100% <span class="sutil">[94-100]</span></td><td class="sutil">59 de 59 formularios</td></tr>
-        </table>
-        <table class="apretada" style="margin-top:3mm">
-          <tr><th>El ranking, sobre los 100</th><th>@5</th><th>@10</th><th>@20</th></tr>
-          <tr><td>Recall@k</td><td class="num">0,49</td><td class="num">0,63</td><td class="num">0,65</td></tr>
-          <tr><td>Precision@k</td><td class="num">0,10</td><td class="num">0,06</td><td class="num">0,03</td></tr>
-          <tr><td>nDCG@k</td><td class="num">0,42</td><td class="num">0,47</td><td class="num">0,47</td></tr>
-          <tr><td>MRR</td><td class="num" colspan="3">0,42</td></tr>
-        </table>
-      </div>
-      <div>
-        <div class="destacado">
-          <b>La métrica de agentes.</b> De 37 formularios equivocados el Verificador detiene
-          30 y pasan 7. Cuesta 25 formularios correctos abstenidos.
-        </div>
-        <h3 style="font-family:var(--sans);font-size:12.5pt;color:var(--navy-dark);margin:6mm 0 3mm">Lo que cuida al código</h3>
-        <ul class="compacta">
-          <li><b>1.270 tests</b>, con <code>hypothesis</code> para las propiedades de las
-          tools</li>
-          <li><b>Mutación</b>, que es el mecanismo que más errores cazó: un test se cree
-          recién cuando falla al romper lo que dice cuidar</li>
-          <li><b>Siete guardas que comparan lo declarado contra lo que el repo es.</b> Que
-          cada cita de archivo y línea exista, que las dependencias declaradas sean las que
-          el código importa, que ninguna tool abra un archivo ni hable por red y que cada
-          cifra del informe y de estas láminas sea la de la corrida versionada</li>
-        </ul>
-      </div>
-    </div>
+  <div class="kicker">Evaluación por capa</div>
+  <h2>Cada parte se midió <em>por separado</em></h2>
+  <div class="cuerpo centrada">
+    <table class="apretada">
+      <tr><th>Capa</th><th>Qué se midió</th><th>Resultado</th></tr>
+      <tr><td><b>Índice</b></td>
+          <td>Recall, precisión, nDCG y MRR por corte. Las mismas páginas sin
+          parsear como control</td>
+          <td>Recall@20 <b>0,65</b> · MRR <b>0,42</b>. Parsear vale la mitad del contexto a
+          igual recall</td></tr>
+      <tr><td><b>Grafo</b></td>
+          <td>Cuántas hojas quedan alcanzables, más guardas de conservación en cada
+          corrida</td>
+          <td><b>49 de 86</b> hojas tienen un artículo que lleva hasta ellas</td></tr>
+      <tr><td><b>Recuperación</b></td>
+          <td>Cada brazo solo, la fusión, el tejido y el reordenador en tres
+          configuraciones</td>
+          <td>Ningún brazo domina. El reordenador decidiendo deja <b>8</b> fichas
+          equivocadas y opinando <b>15</b></td></tr>
+      <tr><td><b>Normativo</b></td>
+          <td>Cuatro criterios para elegir por qué nodo entrar al grafo</td>
+          <td>Entrar por el primer nodo yerra la hoja <b>11 de 38</b> veces y por el primero
+          con hoja <b>3</b></td></tr>
+      <tr><td><b>Verificador</b></td>
+          <td>Qué detiene contra qué frena de más</td>
+          <td>De <b>37</b> fichas equivocadas detiene <b>30</b>. Cuesta <b>25</b>
+          correctas abstenidas</td></tr>
+      <tr><td><b>Política</b></td>
+          <td>El orden de las once reglas, contra el efecto de cada una</td>
+          <td>Se reacomodó <b>dos veces</b> por medición, no por criterio</td></tr>
+      <tr><td><b>La respuesta</b></td>
+          <td>Las cuatro de la rúbrica sobre las 60, con intervalo de Wilson</td>
+          <td>Citación correcta <b>68%</b> · Abstención correcta <b>31%</b> · Context Recall
+          y Formato <b>100%</b></td></tr>
+    </table>
   </div>
-  <div class="pie">Mediana de 1,46 s por consulta y p95 de 2,46. Las sesenta consumieron 183
-  llamadas al modelo, 112 resueltas por la caché. Sin BLEU ni ROUGE: no hay texto generado
-  que comparar.</div>
+  <div class="pie"><b>Y lo que cuida al código:</b> 1.270 tests, property-based con
+  <code>hypothesis</code> sobre las tools, mutación para no creerle a un test que no falla al
+  romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo
+  es, incluida una que exige que cada cifra de estas láminas salga de la corrida
+  versionada.</div>
   <div class="folio">11</div>
 </section>
 
 <!-- ===== 12 · DIFICULTADES Y CIERRE ===== -->
 <section class="lamina oscura">
-  <div class="kicker" style="color:#8fa6b6">Dificultades, mejoras y cierre</div>
-  <h2 style="color:#fff;font-size:20pt;margin-bottom:6mm">Lo que costó, lo que falta y lo que queda</h2>
+  <div class="kicker" style="color:#8fa6b6">El punto débil y las mejoras</div>
+  <h2 style="color:#fff;font-size:20pt;margin-bottom:6mm">Dónde está el techo y qué lo
+  correría</h2>
   <div class="cuerpo" style="flex:none">
     <div class="dos">
       <div>
         <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
-        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">Las tres dificultades,
-        todas del instrumento</p>
+        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">El punto más débil no
+        es ninguna capa</p>
+        <p style="font-size:12.5pt;line-height:1.45;color:#fff;margin-bottom:4mm">Es <b style="color:var(--lima)">el estado en que llegó el
+        corpus</b>. Hay dos mediciones independientes que lo dicen.</p>
         <ul class="compacta" style="font-size:11pt">
-          <li style="color:#dce6ec">Once veces decidió la métrica y no el cambio evaluado. El
-          reordenador no gana un caso medido como recall y baja los formularios equivocados
-          de veinte a diez medido como lo que decide una ficha</li>
-          <li style="color:#dce6ec">Optimizar un componente contra su propia métrica degradó
-          el conjunto: el brazo léxico aislado mejora de 18 a 20 sobre 24 y el sistema
-          completo empeora de 2 a 1 sobre 4</li>
-          <li style="color:#dce6ec">La regla escrita antes de medir rechazó el punto de
-          operación del propio proyecto, así que se declaró el canje en vez de negociar la
-          garantía</li>
+          <li style="color:#dce6ec">De las 86 hojas del Manual, <b style="color:#fff">37 no
+          tienen ningún artículo que lleve hasta ellas</b>. El sistema funciona sobre la mitad bien conectada. Eso es lo que el
+          conjunto apartado dejó a la vista</li>
+          <li style="color:#dce6ec">De los casos que no terminan bien, <b style="color:#fff">todos
+          tienen su objetivo adentro del corpus buscable</b>. No falta el documento: no se
+          encuentra</li>
         </ul>
       </div>
       <div style="border-left:1px solid #46606f;padding-left:9mm">
         <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
-        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">Lo que falta, con su
-        costo medido</p>
-        <ul class="compacta" style="font-size:11pt;margin-bottom:6mm">
-          <li style="color:#dce6ec">Ampliar el contrato de salida, hoy limitado a licencias</li>
-          <li style="color:#dce6ec">Darle nodos al Estatuto del Docente, que deja 2 de cada
-          10 pasajes en callejón</li>
-          <li style="color:#dce6ec">Control de acceso y límite de frecuencia, los dos
-          declarados</li>
+        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">Las mejoras, por lo que
+        cuesta cada una</p>
+        <ul class="compacta" style="font-size:11pt">
+          <li style="color:#dce6ec"><b style="color:#fff">Darle nodos al Estatuto del
+          Docente.</b> Aporta 639 pasajes al índice y cero al grafo, así que 2 de cada 10
+          pasajes devueltos son callejones. Es la más barata</li>
+          <li style="color:#dce6ec"><b style="color:#fff">Mostrar la normativa cuando se
+          abstiene</b> por no tener dónde aterrizar, en vez de descartarla. El riesgo no es
+          técnico sino de redacción: invita a leerla como respuesta</li>
+          <li style="color:#dce6ec"><b style="color:#fff">Ampliar el contrato de salida.</b>
+          Hoy el formulario tiene columnas de licencia y solo 124 de los 1.363 pasajes son
+          del Régimen. Es la más cara: formularios nuevos, entrada al grafo nueva y
+          conjuntos de evaluación nuevos</li>
         </ul>
-        <p style="font-size:12.5pt;line-height:1.45;color:#fff;margin-bottom:4mm">Recuperar
-        la estructura vale <b style="color:var(--lima)">la mitad del contexto a igual
-        recall</b>.</p>
-        <p style="font-size:12.5pt;line-height:1.45;color:#fff">La abstención es implementable
-        cuando quien decide emitir es una regla y no un modelo:
-        <b style="color:var(--lima)">30 de 37</b> formularios equivocados quedan detenidos.</p>
       </div>
     </div>
   </div>
   <div class="folio">12</div>
 </section>
 
+<!-- ===== 13 · DIFICULTADES Y CIERRE ===== -->
+<section class="lamina">
+  <div class="kicker">Dificultades y cierre</div>
+  <h2>Las tres que más costaron fueron <em>del instrumento</em></h2>
+  <div class="cuerpo centrada">
+    <ul class="marcada">
+      <li class="breve">Once veces decidió la métrica y no el cambio evaluado
+        <span>El reordenador no gana un caso medido como recall y baja las fichas
+        equivocadas de veinte a diez medido como lo que decide una ficha. Las dos mediciones
+        están bien: cambió la pregunta</span></li>
+      <li class="breve">Optimizar un componente contra su propia métrica degradó el conjunto
+        <span>El brazo léxico aislado mejora de 18 a 20 sobre 24 y el sistema completo
+        empeora de 2 a 1 sobre 4. Desde ahí, toda medición de una etapa se repite sobre el
+        recorrido entero</span></li>
+      <li class="breve">La regla escrita antes de medir rechazó el punto de operación propio
+        <span>Una garantía que se negocia apenas se activa no es una garantía, así que el
+        canje quedó declarado por escrito en vez de argumentado</span></li>
+    </ul>
+    <div class="destacado" style="margin-top:7mm">
+      <b>Dos afirmaciones quedan sostenidas por medición.</b> Recuperar la estructura de un
+      documento normativo vale la mitad del contexto a igual recall. Y la abstención es
+      implementable cuando quien decide emitir es una regla ordenada y no un modelo: de 37
+      fichas equivocadas, 30 quedan detenidas antes de llegar a destino.
+    </div>
+    <p style="font-family:var(--sans);font-size:14pt;font-weight:600;color:var(--navy-dark);
+    text-align:center;margin-top:8mm">Gracias</p>
+  </div>
+  <div class="folio">13</div>
+</section>
+
 <!-- ======================================================== -->
 <!-- ANEXO · no se muestra, queda para la pregunta             -->
 <!-- ======================================================== -->
+
+<section class="lamina anexo">
+  <div class="kicker">Anexo D</div>
+  <h2>Las métricas en detalle, con su denominador</h2>
+  <div class="cuerpo centrada">
+    <div class="dos">
+      <div>
+        <p class="rotulo">La respuesta, sobre las 60 escritas a mano</p>
+        <table class="apretada">
+          <tr><th>Métrica</th><th>Valor</th><th>Qué cuenta</th></tr>
+          <tr><td>Context Recall</td><td class="num">100% <span class="sutil">[99-100]</span></td><td class="sutil">256 de 256 columnas</td></tr>
+          <tr><td>Citación correcta</td><td class="num">68% <span class="sutil">[56-78]</span></td><td class="sutil">43 de 63 valores</td></tr>
+          <tr><td>Abstención correcta</td><td class="num">31% <span class="sutil">[17-49]</span></td><td class="sutil">9 de 29 abstenciones</td></tr>
+          <tr><td>Formato / contrato</td><td class="num">100% <span class="sutil">[94-100]</span></td><td class="sutil">59 de 59 formularios</td></tr>
+        </table>
+        <p class="coda" style="margin-top:3mm">Las dos de 100% informan la ausencia de un
+        modo de falla y no un logro. Abstención correcta solo cuenta la que cae en una
+        pregunta fuera de alcance, así que mide algo distinto de lo que su nombre sugiere.</p>
+      </div>
+      <div>
+        <p class="rotulo">El ranking, sobre los 100 derivados</p>
+        <table class="apretada">
+          <tr><th></th><th>@5</th><th>@10</th><th>@20</th></tr>
+          <tr><td>Recall@k</td><td class="num">0,49</td><td class="num">0,63</td><td class="num">0,65</td></tr>
+          <tr><td>Precision@k</td><td class="num">0,10</td><td class="num">0,06</td><td class="num">0,03</td></tr>
+          <tr><td>nDCG@k</td><td class="num">0,42</td><td class="num">0,47</td><td class="num">0,47</td></tr>
+          <tr><td>MRR</td><td class="num" colspan="3">0,42</td></tr>
+        </table>
+        <p class="coda" style="margin-top:3mm">La precisión cae con k porque cada caso tiene
+        una sola provisión esperada: a partir del acierto todo lo demás cuenta como ruido.</p>
+        <div class="destacado" style="margin-top:4mm">
+          <b>Costo y latencia.</b> Mediana de 1,46 s por consulta y p95 de 2,46. Las sesenta
+          consumieron 183 llamadas al modelo, 112 resueltas por la caché. Sin BLEU ni ROUGE:
+          el sistema no redacta texto.
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="folio">D</div>
+</section>
 
 <section class="lamina anexo">
   <div class="kicker">Anexo A</div>

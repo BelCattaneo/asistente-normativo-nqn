@@ -262,6 +262,10 @@ code{
     calculan una vez y se guardan por posición en la lista, así que el orden del corpus
     tiene que ser estable. Otro orden emparejaría cada pasaje con el vector de otro y nada
     lo notaría.</div>
+    <div class="aparte"><b>Si preguntan de dónde sale lo de «estaban completas».</b> Sale
+    de medir la política sobre los casos derivados del grafo: de las respuestas que emitía,
+    las equivocadas pasaban cuatro de las cinco señales que miraba entonces. Esa pregunta es la que hizo construir el segundo chequeo. El número de
+    ese momento no es el de hoy, porque la política cambió desde entonces.</div>
     <div class="aparte"><b>Si preguntan cómo se parte una página a dos columnas.</b> Se
     busca la banda vertical más ancha donde ninguna palabra cruza de un lado al otro y no
     el hueco entre palabras. Con cuatro guardas: la banda mide al menos 8 puntos, cada lado
@@ -316,17 +320,17 @@ code{
     <span class="dura">1:00</span><span class="reloj">→ 5:25</span>
   </div>
   <div class="guion">
-    <p>El diagrama sigue seis pasos. La consulta se vuelve tres formas. Cada brazo
-    responde las tres por separado con 50 candidatos cada una, así que son seis listas.</p>
-    <p>Y la fusión pasa dos veces. Primero adentro de cada brazo, las tres formas en una
-    lista. Después entre los dos brazos. Siempre por posición y no por puntaje, porque una
-    suma sin tope y un coseno acotado no tienen unidades comunes.</p>
-    <p>El tejido alterna por capa, porque las páginas cosechadas son siete veces más largas
-    y si no se llevan el 62% de la ventana por puro largo.</p>
-    <p>Y el cross-encoder puntúa contra la pregunta original. El término fue un medio para
-    encontrar, no lo que se preguntó.</p>
-    <p>A la derecha, lo que viene después: 318 de los 1.363 son nodos. Se entra por el
-    primero cuya clausura alcanza una hoja, no por el primer nodo.</p>
+    <p>Arriba está la secuencia entera y lo que quiero que se vea: <b>tres de los
+    seis pasos son reordenamientos del mismo conjunto</b>. No se agrega ni se saca nada.</p>
+    <p>El primero es la fusión, que es Reciprocal Rank Fusion. Cada pasaje suma uno sobre
+    sesenta más el puesto por cada lista donde aparece. Premia aparecer en más listas y más arriba, pero el sesenta aplana
+    el puesto, así que en la práctica manda la presencia.</p>
+    <p>El segundo es el tejido. Acá el criterio ya no es la relevancia
+    sino de qué documento viene cada pasaje: una cola por capa y una vuelta tomando el
+    primero de cada una. El orden de las capas no está fijado: va primero la que colocó un pasaje más arriba. Hace falta
+    porque la fusión está sesgada por el largo, las cosechadas son siete veces más largas y
+    sin esto se llevan el 62% de la ventana.</p>
+    <p>Y el tercero es el cross-encoder, que puntúa contra la pregunta original.</p>
   </div>
 </section>
 
@@ -336,12 +340,15 @@ code{
     <span class="dura">0:45</span><span class="reloj">→ 6:10</span>
   </div>
   <div class="guion">
-    <p>Agente aparte y no un chequeo adentro, porque juzga el trabajo del otro y si comparten contexto y prompt tienden a estar de acuerdo.</p>
-    <p>Dos chequeos y el orden importa porque uno es gratis. Completitud se computa sobre el
-    grafo sin modelo: el Régimen parte una licencia en dos artículos del mismo inciso, uno
-    fija los días y el otro el goce.</p>
-    <p>El segundo usa modelo y pregunta si la ficha contesta lo preguntado. Está porque la medición corrigió al plan: las 8 fichas equivocadas eran todas completas. Lo único que las distinguía es de qué licencia hablan.</p>
-    <p>Devuelve un booleano y un motivo. No redacta y no decide.</p>
+    <p>El Normativo busca. Éste no busca, revisa.</p>
+    <p>Le entra la ficha y hace dos chequeos <b>en orden, no en paralelo</b>. El primero se
+    computa sobre el grafo sin modelo: ¿están los artículos que condicionan la respuesta?
+    Ese chequeo <b>no cambia la decisión</b>, sale como un reparo pegado a la respuesta.</p>
+    <p>El segundo usa modelo y pregunta si la ficha contesta lo que se preguntó. Solo se
+    llama si la ficha trae títulos de hoja. Devuelve un booleano y un motivo. Ése es el
+    único campo que el Verificador aporta.</p>
+    <p>La evidencia que mira la política tiene doce campos y once los puso el Normativo.
+    Sobre esos doce recorre sus once reglas y la primera que da verdadero decide.</p>
   </div>
 </section>
 
@@ -367,47 +374,73 @@ code{
     <span class="dura">1:00</span><span class="reloj">→ 7:55</span>
   </div>
   <div class="guion">
-    <p>Tres conjuntos y la brecha entre dos de ellos es el resultado principal.</p>
-    <p>100 derivados del grafo, donde la etiqueta no la escribe nadie. Con un sesgo medido:
-    las preguntas son texto de la hoja que es la respuesta. El acierto va de 33% cuando no
-    comparten ninguna palabra a 89% cuando copia más de la mitad. Ese conjunto mide cuánto se
-    parece un pedazo del Manual al Manual.</p>
-    <p>Por eso escribí 60 a mano, que dan el titular. Y aparté 20 que no miré nunca.</p>
-    <p>Resuelve 41 de 60, 68%, intervalo de 56 a 79 y precisión 87%. De los 19 que falla, 15
+    <p>Tres conjuntos y cada uno mide otra cosa. Por eso cada uno lleva su número
+    al lado en vez de mezclarlos.</p>
+    <p>Los 100 los genera código a partir del grafo. Nadie elige ni la pregunta ni la
+    respuesta, pero el ejemplo muestra el problema: la consulta <b>es</b> el título de la
+    hoja que hay que encontrar. El acierto va de 33% cuando no comparten ninguna palabra a
+    89% cuando copia más de la mitad.</p>
+    <p>Por eso escribí 60 a mano, en el registro en que pregunta un directivo. Ésas dan el
+    titular: 41 de 60 con intervalo de 56 a 79 y precisión 87%. De los 19 que falla, 15
     callan y solo 4 afirman mal.</p>
-    <p>El apartado da 5 de 20 y no es sobreajuste: nueve de las catorce hojas esperadas no
-    tienen provisión que las funde. Emitió una sola y el Verificador detuvo catorce.</p>
-    <div class="aparte">No recortes ésta. Es la que contesta «cómo lo midieron», que la
-    docente nombró explícitamente.</div>
+    <p>Y aparté 20 que no miré nunca. Dan 5 de 20, que es malo. Averiguar por qué expuso
+    un defecto del diseño de la prueba: al muestrear la cola del Manual tocaron casos
+    imposibles. En 9 de los 14 que esperan respuesta, ningún artículo del corpus lleva
+    hasta la hoja que la contesta, así que el recorrido no puede llegar.</p>
   </div>
 </section>
 
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">11</span><span class="titulo">Las métricas y las pruebas</span>
-    <span class="dura">0:50</span><span class="reloj">→ 8:45</span>
+    <span class="n">11</span><span class="titulo">Evaluación por capa</span>
+    <span class="dura">0:55</span><span class="reloj">→ 8:45</span>
   </div>
   <div class="guion">
-    <p>Las cuatro de la respuesta sobre las 60, con intervalo de Wilson. Las dos de 100% van con salvedad porque informan la ausencia de un modo de falla y Abstención correcta solo cuenta la que cae fuera de alcance.</p>
-    <p>Abajo el ranking y a la derecha la métrica de agentes. De 37 formularios equivocados
-    el Verificador detiene 30. Cuesta 25 correctos abstenidos: compra precisión pagando
-    cobertura.</p>
-    <p>Y lo que cuida al código. 1.270 tests, con <code>hypothesis</code> para las tools. Mutación, que es lo que más errores cazó: un test se cree recién cuando falla al romper lo que dice cuidar. Y siete guardas que comparan lo declarado contra lo que el repo es, incluida una que exige que cada cifra de estas láminas salga de la corrida versionada.</p>
+    <p>Cada parte se midió por separado y la tabla lo recorre de arriba abajo.</p>
+    <p>El índice con recall, precisión, nDCG y MRR por corte, contra las
+    mismas páginas sin parsear: parsear vale la mitad del contexto a igual recall. El grafo por
+    cuántas hojas quedan alcanzables. La recuperación brazo por brazo y el reordenador en
+    tres configuraciones. El Normativo por cuál de cuatro criterios usar para entrar. El
+    Verificador por lo que detiene contra lo que frena de más. La política por el orden de
+    sus reglas, que se reacomodó dos veces por medición. Y la respuesta con las cuatro de la
+    rúbrica.</p>
+    <p>Abajo lo que cuida al código, que es la parte de preproducción: 1.270 tests, mutación
+    y siete guardas que comparan lo declarado contra lo que el repo es.</p>
   </div>
 </section>
 
 <section class="lamina">
   <div class="encabezado">
-    <span class="n">12</span><span class="titulo">Dificultades, mejoras y cierre</span>
-    <span class="dura">0:45</span><span class="reloj">→ 9:30</span>
+    <span class="n">12</span><span class="titulo">El punto débil y las mejoras</span>
+    <span class="dura">0:50</span><span class="reloj">→ 9:35</span>
   </div>
   <div class="guion">
-    <p>Las tres dificultades que más me costaron fueron del instrumento y no del sistema. Once veces decidió la métrica y no el cambio evaluado. Optimizar un componente contra su métrica degradó el conjunto. Y la regla que escribí antes de medir terminó rechazando el punto de operación de mi propio proyecto.</p>
-    <p>Lo que falta tiene su costo medido: el contrato de salida, los nodos del Estatuto y las dos ausencias de seguridad.</p>
+    <p>Y con todo eso medido, <b>el punto más débil no es ninguna capa</b>. Es el estado en que llegó el corpus. Hay dos mediciones independientes que lo dicen.</p>
+    <p>De las 86 hojas del Manual, 37 no tienen ningún artículo que lleve hasta ellas, así
+    que el sistema funciona sobre la mitad bien conectada. Y de los casos que no terminan
+    bien, todos tienen su objetivo adentro del corpus buscable: no falta el documento, no se
+    encuentra.</p>
+    <p>De ahí salen las tres mejoras, ordenadas por lo que cuesta cada una. La más barata es
+    darle nodos al Estatuto. La del medio es mostrar la normativa cuando se abstiene. Y la
+    más cara es ampliar el contrato de salida, que arrastra formularios nuevos, entrada al
+    grafo nueva y conjuntos de evaluación nuevos.</p>
+  </div>
+</section>
+
+<section class="lamina">
+  <div class="encabezado">
+    <span class="n">13</span><span class="titulo">Dificultades y cierre</span>
+    <span class="dura">0:45</span><span class="reloj">→ 10:20</span>
+  </div>
+  <div class="guion">
+    <p>Las tres dificultades que más me costaron fueron del instrumento y no del
+    sistema. Once veces decidió la métrica y no el cambio evaluado. Optimizar un componente
+    contra su propia métrica degradó el conjunto. Y la regla que escribí antes de medir
+    terminó rechazando el punto de operación de mi propio proyecto.</p>
     <p>Me llevo dos afirmaciones sostenidas por medición. Recuperar la estructura vale la
     mitad del contexto a igual recall. Y la abstención es implementable cuando quien decide
-    emitir es una regla y no un modelo: de 37 formularios equivocados, 30 quedan
-    detenidos.</p>
+    emitir es una regla y no un modelo: de 37 fichas equivocadas el Verificador detiene
+    30.</p>
     <p>Gracias.</p>
   </div>
 </section>

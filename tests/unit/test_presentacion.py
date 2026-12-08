@@ -91,12 +91,12 @@ def _filas(path: Path) -> list[dict]:
 
 def test_the_headline_slide_quotes_the_committed_run(mazo, corrida):
     """La lámina 7, que es la que el jurado se lleva."""
-    resuelve = _unico(mazo, r'<span class="n">(\d+)<small>/60</small></span>')
-    assert int(resuelve.group(1)) == corrida.right
-    porcentaje = _unico(mazo, r"resuelve, (\d+)%")
-    assert int(porcentaje.group(1)) == round(corrida.solved * 100)
-    precision = _unico(mazo, r'<span class="n">(\d+)<small>%</small></span>')
-    assert int(precision.group(1)) == round(corrida.precision * 100)
+    dicho = _unico(mazo, r"<b>(\d+) de (\d+) · (\d+)%</b>")
+    assert (int(dicho.group(1)), int(dicho.group(2))) == (corrida.right, corrida.cases)
+    assert int(dicho.group(3)) == round(corrida.solved * 100)
+    emite = _unico(mazo, r"Emite (\d+) con (\d+)% de\s+precisión")
+    assert int(emite.group(1)) == corrida.emitted
+    assert int(emite.group(2)) == round(corrida.precision * 100)
 
 
 def test_the_breakdown_of_the_failures_adds_up(mazo, corrida):
@@ -105,12 +105,11 @@ def test_the_breakdown_of_the_failures_adds_up(mazo, corrida):
     Es la cifra con la que se defiende el diseño —callar es preferible a
     afirmar sin respaldo—, así que no puede ser la única a ojo.
     """
-    dicho = _unico(mazo, r"de los (\d+) fallos callan<br>y solo (\d+) afirman mal")
-    fallos, mal = (int(g) for g in dicho.groups())
+    dicho = _unico(mazo, r"de los (\d+) fallos (\d+) callan y (\d+) afirman mal")
+    fallos, callan, mal = (int(g) for g in dicho.groups())
     assert fallos == corrida.cases - corrida.right
     assert mal == corrida.wrong
-    callan = _unico(mazo, r'<span class="n">(\d+)<small> y \d+</small></span>')
-    assert int(callan.group(1)) == fallos - mal
+    assert callan == fallos - mal
 
 
 def test_the_cost_line_quotes_the_committed_run(mazo):
@@ -164,8 +163,7 @@ def test_the_held_out_slide_quotes_its_single_run(mazo):
     """El 5 de 20 de la lámina 7, y el detalle del anexo C."""
     filas = _filas(APARTADAS)
     pasan = sum(1 for f in filas if f["veredicto"] == "pasa")
-    dicho = _unico(mazo, r'<span class="n">(\d+)<small>/(\d+)</small></span>\s+'
-                         r'<span class="et">en el conjunto apartado')
+    dicho = _unico(mazo, r"<b>(\d+) de (\d+)</b>\s+y emite una sola")
     assert (int(dicho.group(1)), int(dicho.group(2))) == (pasan, len(filas))
     responden = [f for f in filas if f.get("espera") == "responde"]
     assert _unico(mazo, rf'<span class="n">\d+<small>/{len(responden)}</small></span>'), (
@@ -225,10 +223,9 @@ def test_the_verifier_trade_matches_the_report(mazo, informe):
     cuesta = _unico(informe, r"(veinticinco) formularios correctos terminaron en")
     aca = _unico(
         mazo,
-        r"De (\d+) formularios equivocados el Verificador detiene (\d+) y pasan (\d+)\. "
-        r"Cuesta (\d+) formularios correctos abstenidos",
+        r"De <b>(\d+)</b> fichas equivocadas detiene <b>(\d+)</b>\. Cuesta <b>(\d+)</b>",
     )
-    esperado = [letras[g] for g in (*alla.groups(), cuesta.group(1))]
+    esperado = [letras[g] for g in (alla.group(1), alla.group(2), cuesta.group(1))]
     assert [int(g) for g in aca.groups()] == esperado
 
 
@@ -276,11 +273,10 @@ def notas() -> str:
 
 def test_the_notes_quote_the_committed_run(notas, corrida):
     """El titular, el reparto y el apartado, como los va a decir."""
-    dicho = _unico(notas, r"Resuelve (\d+) de (\d+), (\d+)%, intervalo de \d+ a \d+ "
+    dicho = _unico(notas, r"titular: (\d+) de (\d+) con intervalo de \d+ a \d+ "
                           r"y precisión (\d+)%")
-    resuelve, casos, porcentaje, precision = (int(g) for g in dicho.groups())
+    resuelve, casos, precision = (int(g) for g in dicho.groups())
     assert (resuelve, casos) == (corrida.right, corrida.cases)
-    assert porcentaje == round(corrida.solved * 100)
     assert precision == round(corrida.precision * 100)
 
     reparto = _unico(notas, r"De los (\d+) que falla, (\d+) callan y solo (\d+) afirman mal")
@@ -289,7 +285,7 @@ def test_the_notes_quote_the_committed_run(notas, corrida):
     assert mal == corrida.wrong
     assert callan == fallos - mal
 
-    apartado = _unico(notas, r"El apartado da (\d+) de (\d+)")
+    apartado = _unico(notas, r"Dan (\d+) de (\d+), que es malo")
     filas = _filas(APARTADAS)
     assert (int(apartado.group(1)), int(apartado.group(2))) == (
         sum(1 for f in filas if f["veredicto"] == "pasa"), len(filas))
@@ -317,13 +313,12 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     assert f"{pasajes} en disco, {servidos} servidos sin duplicados" in mazo
     assert f"{nodos} nodos" in mazo
 
-    verificador = _unico(notas, r"De (\d+) formularios equivocados el Verificador detiene (\d+)")
-    en_lamina = _unico(mazo, r"De (\d+) formularios equivocados el Verificador detiene (\d+) "
-                             r"y pasan \d+")
+    verificador = _unico(notas, r"de (\d+) fichas equivocadas el Verificador detiene (\d+)")
+    en_lamina = _unico(mazo, r"De <b>(\d+)</b> fichas equivocadas detiene <b>(\d+)</b>")
     assert verificador.groups() == en_lamina.groups()
 
     sesgo = _unico(notas, r"El acierto va de (\d+)% cuando no comparten ninguna palabra "
                           r"a (\d+)% cuando copia más de la mitad")
-    en_lamina = _unico(mazo, r"el acierto va de (\d+)% cuando no comparten ninguna palabra "
+    en_lamina = _unico(mazo, r"[Ee]l acierto va de (\d+)% cuando no comparten ninguna palabra "
                              r"a (\d+)% cuando copia más de la mitad")
     assert sesgo.groups() == en_lamina.groups()
