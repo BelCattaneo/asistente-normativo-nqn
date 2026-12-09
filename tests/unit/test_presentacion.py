@@ -163,7 +163,7 @@ def test_the_held_out_slide_quotes_its_single_run(mazo):
     """El 5 de 20 de la lámina 7, y el detalle del anexo C."""
     filas = _filas(APARTADAS)
     pasan = sum(1 for f in filas if f["veredicto"] == "pasa")
-    dicho = _unico(mazo, r"<b>(\d+) de (\d+)</b>\s+y emite una sola")
+    dicho = _unico(mazo, r"<b>(\d+) de (\d+)</b>\s+y los 5 son callar o preguntar")
     assert (int(dicho.group(1)), int(dicho.group(2))) == (pasan, len(filas))
     responden = [f for f in filas if f.get("espera") == "responde"]
     assert _unico(mazo, rf'<span class="n">\d+<small>/{len(responden)}</small></span>'), (
@@ -283,7 +283,7 @@ def notas() -> str:
 
 def test_the_notes_quote_the_committed_run(notas, corrida):
     """El titular, el reparto y el apartado, como los va a decir."""
-    dicho = _unico(notas, r"titular: (\d+) de (\d+) con intervalo de \d+ a \d+ "
+    dicho = _unico(notas, r"titular: (\d+) de (\d+), intervalo de \d+ a \d+ "
                           r"y precisión (\d+)%")
     resuelve, casos, precision = (int(g) for g in dicho.groups())
     assert (resuelve, casos) == (corrida.right, corrida.cases)
@@ -295,7 +295,7 @@ def test_the_notes_quote_the_committed_run(notas, corrida):
     assert mal == corrida.wrong
     assert callan == fallos - mal
 
-    apartado = _unico(notas, r"Dan (\d+) de (\d+)\. La razón es un defecto")
+    apartado = _unico(notas, r"dan (\d+) de (\d+)\. Es un defecto")
     filas = _filas(APARTADAS)
     assert (int(apartado.group(1)), int(apartado.group(2))) == (
         sum(1 for f in filas if f["veredicto"] == "pasa"), len(filas))
@@ -323,7 +323,7 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     assert f"{pasajes} en disco, {servidos} servidos sin duplicados" in mazo
     assert f"{nodos} nodos" in mazo
 
-    verificador = _unico(notas, r"de (\d+) formularios equivocados el Verificador\s+detiene (\d+)")
+    verificador = _unico(notas, r"de (\d+) formularios\s+equivocados, (\d+) no llegan al directivo")
     en_lamina = _unico(mazo, r"de <i>(\d+)</i>\s+equivocados detiene <i>(\d+)</i>")
     assert verificador.groups() == en_lamina.groups()
 
@@ -331,3 +331,23 @@ def test_the_notes_agree_with_the_deck(notas, mazo):
     en_lamina = _unico(mazo, r"[Ee]l acierto va de (\d+)% cuando no comparten ninguna palabra "
                              r"a (\d+)% cuando copia más de la mitad")
     assert sesgo.groups() == en_lamina.groups()
+
+
+def test_the_deck_quotes_todays_test_count(mazo, request):
+    """La cifra de tests del mazo, contra la corrida que la contiene.
+
+    `[!]` **Existe porque esa cifra derivó.** El mazo decía 1.270 cuando
+    la suite ya tenía 1.341: nada la contradecía, así que se reescribía
+    sola cada vez que alguien la miraba. Es la misma forma que el 49 de
+    las hojas alcanzables, que todavía no la tiene.
+
+    Se saltea en una corrida parcial, donde el total no es el total. La
+    guarda vale en `make run-tests`, que es donde la cifra importa.
+    """
+    reunidos = request.session.testscollected
+    if reunidos < 1_000:
+        pytest.skip(f"corrida parcial de {reunidos}: no es comparable con el total")
+    dicho = _unico(mazo, r"([\d.]+) tests")
+    assert int(dicho.group(1).replace(".", "")) == reunidos, (
+        f"el mazo dice {dicho.group(1)} tests y la suite reúne {reunidos}"
+    )

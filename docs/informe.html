@@ -818,8 +818,8 @@ trae puesta.</p>
 <p>Ese conjunto tiene un sesgo conocido y cuantificado: sus preguntas son texto tomado de la hoja,
 de modo que miden un escenario favorable. El acierto va de 33% cuando la pregunta no comparte
 ninguna palabra con la hoja, a 89% cuando copia más de la mitad. El segundo conjunto existe por
-eso. Son sesenta consultas escritas a mano en el registro en que pregunta una persona, y es el que
-da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
+eso. Son sesenta consultas formuladas a partir del corpus con un modelo, en el registro en que
+pregunta una persona, y es el que da el titular. Algunas omiten el escalafón a propósito y esperan que el sistema lo pregunte, lo
 que convierte al conjunto en uno de conversaciones y no de preguntas sueltas.</p>
 
 <p>Hay además un tercero que no se usa para iterar. Veinte consultas quedaron apartadas desde el
@@ -916,10 +916,10 @@ modo que a partir del acierto todo lo demás cuenta como ruido: lo que informa s
 recall, y la precisión queda como el costo de contexto que se paga por alcanzarlo.</p>
 
 <p>Las cuatro métricas siguientes no miden el ranking sino la respuesta, y se calculan sobre las
-sesenta consultas escritas a mano. El intervalo es de Wilson.</p>
+sesenta consultas en registro de directivo. El intervalo es de Wilson.</p>
 
 <table class="firme">
-<caption>Tabla 4. Métricas de la respuesta sobre las sesenta consultas escritas a mano.</caption>
+<caption>Tabla 4. Métricas de la respuesta sobre las sesenta consultas en registro de directivo.</caption>
 <tr><th>Métrica</th><th>Valor</th><th>Qué cuenta</th></tr>
 <tr><td>Context Recall</td><td>100% [99-100]</td>
     <td>256 de 256 columnas resueltas, sobre los casos con hoja patrón que aciertan</td></tr>
@@ -996,7 +996,7 @@ qué la decisión se declara en lugar de calcularse.</p>
 
 <h3>4.3. Métricas de modelos</h3>
 
-<p>Estas cifras provienen de las sesenta consultas escritas a mano. La latencia es tiempo de
+<p>Estas cifras provienen de las sesenta consultas en registro de directivo. La latencia es tiempo de
 reloj y no de cómputo: se cronometra la
 consulta completa alrededor del recorrido entero, desde que entra el caso hasta que la política
 decide, y la recuperación dentro del propio recuperador, alrededor de la etapa de búsqueda. Esa
@@ -1043,7 +1043,7 @@ sistema no realiza.</p>
 
 <h2 class="page-break">5. Resultados y ejemplos</h2>
 
-<p>Sobre las sesenta consultas escritas a mano, el sistema resuelve 41, lo que da un 68% con un
+<p>Sobre las sesenta consultas en registro de directivo, el sistema resuelve 41, lo que da un 68% con un
 intervalo de confianza de 56% a 79%. Emite treinta y una respuestas, veintisiete de ellas
 correctas, lo que da una precisión de 87% sobre lo que afirma.</p>
 
@@ -1118,7 +1118,7 @@ como un solo número la regla aceptaba el intercambio sin verlo. Separadas, la r
 ordenar las dos configuraciones: ninguna es mejor o igual que la otra en todo.</p>
 
 <table class="firme">
-<caption>Tabla 8. Las dos configuraciones sobre las sesenta consultas escritas a mano.</caption>
+<caption>Tabla 8. Las dos configuraciones sobre las sesenta consultas en registro de directivo.</caption>
 <tr><th></th><th>resuelve</th><th>emite</th><th>emitidas y mal</th><th>fuera de alcance contestadas</th><th>precisión</th></tr>
 <tr><td>sin el índice de facetas</td><td>39</td><td>28</td><td>4</td><td>0</td><td>86%</td></tr>
 <tr><td>con el índice de facetas</td><td>41</td><td>31</td><td>4</td><td>1</td><td>87%</td></tr>

@@ -918,7 +918,7 @@ code{
       <div class="paso"><span class="n">1</span>
         <h3>Llega validado</h3>
         <p>Pydantic rechaza el campo que no existe y el texto de más de dos mil caracteres.
-        <b>De la prosa no sale ningún dato del caso</b></p>
+        <b>De la prosa no sale nada que acote la búsqueda</b></p>
       </div>
       <div class="paso"><span class="n">2</span>
         <h3>El escalafón acota</h3>
@@ -952,7 +952,7 @@ code{
   <div class="kicker">Tramo 3 · el Normativo · la búsqueda</div>
   <h2>Cómo se usan las dos estructuras <em>y qué se hace con lo que traen</em></h2>
   <div class="cuerpo flujo">
-    <figure><svg id="fig3" viewBox="0 0 620 392" xmlns="http://www.w3.org/2000/svg" role="img"
+    <figure><svg id="fig3" viewBox="0 -22 620 414" xmlns="http://www.w3.org/2000/svg" role="img"
      aria-label="La recuperación paso a paso: tres formas de consulta, dos brazos, dos fusiones, tejido por capa y reordenador"
      style="width:100%;height:auto;display:block">
   <defs>
@@ -972,9 +972,20 @@ code{
     #fig3 .paso{font:700 8px ui-monospace,Menlo,monospace; fill:#64788a; text-anchor:start}
     #fig3 .pn{font:700 7.5px -apple-system,sans-serif; fill:#fff; text-anchor:middle}
     #fig3 .l{stroke:#64788a; stroke-width:1.2; fill:none}
+    #fig3 .lg{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:start}
     #fig3 .v{stroke:#6b4a7c; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
   
   </style>
+
+  <!-- la convención de la Figura 1, repetida acá porque la lámina se ve sola -->
+  <rect x="0" y="-15" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
+  <text class="lg" x="14" y="-7">dato que entra o sale</text>
+  <rect x="124" y="-15" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
+  <text class="lg" x="138" y="-7">reordena por posición</text>
+  <rect x="254" y="-15" width="9" height="9" rx="2" fill="#e7f6fb" stroke="#6cc5e8"/>
+  <text class="lg" x="268" y="-7">puntúa leyendo el texto</text>
+  <rect x="396" y="-15" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
+  <text class="lg" x="410" y="-7">llamada al LLM</text>
 
   <!-- entrada -->
   <rect x="150" y="0" width="320" height="30" rx="6" fill="#2d3f4b"/>
@@ -1047,37 +1058,38 @@ code{
   <!-- salida -->
   <rect x="150" y="354" width="320" height="34" rx="6" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.2"/>
   <text class="e" x="310" y="370" fill="#8a7340">VENTANA DE 30 PASAJES</text>
-  <text class="m" x="310" y="382">de ahí salen los 5 que se citan</text>
+  <text class="m" x="310" y="382">se prueban 5 como entrada al grafo</text>
+
+  <!-- la segunda llamada del Normativo: elige por dónde entrar -->
+  <path class="v" d="M470,371 H486" marker-end="url(#r1)"/>
+  <rect x="488" y="354" width="132" height="34" rx="6" fill="#f3eef4" stroke="#6b4a7c" stroke-width="1.2"/>
+  <text class="e" x="554" y="369" fill="#6b4a7c">LAS FACETAS ELIGEN</text>
+  <text class="m" x="554" y="381">por cuál de los 5 se entra</text>
 </svg></figure>
     <div class="alado">
       <p class="rotulo">La secuencia, de punta a punta</p>
-      <p class="coda">1 consulta a 3 formas · cada brazo corre las 3 y salen 6 listas de 50 ·
-      se funden a 2 y a 1 · se teje y se corta en 30 · se reordenan · se citan 5.
-      <b>Tres de los seis pasos reordenan el mismo conjunto</b>, sin agregar ni sacar
-      nada.</p>
+      <p class="coda"><b>Tres de los seis pasos reordenan el mismo conjunto</b>, sin agregar ni sacar nada.
+      Una consulta sale en 3 formas, vuelven 6 listas de 50 y quedan 30.</p>
       <div class="caja" style="margin-top:5mm">
         <h3>Cómo fusiona</h3>
-        <p class="coda">Las dos listas se combinan en una. Cada pasaje suma
-        <code>1 / (60 + puesto)</code> por cada lista donde aparece y el orden final sale de
-        esa suma. Es <b>Reciprocal Rank Fusion</b>. Premia aparecer en más listas y aparecer
-        más arriba, pero el 60 aplana el efecto del puesto: como cada brazo devuelve 50,
-        estar en los dos siempre pesa más que ser primero en uno solo.</p>
+        <p class="coda">Cada pasaje suma <code>1 / (60 + puesto)</code> por cada lista donde aparece. Es
+        <b>Reciprocal Rank Fusion</b>. El 60 aplana el puesto: como cada brazo devuelve 50,
+        estar en las dos listas pesa más que ser primero en una.</p>
       </div>
       <div class="caja celeste" style="margin-top:3mm">
         <h3>Cómo teje</h3>
-        <p class="coda">Vuelve a ordenar esa misma lista, pero el criterio ya no es la
-        relevancia sino <b>de qué documento viene cada pasaje</b>. Se arma una cola por capa y se da una vuelta tomando el primero de
-        cada una, después el segundo. Cada cola conserva el orden que traía y la capa que
-        se queda sin candidatos se saltea.</p>
-        <p class="coda" style="margin-top:2mm">El orden de las capas dentro de la vuelta no
-        está fijado: lo da la propia fusión. Va primero la que colocó un pasaje más
-        arriba.</p>
-        <p class="coda" style="margin-top:2mm">Hace falta porque la fusión está sesgada por el largo: las cosechadas
-        tienen mediana de 348 palabras contra 50 de las provisiones y sin esto se llevan el
+        <p class="coda">Reordena la misma lista, pero el criterio ya no es la relevancia sino
+        <b>de qué documento viene cada pasaje</b>: una cola por capa y se toma el primero de
+        cada una.</p>
+        <p class="coda" style="margin-top:2mm">Hace falta porque las cosechadas son siete veces más largas y sin esto se llevan el
         62% de la ventana.</p>
       </div>
     </div>
   </div>
+  <div class="pie"><b>De la ventana al grafo:</b> 318 de los 1.363 pasajes son nodos y se prueban 5 como
+  entrada, hasta el primero cuya clausura alcanza una hoja. <b>De ahí sale una sola ficha</b>,
+  y lo que la hoja no tabula lo calculan dos tools deterministas, no el modelo: los tramos
+  por antigüedad y qué formulario presentar.</div>
   <div class="folio">7</div>
 </section>
 
@@ -1101,13 +1113,21 @@ code{
     #fig4 .vm{font:7px ui-monospace,Menlo,monospace; fill:#7d8c99; text-anchor:middle}
     #fig4 .vn{font:700 7.5px ui-monospace,Menlo,monospace; fill:#64788a; text-anchor:start}
     #fig4 .vl{stroke:#64788a; stroke-width:1.2; fill:none}
+    #fig4 .lg{font:8.5px -apple-system,sans-serif; fill:#64788a; text-anchor:start}
     #fig4 .vd{stroke:#b9c4cd; stroke-width:1.1; fill:none; stroke-dasharray:4 3}
   
   </style>
 
+  <rect x="296" y="150" width="9" height="9" rx="2" fill="#fef7e5" stroke="#c9b98e"/>
+  <text class="lg" x="310" y="158">dato que entra o sale</text>
+  <rect x="296" y="172" width="9" height="9" rx="2" fill="#f0f7eb" stroke="#86ba65"/>
+  <text class="lg" x="310" y="180">determinista, sin modelo</text>
+  <rect x="296" y="194" width="9" height="9" rx="2" fill="#f3eef4" stroke="#6b4a7c"/>
+  <text class="lg" x="310" y="202">llamada al LLM</text>
+
   <rect x="30" y="0" width="230" height="32" rx="7" fill="#fef7e5" stroke="#c9b98e" stroke-width="1.4"/>
   <text class="vt" x="145" y="15" fill="#8a7340">LA FICHA QUE ARMÓ EL NORMATIVO</text>
-  <text class="vs" x="145" y="27">con sus columnas y sus citas</text>
+  <text class="vs" x="145" y="27">una sola, con sus columnas y sus citas</text>
   <path class="vl" d="M145,32 V48" marker-end="url(#v1)"/>
 
   <text class="vn" x="0" y="68">1</text>
@@ -1169,11 +1189,11 @@ code{
       </div>
     </div>
   </div>
-  <div class="pie"><b>Lo que compra.</b> De 37 formularios equivocados detiene 30 y pasan 7. Cuesta 25
-  correctos abstenidos: compra precisión pagando cobertura. <b>Y el chequeo de completitud
-  tiene alcance acotado</b>, los once pares del <code>Art. 6°</code> con el
-  <code>Art. 7°</code>, que es el único caso así del corpus y agrega una provisión en 8 de
-  las 86 hojas.</div>
+  <div class="pie"><b>Lo que compra.</b> Sobre los 100 derivados, de los 37 formularios equivocados detiene 30 y cuesta 25
+  correctos abstenidos. <b>Y todo queda trazado en tres capas:</b> los pasos con su desenlace
+  que el directivo lee al lado de la respuesta, el registro por consulta con la regla que
+  decidió más las llamadas y el tiempo por etapa y la cita por campo, porque un campo sin
+  soporte no existe.</div>
   <div class="folio">8</div>
 </section>
 
@@ -1212,8 +1232,10 @@ code{
           <b>Las tres salidas, en casos reales.</b> «Se casa el hijo de una maestra» sale
           <code>completa</code>, dos días en 2,3 s. «Maternidad para una maestra» cae en
           <code>falta_dato_determinante</code> y pide el escalafón, porque las dos hojas
-          discrepan. Y al derivar sale un aviso a Dirección de Personal con el caso, la regla
-          y el sello de vigencia.
+          discrepan. «Un año sin sueldo» contesta razones de estudio y correspondía
+          particulares: acertó las palabras y erró la licencia, con el Verificador conforme.
+          Y al derivar sale un aviso a Dirección de Personal con el caso, la regla y el
+          sello de vigencia.
         </div>
       </div>
     </div>
@@ -1239,10 +1261,10 @@ code{
         ninguna palabra a 89% cuando copia más de la mitad</p>
       </div>
       <div class="caja">
-        <h3>60 escritas a mano</h3>
-        <p class="coda">Escritas por una persona en el registro en que pregunta un directivo,
-        cada una con lo que tiene que pasar declarado: 44 responder, 10 abstenerse, 6
-        preguntar.</p>
+        <h3>60 en registro de directivo</h3>
+        <p class="coda">Formuladas con un modelo a partir del corpus, en el registro en que
+        pregunta un directivo, cada una con su fuente y con lo que tiene que pasar
+        declarado: 44 responder, 10 abstenerse, 6 preguntar.</p>
         <p class="ejemplo">«cuantos dias de licencia te dan por casamiento?»
         <span>no dice si es docente o general. La respuesta correcta es preguntarlo</span></p>
         <p class="titular"><b>41 de 60 · 68%</b>
@@ -1257,9 +1279,9 @@ code{
         el grado»
         <span>ninguna palabra en común con la hoja que la contesta</span></p>
         <p class="titular"><b>5 de 20</b>
-        y emite una sola. Cae porque muestrear esa cola tocó
-        casos imposibles: en 9 de los 14 que esperan respuesta, <b>ningún artículo del
-        corpus lleva hasta la hoja</b> que la contesta</p>
+        y los 5 son callar o preguntar bien. De las 14 que esperan respuesta <b>no acierta
+        ninguna</b>: en 9 ningún artículo del corpus lleva hasta la hoja, y en las 5 que sí
+        tenían camino falla igual</p>
       </div>
     </div>
     <div class="capas">
@@ -1273,12 +1295,12 @@ code{
         en tres configuraciones: decidiendo deja <i>8</i> equivocados y opinando <i>15</i></p>
       </div>
       <div>
-        <p style="margin-top:6.5mm"><b>Normativo</b> · cuatro criterios para entrar al grafo:
-        por el primer nodo yerra <i>11 de 38</i> y por el primero con hoja <i>3</i></p>
+        <p style="margin-top:6.5mm"><b>Normativo</b> · por dónde entrar al grafo. Entrar por el primer pasaje que
+        es nodo contesta desde la hoja equivocada <i>11 de 38</i> veces. Por el primero que
+        alcanza una hoja, <i>3</i></p>
         <p><b>Verificador</b> · qué detiene contra qué frena de más: de <i>37</i> equivocados detiene <i>30</i> y cuesta <i>25</i>
         correctos</p>
-        <p><b>Política</b> · el orden de las once reglas, reacomodado <i>dos veces</i> por
-        medición</p>
+        <p><b>Política</b> · el orden de las once reglas, reacomodado <i>dos veces</i></p>
         <p><b>La respuesta</b> · las cuatro de la rúbrica con Wilson: <i>citación
         68%</i>, <i>abstención 31%</i></p>
       </div>
@@ -1288,79 +1310,73 @@ code{
 </section>
 
 <!-- ===== 12 · DIFICULTADES Y CIERRE ===== -->
-<section class="lamina oscura">
-  <div class="kicker" style="color:#8fa6b6">El punto débil y las mejoras</div>
-  <h2 style="color:#fff;font-size:20pt;margin-bottom:6mm">Dónde está el techo y qué lo
-  correría</h2>
-  <div class="cuerpo" style="flex:none">
-    <div class="dos">
-      <div>
-        <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
-        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">El punto más débil no
-        es ninguna capa</p>
-        <p style="font-size:12.5pt;line-height:1.45;color:#fff;margin-bottom:4mm">Es <b style="color:var(--lima)">el estado en que llegó el
-        corpus</b>. Hay dos mediciones independientes que lo dicen.</p>
-        <ul class="compacta" style="font-size:11pt">
-          <li style="color:#dce6ec">De las 86 hojas del Manual, <b style="color:#fff">37 no
-          tienen ningún artículo que lleve hasta ellas</b>. El sistema funciona sobre la mitad bien conectada. Eso es lo que el
-          conjunto apartado dejó a la vista</li>
-          <li style="color:#dce6ec">De los casos que no terminan bien, <b style="color:#fff">todos
-          tienen su objetivo adentro del corpus buscable</b>. No falta el documento: no se
-          encuentra</li>
-        </ul>
-      </div>
-      <div style="border-left:1px solid #46606f;padding-left:9mm">
-        <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
-        text-transform:uppercase;color:var(--lima);margin-bottom:4mm">Las mejoras, por lo que
-        cuesta cada una</p>
-        <ul class="compacta" style="font-size:11pt">
-          <li style="color:#dce6ec"><b style="color:#fff">Darle nodos al Estatuto del
-          Docente.</b> Aporta 639 pasajes al índice y cero al grafo, así que 2 de cada 10
-          pasajes devueltos son callejones. Es la más barata</li>
-          <li style="color:#dce6ec"><b style="color:#fff">Mostrar la normativa cuando se
-          abstiene</b> por no tener dónde aterrizar, en vez de descartarla. El riesgo no es
-          técnico sino de redacción: invita a leerla como respuesta</li>
-          <li style="color:#dce6ec"><b style="color:#fff">Ampliar el contrato de salida.</b>
-          Hoy el formulario tiene columnas de licencia y solo 124 de los 1.363 pasajes son
-          del Régimen. Es la más cara: formularios nuevos, entrada al grafo nueva y
-          conjuntos de evaluación nuevos</li>
-        </ul>
-      </div>
-    </div>
-  </div>
-  <div class="folio">11</div>
-</section>
-
 <!-- ===== 13 · DIFICULTADES Y CIERRE ===== -->
-<section class="lamina">
-  <div class="kicker">Dificultades y cierre</div>
-  <h2>Las tres que más costaron fueron <em>del instrumento</em></h2>
-  <div class="cuerpo centrada">
-    <ul class="marcada">
-      <li class="breve">Once veces decidió la métrica y no el cambio evaluado
-        <span>El reordenador no gana un caso medido como recall y baja los formularios equivocados de veinte a diez medido como lo que
-        decide uno. Las dos mediciones
-        están bien: cambió la pregunta</span></li>
-      <li class="breve">Optimizar un componente contra su propia métrica degradó el conjunto
-        <span>El brazo léxico aislado mejora de 18 a 20 sobre 24 y el sistema completo
-        empeora de 2 a 1 sobre 4. Desde ahí, toda medición de una etapa se repite sobre el
-        recorrido entero</span></li>
-      <li class="breve">La regla escrita antes de medir rechazó el punto de operación propio
-        <span>Una garantía que se negocia apenas se activa no es una garantía, así que el
-        canje quedó declarado por escrito en vez de argumentado</span></li>
-    </ul>
-    <div class="destacado" style="margin-top:7mm">
-      <b>Dos afirmaciones quedan sostenidas por medición.</b> Recuperar la estructura de un
-      documento normativo vale la mitad del contexto a igual recall. Y la abstención es
-      implementable cuando quien decide emitir es una regla ordenada y no un modelo: de 37 formularios equivocados, 30 quedan
-      detenidos antes de llegar a destino.
+<section class="lamina oscura">
+  <div class="kicker" style="color:#8fa6b6">El punto débil, las mejoras y el cierre</div>
+  <h2 style="color:#fff;font-size:20pt;margin-bottom:5mm">Lo que se recupera no tiene
+  <em style="color:var(--lima)">representación en el grafo</em></h2>
+  <div class="cuerpo flujo" style="grid-template-columns:128mm 1fr;flex:none">
+    <figure><svg id="fig6" viewBox="0 0 548 215" xmlns="http://www.w3.org/2000/svg" role="img"
+     aria-label="El embudo de 1.713 pasajes citables a 46 que llegan a una hoja"
+     style="width:100%;height:auto;display:block">
+  <style>
+    #fig6 .n{font:700 15px -apple-system,sans-serif; fill:#fff; text-anchor:end}
+    #fig6 .q{font:10.5px -apple-system,sans-serif; fill:#dce6ec; text-anchor:start}
+    #fig6 .p{font:700 10px ui-monospace,Menlo,monospace; fill:#e8927c; text-anchor:end}
+    #fig6 .r{font:9.5px -apple-system,sans-serif; fill:#8fa6b6; text-anchor:start}
+    #fig6 .b{font:700 9px -apple-system,sans-serif; fill:#1f3340; text-anchor:middle}
+    #fig6 .h{font:700 8.5px ui-monospace,Menlo,monospace; fill:#6d8798; letter-spacing:1.1px;
+             text-anchor:start}
+  </style>
+  <text class="h" x="0" y="8">DE LOS PDF A UNA RESPUESTA, PASAJE POR PASAJE</text>
+
+  <text class="n" x="74" y="30">1.713</text>
+  <text class="q" x="84" y="30">pasajes citables salen de los PDF</text>
+  <text class="n" x="74" y="70">1.363</text>
+  <text class="q" x="84" y="70">los que el índice sirve</text>  <text class="p" x="340" y="70">−350</text>
+  <text class="r" x="352" y="70">copia de algo ya parseado</text>
+  <text class="n" x="74" y="110">957</text>
+  <text class="q" x="84" y="110">componen un id de nodo</text>  <text class="p" x="340" y="110">−406</text>
+  <text class="r" x="352" y="110">páginas enteras, sin artículo</text>  <circle cx="534" cy="106" r="8" fill="#cfe85a"/>
+  <text class="b" x="534" y="109">1</text>
+  <text class="n" x="74" y="150">318</text>
+  <text class="q" x="84" y="150">son un nodo del grafo</text>  <text class="p" x="340" y="150">−639</text>
+  <text class="r" x="352" y="150">el id se compone, el nodo no existe</text>  <circle cx="534" cy="146" r="8" fill="#cfe85a"/>
+  <text class="b" x="534" y="149">2</text>
+  <text class="n" x="74" y="190">46</text>
+  <text class="q" x="84" y="190">llegan a una hoja del Manual</text>  <text class="p" x="340" y="190">−272</text>
+  <text class="r" x="352" y="190">es nodo y ninguna arista lo lleva</text>  <circle cx="534" cy="186" r="8" fill="#cfe85a"/>
+  <text class="b" x="534" y="189">3</text>
+</svg></figure>
+    <div class="alado" style="border-left:1px solid #46606f;padding-left:8mm">
+      <p style="font-family:var(--sans);font-size:9.5pt;font-weight:600;letter-spacing:1.4px;
+      text-transform:uppercase;color:var(--lima);margin-bottom:4mm">Las tres mejoras, contra
+      las tres pérdidas</p>
+      <ul class="compacta" style="font-size:10.5pt">
+        <li style="color:#dce6ec"><b style="color:#fff">1 · Partir al artículo las normas
+        cosechadas.</b> La maquinaria está hecha y declara cuáles. Probado: cinco normas dan
+        45 provisiones nuevas</li>
+        <li style="color:#dce6ec"><b style="color:#fff">2 · Construir los nodos del
+        Estatuto.</b> Aporta 639 pasajes al índice y cero al grafo, así que 2 de cada 10
+        pasajes devueltos son callejones</li>
+        <li style="color:#dce6ec"><b style="color:#fff">3 · Más enlaces entre norma y
+        trámite.</b> Correr el pase que resuelve citas sobre las normas ya cosechadas sube
+        las hojas alcanzables de 52 a 62 de 86. Entrar por la norma cuando el escaneo rompió
+        el artículo suma 7 generales más. Y 24 hojas descansan en normas que no están en el
+        corpus</li>
+      </ul>
+      <p style="font-size:10pt;line-height:1.45;color:#8fa6b6;margin-top:4mm;
+      border-top:1px solid #46606f;padding-top:3.5mm">El corpus documenta <b
+      style="color:#dce6ec">49 enlaces</b> entre un artículo y un trámite. Todo lo demás del
+      sistema está construido para aterrizar en esos 49.</p>
     </div>
   </div>
-  <div class="pie"><b>Y lo que cuida al código:</b> 1.270 tests, property-based con
-  <code>hypothesis</code> sobre las tools, mutación y siete guardas que comparan lo declarado
-  contra lo que el repo es, incluida una que exige que cada cifra de estas láminas
-  salga de la corrida versionada.</div>
-  <div class="folio">12</div>
+    <div class="pie" style="border-top-color:#46606f;color:#8fa6b6">Y una dificultad de
+  método, que vale para cualquier recorrido de varias etapas: <b style="color:#dce6ec">afinar
+  el brazo léxico contra su propia métrica lo mejora de 18 a 20 sobre 24 y empeora el sistema
+  completo de 2 a 1 sobre 4</b>. Desde ahí, toda medición de una etapa se repite sobre el
+  recorrido entero.</div>
+<div class="folio">11</div>
 </section>
 
 <!-- ===== 13 · GRACIAS ===== -->
@@ -1369,11 +1385,16 @@ code{
        src="data:image/png;base64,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">
   <div class="regla"></div>
   <h1>Gracias</h1>
-  <p class="bajada">El informe técnico, el código y las mediciones están en el repositorio,
-  con el atajo que reproduce cada cifra al lado de la cifra.</p>
+  <p class="bajada">Recuperar la estructura de una norma ahorra la mitad del contexto a
+  igual recall. Y abstenerse se puede implementar: de 37 formularios equivocados, 30 no llegan
+  al directivo.</p>
+  <p class="bajada" style="opacity:.72">El informe técnico, el código y las mediciones están en
+  el repositorio, con el atajo que reproduce cada cifra al lado de la cifra. Lo cuidan 1.342
+  tests, property-based con <code>hypothesis</code> sobre las tools, mutación y siete guardas
+  que comparan lo declarado contra lo que el repo es.</p>
   <p class="firma"><b>M. Belén Cattaneo</b><br>
   Asistente normativo para equipos directivos · Neuquén</p>
-  <div class="folio">13</div>
+  <div class="folio">12</div>
 </section>
 
 <!-- ======================================================== -->
@@ -1466,7 +1487,7 @@ code{
   <div class="cuerpo centrada">
     <div class="dos">
       <div>
-        <p class="rotulo">La respuesta, sobre las 60 escritas a mano</p>
+        <p class="rotulo">La respuesta, sobre las 60 en registro de directivo</p>
         <table class="apretada">
           <tr><th>Métrica</th><th>Valor</th><th>Qué cuenta</th></tr>
           <tr><td>Context Recall</td><td class="num">100% <span class="sutil">[99-100]</span></td><td class="sutil">256 de 256 columnas</td></tr>
