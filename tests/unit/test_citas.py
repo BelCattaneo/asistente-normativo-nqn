@@ -44,7 +44,6 @@ DOCS = (
     "README.md",
     "docs/ESTADO.md",
     "docs/MEDICIONES.md",
-    "docs/INFORME.md",
     "docs/plan/TRIAGE.md",
     *sorted(str(p) for p in Path("docs/architecture").glob("*.html")),
 )

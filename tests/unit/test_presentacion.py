@@ -2,9 +2,8 @@
 
 `docs/presentacion.html` repite quince cifras que ya viven en
 `docs/informe.html`. Un segundo documento con los mismos números y sin
-guarda es exactamente el modo de falla que `test_informe` documenta y que
-`docs/INFORME.md` nombra: **duplicar un número crea un segundo sitio donde
-queda viejo**. Y acá es peor que en el informe, porque el mazo se presenta
+guarda es exactamente el modo de falla que `test_informe` documenta:
+**duplicar un número crea un segundo sitio donde queda viejo**. Y acá es peor que en el informe, porque el mazo se presenta
 una vez y nadie lo relee después.
 
 Se mira en dos direcciones, según de dónde sale cada cifra.

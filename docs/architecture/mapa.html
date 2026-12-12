@@ -333,7 +333,6 @@ una medición lleva tests, y cuando no los llevaba ahí vivían todos los errore
 <tbody>
 <tr><td><code>docs/ESTADO.md</code></td><td><b>La foto del presente.</b> Corpus, estado del arte, el índice de las 75 mediciones con el veredicto de cada una, decisiones vigentes y riesgos abiertos.</td></tr>
 <tr><td><code>docs/MEDICIONES.md</code></td><td><b>El cuaderno de laboratorio.</b> Las 75 mediciones (§M1 a §M75), cada una con su método, su resultado y <b>su tabla de amenazas a la validez</b>. Es de donde sale el informe.</td></tr>
-<tr><td><code>docs/INFORME.md</code></td><td>El <b>guion de armado</b> del informe que pide la consigna: las siete secciones y de dónde sale cada una.</td></tr>
 <tr><td><code>docs/architecture/arquitectura.html</code></td><td>El diagrama y las siete capas, con el por qué de cada decisión técnica.</td></tr>
 <tr><td><code>docs/architecture/epica-1.html</code> · <code>epica-2.html</code></td><td>Qué dejó cada épica cerrada.</td></tr>
 <tr><td><code>scripts/measurements/M*.py</code></td><td>Los scripts que sustentan los números. <code>M11</code> el recuperador, <code>M12</code> HyDE, <code>M14</code> índice+grafo, <code>M16</code> el escalafón, <code>M17</code> punta a punta.</td></tr>
@@ -410,7 +409,6 @@ make check-all           # lint + los 1.056 tests</code></pre>
 ├── <b>docs/</b>
 │   ├── ESTADO.md                   la foto del presente y el indice de las mediciones
 │   ├── MEDICIONES.md               el cuaderno: 75 mediciones con sus amenazas
-│   ├── INFORME.md                  el guion del informe que pide la consigna
 │   ├── architecture/               arquitectura · épica ① · épica ② · <b>este mapa</b>
 │   └── papers/                     el paper que fundó la elección de generador
 │
@@ -485,7 +483,7 @@ saltean, 0 errores</b>.</p>
 <tr><td><b>④ Resolución del caso</b></td><td><b>cerrada</b></td><td>dos tools con property-based tests, <b>dos</b> agentes y <b>ningún supervisor</b>, política de 11 reglas. Seis cosas que el plan pedía no sobrevivieron a medirlas (§M25–§M30)</td></tr>
 <tr><td><b>⑤ Evaluación</b></td><td><b>cerrada</b></td><td>set de 100 casos, cuatro brazos y las siete métricas de la rúbrica. El <b>brazo B</b> está y es la tesis medida (§M32); el <b>brazo A</b> —NotebookLM— quedó afuera porque B demuestra lo mismo mejor y la consigna no lo pide</td></tr>
 <tr><td><b>⑥ Borde y seguridad</b></td><td><b>6 de 8</b></td><td>API, interfaz de chat, compuerta HITL, derivación con sello y guardia de inyección medido. Quedan <code>#50</code> control de acceso y <code>#51</code> event-sourcing, los dos como deuda declarada</td></tr>
-<tr><td><b>⑦ Entrega</b></td><td><b>0 de 5</b></td><td>informe, presentación, README, Docker, configs. Se cosecha de <code>ESTADO.md</code>; el guion está en <code>INFORME.md</code></td></tr>
+<tr><td><b>⑦ Entrega</b></td><td><b>0 de 5</b></td><td>informe, presentación, README, Docker, configs. Se cosecha de <code>ESTADO.md</code> y de <code>MEDICIONES.md</code></td></tr>
 </tbody></table></div>
 
 <div class="warn">

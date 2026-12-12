@@ -2622,9 +2622,9 @@ sí el día que `read()` reciba texto crudo.
 
 ### M47 — El titular del informe no salía de nada que viva en el repo
 
-**Pregunta**: el titular es *«52 aciertos, 8 fichas equivocadas, 87% de precisión»*
-(`INFORME.md:63`). `#119` dice que está dominado por la forma de pregunta que copia el título de la
-hoja. ¿A qué población corresponde?
+**Pregunta**: el titular es *«52 aciertos, 8 fichas equivocadas, 87% de precisión»*, así lo
+escribía el guion de armado `INFORME.md`, retirado desde entonces. `#119` dice que está dominado
+por la forma de pregunta que copia el título de la hoja. ¿A qué población corresponde?
 
 `[!]` **A ninguna que se pueda recalcular, y eso es más grave que el sesgo.** El barrido no
 guardaba la decisión de la política por caso: `rubric.decision` es `null` en las 100 filas, y lo
@@ -2669,7 +2669,7 @@ veredictos de ficha movidos y **cero** `recall@20` movidos. O sea que las corrid
 eran consistentes con el código de hoy, y la arista que §M46 agregó no mueve ninguna métrica de
 recuperación. Los cinco brazos tardan 2:39.
 
-`[i]` **Y la palabra «cobertura» quedó reservada.** `INFORME.md:63` la usa para Context Recall
+`[i]` **Y la palabra «cobertura» quedó reservada.** El guion de armado la usaba para Context Recall
 (372/599 columnas) y también se usa para la fracción de casos contestados (60/100): dos números con
 la misma palabra, en la oración que va al informe. La columna nueva se llama **`aciertos/n`** por
 eso, y `Tally.solved` lo dice en su docstring. Nombrar la segunda «cobertura» habría reintroducido
