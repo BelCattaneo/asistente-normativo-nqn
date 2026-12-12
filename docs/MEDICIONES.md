@@ -3284,6 +3284,16 @@ patrón, las doce columnas coinciden casi por construcción**. Lo que el número
 esos 17 casos no pasó ninguna de las dos cosas que podían pasar: ni fichas a medias ni columnas en
 blanco por conflicto entre dos hojas. **Sobre el set derivado sí pasan**, y ahí está el hallazgo.
 
+`[v]` **Y Formato/contrato al 100% es lo mismo, por otro mecanismo: `Ficha` se niega a
+construirse.** Venía escrito en `docs/INFORME.md` y se traslada acá al retirar ese archivo, con la
+evidencia que le faltaba. El 100% no dice que el formato esté bien escrito: dice que `fill` nunca
+levantó `ValidationError`. Y el único de los cuatro validadores que depende del contenido de la
+respuesta hoy **no es alcanzable**, con el docstring diciéndolo: *«Nothing in the graph produces
+this today: no edge crosses the two escalafones»* (`src/kg/ficha.py:259-264`). Medido sobre las
+cuatro corridas comiteadas con rúbrica: **cero rechazos en 237 fichas** (100 derivadas, 59 y 59 de
+los dos brazos a mano, 19 apartadas). Así que la métrica no tiene hoy cómo dar otro número, y lo
+que informa es la ausencia de un modo de falla igual que la de arriba.
+
 `[!]` **La incompletitud de la ficha que §M22 midió es la ambigüedad de hojas de §M54. Medido:**
 
 ```
