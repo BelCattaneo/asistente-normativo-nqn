@@ -118,8 +118,10 @@ Para comprobar el parseo de un PDF suelto, que es lo único sin atajo porque tom
   con la salida real de cada etapa. Por acá conviene empezar para entender el mecanismo.
 - [`docs/architecture/recorrido.html`](docs/architecture/recorrido.html), el recorrido del código
   bloque por bloque del diagrama. Para leer con el mapa al lado.
-- [`docs/ESTADO.md`](docs/ESTADO.md), la foto del presente: corpus, mediciones de §M1 a §M75 con su
-  protocolo y sus amenazas a la validez, decisiones vigentes y riesgos abiertos.
+- [`docs/ESTADO.md`](docs/ESTADO.md), la foto del presente: corpus, el índice de las mediciones con
+  el veredicto de cada una, decisiones vigentes y riesgos abiertos.
+- [`docs/MEDICIONES.md`](docs/MEDICIONES.md), el cuaderno de laboratorio: las mediciones de §M1 a
+  §M75, cada una con su protocolo y sus amenazas a la validez.
 - [`docs/plan/TRIAGE.md`](docs/plan/TRIAGE.md), los tickets abiertos triados contra lo que el repo
   mide hoy.
 
